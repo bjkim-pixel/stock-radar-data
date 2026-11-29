@@ -12603,9 +12603,10 @@ function trdTarget({cur,prof,capEok,coef=1,prevHigh=0,upper=0,stopPct=5,rr=3}){
   }else{
     // 위쪽 매물대가 없음(신고가 등): 저항이 없으므로 전고점이 아니라 손익비(손절폭 × rr) 기준 — 전고점이 더 높으면 전고점
     mode="no-supply";
-    const rrT=cur>0&&stopPct>0&&rr>0?trdFloor(cur*(1+stopPct/100*rr)):null;
-    target=Math.max(prevHigh>cur?trdFloor(prevHigh):0,rrT||0)||null;
-    if(rrT)top={rr:true,stopPct,rrN:rr,rrT};
+    const nsp=30;   // 2026-11-29: 위쪽 매물대가 없으면 매수가의 +30%(예전: 손절×손익비 +15%)
+    const rrT=cur>0?trdFloor(cur*(1+nsp/100)):null;
+    target=rrT||null;
+    if(rrT)top={rr:true,stopPct,rrN:rr,rrT,nsp};
   }
   if(target!=null&&upper>0&&target>upper)target=trdFloor(upper);
   if(target!=null&&target<=cur){target=null;mode+="-none";}
@@ -13140,7 +13141,7 @@ function trdRenderRec(){
     const pct=TRD.buy>0?(T.target/TRD.buy-1)*100:0;
     const why=T.mode==="normal"?`돌파 여력 ${N(T.cap,0)}억(${D.today>=D.avg5?"오늘":"5일 평균"} 거래대금${TRD.coef!==1?" ×"+TRD.coef:""}) · ${T.reach>(Q?Q.price:0)?N(T.reach,0)+"원까지 돌파 가능(누적 매물 "+N(T.cum,0)+"억)":"바로 위 매물대부터 여력 초과"} · 그 위 최대 매물대 ${N(T.top.lo,0)}~${N(T.top.hi,0)}원 ${N(T.top.v,0)}억`
       :T.mode==="blocked"?`첫 매물대부터 돌파 여력(${N(T.cap,0)}억) 초과 · 첫 매물대 ${N(T.top.lo,0)}~${N(T.top.hi,0)}원 ${N(T.top.v,0)}억의 하단 바로 아래`
-      :T.top&&T.top.rr?`위쪽에 개인 매물대가 없어(저항 없음) <b>손익비 1:${T.top.rrN}</b> 기준 — 손절 ${N(T.top.stopPct,1)}% × ${T.top.rrN} = +${N(T.top.stopPct*T.top.rrN,1)}%${T.target>T.top.rrT?` · 전고점 ${N(D.prevHigh,0)}원이 더 높아 전고점 기준`:""}${D.atr>0&&(T.target-(Q?Q.price:0))>D.atr*6?`<div class="trd-wn" style="margin-top:4px">변동성(14일 ATR ${N(D.atr,0)}원) 대비 목표가가 멀어 도달 확률이 낮을 수 있습니다 — 단계 일부만 체결될 수 있습니다</div>`:""}`
+      :T.top&&T.top.rr?`위쪽에 개인 매물대가 없어(저항 없음) <b>매수가의 +${T.top.nsp||30}%</b>를 최고 목표로 잡음${D.atr>0&&(T.target-(Q?Q.price:0))>D.atr*6?`<div class="trd-wn" style="margin-top:4px">변동성(14일 ATR ${N(D.atr,0)}원) 대비 목표가가 멀어 도달 확률이 낮을 수 있습니다 — 단계 일부만 체결될 수 있습니다</div>`:""}`
       :`위쪽에 매물대가 없어 기간 내 전고점 ${N(D.prevHigh,0)}원 기준`;
     tx=`<span class="trd-tp num">${N(T.target)}</span> <span class="up">매수가 대비 ${pct>=0?"+":""}${N(pct,1)}%</span><div class="faint" style="margin-top:4px;font-size:11.5px;line-height:1.5">${why}</div>`;
   }
@@ -13628,7 +13629,7 @@ function auNext(){
 }
 /* ── F2·F3 (2026-11-16): 단계 블록 클릭 이동 · 상단 '지금' 바 · 주문 상세 카드(호가 막대·가격 사다리·타이머·대기 사유) ── */
 const AU_PICK={q1:"매수 호가 중 잔량이 가장 많은 가격",bid1:"최우선 매수 호가",low:"가장 낮은 매수 호가",cur:"현재가(호가 없음)"};
-const AU_MODE={normal:"위쪽 매물대를 뚫을 수 있는 데까지 오른 뒤, 그 위 가장 큰 매물대 바로 아래","blocked":"바로 위 매물대가 커서 그 매물대 바로 아래","no-supply":"위쪽 매물대가 없어 손익비(손절폭×배수)와 전고점 중 높은 값"};
+const AU_MODE={normal:"위쪽 매물대를 뚫을 수 있는 데까지 오른 뒤, 그 위 가장 큰 매물대 바로 아래","blocked":"바로 위 매물대가 커서 그 매물대 바로 아래","no-supply":"위쪽 매물대가 없어 매수가의 +30%"};
 const AU_REP={bid1:"최우선 매수 호가",ask1:"최우선 매도 호가(바로 체결)",none:"정정하지 않음"};
 const auQ=code=>((TRD.au&&TRD.au.quotes)||{})[code]||null;
 const auHm2=s=>{const m=String(s||"").split(":");return m.length>1?(+m[0])*60+(+m[1]):0;};
@@ -13804,7 +13805,7 @@ function auTgtWhy(o,pl){
   if(/-none$/.test(o.mode||""))L.push("계산한 목표가가 주문 시점 가격 이하라 <b>익절 목표가 없어요</b>(손절만 감시).");
   else if(t&&o.mode==="normal")L.push(`주문 가격 위쪽 가격대의 <b>개인 순매수(=차익 매물)</b>를 가까운 곳부터 쌓아 보니 ${eok(t.cum)}으로, 이 종목이 하루에 소화할 수 있는 거래대금(${eok(t.cap)}${t.coef&&t.coef!==1?` = ${eok(t.capEok)}×${t.coef}`:""}) 안이라 <b>통과 가능한 매물</b>로 봤어요. 그 위에서 소화하기 어려운 가장 큰 매물대(${t.topLo?`${N0(t.topLo)}원대, `:""}${eok(t.topV)}) 바로 아래인 <b>${tg?N(tg)+"원":"–"}</b>을 목표로 잡았어요.`);
   else if(t&&o.mode==="blocked")L.push(`바로 위 가격대의 개인 순매수(${t.topLo?`${N0(t.topLo)}원대 `:""}${eok(t.topV)})가 하루 소화 가능량(${eok(t.cap)})을 넘어서 <b>그 매물대 바로 아래 ${tg?N(tg)+"원":"–"}</b>까지만 오를 것으로 봤어요.`);
-  else if(t&&o.mode==="no-supply")L.push(`위쪽에 쌓인 매물대가 없어, <b>전고점${t.prevHigh?` ${N0(t.prevHigh)}원`:""}</b>과 <b>손익비(손절 ${t.stopPct}% × ${t.rr}배 = ${t.rrT?N0(t.rrT)+"원":"–"})</b> 중 높은 값 <b>${tg?N(tg)+"원":"–"}</b>을 목표로 잡았어요.`);
+  else if(t&&o.mode==="no-supply")L.push(`위쪽에 쌓인 매물대가 없어, <b>매수가의 +30%(${t.rrT?N0(t.rrT)+"원":"–"})</b>인 <b>${tg?N(tg)+"원":"–"}</b>을 목표로 잡았어요.`);
   else if(o.mode)L.push(AU_MODE[o.mode]?`목표가 기준: ${AU_MODE[o.mode]}${tg?` → ${N(tg)}원`:""}`:"");
   if(t&&t.clipped)L.push(`계산값이 상한가(${t.upper?N(t.upper):"–"})를 넘어 <b>상한가로 낮췄어요</b>.`);
   if(tg&&buy&&pl.stop&&buy>pl.stop){const up=(tg/buy-1)*100,dn=(1-pl.stop/buy)*100;L.push(`목표 ${auPct(up)} · 손절 −${dn.toFixed(1)}% → <b>손익비 1 : ${(up/dn).toFixed(1)}</b>${t&&t.minRr>0?` (최소 1:${t.minRr})`:""}.`);}

@@ -46,10 +46,12 @@ test('매매 화면과 같은 계산: 추천 호가·매물대 목표가·5분�
     assert.equal(X.stopPrice(buy, 5), W.trdStopPrice(buy, 5));
   }
 });
-test('위쪽 매물대가 없으면(신고가) 손익비 1:3 → +15% 목표', () => {
+test('위쪽 매물대가 없으면(신고가) 매수가 +30% 목표(상한가 안)', () => {
   const rows = [{ close: 9000, high: 9100, individual_net: 5e9 }, { close: 10000, high: 10000, individual_net: 1e9 }];
   const t = X.calcTarget({ cur: 10000, prof: X.buildProfile(rows), capEok: 100, prevHigh: 10000, upper: 13000, stopPct: 5, rr: 3 });
-  assert.equal(t.mode, 'no-supply'); assert.equal(t.target, 11500);
+  assert.equal(t.mode, 'no-supply'); assert.equal(t.target, 13000);
+  const t2 = X.calcTarget({ cur: 10000, prof: X.buildProfile(rows), capEok: 100, prevHigh: 10000, upper: 0, stopPct: 5, rr: 3, noSupplyPct: 0 });
+  assert.equal(t2.target, 11500);   // noSupplyPct 0 → 예전 방식(손절×손익비)
 });
 test('주문 내용: 잔량 최다 매수 호가, 100만원 → 수량, 손절 −5%, 5단계(1단계 최소 +3%)', () => {
   const rows = [{ close: 9000, high: 9100, trade_amount: 5e10, individual_net: 5e9 }, { close: 10000, high: 10000, trade_amount: 5e10, individual_net: 1e9 }];
@@ -218,8 +220,8 @@ test('makeOrder: 정정가(force)가 현재가보다 높으면 목표도 그 가
   const X = require('../auto-exec');
   const rows = Array.from({ length: 30 }, (_, i) => ({ trade_date: '2026-10-' + String(i + 1).padStart(2, '0'), close: 100000, high: 101000, low: 99000, trade_amount: 50e9, volume: 500000 }));
   const q = { price: 100000, upper: 130000, amt: 20e9, bids: [{ p: 99900, q: 10 }], asks: [{ p: 100100, q: 10 }] };
-  const base = X.makeOrder({ q, rows, perStockKrw: 1e7, opt: { stopPct: 5, rr: 3 } });
-  const up = X.makeOrder({ q, rows, perStockKrw: 1e7, opt: { stopPct: 5, rr: 3 }, force: { buy: 103000, qty: 10 } });
+  const base = X.makeOrder({ q, rows, perStockKrw: 1e7, opt: { stopPct: 5, rr: 3, noSupplyPct: 0 } });
+  const up = X.makeOrder({ q, rows, perStockKrw: 1e7, opt: { stopPct: 5, rr: 3, noSupplyPct: 0 }, force: { buy: 103000, qty: 10 } });
   assert.ok(up.target > base.target, '정정가가 높으면 목표도 같이 올라감');
   const rr = o => (o.target - o.buy) / (o.buy - o.plan.stop);
   assert.ok(Math.abs(rr(up) - 3) < 0.35, `정정 뒤 손익비가 3 부근(${rr(up).toFixed(2)})`);
@@ -258,12 +260,12 @@ test('손익비 하한: 목표가가 낮아 이익÷손실이 기준 미만이�
   assert.equal(X.rrOf({ buy: 100, target: 115, plan: { stop: 95 } }), 3);
   assert.equal(X.rrOf({ buy: 100, target: null, plan: { stop: 95 } }), null);
   assert.equal(X.retryable({ st: 'skipped', why: '손익비 1:0.2 — 기준(1:3) 미달' }, 3), false);
-  const s = await setup({ minRr: 5 });
+  const s = await setup({ minRr: 7 });
   const msg = await s.A.handleApproval('/매수 1');
-  assert.match(msg, /매수 안 함 — 손익비 1:[\d.]+ — 기준\(1:5\) 미달/);
+  assert.match(msg, /매수 안 함 — 손익비 1:[\d.]+ — 기준\(1:7\) 미달/);
   const o = s.runs[s.date].payload.orders['005930'];
   assert.equal(o.st, 'skipped'); assert.equal(s.db.t.paper_orders.size, 0);
-  assert.equal(o.snap.checks.rr.min, 5); assert.ok(o.snap.checks.rr.v < 5);
+  assert.equal(o.snap.checks.rr.min, 7); assert.ok(o.snap.checks.rr.v < 7);
   await s.c.close();
   const s2 = await setup({ minRr: 0 });                 // 끔 → 기존처럼 주문
   assert.match(await s2.A.handleApproval('/매수 1'), /가상 매수/); assert.equal(s2.db.t.paper_orders.size, 1);

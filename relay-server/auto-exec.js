@@ -3,7 +3,7 @@
    · 매수가·목표가·익절 단계는 매매 화면(web/index.html trdRecBids·buildPriceProfile·trdTarget·trdPlan·trdStopPrice)과 같은 계산을 옮긴 것
      - 매수가: 매수 호가 10단계 중 잔량이 가장 많은 가격(설정 buyPick='low' 면 가장 낮은 호가)
      - 목표가: 현재가 위 개인 순매수 매물대를 오늘 거래대금과 5거래일 평균 거래대금 중 큰 값으로 뚫을 수 있는 데까지 올라간 뒤 그 위 가장 큰 매물대 바로 아래.
-               위쪽 매물대가 없으면(신고가 등) 손절폭 × 3(손익비 1:3, 손절 5% → +15%), 전고점이 더 높으면 전고점. 상한가를 넘지 않음
+               위쪽 매물대가 없으면(신고가 등) 매수가의 +30%(2026-11-29 변경, 이전: 손절폭×3). 상한가를 넘지 않음
      - 익절: 매수가→목표가를 5등분(1단계는 최소 +3%), 수량 균등·나머지는 마지막 단계. 각 단계는 엔진의 트레일링 익절(기본 2%)
      - 손절: 매수가 × (1 − 5%) 호가 내림
    · 승인 직후 재확인: 체결강도 100%↑ · 알림 시점 가격 대비 ±1.5% 이내 · 시가 대비 +8% 이하 · VI·거래정지 아님
@@ -27,7 +27,7 @@ const PROFILE_DOWN = 0.30, PROFILE_UP = 0.70;
 // 2026-11-27: 매물대·전고점은 보유 전체 기간 누적(종목상세 매물대 차트와 동일). 창 제한 없음.
 const PROFILE_DAYS = Infinity;
 const profWin = rows => rows || [];
-const DEF = Object.freeze({ noTape: false, closeStop: false, noTp: false, tag: '', stopAbs: 0, stopPct: 5, rr: 3, minRr: 0, tpStyle: 'even', buyType: 'limit', runnerPct: 20, tp1Pct: 6, tp2Pct: 9, tp1Share: 50, ratchet: false, trail: 2, split: 5, minPct: 3, coef: 1, recheckPct: 1.5, openRiseMax: 8, cttrMin: 100, fillWaitMs: 180e3, cancelWaitMs: 180e3, repriceTo: 'bid1', smartBuy: false, smartCttr: 120, smartRise: 2, q1GapPct: 0.8, chaseAsk: false, chasePct: 1, chaseWaitMs: 180e3, rrSlack: 10, unfilledEnd: 'cancel', intentLostMs: 60e3 });
+const DEF = Object.freeze({ noTape: false, closeStop: false, noTp: false, tag: '', stopAbs: 0, stopPct: 5, rr: 3, noSupplyPct: 30, minRr: 0, tpStyle: 'even', buyType: 'limit', runnerPct: 20, tp1Pct: 6, tp2Pct: 9, tp1Share: 50, ratchet: false, trail: 2, split: 5, minPct: 3, coef: 1, recheckPct: 1.5, openRiseMax: 8, cttrMin: 100, fillWaitMs: 180e3, cancelWaitMs: 180e3, repriceTo: 'bid1', smartBuy: false, smartCttr: 120, smartRise: 2, q1GapPct: 0.8, chaseAsk: false, chasePct: 1, chaseWaitMs: 180e3, rrSlack: 10, unfilledEnd: 'cancel', intentLostMs: 60e3 });
 const REPRICE_KO = { bid1: '최우선 매수 호가', ask1: '최우선 매도 호가(바로 체결)', none: '정정하지 않음' };
 
 /* 주문 시점 스냅샷(F1): 호가·시가·재확인 수치 — 화면·일지에서 '왜 이 가격에 샀는지/못 샀는지' 복기용 */
@@ -64,7 +64,7 @@ function buildProfile(rows, n = 24, valueFn = r => +r.individual_net || 0) {
   return b.map((v, i) => ({ lo: lo + i * size, hi: lo + (i + 1) * size, v })).reverse();
 }
 /* 목표가 (trdTarget) */
-function calcTarget({ cur, prof, capEok, coef = 1, prevHigh = 0, upper = 0, stopPct = 5, rr = 3 }) {
+function calcTarget({ cur, prof, capEok, coef = 1, prevHigh = 0, upper = 0, stopPct = 5, rr = 3, noSupplyPct = 30 }) {
   const cap = Math.max(0, capEok || 0) * coef;
   const above = (prof || []).filter(b => b.lo >= cur - 1e-9).sort((a, b) => a.lo - b.lo);
   let cum = 0, ri = -1;
@@ -77,8 +77,9 @@ function calcTarget({ cur, prof, capEok, coef = 1, prevHigh = 0, upper = 0, stop
     target = below(top.lo); topLo = top.lo; topV = top.v;
   } else {
     mode = 'no-supply';
-    rrT = cur > 0 && stopPct > 0 && rr > 0 ? floorTick(cur * (1 + stopPct / 100 * rr)) : null;
-    target = Math.max(prevHigh > cur ? floorTick(prevHigh) : 0, rrT || 0) || null;
+    /* 2026-11-29: 위쪽 매물대가 없으면 목표 = 매수가 +noSupplyPct%(기본 30). 예전엔 손절×손익비(+15%)라 호가 단위 내림으로 1:2.8~2.9가 되어 minRr(3) 미달로 건너뛰었음(한진칼·셀트리온) */
+    rrT = cur > 0 && noSupplyPct > 0 ? floorTick(cur * (1 + noSupplyPct / 100)) : (cur > 0 && stopPct > 0 && rr > 0 ? floorTick(cur * (1 + stopPct / 100 * rr)) : null);
+    target = rrT || null;
   }
   if (target != null && upper > 0 && target > upper) { target = floorTick(upper); clipped = true; }
   if (target != null && target <= cur) { target = null; mode += '-none'; }
@@ -163,7 +164,7 @@ function makeOrder({ q, rows, perStockKrw, opt = {}, force = null }) {   // forc
   const prof = buildProfile(profWin(rows));
   /* 정정·직접 수정으로 매수가가 현재가보다 높아지면 목표(손익비 기준 목표 포함)도 그 매수가 기준으로 잡음 — 현재가 기준으로 두면 손절은 새 매수가, 목표는 옛 현재가라 손익비가 1:3 아래로 어긋남 */
   const base = force && force.buy > cur ? force.buy : cur;
-  const tgt = calcTarget({ cur: base, prof, capEok, coef: o.coef, prevHigh, upper: q.upper, stopPct: o.stopPct, rr: o.rr });
+  const tgt = calcTarget({ cur: base, prof, capEok, coef: o.coef, prevHigh, upper: q.upper, stopPct: o.stopPct, rr: o.rr, noSupplyPct: o.noSupplyPct });
   /* 하루 소화 근거(억원): 어제 거래대금 · 최근 5거래일 평균 · 오늘 지금까지 — 화면에서 매물대 소화 일수 계산에 씀 */
   const todayKst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const prevRow = [...rows].reverse().find(r => String(r.trade_date) < todayKst && +r.trade_amount > 0);

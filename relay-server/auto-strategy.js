@@ -122,6 +122,7 @@ const SCHEMA = {
     F('regimeDefense', '시장 상태', '방어 단계(30점 미만) 금액', 'num', 25, { min: 10, max: 100, step: 5, unit: '%' }),
     F('stopPct', '매도', '손절', 'num', 5, { min: 2, max: 10, step: 0.5, unit: '%' }),
     F('rr', '매도', '손익비(매물대 없을 때 목표)', 'num', 3, { min: 1, max: 5, step: 0.5, unit: '배' }),
+    F('noSupplyPct', '매도', '위쪽 매물대가 없을 때 최고 목표(매수가 대비)', 'num', 30, { min: 5, max: 100, step: 5, unit: '%' }),
     F('minRr', '매도', '손익비 하한(목표가 이익 ÷ 손절 손실, 미달이면 매수 안 함 · 0=끔)', 'num', 3, { min: 0, max: 5, step: 0.5, unit: '배' }),
     F('tpStyle', '매도', '익절 방식', 'enum', 'r', { opts: ENUM.tpStyle }),
     F('tp1Pct', '매도', '1단계 익절(고정 % 방식)', 'num', 6, { min: 1, max: 30, step: 0.5, unit: '%' }),
