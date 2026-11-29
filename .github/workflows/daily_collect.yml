@@ -58,13 +58,16 @@ jobs:
       - name: 거래일 확인 (공휴일 스킵)
         id: market_day
         run: |
-          if [ "${{ github.event_name }}" != "schedule" ]; then
+          # 2026-11-29: 수동 실행도 "오늘" 수집이면 주말·휴장일에는 건너뜁니다(토요일 수동 실행이 11/28 가짜 행을 만든 사고 방지).
+          # 날짜(target_date)를 직접 적은 수동 실행은 그 날짜를 수집하는 것이므로 그대로 진행합니다.
+          if [ "${{ github.event_name }}" != "schedule" ] && [ -n "${{ github.event.inputs.target_date }}" ]; then
             echo "is_market_day=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           TODAY=$(TZ=Asia/Seoul date +%F)
           HOLIDAYS="$(bash .github/scripts/holidays.sh)"   # 휴장일은 .github/holidays.txt 한 곳에서 관리
-          if echo " $HOLIDAYS " | grep -q " $TODAY "; then
+          DOW=$(TZ=Asia/Seoul date +%u)
+          if [ "$DOW" -ge 6 ] || echo " $HOLIDAYS " | grep -q " $TODAY "; then
             echo "is_market_day=false" >> "$GITHUB_OUTPUT"
             echo "⏸️ $TODAY 은 KRX 휴장일 — 이후 단계를 건너뜁니다"
           else
