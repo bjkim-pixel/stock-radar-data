@@ -349,6 +349,7 @@ function createLive(deps) {
     for (const o of tps) if (o.note !== 'trail') { await cancelKis(o, 'to_trail'); old = true; }   // 예전 방식(미리 걸어 둔 지정가) 익절 주문 정리
     if (old) return;
     const ses = SES.sessionOf(kst().min, q.info);
+    if (kst().min < 540) return;   // 2026-11-30: NXT 프리마켓(~09:00)에는 익절도 하지 않음(손절과 같은 규칙) — 09:00 정규장부터 판단
     if (!ses.open) return;
     const trail0 = pl.plan.trail > 0 ? pl.plan.trail : TRAIL_PCT;
     let avail = Math.min(p.qty - remain(mine(code, o => o.side === 'sell' && !isTp(o))), p.sellable + remain(tps));
