@@ -260,12 +260,12 @@ test('손익비 하한: 목표가가 낮아 이익÷손실이 기준 미만이�
   assert.equal(X.rrOf({ buy: 100, target: 115, plan: { stop: 95 } }), 3);
   assert.equal(X.rrOf({ buy: 100, target: null, plan: { stop: 95 } }), null);
   assert.equal(X.retryable({ st: 'skipped', why: '손익비 1:0.2 — 기준(1:3) 미달' }, 3), false);
-  const s = await setup({ minRr: 7 });
+  const s = await setup({ minRr: 5, noSupplyPct: 5 });
   const msg = await s.A.handleApproval('/매수 1');
-  assert.match(msg, /매수 안 함 — 손익비 1:[\d.]+ — 기준\(1:7\) 미달/);
+  assert.match(msg, /매수 안 함 — 손익비 1:[\d.]+ — 기준\(1:5\) 미달/);
   const o = s.runs[s.date].payload.orders['005930'];
   assert.equal(o.st, 'skipped'); assert.equal(s.db.t.paper_orders.size, 0);
-  assert.equal(o.snap.checks.rr.min, 7); assert.ok(o.snap.checks.rr.v < 7);
+  assert.equal(o.snap.checks.rr.min, 5); assert.ok(o.snap.checks.rr.v < 5);
   await s.c.close();
   const s2 = await setup({ minRr: 0 });                 // 끔 → 기존처럼 주문
   assert.match(await s2.A.handleApproval('/매수 1'), /가상 매수/); assert.equal(s2.db.t.paper_orders.size, 1);
