@@ -11,7 +11,7 @@ async function rig({ pExtra = {}, smx = [{ win: '21', st: 'CONT', lead_nm: '외�
   const db = fakeDb(), c = await boot(db, {});
   const runs = {}, cfg = { main: { on: true, liveOn: true, perStockKrw: 1000000 } }, sent = [];
   const kst = () => { const d = new Date(c.st.clock + 9 * 3600e3); return { date: d.toISOString().slice(0, 10), min: d.getUTCHours() * 60 + d.getUTCMinutes() }; };
-  const I0 = { ...ST.defaults('intraday'), ...ST.BUILTIN.find(b => b.id === 'pullback-default').preset, ...pExtra };
+  const I0 = { ...ST.defaults('intraday'), ...ST.BUILTIN.find(b => b.id === 'pullback-default').preset, pbRef: 'open', ...pExtra };
   const v = ST.validate('intraday', I0); assert.ok(v.val, JSON.stringify(v.errs));
   const I = { id: 'pullback-default', name: '눌림목', version: 1, enabled: true, params: v.val, letter: 'A' };
   const C = { id: 'closing-default', version: 1, enabled: false, params: ST.defaults('closing') };
