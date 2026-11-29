@@ -2,6 +2,10 @@ name: "[수시] 키움 보유계좌수 엑셀 반영 | 수동·엑셀 푸시 | �
 # data/kiwoom_accounts.csv(우선) 또는 .xlsx 를 저장소에 올리면(푸시) 자동 실행, 수동 실행도 가능. 여러 번 실행해도 안전(upsert).
 on:
   workflow_dispatch:
+    inputs:
+      with_xlsx:
+        description: "true: CSV 반영 전에 엑셀(data/kiwoom_accounts.xlsx)을 먼저 반영 — 종목 삭제 등으로 빠진 시장구분(코스피/코스닥) 복구용"
+        default: "false"
   push:
     branches: [main]
     paths: ["data/kiwoom_accounts.xlsx", "data/kiwoom_accounts.csv"]
@@ -20,6 +24,9 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: pip install psycopg2-binary openpyxl
+      - name: 엑셀 먼저 반영(복구용, 수동 실행 때만)
+        if: inputs.with_xlsx == 'true'
+        run: python 130_kiwoom_accounts_import.py data/kiwoom_accounts.xlsx | tee kiwoom_accounts_xlsx.md
       - run: python 130_kiwoom_accounts_import.py | tee kiwoom_accounts_report.md
       - name: Publish report
         if: always()
