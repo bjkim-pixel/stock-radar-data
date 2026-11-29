@@ -1669,8 +1669,8 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   <div class="card" style="margin-top:16px"><h3>매집 종목 안내 <span class="r" id="kwAsof"></span></h3>
     <div class="note" style="line-height:1.7">
       <b>무엇을 보나</b> — 키움증권 HTS 1331의 "회원 보유 계좌수"입니다. 키움증권 회원은 대부분 개인이므로, 계좌수가 줄어든다는 것은 개인 물량이 줄어든다는 뜻이고 그만큼 스마트머니(누군지는 알 수 없음)가 매집하고 있을 가능성이 있다고 봅니다.<br>
-      <b>6월 대비</b> = 가장 최근 날짜 계좌수 ÷ 6월 첫 기록 <span id="kwD6"></span> 계좌수 × 100<br>
-      <b>8월 대비</b> = 가장 최근 날짜 계좌수 ÷ 8월 첫 기록 <span id="kwD8"></span> 계좌수 × 100<br>
+      <b>6월 대비</b> = 가장 최근 날짜 계좌수 ÷ 6월 기준일 <span id="kwD6"></span> 계좌수 × 100<br>
+      <b>8월 대비</b> = 가장 최근 날짜 계좌수 ÷ 8월 기준일 <span id="kwD8"></span> 계좌수 × 100<br>
       예) 5,020 → 2,745 이면 54.7% (계좌수가 약 45% 줄어듦). <b>100%보다 작을수록 줄어든 종목</b>이고, 낮을수록 칸 배경이 진해집니다(70% 이하는 글씨도 굵게).<br>
       <b>표 보기</b> — 머리글(6월 대비·8월 대비·날짜별 계좌수·종목)을 누르면 오름차순 ▲ ↔ 내림차순 ▾ 으로 정렬됩니다. 기본은 6월 대비 오름차순입니다. 최근 날짜 값이 없는 종목은 비율이 "–"이고 정렬해도 맨 아래입니다.<br>
     </div>
@@ -1879,7 +1879,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div id="svBdSum"></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0"><label style="font-size:12px;color:var(--ink-3)">정렬 <select id="svBdSort" style="font-size:12.5px"><option value="cap">시가총액</option><option value="today">오늘 등락률</option><option value="hold">외국인 보유율 변화(20일)</option><option value="f">외국인 순매수</option><option value="i">기관합계 순매수</option><option value="p">연기금 순매수</option><option value="n">개인 순매수</option><option value="kw">통장 6월(낮은 순)</option></select></label></div>
     <div id="svBd"><div class="load sk"></div></div>
-    <div class="note">반도체 업종 82종목 전체입니다. <b>종목을 누르면 아래로 ⑦ 매집·이탈 진단이 펼쳐지고</b>(외+기 누적과 주체별 누적, 외국인 보유율 추이), 종목명을 누르면 종목상세로 이동합니다. 주도 세력과 매집 상태는 종목상세와 같은 진단(외국인+기관합계 누적, 선택한 기간 기준)이고, 주체별 누적은 그 기간 순매수 합계(억원)입니다. 외국인 보유율은 매일 저녁 수집하는 상장주식 대비 외국인 보유 비율이며, 20일 변화는 %p입니다. 기관의 실제 보유 잔고는 공개 자료가 없어 순매수 누적으로 대신합니다. 통장 = 키움증권 보유 계좌수(최근 ÷ 6월·8월 첫 기록, 낮을수록 개인 물량 감소).</div></div>
+    <div class="note">반도체 업종 82종목 전체입니다. <b>종목을 누르면 아래로 ⑦ 매집·이탈 진단이 펼쳐지고</b>(외+기 누적과 주체별 누적, 외국인 보유율 추이), 종목명을 누르면 종목상세로 이동합니다. 주도 세력과 매집 상태는 종목상세와 같은 진단(외국인+기관합계 누적, 선택한 기간 기준)이고, 주체별 누적은 그 기간 순매수 합계(억원)입니다. 외국인 보유율은 매일 저녁 수집하는 상장주식 대비 외국인 보유 비율이며, 20일 변화는 %p입니다. 기관의 실제 보유 잔고는 공개 자료가 없어 순매수 누적으로 대신합니다. 통장 = 키움증권 보유 계좌수(최근 ÷ 6월·8월 기준일, 낮을수록 개인 물량 감소).</div></div>
   <details class="card" id="semiRef" style="padding:10px 12px"><summary style="cursor:pointer;list-style:none"><h3 style="margin:0">참고 지표 <span class="r faint">눌러서 펼치기 · 이전 카드 모음</span></h3></summary>
   <div id="semiRefBody" style="margin-top:10px">
   <div class="card" style="margin-top:0"><h3>A. 국면 요약</h3>
@@ -1959,7 +1959,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="qf seg" id="liveK6" style="margin-bottom:8px"><span class="faint" style="font-size:11px;align-self:center;margin-right:4px;min-width:44px">통장 6월</span><button class="fchip" data-v="" aria-pressed="true">전체</button><button class="fchip" data-v="100" aria-pressed="false">100%↓</button><button class="fchip" data-v="90" aria-pressed="false">90%↓</button><button class="fchip" data-v="80" aria-pressed="false">80%↓</button><button class="fchip" data-v="70" aria-pressed="false">70%↓</button></div>
     <div class="qf seg" id="liveK8" style="margin-bottom:8px"><span class="faint" style="font-size:11px;align-self:center;margin-right:4px;min-width:44px">통장 8월</span><button class="fchip" data-v="" aria-pressed="true">전체</button><button class="fchip" data-v="100" aria-pressed="false">100%↓</button><button class="fchip" data-v="90" aria-pressed="false">90%↓</button><button class="fchip" data-v="80" aria-pressed="false">80%↓</button><button class="fchip" data-v="70" aria-pressed="false">70%↓</button></div>
     <div class="note" style="margin-bottom:8px">거래대금(오늘 누적, 억원 이상)을 고르면 그 조건을 넘는 종목만 등락률 순서로 보입니다 — 시총 "전체"는 KIS 등락률 순위 30종목 안에서만 걸러지니 시총 1조 이상과 함께 쓰는 게 정확합니다. 시가총액 기준으로 나눠 오늘 등락률 상위를 봅니다(전체 = 코스피·코스닥 전 종목, 나머지는 시총이 기준 이상인 종목만). 순위 후보는 KIS에서 8초마다 새로 받고, 후보 12종목의 가격은 KIS 실시간 체결가로 바로 갱신해 순위를 다시 매깁니다. 순위 밖으로 밀린 종목은 빠지고 새로 올라온 종목이 들어옵니다. ETF·ETN·스팩·우선주는 뺐습니다. 시총 = 상장주식수 × 현재가.</div>
-    <div class="tw"><table><thead><tr><th>순위</th><th class="l">종목<span class="nmh" title="드래그: 종목명 폭 조절 · 탭: 6자→11자→전체(업종 표시) 순환">↔</span></th><th title="키움증권 회원 보유 계좌수: 최근 ÷ 6월 첫 기록 (낮을수록 개인 물량 감소)">통장 6월</th><th title="최근 ÷ 8월 첫 기록">통장 8월</th><th>현재가</th><th title="현재가가 오늘 시가 대비 몇 % 올랐는지">당일시가</th><th title="현재가가 전일 종가 대비 몇 % 올랐는지(등락률)">전일종가</th><th title="현재가 ÷ 당일 최고가. 100%면 지금이 당일 고가, 낮을수록 고점 대비 밀린 것(KIS 당일 고가 기준)">고가比</th><th>시총</th><th title="이 종목을 구성종목(상위 30)에 담은 ETF 수">ETF</th><th>거래대금</th><th title="외국인·기관 잠정(추정) 순매수 = 증권사 집계 수량 × 현재가. 외국인 09:30·기관 10:00부터, 이후 11:20·13:20·14:30 갱신. 시총 1조 이상 구간만 표시">외국인(잠정)</th><th title="외국인·기관 잠정(추정) 순매수 = 증권사 집계 수량 × 현재가. 외국인 09:30·기관 10:00부터, 이후 11:20·13:20·14:30 갱신. 시총 1조 이상 구간만 표시">기관(잠정)</th><th title="KIS 실시간 체결강도(당일 누적). 100 넘으면 매수 체결이 더 많음. 화살표는 약 5분 전 대비. 실시간 구독 종목만 표시(폴링 종목은 –)">체결강도</th><th title="프로그램매매 순매수(당일 누적, KIS 현재가 시세 · 30초 갱신). 수량×현재가로 환산">프로그램</th><th title="거래량 회전율 = 당일 거래량 ÷ 상장주식수 (KIS 현재가 시세)">회전율</th><th title="현재가가 당일 고가면 '당일', 52주 최고가 이상이면 '52주'">신고가</th><th title="1분 내 대량체결 횟수 · 거래대금 급증 배수 · 분당 유동성(직전 5분 평균). 이 화면을 연 뒤 체결로 집계">순간수급</th><th>거래량</th><th title="이 화면에서 TOP 10에 들어온 뒤 지난 시간">진입 후</th><th>변동</th><th title="종목상세의 주도 세력 — 매집 구간(저점→고점)에서 외+기 순매수가 가장 큰 주체(전체 기간)">주도</th><th title="주도 주체의 최근 5일·20일 순매수 방향">추세</th></tr></thead>
+    <div class="tw"><table><thead><tr><th>순위</th><th class="l">종목<span class="nmh" title="드래그: 종목명 폭 조절 · 탭: 6자→11자→전체(업종 표시) 순환">↔</span></th><th title="키움증권 회원 보유 계좌수: 최근 ÷ 6월 기준일 (낮을수록 개인 물량 감소)">통장 6월</th><th title="최근 ÷ 8월 기준일">통장 8월</th><th>현재가</th><th title="현재가가 오늘 시가 대비 몇 % 올랐는지">당일시가</th><th title="현재가가 전일 종가 대비 몇 % 올랐는지(등락률)">전일종가</th><th title="현재가 ÷ 당일 최고가. 100%면 지금이 당일 고가, 낮을수록 고점 대비 밀린 것(KIS 당일 고가 기준)">고가比</th><th>시총</th><th title="이 종목을 구성종목(상위 30)에 담은 ETF 수">ETF</th><th>거래대금</th><th title="외국인·기관 잠정(추정) 순매수 = 증권사 집계 수량 × 현재가. 외국인 09:30·기관 10:00부터, 이후 11:20·13:20·14:30 갱신. 시총 1조 이상 구간만 표시">외국인(잠정)</th><th title="외국인·기관 잠정(추정) 순매수 = 증권사 집계 수량 × 현재가. 외국인 09:30·기관 10:00부터, 이후 11:20·13:20·14:30 갱신. 시총 1조 이상 구간만 표시">기관(잠정)</th><th title="KIS 실시간 체결강도(당일 누적). 100 넘으면 매수 체결이 더 많음. 화살표는 약 5분 전 대비. 실시간 구독 종목만 표시(폴링 종목은 –)">체결강도</th><th title="프로그램매매 순매수(당일 누적, KIS 현재가 시세 · 30초 갱신). 수량×현재가로 환산">프로그램</th><th title="거래량 회전율 = 당일 거래량 ÷ 상장주식수 (KIS 현재가 시세)">회전율</th><th title="현재가가 당일 고가면 '당일', 52주 최고가 이상이면 '52주'">신고가</th><th title="1분 내 대량체결 횟수 · 거래대금 급증 배수 · 분당 유동성(직전 5분 평균). 이 화면을 연 뒤 체결로 집계">순간수급</th><th>거래량</th><th title="이 화면에서 TOP 10에 들어온 뒤 지난 시간">진입 후</th><th>변동</th><th title="종목상세의 주도 세력 — 매집 구간(저점→고점)에서 외+기 순매수가 가장 큰 주체(전체 기간)">주도</th><th title="주도 주체의 최근 5일·20일 순매수 방향">추세</th></tr></thead>
       <tbody id="liveBody"><tr><td colspan="20" class="load sk"></td></tr></tbody></table></div>
   </div>
   <div class="card" style="margin-top:12px"><details id="liveLogBox"><summary style="cursor:pointer;list-style:none"><h3 style="margin:0">진입·이탈 기록 <span class="r">이 화면을 연 뒤 · 눌러서 펼치기</span></h3></summary><div id="liveLog" class="note" style="margin-top:8px">아직 변동이 없습니다</div></details></div>
@@ -2291,7 +2291,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="tw tw-scroll tw-rank"><table><thead><tr>
       <th class="l">#</th><th class="l">종목</th><th>종가</th><th>등락률</th><th class="grp">시총</th>
       <th class="opt">거래대금</th><th class="opt">거래량비</th>
-      <th>무게/주식수</th><th class="grp" title="키움증권 회원 보유 계좌수: 최근 ÷ 6월 첫 기록">매집 6월</th><th title="최근 ÷ 8월 첫 기록">매집 8월</th>
+      <th>무게/주식수</th><th class="grp" title="키움증권 회원 보유 계좌수: 최근 ÷ 6월 기준일">매집 6월</th><th title="최근 ÷ 8월 기준일">매집 8월</th>
       <th class="grp opt">종가위치</th><th class="opt">52주 신고가</th><th class="opt">신고가일</th><th>단계</th>
     </tr></thead><tbody id="stkBody"><tr><td colspan="15" class="load">업종을 선택하세요</td></tr></tbody></table></div>
     <div class="note"><span id="stkOut"></span> 종목명을 누르면 종목 상세로 이동합니다.</div>
@@ -2321,10 +2321,10 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <select id="dSel" class="df" title="종목명 (코드는 아래 종목 정보에 표시)"></select>
     </div>
     <div class="dfrow" style="margin-top:5px">
-      <select id="dKwF" class="df" title="키움증권 회원 보유 계좌수 비율(최근 ÷ 6월/8월 첫 기록)로 종목 목록 좁히기 — 낮을수록 개인 물량 감소(매집 가능성)">
+      <select id="dKwF" class="df" title="키움증권 회원 보유 계좌수 비율(최근 ÷ 6월/8월 기준일)로 종목 목록 좁히기 — 낮을수록 개인 물량 감소(매집 가능성)">
         <option value="">매집</option>
-        <optgroup label="6월 대비 (최근 ÷ 6월 첫 기록)"><option value="r6:70">6월 대비 70% 이하</option><option value="r6:80">6월 대비 80% 이하</option><option value="r6:90">6월 대비 90% 이하</option><option value="r6:99.99">6월 대비 100% 미만</option></optgroup>
-        <optgroup label="8월 대비 (최근 ÷ 8월 첫 기록)"><option value="r8:70">8월 대비 70% 이하</option><option value="r8:80">8월 대비 80% 이하</option><option value="r8:90">8월 대비 90% 이하</option><option value="r8:99.99">8월 대비 100% 미만</option></optgroup>
+        <optgroup label="6월 대비 (최근 ÷ 6월 기준일)"><option value="r6:70">6월 대비 70% 이하</option><option value="r6:80">6월 대비 80% 이하</option><option value="r6:90">6월 대비 90% 이하</option><option value="r6:99.99">6월 대비 100% 미만</option></optgroup>
+        <optgroup label="8월 대비 (최근 ÷ 8월 기준일)"><option value="r8:70">8월 대비 70% 이하</option><option value="r8:80">8월 대비 80% 이하</option><option value="r8:90">8월 대비 90% 이하</option><option value="r8:99.99">8월 대비 100% 미만</option></optgroup>
       </select>
       <select id="dDivF" class="df" title="배당수익률로 종목 목록 좁히기 (배당 정보가 있는 종목만)">
         <option value="">배당수익률</option>
@@ -3337,7 +3337,7 @@ function liveFcPass(x){
   if(L.fg&&!fcPass(F.err==null&&F.fq!=null&&px?F.fq*px:null,L.fg))return false;
   if(L.ob&&!fcPass(F.err==null&&F.oq!=null&&px?F.oq*px:null,L.ob))return false;
   if(L.pg&&!fcPass(P.err==null&&P.pgAmt!=null?P.pgAmt:null,L.pg))return false;
-  if(L.k6||L.k8){const m=(S.kwMap||{})[x.code]||{};if(L.k6&&!(m.r6!=null&&m.r6*100<=+L.k6))return false;if(L.k8&&!(m.r8!=null&&m.r8*100<=+L.k8))return false;}   // 통장수 비율(최근÷6월·8월 첫 기록) 이하만 — 값이 없는 종목은 제외
+  if(L.k6||L.k8){const m=(S.kwMap||{})[x.code]||{};if(L.k6&&!(m.r6!=null&&m.r6*100<=+L.k6))return false;if(L.k8&&!(m.r8!=null&&m.r8*100<=+L.k8))return false;}   // 통장수 비율(최근÷6월·8월 기준일) 이하만 — 값이 없는 종목은 제외
   if(L.cs){const C=(S.liveCs||{})[x.code]||{};const v=x.cttr!=null&&isFinite(x.cttr)?x.cttr:(C.err==null?C.cttr:null);if(!(v!=null&&v>=+L.cs))return false;}
   return true;
 }
@@ -6671,7 +6671,7 @@ function semiRenderB6(){
   const key={cap:r=>r.cap,today:r=>r.today,hold:r=>r.h20,f:r=>r.fp&&r.fp.f,i:r=>r.fp&&r.fp.i,p:r=>r.fp&&r.fp.p,n:r=>r.fp&&r.fp.n,kw:r=>r.r6==null?null:-r.r6}[st.sort]||(r=>r.cap);
   rows.sort((a,b)=>{const x=key(a),y=key(b);return (y==null?-1e18:y)-(x==null?-1e18:x);});
   $("#svBdSub").textContent=`${rows.length}종목 · ${st.win==="63"?"3":"6"}개월 기준${B&&B.hasHold?"":" · 외국인 보유율 수집 전"}`;
-  const hd=`<tr><th class="l sv-nm">종목</th><th>시총</th><th>오늘</th><th>외국인 보유율<div class="faint">최근 6개월</div></th><th>주도 세력</th><th>매집 상태</th><th>주체별 누적<div class="faint">${st.win==="63"?"3":"6"}개월</div></th><th title="키움 보유 계좌수: 최근 ÷ 6월 첫 기록">통장 6월</th><th>8월</th></tr>`;
+  const hd=`<tr><th class="l sv-nm">종목</th><th>시총</th><th>오늘</th><th>외국인 보유율<div class="faint">최근 6개월</div></th><th>주도 세력</th><th>매집 상태</th><th>주체별 누적<div class="faint">${st.win==="63"?"3":"6"}개월</div></th><th title="키움 보유 계좌수: 최근 ÷ 6월 기준일">통장 6월</th><th>8월</th></tr>`;
   const gl={big:"대형",pre:"전",post:"후",etc:""};
   const body=rows.map(r=>{
     const S0=r.sm&&SMX_ST[r.sm.st],T=r.sm&&r.sm.lead_trend?(LEAD_TR[r.sm.lead_trend]||LEAD_TR.FLAT):null;
@@ -8871,7 +8871,9 @@ async function dartInit(){
 }
 
 /* ══ 매집(키움 보유계좌수) 6월·8월 대비 비율 — 종목 표 공용 ══ */
-function kwBaseOf(dates,m){const a=dates.filter(d=>+d.slice(5,7)===m);return a.length?a[0]:null;}
+/* 6월·8월 기준일 — 사용자 엑셀(보유계좌수 CSV)의 6월·8월 열과 같은 값이 나오는 날짜(2026-11-29 확인: 6/19, 8/14). 그 날짜 기록이 없으면 그 달 첫 기록으로 대체 */
+const KW_BASE={6:"2026-06-19",8:"2026-08-14"};
+function kwBaseOf(dates,m){if(KW_BASE[m]&&dates.includes(KW_BASE[m]))return KW_BASE[m];const a=dates.filter(d=>+d.slice(5,7)===m);return a.length?a[0]:null;}
 /* 종목 수가 늘어(2,700+) 한 번에 2000행 제한에 걸리므로 1000행씩 이어서 받음 */
 async function kwFetchAll(sel){let out=[];for(let o=0;o<10000;o+=1000){const r=await q("v_kiwoom_accounts",`select=${sel}&order=code.asc&limit=1000&offset=${o}`);out=out.concat(r||[]);if(!r||r.length<1000)break;}return out;}
 function kwLoadMap(){
@@ -8939,7 +8941,7 @@ function scrCells(r,ord){const c=scrCellChunks(r);return (ord||SCR_ORD_DEF).map(
    윗줄에는 그룹명·단독 열, 아랫줄에는 세부(3M·1M·1W 등)만 둬서 가로 폭을 줄입니다. */
 const SCR_HD=[
   ["종가","g1"],["등락률","g1"],["무게/주식수","g1"],
-  {top:"매집",g:"g1",title:"키움증권 회원 보유 계좌수 비율 = 최근 ÷ 기준월 첫 기록. 낮을수록 개인 물량이 줄어든 종목(매집 가능성). 매집 종목 탭 참고",subs:[["6월","최근 ÷ 6월 첫 기록 계좌수"],["8월","최근 ÷ 8월 첫 기록 계좌수"]]},
+  {top:"매집",g:"g1",title:"키움증권 회원 보유 계좌수 비율 = 최근 ÷ 기준월 기준일. 낮을수록 개인 물량이 줄어든 종목(매집 가능성). 매집 종목 탭 참고",subs:[["6월","최근 ÷ 6월 기준일 계좌수"],["8월","최근 ÷ 8월 기준일 계좌수"]]},
   {top:"개별RS",g:"g2",subs:[["5"],["20"]]},
   {top:"1개월",g:"g3",subs:[["외+기"],["주도"]]},
   {top:"2개월",g:"g3",subs:[["외+기"],["주도"]],nogrp:1},
@@ -9165,7 +9167,7 @@ async function loadDetail(code){
       <div class="faint num" style="font-size:12px">${sum.market_cap!=null?N(+sum.market_cap/JO,1)+"조":"–"}</div>
       ${isEtf?"":`<div class="faint num" data-etfn="${code}" data-fmt="1" style="font-size:12px" title="이 종목을 구성종목(상위 30)에 담은 ETF 수 · 우리 DB 등록 ETF 기준"></div>`}
       ${isEtf?"":'<div class="faint num" id="dPer" style="font-size:12px;display:none"></div>'}
-      <div class="faint num" id="dKw" style="font-size:12px" title="키움증권 회원 보유 계좌수: 최근 ÷ 6월(8월) 첫 기록. 낮을수록 개인 물량 감소(매집 가능성)"></div>
+      <div class="faint num" id="dKw" style="font-size:12px" title="키움증권 회원 보유 계좌수: 최근 ÷ 6월(8월) 기준일. 낮을수록 개인 물량 감소(매집 가능성)"></div>
     </div>
     ${hl.H?`<div style="display:flex;flex-direction:column;gap:2px" title="이력 ${rows[0].trade_date} ~ ${last.trade_date} 중 장중 최고가·최저가">
       <div class="num up" style="font-size:12px">최고 <b>${N(hl.H.v,0)}</b> <span style="font-size:11px">${shortDate(hl.H.d)}</span></div>
@@ -9702,7 +9704,7 @@ const SM_SUBJ_DEF=["foreign","inv_trust","pe","pension"];
 S.peW=120;S.peMkt="all";S.peTopPeriod="1d";S.peTopSort="amt";S._peOpen=false;
 /* ══ 매집 종목: 키움증권 회원 보유 계좌수 ══ */
 S.kw={rows:null,dates:[],mkt:"all",q:"",sort:{k:"r6",dir:1}};
-function kwMonthBase(dates,m){const a=dates.filter(d=>+d.slice(5,7)===m);return a.length?a[0]:null;}
+function kwMonthBase(dates,m){return kwBaseOf(dates,m);}
 async function kwOpen(){
   if(S._kwOpen)return;S._kwOpen=true;
   $("#kwMktSel").addEventListener("seg-change",e=>{S.kw.mkt=e.detail;kwRender();});
@@ -11267,7 +11269,7 @@ function renderPairCard(code,sum,rows,flowRow){
       <span>업종RS ${sum.sector_rs_rank?sum.sector_rs_rank+"위":"–"}</span>
       <span data-etfn="${code}" data-fmt="1" title="이 종목을 구성종목(상위 30)에 담은 ETF 수"></span>
       <span id="pcPer_${code}" style="display:none"></span>
-      <span id="pcKw_${code}" title="키움증권 회원 보유 계좌수: 최근 ÷ 6월(8월) 첫 기록. 낮을수록 개인 물량 감소(매집 가능성)"></span>
+      <span id="pcKw_${code}" title="키움증권 회원 보유 계좌수: 최근 ÷ 6월(8월) 기준일. 낮을수록 개인 물량 감소(매집 가능성)"></span>
     </div>`;
   kwLoadMap().then(m=>{const e=$("#pcKw_"+code),v=m[code];if(e&&v)e.innerHTML=`매집 6월 <b style="${kwStyle(v.r6)}">${kwFmt(v.r6)}</b> · 8월 <b style="${kwStyle(v.r8)}">${kwFmt(v.r8)}</b>`;});
   headEl.querySelector(".pc-name").onclick=()=>{go("detail",code);};
