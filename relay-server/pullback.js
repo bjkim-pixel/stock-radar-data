@@ -2,7 +2,7 @@
 /* 눌림목 매매("기준봉 시가 회복", 2026-11-26 규칙 교체 · 198 백테스트 근거) — 순수 계산(네트워크·DB 없음)
    기준봉 = 양봉(시가 대비 +bodyPct% 이상) · 종가가 그날 고저폭 상단 closePos% 이상 · 무게/주식수 ≥ wMin · 거래대금 ≥ barAmtEok억 이면서 직전 20일 평균의 barAmtX배 이상
    관찰   = 최근 maxAge 거래일(≈3개월) 안 기준봉 중 무게 큰 2개(1위·2위) · 시총 ≥ capMin
-   기준가 = 기준봉의 시가(ref='open', 기본) 또는 평균가(거래대금÷거래량, ref='vwap')
+   기준가 = 기준봉의 종가(ref='close', 2026-11-29 기본) · 시가(ref='open') · 또는 평균가(거래대금÷거래량, ref='vwap')
    무장   = 그 뒤 종가가 기준가 아래(dipPct 만큼 이상)로 내려간 적이 있고, 그 뒤 기준가 +breakPct% 위로 종가 마감한 적은 없음(= 아직 못 되찾은 눌림 상태)
    수급   = 종목상세 스마트머니(smx_state) 1개월·3개월 모두 매집 지속/정체 · 주도 세력이 팔고 있지 않을 것
    매수   = 무장 상태에서 오늘 현재가가 기준가 +breakPct% 이상 돌파(단 +chasePct% 까지) → 15:10 시장가. 기준봉이 둘이면 오늘 돌파한 것 중 기준가에 가까운 쪽
@@ -32,7 +32,7 @@ function candleDays(hist, P = {}) {
 function levelsOf(hist, P = {}) {
   const o = { ...DEF, ...P }, m = (hist || []).length;
   const c = candleDays(hist, o).filter(x => m - x.i >= 2 && m - x.i <= o.maxAge).sort((x, y) => y.w - x.w).slice(0, 2);
-  return c.map((x, k) => ({ ...x, rk: k + 1, age: m - x.i, ref: o.ref === 'vwap' ? x.vw : x.o })).filter(x => x.ref > 0);
+  return c.map((x, k) => ({ ...x, rk: k + 1, age: m - x.i, ref: o.ref === 'vwap' ? x.vw : o.ref === 'close' ? x.c : x.o })).filter(x => x.ref > 0);
 }
 
 /* 한 수준의 상태. hist = 그 종목의 1·2위일 이후(그날 포함, 오늘 제외) 일봉 오름차순 [{d,c}] — hist[0] 이 1·2위일.
@@ -89,7 +89,7 @@ function score(sig) {
 }
 
 function reasons(sig) {
-  const kind = sig.refKind === 'vwap' ? '평균가' : '시가';
+  const kind = sig.refKind === 'vwap' ? '평균가' : sig.refKind === 'close' ? '종가' : '시가';
   const r = [`${sig.barDate.slice(5)} 기준봉(양봉 +${(+sig.body || 0).toFixed(1)}% · 종가 상단 ${Math.round(sig.pos || 0)}% · 무게 ${(sig.w * 100).toFixed(0)}% · 거래대금 ${Math.round(sig.amtEok || 0).toLocaleString('ko-KR')}억) — 기준가(${kind}) ${Math.round(sig.ref).toLocaleString('ko-KR')}원`];
   r.push(`${sig.dipDate ? sig.dipDate.slice(5) + ' 종가가 기준가 아래로 빠진 뒤 ' : ''}현재가 ${sig.gapPct >= 0 ? '+' : ''}${sig.gapPct.toFixed(1)}%로 기준가를 돌파`);
   if (sig.sm) { const a = sig.sm['21'], b = sig.sm['63']; const f = x => (x ? `${SM_ST_KO[x.st] || x.st}${x.lead ? '·' + x.lead : ''}${x.trend ? ' ' + (SM_TR_KO[x.trend] || x.trend) : ''}` : '자료 없음'); r.push(`스마트머니 1개월 ${f(a)} / 3개월 ${f(b)}`); }

@@ -29,7 +29,7 @@ for T in ("2026-11-23", "2026-11-24", "2026-11-25"):
     lv = sorted([k for k in candles(hist) if 2 <= m-k['i'] <= 63], key=lambda k: -k['w'])[:2]
     if not lv: O.append("- 관찰 기준봉 없음(최근 63거래일 내 기준봉 0개)"); continue
     for r, k in enumerate(lv, 1):
-        seg = hist[k['i']:]; ref = k['o']; armed = False; dip = None; minc = 9e18
+        seg = hist[k['i']:]; ref = k['c']; armed = False; dip = None; minc = 9e18
         for j in range(1, len(seg)):
             cl = seg[j]['c']; minc = min(minc, cl)
             if cl < ref:
@@ -37,8 +37,8 @@ for T in ("2026-11-23", "2026-11-24", "2026-11-25"):
                 armed = True
             elif armed and cl >= ref*1.01: armed = False; dip = None
         gap = (today['c']/ref-1)*100 if today else None; gh = (today['h']/ref-1)*100 if today else None
-        O.append(f"- {r}위 기준봉 {k['d']}(무게 {k['w']:.2f}) 기준가(시가) {ref:.0f} · 경과 {len(seg)}일 · 무장 {armed}(눌림 시작 {dip}) · 가장 깊은 종가 {(minc/ref-1)*100:.1f}% · 당일 종가 {gap:+.1f}%/고가 {gh:+.1f}% (돌파구간 +1~+6%)")
+        O.append(f"- {r}위 기준봉 {k['d']}(무게 {k['w']:.2f}) 기준가(종가) {ref:.0f} · 경과 {len(seg)}일 · 무장 {armed}(눌림 시작 {dip}) · 가장 깊은 종가 {(minc/ref-1)*100:.1f}% · 당일 종가 {gap:+.1f}%/고가 {gh:+.1f}% (돌파구간 +1~+6%)")
 c.execute("select win,st,lead_nm,lead_trend from smx_state where code=%s and win in ('21','63')", (CODE,)); O.append(f"\n- 스마트머니(현재값, 과거 시점 값은 저장 안 됨): {c.fetchall()}")
 c.execute("select trade_date,open,high,low,close from daily_price where code=%s and trade_date between '2026-11-16' and '2026-11-27' order by 1", (CODE,))
 O.append("\n## 최근 일봉(시/고/저/종)"); [O.append(f"- {r[0]} {r[1]} {r[2]} {r[3]} {r[4]}") for r in c.fetchall()]
-open("pb_ahnlab.md", "w", encoding="utf-8").write("\n".join(O)); print("\n".join(O))
+open("pb_ahnlab2.md", "w", encoding="utf-8").write("\n".join(O)); print("\n".join(O))

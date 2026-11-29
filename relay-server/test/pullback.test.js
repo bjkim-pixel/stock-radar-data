@@ -101,5 +101,5 @@ test('기본 전략: 눌림목은 꺼진 가상 전략으로 등록되고 검증
   const row = ST.BUILTIN.find(x => x.id === 'pullback-default');
   assert.equal(ST.validate('intraday', { ...r.val, pbWMin: 2 }).errs[0].key, 'pbWMin');
   assert.equal(row.kind, 'intraday');
-  assert.equal(r.val.pbSmGate, true); assert.equal(r.val.pbMaxAge, 63); assert.equal(r.val.pbBreakPct, 1); assert.equal(r.val.pbRef, 'open'); assert.equal(r.val.pbDipPct, 0); assert.equal(r.val.pbHoldDays, 0); assert.equal(r.val.pbWMin, 0.5);
+  assert.equal(r.val.pbSmGate, true); assert.equal(r.val.pbMaxAge, 63); assert.equal(r.val.pbBreakPct, 1); assert.equal(r.val.pbRef, 'close'); assert.equal(r.val.pbDipPct, 0); assert.equal(r.val.pbHoldDays, 0); assert.equal(r.val.pbWMin, 0.5);
 });

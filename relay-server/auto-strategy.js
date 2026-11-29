@@ -25,7 +25,7 @@ const ENUM = {
   fixed: '고정 % 단계(예: +6%·+9%에서 나눠 팔기)', even: '예전 방식(목표까지 균등 분할)' },
   unfilledEnd: { cancel: '취소', keep: '장 마감까지 유지' },
   execMode: { paper: '가상(가상 엔진으로 주문)', dryrun: '드라이런(실제 계좌로 금액·점검만, 주문은 가상)', live: '실전(실제 계좌로 주문)' },
-  pbRef: { open: '기준봉 시가', vwap: '기준봉 평균가(거래대금÷거래량)' },
+  pbRef: { close: '기준봉 종가', open: '기준봉 시가', vwap: '기준봉 평균가(거래대금÷거래량)' },
   selector: { flow: '수급 돌파(외국인·기관·프로그램 + 체결강도)', ignite: '장초 상승 포착(거래 붙으며 오르기 시작하는 종목)', pullback: '눌림목(3개월 내 기준봉 시가 아래로 빠진 뒤 스마트머니 유지 확인 → 시가 돌파 매수)', inverse: '인버스·사이드카(지수 ETF 매매: 하락 국면 보유 · 외국인 동반 순매도 · 매도 사이드카 반등)' },
   invMode: { regime: 'A 하락 국면 보유(코스피200 < 60일선이면 보유)', flow: 'B 외국인 현물·선물 동반 순매도 다음날 장중 매수', sidecar: 'C 매도 사이드카 반등 매수(이틀째 정리)' },
   invCode: { '114800': 'KODEX 인버스(1X)', '252670': 'KODEX 200선물인버스2X', '251340': 'KODEX 코스닥150선물인버스', '0197X0': 'SOL SK하이닉스단일종목인버스2X', '069500': 'KODEX 200(1X)', '122630': 'KODEX 레버리지(2X)', '494310': 'KODEX 반도체레버리지(2X)' },
@@ -80,7 +80,7 @@ const SCHEMA = {
     F('pbClosePos', '눌림목', '기준봉: 종가가 그날 고저폭의 위쪽 이 % 이상(윗꼬리 짧게)', 'num', 70, { min: 30, max: 100, step: 5, unit: '%' }),
     F('pbBarAmtEok', '눌림목', '기준봉: 그날 거래대금 하한', 'num', 500, { min: 50, max: 5000, step: 50, unit: '억' }),
     F('pbBarAmtX', '눌림목', '기준봉: 직전 20일 평균 거래대금의 몇 배 이상', 'num', 4, { min: 1, max: 20, step: 0.5, unit: '배' }),
-    F('pbRef', '눌림목', '기준가(되찾아야 할 가격): 기준봉 시가(백테스트 권장) 또는 평균가(거래대금÷거래량)', 'enum', 'open', { opts: ENUM.pbRef }),
+    F('pbRef', '눌림목', '기준가(되찾아야 할 가격): 기준봉 종가(기본) · 시가 · 평균가(거래대금÷거래량)', 'enum', 'close', { opts: ENUM.pbRef }),
     F('pbWMin', '눌림목', '관찰 대상: 무게/주식수 1·2위일의 무게 하한(0.1 = 10%) — 이보다 약한 날은 제외', 'num', 0.1, { min: 0.05, max: 1, step: 0.05, unit: '' }),
     F('pbMaxAge', '눌림목', '기준봉 이후 기다리는 최대 거래일(63 ≈ 3개월, 넘으면 관찰 종료)', 'num', 63, { min: 10, max: 90, step: 1, unit: '일' }),
     F('pbDipPct', '눌림목', '눌림 인정: 종가가 기준가 아래로 이 % 이상 내려간 적(0 = 깊이 무관, 아래였던 적만 있으면 됨)', 'num', 0, { min: 0, max: 10, step: 0.5, unit: '%' }),
@@ -326,7 +326,7 @@ const BUILTIN = BUILTIN0.concat([{ id: 'ignite-default', name: '장초 상승 �
 const PULLBACK_PRESET = { selector: 'pullback', capMinEok: 1000, capMaxEok: 0, amtMinEok: 0, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
   selectAt: '15:10', noticeAfter: 0, approveWindow: 5, roundMin: 0, poolTop: 5, notifyTop: 5, sectorMax: 2, maxBuys: 3, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
   buyType: 'market', stopPct: 5, rr: 3, minRr: 0, tpStyle: 'fixed', tp1Pct: 10, tp2Pct: 15, tp1Share: 50, runnerPct: 30, ratchet: true, trail: 2, flatOn: false, execMode: 'paper',
-  pbWMin: 0.5, pbBodyPct: 10, pbClosePos: 70, pbBarAmtEok: 500, pbBarAmtX: 4, pbRef: 'open', pbMaxAge: 63, pbDipPct: 0, pbBreakPct: 1, pbChasePct: 6, pbStopBelowPct: 5, pbHoldDays: 0, pbSmGate: true };
+  pbWMin: 0.5, pbBodyPct: 10, pbClosePos: 70, pbBarAmtEok: 500, pbBarAmtX: 4, pbRef: 'close', pbMaxAge: 63, pbDipPct: 0, pbBreakPct: 1, pbChasePct: 6, pbStopBelowPct: 5, pbHoldDays: 0, pbSmGate: true };
 BUILTIN.push({ id: 'pullback-default', name: '눌림목(기준봉 시가 회복)', kind: 'intraday', builtin: true, off: true, preset: PULLBACK_PRESET, desc: '최근 3개월 안의 기준봉(양봉 +10%↑ · 종가 상단 70%↑ · 무게 0.5↑ · 거래대금 500억↑이면서 20일 평균 4배↑) 중 무게 큰 2개를 관찰해, 주가가 그 기준봉 시가 아래로 빠졌고 스마트머니 1개월·3개월에서 주도 세력이 아직 안 빠졌으면, 현재가가 시가를 +1% 이상 돌파하는 15:10 에 가상 매수(종목당 100만원·하루 3종목) · 매수가 −5% 아래 종가 마감 시 손절, +10%(손익비 1:2)·+15%(1:3, 최대 목표) 2분할 익절, 시간 청산 없음. 과거 14개월 백테스트: 거래 55건·승률 51%·평균 +1.3%·손익비 1.3(전반·후반 모두 플러스, 표본 작음 — 가상으로 계속 검증)' });
 /* 인버스·사이드카(2026-11-26): 191·192·193 연구. 지수 ETF 를 시장가로(승인 자동·종목 1개 100만원). 익절 없이 정리 규칙으로만 나온다(A 60일선 회복 · B 15:15 · C 보유일) — 모두 꺼진 가상 전략 */
 const INV_BASE = { selector: 'inverse', capMinEok: 1000, capMaxEok: 0, amtMinEok: 0, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
