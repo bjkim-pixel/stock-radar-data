@@ -268,7 +268,7 @@ function createPaper(deps) {
   async function place(body) {
     if (!(await init())) return bad(503, missing ? `${PFX} tables missing` : `${PFX} store unavailable`);
     const code = String(body.code || ''), side = body.side, type = body.type, qty = Number(body.qty);
-    if (!/^\d{6}$/.test(code)) return bad(400, 'bad code');
+    if (!/^[0-9A-Z]{6}$/.test(code)) return bad(400, 'bad code');
     if (side !== 'buy' && side !== 'sell') return bad(400, 'bad side');
     if (type !== 'limit' && type !== 'market') return bad(400, 'bad type');
     if (!Number.isInteger(qty) || qty < 1 || qty > 1e7) return bad(400, 'bad qty');

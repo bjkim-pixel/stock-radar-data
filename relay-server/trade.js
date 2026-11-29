@@ -448,7 +448,7 @@ function createTrade(deps = {}) {
       } catch (e) { console.warn('[trade] 종목 구분 조회 실패', code, e && e.message); }
     }
     /* DB 에 NXT 여부가 비어 있으면(아직 148_nxt_flag 미확인 종목) KIS 주식기본조회로 직접 확인 — 종가 판정이 정규장/NXT 를 잘못 나누지 않게 */
-    if (v.nxt == null && !(v.known && v.etf) && deps.kisGet && /^\d{6}$/.test(code)) {
+    if (v.nxt == null && !(v.known && v.etf) && deps.kisGet && /^[0-9A-Z]{6}$/.test(code)) {
       try {
         const j = await deps.kisGet('/uapi/domestic-stock/v1/quotations/search-stock-info', 'CTPF1002R', { PRDT_TYPE_CD: '300', PDNO: code });
         const o = (j && j.output) || {}, yn = o.cptt_trad_tr_psbl_yn;
@@ -658,14 +658,14 @@ function createTrade(deps = {}) {
     }
     if (path === '/trade/quote' && req.method === 'GET') {
       const code = new URL(req.url, 'http://x').searchParams.get('code') || '';
-      if (!/^\d{6}$/.test(code)) return json(res, 400, { ok: false, error: 'bad code' });
+      if (!/^[0-9A-Z]{6}$/.test(code)) return json(res, 400, { ok: false, error: 'bad code' });
       try { return json(res, 200, await getQuote(code)); }
       catch (e) { console.warn('[trade] 시세 조회 실패', code, e && e.message); return json(res, 502, { ok: false, error: 'quote unavailable' }); }
     }
     if (path === '/trade/quote-probe' && req.method === 'GET') {   // 시세 출처 점검(8단계): KRX·NXT·통합 응답을 나란히(세션 필요)
       if (!getSession(req.headers['x-trade-session'], a.user.id)) return json(res, 401, { ok: false, error: 'pin required' });
       const code = new URL(req.url, 'http://x').searchParams.get('code') || '';
-      if (!/^\d{6}$/.test(code)) return json(res, 400, { ok: false, error: 'bad code' });
+      if (!/^[0-9A-Z]{6}$/.test(code)) return json(res, 400, { ok: false, error: 'bad code' });
       const info = await codeInfo(code), out = { ok: true, code, at: now(), info, session: SES.sessionOf(kstMin(), info), mkts: {} };
       for (const m of ['J', 'NX', 'UN']) {
         try {

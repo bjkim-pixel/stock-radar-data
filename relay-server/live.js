@@ -393,7 +393,7 @@ function createLive(deps) {
     if (draining) return bad(503, '서버가 교체되는 중입니다. 잠시 뒤 다시 시도하세요');
     const nr = await ready(); if (nr) return nr;
     const code = String(body.code || ''), side = body.side, type = body.type, qty = Number(body.qty);
-    if (!/^\d{6}$/.test(code)) return bad(400, 'bad code');
+    if (!/^[0-9A-Z]{6}$/.test(code)) return bad(400, 'bad code');
     if (side !== 'buy' && side !== 'sell') return bad(400, 'bad side');
     if (type !== 'limit' && type !== 'market') return bad(400, 'bad type');
     if (!Number.isInteger(qty) || qty < 1 || qty > 1e6) return bad(400, 'bad qty');

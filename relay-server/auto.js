@@ -1662,7 +1662,7 @@ function createAuto(deps) {
     /* 매도 목표 매물대 그림용: 이 기능 전에 낸 오늘 주문은 저장된 매물대가 없어 일봉으로 다시 계산해 붙임(저장은 안 함, 코드별 10분 캐시) */
     try {
       for (const t of todays) for (const o of t.orders || []) {
-        if (!o.tinfo || o.tinfo.prof || !/^\d{6}$/.test(o.code)) continue;
+        if (!o.tinfo || o.tinfo.prof || !/^[0-9A-Z]{6}$/.test(o.code)) continue;
         let m = profMemo.get(o.code);
         if (!m || Date.now() - m.at > 600e3) { const rows2 = await D.loadChart(o.code).catch(() => []); m = { at: Date.now(), prof: (rows2 && rows2.length ? XE.buildProfile(XE.profWin(rows2)) : []).map(b => [Math.round(b.lo), Math.round(b.hi), Math.round(b.v * 10) / 10]) }; profMemo.set(o.code, m); }
         if (m.prof.length) o.tinfo = { ...o.tinfo, prof: m.prof };
@@ -1772,7 +1772,7 @@ function createAuto(deps) {
     const code = String(body.code || ''), kind = String(body.engine || ''), oid = body.orderId == null ? '' : String(body.orderId);
     if (!KINDS.has(kind)) return { ok: false, status: 400, error: '어느 장부의 주문인지(engine) 빠졌습니다. 화면을 새로고침하세요' };
     if (!oid) return { ok: false, status: 400, error: '주문번호(orderId)가 빠졌습니다. 화면을 새로고침하세요' };
-    const a = /^\d{6}$/.test(code) ? await activeBuy(code, kind, oid) : null;
+    const a = /^[0-9A-Z]{6}$/.test(code) ? await activeBuy(code, kind, oid) : null;
     if (!a) return { ok: false, status: 409, error: '체결 대기 중인 자동 매수 주문이 아닙니다' };
     if (BR.modeOf(a.sid) !== kind) return { ok: false, status: 409, error: '이 전략은 지금 다른 장부로 주문합니다 — 화면을 새로고침하세요' };   // 기록과 전략의 장부가 어긋나면 고치지 않음
     const ex = execFor(a.sid); if (!ex) return { ok: false, status: 503, error: 'auto unavailable' };

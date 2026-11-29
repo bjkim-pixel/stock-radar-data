@@ -2678,7 +2678,7 @@ function parsePriceNum(s) { return Number(String(s).replace(/[^\d]/g, '')); }
 // 여러 종목이 부분 일치하면 ambiguous:true와 후보 목록을 돌려줌.
 function resolveCode(token) {
   const t = String(token).trim();
-  if (/^\d{6}$/.test(t)) return { code: t };
+  if (/^[0-9A-Z]{6}$/.test(t)) return { code: t };
   for (const [code, name] of codeNames.entries()) {
     if (name === t) return { code };
   }
@@ -4197,7 +4197,7 @@ wss.on('connection', (client, req) => {
 
     if (msg.type === 'subscribe' && Array.isArray(msg.codes)) {
       for (const code of msg.codes) {
-        if (typeof code !== 'string' || !/^\d{6}$/.test(code)) continue;
+        if (typeof code !== 'string' || !/^[0-9A-Z]{6}$/.test(code)) continue;
         addSubscription(client, code);
         const cached = lastPrice.get(code);
         if (cached) client.send(JSON.stringify(cached));
