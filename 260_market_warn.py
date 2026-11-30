@@ -72,6 +72,7 @@ for r in out:
         fc = {**(fc or {}), "halt": hf}
     heat = WF.heat_ratios([(x[1], x[2], x[3], x[4]) for x in h]) if len(h) >= 43 else None
     if heat and not (r["so"] or heat["price"] >= 115): heat = None
+    if len(closes) >= 2 and closes[-2]: r["chg"] = round((closes[-1] / closes[-2] - 1) * 100, 2)   # KIS 등락률은 장 시작 전 0 으로 나오므로 종가 이력으로 계산
     rows.append((r["code"], snap, r["name"], w, r["so"], r["vi"], r["stat"], r["halted"], r["caut"], r["price"], r["chg"], since, known, Json(fc) if fc else None, Json(heat) if heat else None))
 if rows:
     execute_values(cur, """insert into market_warn(code,snap_date,name,warn_cls,short_over,vi,stat_cls,halted,caution_yn,price,chg_pct,since,since_known,forecast,heat)
@@ -81,6 +82,7 @@ if rows:
     # 정상(00)·상태 없는 종목 행은 용량 절약을 위해 저장하지 않음 → 경보/과열근접/VI 있는 종목만 남김
     cur.execute("delete from market_warn where snap_date=%s and warn_cls='00' and not coalesce(short_over,false) and not coalesce(halted,false) and coalesce(stat_cls,'') not in ('51','58','59') and (vi is null or vi in ('','N','0')) and heat is null", (snap,))
 rep = [f"# 시장경보 수집 결과 (KIS 현재가)\n- 기준일 {snap} · 조회 {len(out)}/{len(stocks)} · 실패 {len(fails)}\n- 첫 응답 필드 예시: `{json.dumps(raw0, ensure_ascii=False)}`"]
+rep.append(f"- 실패 종목: {fails}")
 cnt = {}
 for r in out: cnt[r["warn"]] = cnt.get(r["warn"], 0) + 1
 rep.append(f"- 단계별: {json.dumps(cnt, ensure_ascii=False)} · 단기과열 {sum(r['so'] for r in out)} · 거래정지 {sum(r['halted'] for r in out)} · VI 발동 {sum(1 for r in out if r['vi'] not in (None,'','N','0'))}")
