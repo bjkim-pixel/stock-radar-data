@@ -1,0 +1,36 @@
+name: "[상시] 시장경보·단기과열·VI 상태 수집 | 평일 마감 후 1회 + 수동"
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "40 9 * * 1-5"   # 18:40 KST (장마감 수집 이후)
+permissions:
+  contents: write
+concurrency:
+  group: market-warn
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KIS_APP_KEY: ${{ secrets.KIS_APP_KEY }}
+      KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install psycopg2-binary requests
+      - name: 거래일 확인
+        id: day
+        run: |
+          TODAY=$(TZ=Asia/Seoul date +%F); DOW=$(TZ=Asia/Seoul date +%u); HOL="$(bash .github/scripts/holidays.sh)"
+          if [ "${{ github.event_name }}" = "schedule" ] && { [ "$DOW" -ge 6 ] || echo " $HOL " | grep -q " $TODAY "; }; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.day.outputs.skip != 'true'
+        run: python 260_market_warn.py
+      - name: Publish report
+        if: always() && steps.day.outputs.skip != 'true'
+        uses: ./.github/actions/publish-report
+        with:
+          branch: market-warn-report
+          file: market_warn.md
