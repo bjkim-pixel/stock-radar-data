@@ -10384,7 +10384,7 @@ S.divCache=S.divCache||{};
 async function divRows(code){
   if(!S.divCache[code]){
     try{S.divCache[code]=await q("stock_dividends",`select=record_date,ex_date,divi_kind,dps,pay_date,face_val,divi_rate,high_divi&code=eq.${code}&order=record_date.desc&limit=60`);}
-    catch(e){S.divCache[code]=[];}
+    catch(e){try{S.divCache[code]=await q("stock_dividends",`select=record_date,divi_kind,dps,pay_date&code=eq.${code}&order=record_date.desc&limit=60`);}catch(e2){S.divCache[code]=[];}}   // 신규 컬럼 적용 전 폴백
   }
   return S.divCache[code];
 }
