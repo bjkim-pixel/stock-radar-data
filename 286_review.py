@@ -97,6 +97,15 @@ def main():
     cur.execute("select strategy_id, code, stage, fails, v, best_at, pass_at, pass_px from auto_diag where trade_date=%s and code = any(%s)", (D, codes))
     diag = {(r["strategy_id"], r["code"]): r for r in cur.fetchall()}
     cur.execute("select count(*) n from auto_diag where trade_date=%s", (D,)); n_diag = cur.fetchone()["n"]
+    # 장중 진단 기록이 없는 종목(기록 시작 전 날짜 등)은 장 마감 자료로 1차 조건을 추정 판정 — 화면에 '종가 기준 추정'으로 표시
+    scr0 = {}
+    if codes:
+        cur.execute("""select distinct on (code) code, close, ma60, ma120 from v_screener where code = any(%s) and trade_date < %s
+                       order by code, trade_date desc""", (codes, D))
+        scr0 = {r["code"]: r for r in cur.fetchall()}
+    smx = {}
+    for w in {str(((strat.get(runs[L][0]) or {}).get("params") or {}).get("smxWin") or "126") for L in runs}:
+        cur.execute("select code, st from smx_state where win=%s and code = any(%s)", (w, codes)); smx[w] = {r["code"]: r["st"] for r in cur.fetchall()}
 
     # ③ 오늘 매수한 종목(A·C·D 가상) + 종가 기준 수익률
     bought = []
@@ -139,7 +148,34 @@ def main():
         rj = next((x for x in p.get("rejected") or [] if x.get("code") == code), None)
         if rj: return {"k": "fail", "t": " · ".join(rj.get("fails") or [])[:120], "fails": rj.get("fails") or []}
         if L == "D": return {"k": "univ", "t": "관찰 대상 아님(최근 기준봉 없음)", "fails": ["기준봉·눌림 조건"]}
+        if L in ("A", "C"): return estimate(L, P, r)
         return {"k": "none", "t": "장중 평가 기록 없음(진단 기록 전이거나 선정 회차·풀 밖)", "fails": []}
+
+
+    def estimate(L, P, r):
+        """진단 기록이 없을 때: 장 마감 값으로 그 전략의 1차 조건을 판정(장중 시점 값이 아니라 추정)"""
+        fl = []; chg = f(r["chg"]) or 0; op, cl, amt = f(r["open"]), f(r["close"]), f(r["trade_amount"]) or 0
+        prev = cl / (1 + chg / 100) if cl and chg > -99 else None
+        orise = (cl / op - 1) * 100 if op and cl else None
+        if L == "A":
+            s0 = scr0.get(r["code"])
+            if not s0: fl.append("스크리너 자료 없음")
+            else:
+                c0, m60, m120 = f(s0["close"]), f(s0["ma60"]), f(s0["ma120"])
+                if P.get("maAbove120") and not (m120 and c0 and c0 > m120): fl.append("종가 120일선 아래")
+                elif P.get("maTrend") and not (m60 and m120 and c0 and c0 > m60 > m120): fl.append("추세(종가>60일>120일선) 아님")
+            st = smx.get(str(P.get("smxWin") or "126"), {}).get(r["code"])
+            if P.get("smx", "cont_stall") != "off" and not (st == "CONT" or (P.get("smx") == "cont_stall" and st == "STALL")): fl.append("스마트머니 매집 아님")
+            if f(P.get("amtMinEok")) and amt < f(P.get("amtMinEok")) * 1e8: fl.append(f"거래대금 {amt/1e8:,.0f}억 (하한 {f(P.get('amtMinEok')):,.0f}억)")
+            if orise is not None and f(P.get("openRiseMax")) is not None and orise > f(P.get("openRiseMax")): fl.append(f"시가 대비 +{orise:.1f}% (한도 +{f(P.get('openRiseMax')):g}%)")
+        elif L == "C":
+            gap = (op / prev - 1) * 100 if op and prev else None
+            if gap is not None and f(P.get("gapMaxPct")) is not None and gap > f(P.get("gapMaxPct")): fl.append(f"갭 {gap:.1f}% (상한 {f(P.get('gapMaxPct')):g}%)")
+            if f(P.get("chgMaxPct")) and chg >= f(P.get("chgMaxPct")): fl.append(f"등락률 {chg:.1f}% ({f(P.get('chgMaxPct')):g}% 이상은 이미 과열)")
+            if orise is not None and f(P.get("openRiseMax")) is not None and orise > f(P.get("openRiseMax")): fl.append(f"시가 대비 {orise:.1f}% (최대 +{f(P.get('openRiseMax')):g}%)")
+            if f(P.get("amtMinEok")) and amt < f(P.get("amtMinEok")) * 1e8: fl.append(f"거래대금 {amt/1e8:,.0f}억 (하한 {f(P.get('amtMinEok')):,.0f}억)")
+        if not fl: return {"k": "none", "t": "종가 기준 1차 조건은 충족 — 장중 세부 조건(수급·체결강도·속도)은 기록 없음", "fails": [], "est": True}
+        return {"k": "fail", "t": " · ".join(fl[:3]) + " (종가 기준 추정)", "fails": fl, "n": len(fl), "est": True, "stage": "base"}
 
     rows = []
     for r in top:

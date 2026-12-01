@@ -12267,7 +12267,7 @@ async function jrApi(method,body,qs){
 S.rv=S.rv||{dates:null,cur:null,data:{},open:{},win:"1"};
 const RV_K={buy:["매수","#1a7f37"],pick:["선정·미매수","#b7791f"],fail:["탈락","#c0392b"],univ:["대상 밖","#888"],none:["기록 없음","#aaa"],off:["실행 안 함","#aaa"]};
 function rvChip(v){const k=RV_K[v.k]||RV_K.none,t=v.k==="fail"?(v.fails&&v.fails.length?v.fails[0]+(v.fails.length>1?` 외 ${v.fails.length-1}`:""):v.t):v.t;
-  return `<span style="display:inline-block;white-space:nowrap;font-size:11.5px;padding:1px 7px;border-radius:9px;border:1px solid ${k[1]};color:${k[1]};font-weight:600">${k[0]}</span> <span class="faint" style="font-size:11.5px">${escH(String(t||"").slice(0,48))}</span>`;}
+  return `<span style="display:inline-block;white-space:nowrap;font-size:11.5px;padding:1px 7px;border-radius:9px;border:1px solid ${k[1]};color:${k[1]};font-weight:600">${k[0]}</span> <span class="faint" style="font-size:11.5px">${escH(String(t||"").replace(" (종가 기준 추정)","").slice(0,48))}${v.est?' <span title="장중 진단 기록이 없어 장 마감 값으로 판정" style="font-size:10.5px;border:1px dashed #999;border-radius:6px;padding:0 4px">종가 추정</span>':""}</span>`;}
 async function rvOpen(){
   const R=S.rv;
   if(!R.dates){
