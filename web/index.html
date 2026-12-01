@@ -1495,7 +1495,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="tw scrlike" id="tdTopWrap5"><table><thead></thead><tbody id="tdTopBody5"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
     <div class="td-top3-t">역대 신고가 (상장 이후 최고 종가 갱신 · 거래대금 큰 순)</div>
     <div class="tw scrlike" id="tdTopWrap6"><table><thead></thead><tbody id="tdTopBody6"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
-    <div class="td-top3-t">위쪽 매물대 없거나 적은 순 (+2% 이상 강세 · 위쪽 매물대 금액 작은 순 · 20위)</div>
+    <div class="td-top3-t">위쪽 매물대 없거나 적은 순 (상승률 무관 · 위쪽 매물대 금액 작은 순 · 20위)</div>
     <div class="tw scrlike" id="tdTopWrap7"><table><thead></thead><tbody id="tdTopBody7"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
     <div id="tdTopDupNote" class="note" style="margin-top:6px;display:none"></div>
     <div class="note" style="margin-top:6px">동일 유동성 필터(시총·거래대금 하한) 적용 · 종목명 터치 = 종목상세 · 표 형식은 종목후보와 동일(좌우로 밀어서 보기, #·종목명 고정) · "중복 많은 순" = 위 기준 여러 개에서 동시에 Top 10에 든 횟수 순</div>
@@ -8571,7 +8571,7 @@ const TD_TOP_LISTS=[["#tdTopBody",r=>+r.market_cap||0],["#tdTopBody2",r=>+r.trad
 /* 2026-12-01: 신고가·위쪽 매물대 표 — 3번째 값 = {f:대상 조건, n:표시 개수, v:기준값 칸} */
 ["#tdTopBody5",r=>+r.trade_amount||0,{f:r=>!!r.is_new_high,n:10,v:r=>"<b>"+N((+r.trade_amount||0)/EOK,0)+"억</b>"}],
 ["#tdTopBody6",r=>+r.trade_amount||0,{f:r=>!!r.is_new_high_all,n:10,v:r=>"<b>"+N((+r.trade_amount||0)/EOK,0)+"억</b>"}],
-["#tdTopBody7",r=>-Math.round((+r.above_high_supply_eok||0)*100)+(+r.change_pct||0)/1000,{f:r=>+r.change_pct>=2&&r.above_high_supply_eok!=null,n:20,v:r=>"<b>"+fmtEokJo(+r.above_high_supply_eok)+"</b>"}]];
+["#tdTopBody7",r=>-Math.round((+r.above_high_supply_eok||0)*100)+(+r.change_pct||0)/1000,{f:r=>r.above_high_supply_eok!=null,n:20,v:r=>"<b>"+fmtEokJo(+r.above_high_supply_eok)+"</b>"}]];
 function tdTopListOf(pool,li){const [,fn,o]=TD_TOP_LISTS[li];return [...pool].filter(r=>!o||o.f(r)).sort((a,b)=>fn(b)-fn(a)).slice(0,o?o.n:10);}
 async function tdTopLoadDays(){
   if(S.tdTopDays||!S.date)return;
