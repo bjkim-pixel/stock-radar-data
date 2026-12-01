@@ -7,6 +7,7 @@
    · 업종당 2종목까지(같은 업종 3번째부터 제외)
    · 승인하지 않은 후보도 auto_runs 에 남겨(그림자 기록) 점수와 내 판단을 나중에 비교한다 */
 
+const LTH = require('./live-theme');
 const ST = require('./auto-strategy'), XE = require('./auto-exec'), IG = require('./ignite'), PB = require('./pullback'), INV = require('./inverse');
 const DEFP = Object.freeze(ST.defaults('intraday'));   // 기본 장중 전략 조건값(= 1~3단계 확정값). 함수 인자를 안 주면 이 값
 const EXCL_NAME = /스팩|ETN|KODEX|TIGER|KBSTAR|ARIRANG|HANARO|KOSEF|SOL |ACE |RISE |PLUS |TIMEFOLIO|WON |BNK |마이티|히어로즈|인버스|레버리지|선물/;
@@ -991,6 +992,28 @@ function createAuto(deps) {
   const DL = require('./auto-daylog').createDayLog({ sbGet: D.sbGet, sbWrite: D.sbWrite, now: D.now, isTradingDay: D.isTradingDay, uiState: (d, side) => uiState(d, side), strategies: () => strategies() });
 
   /* 선정 + 그림자 기록(전략별 하루 한 번 — 오늘 기록이 있으면 건너뜀). force(/자동후보)는 아직 승인·주문 전일 때만 다시 고름 */
+  /* 그림자 기록(2026-12-01): 후보의 같은 테마·같은 업종 종목이 지금 얼마나 오르는지 실시간 조회해 후보에 lt 로 붙인다(점수·매수에는 영향 없음). A·C 같은 장중 전략만 */
+  const LTC = { th: { at: 0, rows: [] }, sec: { at: 0, rows: [] }, q: new Map() };
+  const wantLT = I => !!(I && I.params && I.params.selector !== 'pullback' && I.params.selector !== 'inverse');
+  async function liveTheme(cands) {
+    try {
+      const job = (async () => {
+        const now = Date.now();
+        if (now - LTC.th.at > 5 * 60e3) { const r = await D.sbGet('my_themes?id=eq.all&select=payload'); LTC.th = { at: now, rows: (r && r[0] && r[0].payload && r[0].payload.themes) || [] }; }
+        if (now - LTC.sec.at > 30 * 60e3) {
+          const d = await D.sbGet('v_screener?select=trade_date&order=trade_date.desc&limit=1'), date = d[0] && d[0].trade_date, rows = [];
+          for (let off = 0; off < 6000; off += 1000) { const part = await D.sbGet(`v_screener?select=code,sector,market_cap&trade_date=eq.${date}&market_cap=gte.${1000e8}&order=code.asc&limit=1000&offset=${off}`); rows.push(...(part || [])); if (!part || part.length < 1000) break; }
+          LTC.sec = { at: now, rows };
+        }
+        const w = LTH.wanted(cands, LTC.th.rows, LTC.sec.rows);
+        const need = w.codes.filter(c => { const q = LTC.q.get(c); return !q || now - q.at > 60e3; });
+        if (need.length) for (const q of await D.pbQuotes(need).catch(() => [])) if (q && q.code && Number.isFinite(q.changePct)) LTC.q.set(q.code, { at: now, pct: q.changePct });
+        const pct = new Map(); for (const c of w.codes) { const q = LTC.q.get(c); if (q) pct.set(c, q.pct); }
+        return LTH.calc(cands, LTC.th.rows, LTC.sec.rows, pct, w.secs);
+      })();
+      return await Promise.race([job, new Promise(res => setTimeout(() => res(new Map()), 8000))]);
+    } catch (e) { return new Map(); }
+  }
   async function runSelectionFor(I, force) {
     const { date } = kstParts();
     const ex = await readRun(date, I.id).catch(() => null);
@@ -1006,12 +1029,13 @@ function createAuto(deps) {
       code: c.code, name: c.name, score: c.score.total, parts: c.score.parts, price: c.price, open: c.open, changePct: c.changePct, sector: c.sector,
       m: c.m, picked: listP.some(p => p.code === c.code),
     }));
+    const ltm = wantLT(I) ? await liveTheme(listP.slice(0, I.params.notifyTop)) : new Map();
     const payload = {
       selectedAt: new Date().toISOString(), engine: BR.modeOf(I.id), stat: sel.stat, scrDate: sel.scrDate, warn: warn || null,
       regime: regime ? { date: regime.date, score: regime.score, stage: regime.stage, mult: regimeMult(I.params, regime), mode: I.params.regimeMode || 'info' } : null,
       strategy: { id: I.id, version: I.version, name: I.name }, params: I.params, letter: I.letter || 'A',
       events: EV.marketNotes(evs, date, 1),
-      picks: listP.slice(0, I.params.notifyTop).map(c => ({ ...(c.pb ? { pb: c.pb } : {}), ...(c.inv ? { inv: c.inv } : {}), ...(useAlt ? { alt: true, altSum: Math.round(c.altSum || 0) } : {}), ...(c.kw8 != null ? { kw8: Math.round(c.kw8 * 1000) / 1000, kwHigh: !!c.kwHigh } : {}), code: c.code, name: c.name, score: c.score.total, ratio: c.score.ratio, amt: c.amt, price: c.price, open: c.open, changePct: c.changePct, sector: c.sector, smx: c.smx, reasons: c.reasons, m: c.m, parts: c.score.parts, ev: EV.stockBadges(evs, c.code, date) })),
+      picks: listP.slice(0, I.params.notifyTop).map(c => ({ ...(c.pb ? { pb: c.pb } : {}), ...(c.inv ? { inv: c.inv } : {}), ...(useAlt ? { alt: true, altSum: Math.round(c.altSum || 0) } : {}), ...(c.kw8 != null ? { kw8: Math.round(c.kw8 * 1000) / 1000, kwHigh: !!c.kwHigh } : {}), code: c.code, name: c.name, score: c.score.total, ratio: c.score.ratio, amt: c.amt, price: c.price, open: c.open, changePct: c.changePct, sector: c.sector, smx: c.smx, reasons: c.reasons, m: c.m, parts: c.score.parts, ev: EV.stockBadges(evs, c.code, date), ...(ltm.get(c.code) ? { lt: ltm.get(c.code) } : {}) })),
       shadow, dropped: sel.dropped, rejected: sel.rejected.slice(0, 40), approved: [], decision: null, noticeSent: false,
     };
     const st0 = sel.stat || {};
@@ -1365,7 +1389,8 @@ function createAuto(deps) {
       await mutateRun(date, I.id, r => { LOG.push(r.payload, 'round', `${n}회차 ${hh} 검토: 새 후보 없음 (풀 ${sel.stat.pool} → 기본조건 ${sel.stat.base} → 수급 통과 ${sel.stat.flowPass})`); state.runs[I.id] = r; });
       return { ok: true, fresh: 0, dropped: dropped.length };
     }
-    const mk = c => ({ ...(c.pb ? { pb: c.pb } : {}), ...(c.inv ? { inv: c.inv } : {}), ...(c.kw8 != null ? { kw8: Math.round(c.kw8 * 1000) / 1000, kwHigh: !!c.kwHigh } : {}), code: c.code, name: c.name, score: c.score.total, ratio: c.score.ratio, amt: c.amt, price: c.price, open: c.open, changePct: c.changePct, sector: c.sector, smx: c.smx, reasons: c.reasons, m: c.m, parts: c.score.parts, ev: EV.stockBadges(evs, c.code, date), round: n });
+    const ltm = wantLT(I) ? await liveTheme(fresh) : new Map();
+    const mk = c => ({ ...(c.pb ? { pb: c.pb } : {}), ...(c.inv ? { inv: c.inv } : {}), ...(c.kw8 != null ? { kw8: Math.round(c.kw8 * 1000) / 1000, kwHigh: !!c.kwHigh } : {}), code: c.code, name: c.name, score: c.score.total, ratio: c.score.ratio, amt: c.amt, price: c.price, open: c.open, changePct: c.changePct, sector: c.sector, smx: c.smx, reasons: c.reasons, m: c.m, parts: c.score.parts, ev: EV.stockBadges(evs, c.code, date), round: n, ...(ltm.get(c.code) ? { lt: ltm.get(c.code) } : {}) });
     let startNum = 0, text = null, nums = [], nRetry = 0, holdNums = [];
     await mutateRun(date, I.id, r => {
       const P = r.payload; startNum = (P.picks || []).length; P.orders = P.orders || {};
