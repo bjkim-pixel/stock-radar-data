@@ -1,5 +1,7 @@
 name: "[점검] DB 용량 점검 | 수동(읽기 전용)"
 on:
+  schedule:
+    - cron: "30 21 1 * *"   # 매월 2일 06:30 KST — DB 용량 점검 리포트(dbsize-report 브랜치)
   workflow_dispatch:
 permissions:
   contents: write

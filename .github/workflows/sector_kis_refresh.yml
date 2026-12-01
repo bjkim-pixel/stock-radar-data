@@ -9,6 +9,8 @@ name: "[수시] 업종 관리 | 수동 | 업종 분류 갱신·CSV·일괄 지�
 #   set_sectors    — 미분류 종목에 업종 일괄 지정(예전 Set Stock Sectors; sector_override 저장, KIS 호출 없음). 사용법:
 #       1) entries를 비워 실행 → '지금 미분류인 종목'과 '쓸 수 있는 업종 이름' 표시  2) entries에 "종목=업종; 종목=업종" + dry_run=true → 검증만  3) 문제없으면 dry_run=false → 저장
 on:
+  schedule:
+    - cron: "0 21 1 * *"   # 매월 2일 06:00 KST — 업종 분류 갱신 + CSV(refresh_export). 수동 실행은 아래 모드 선택 그대로
   workflow_dispatch:
     inputs:
       mode:
@@ -53,6 +55,8 @@ jobs:
   sector:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      MODE: ${{ inputs.mode || 'refresh_export' }}   # 스케줄 실행에는 inputs 가 없으므로 기본 모드
 
     steps:
       - name: Checkout
@@ -68,7 +72,7 @@ jobs:
 
       - name: Get shared KIS token (갱신 모드만 필요)
         id: kistoken
-        if: ${{ inputs.mode == 'refresh_export' || inputs.mode == 'refresh' }}
+        if: ${{ env.MODE == 'refresh_export' || env.MODE == 'refresh' }}
         env:
           KIS_APP_KEY:      ${{ secrets.KIS_APP_KEY }}
           KIS_APP_SECRET:   ${{ secrets.KIS_APP_SECRET }}
@@ -85,14 +89,14 @@ jobs:
           echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
 
       - name: Run (debug — 필드명 확인용, DB 변경 없음)
-        if: ${{ inputs.mode == 'debug' }}
+        if: ${{ env.MODE == 'debug' }}
         env:
           KIS_APP_KEY:    ${{ secrets.KIS_APP_KEY }}
           KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
         run: python 21_sector_kis_refresh.py --debug "${{ inputs.debug_code }}"
 
       - name: Refresh sector_kis / sector_kis_lcls (전 종목, 약 1~2분)
-        if: ${{ inputs.mode == 'refresh_export' || inputs.mode == 'refresh' }}
+        if: ${{ env.MODE == 'refresh_export' || env.MODE == 'refresh' }}
         env:
           KIS_APP_KEY:      ${{ secrets.KIS_APP_KEY }}
           KIS_APP_SECRET:   ${{ secrets.KIS_APP_SECRET }}
@@ -101,7 +105,7 @@ jobs:
         run: python 21_sector_kis_refresh.py
 
       - name: Export sector snapshot CSV
-        if: ${{ inputs.mode == 'refresh_export' || inputs.mode == 'export_only' }}
+        if: ${{ env.MODE == 'refresh_export' || env.MODE == 'export_only' }}
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
@@ -109,7 +113,7 @@ jobs:
           python 44_sector_snapshot_export.py reports/sector_snapshot.csv
 
       - name: Check unclassified stocks (sector_override 미설정 종목 탐지)
-        if: ${{ inputs.mode == 'refresh_export' || inputs.mode == 'export_only' }}
+        if: ${{ env.MODE == 'refresh_export' || env.MODE == 'export_only' }}
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
@@ -117,7 +121,7 @@ jobs:
           python 46_sector_unclassified_check.py reports/sector_unclassified.csv
 
       - name: Commit snapshot
-        if: ${{ inputs.mode == 'refresh_export' || inputs.mode == 'export_only' }}
+        if: ${{ env.MODE == 'refresh_export' || env.MODE == 'export_only' }}
         run: |
           git config user.name "stock-radar-bot"
           git config user.email "actions@users.noreply.github.com"
@@ -130,7 +134,7 @@ jobs:
           fi
 
       - name: Set sectors (업종 일괄 지정 — DB만 사용)
-        if: ${{ inputs.mode == 'set_sectors' }}
+        if: ${{ env.MODE == 'set_sectors' }}
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           ENTRIES: ${{ inputs.entries }}
@@ -139,7 +143,7 @@ jobs:
         run: python 89_set_sectors.py --report sector_report.md
 
       - name: Publish sector report
-        if: ${{ always() && inputs.mode == 'set_sectors' }}
+        if: ${{ always() && env.MODE == 'set_sectors' }}
         uses: ./.github/actions/publish-report
         with:
           branch: sector-report
