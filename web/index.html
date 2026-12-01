@@ -354,7 +354,7 @@ td .nm{font-weight:600} td .cd{color:var(--ink-3);font-size:10.5px}
 .nmt{display:inline-block;max-width:var(--nmw,6.3em);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 html:not(.nm-wide) td .cd.sc{display:none}
 .nmh{display:inline-block;margin-left:5px;padding:0 5px;border:1px solid var(--border);border-radius:6px;font-size:10px;line-height:15px;color:var(--ink-3);background:var(--surface);cursor:ew-resize;touch-action:none;user-select:none;vertical-align:middle}
-.rank{color:var(--ink-3);font-size:10.5px}
+.rank{color:var(--ink-3);font-size:10.5px}.scsec{white-space:nowrap;font-size:11.5px;color:var(--ink-2);max-width:9em;overflow:hidden;text-overflow:ellipsis}
 .ibar-wrap{display:flex;align-items:center;gap:7px;justify-content:flex-end}
 .ibar{height:7px;border-radius:4px;background:var(--s1);opacity:.85;min-width:2px}
 
@@ -7931,8 +7931,8 @@ function initRecordCards(raw){
   if(S._recInit)return;S._recInit=true;
   S.recWt=S.recWt||{per:"31",rk:"all"};S.recFr=S.recFr||{per:"31",rk:"all",subj:"combo"};
   const byCode={};raw.forEach(r=>byCode[r.code]=r);S._recRaw=byCode;
-  $("#tdWtBody").closest("table").querySelector("thead").innerHTML=scrThead('<th>순위</th><th>발생일</th><th>무게</th><th>그날 등락</th><th>거래대금(억)</th>');
-  $("#tdFrBody").closest("table").querySelector("thead").innerHTML=scrThead('<th>순위</th><th>발생일</th><th>순매수(억)</th><th>시총대비</th>');
+  $("#tdWtBody").closest("table").querySelector("thead").innerHTML=scrThead('<th>순위</th><th>발생일</th><th>무게</th><th>그날 등락</th><th>거래대금(억)</th>',null,1);
+  $("#tdFrBody").closest("table").querySelector("thead").innerHTML=scrThead('<th>순위</th><th>발생일</th><th>순매수(억)</th><th>시총대비</th>',null,1);
   const wire=(id,st,key,fn)=>$("#"+id).querySelectorAll(".fchip").forEach(b=>b.onclick=()=>{
     $$("#"+id+" .fchip").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));st[key]=b.dataset.v;fn();});
   wire("tdWtPer",S.recWt,"per",recWtRender);wire("tdWtRk",S.recWt,"rk",recWtRender);
@@ -7945,7 +7945,7 @@ async function recFetch(table,extra,per){
   return res.flat();
 }
 function recBody(host,rows,mk,emptyMsg){
-  $(host).innerHTML=rows.length?rows.map((x,i)=>`<tr><td class="l rank">${i+1}</td>${scrNameCell(x.r)}${mk(x)}${scrCells(x.r)}</tr>`).join(""):`<tr><td colspan="30" class="load">${emptyMsg}</td></tr>`;
+  $(host).innerHTML=rows.length?rows.map((x,i)=>`<tr><td class="l rank">${i+1}</td>${scrSecCell(x.r)}${scrNameCell(x.r,1)}${mk(x)}${scrCells(x.r)}</tr>`).join(""):`<tr><td colspan="30" class="load">${emptyMsg}</td></tr>`;
   $$(host+" a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
   makeSortable(host.slice(1));
 }
@@ -7976,7 +7976,7 @@ function renderTodayFlow(raw){
   const plb=(typeof FLOW_PERIOD!=="undefined"&&FLOW_PERIOD[S.tdFlowPeriod||"1d"])||"오늘";
   const sub=$("#tdFlowSub");if(sub)sub.textContent=`${(S.tdFlowPeriod||"1d")==="1d"?"오늘 1일":plb+" 누적"} 기준 · 시가총액 1천억원 이상`;
   const sorted=[...rows].sort((a,b)=>S.tdFlowSort==="ratio"?(b.ratio-a.ratio):(b.v-a.v)).slice(0,10);
-  $("#tdFlowBody").innerHTML=sorted.length?sorted.map((r,i)=>`<tr><td class="l rank">${i+1}</td>${scrNameCell(r)}
+  $("#tdFlowBody").innerHTML=sorted.length?sorted.map((r,i)=>`<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${scrNameCell(r,1)}
       <td class="${sgn(r.v)}">${pm(r.v/EOK,0)}</td>
       <td class="${sgn(r.ratio)}">${r.ratio!=null?pm(r.ratio,2)+"%":"–"}</td>${scrCells(r)}</tr>`).join("")
     :`<tr><td colspan="30" class="load">해당 없음</td></tr>`;
@@ -8706,7 +8706,7 @@ async function renderTodayTop(universe){
     :multi?`<span style="font-size:10.5px;line-height:1.5;display:block">${crits.map((c,k)=>`${TD_TOP_CRITERIA[c].lbl} <b>${rankInfo.get(r.code)[k]}위</b>`).join("<br>")}</span>`
     :`<b>${def.keyFmt(def.keyFn(r),r)}</b>`;
   const NEWB='<span class="tdNew" style="margin-left:4px;font-size:9.5px;font-weight:800;color:#fff;background:#e5484d;border-radius:4px;padding:0 4px;vertical-align:1px">NEW</span>';
-  const rowsOf=(list,li)=>list.map((r,i)=>{const nm=scrNameCell(r);return `<tr><td class="l rank">${i+1}</td>${prevTop&&!prevTop[li].has(r.code)?nm.replace(/<\/td>$/,NEWB+"</td>"):nm}<td>${TD_TOP_LISTS[li][2]?TD_TOP_LISTS[li][2].v(r):keyCell(r)}</td>${scrCells(r)}</tr>`;}).join("");
+  const rowsOf=(list,li)=>list.map((r,i)=>{const nm=scrNameCell(r,1);return `<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${prevTop&&!prevTop[li].has(r.code)?nm.replace(/<\/td>$/,NEWB+"</td>"):nm}<td>${TD_TOP_LISTS[li][2]?TD_TOP_LISTS[li][2].v(r):keyCell(r)}</td>${scrCells(r)}</tr>`;}).join("");
   const emptyTx=`<tr><td colspan="30" class="load">${multi?"선택한 조건을 모두 만족하는 종목이 없습니다 — 조건을 줄여 보세요":"해당 종목 없음"}</td></tr>`;
   TD_TOP_LISTS.forEach(([id,fn,o],li)=>{
     const list=tdTopListOf(pool,li);
@@ -9087,8 +9087,9 @@ function kwFill(root){
     const v=(S.kwMap[td.dataset.kwc]||{})[td.dataset.kw];td.textContent=kwFmt(v);td.style.cssText=kwStyle(v);});
 }
 /* 종목후보 표의 종목 셀·지표 셀(종가~프로그램, 25칸) — 오늘의 종목 표들도 같이 쓰도록 공용화 */
-function scrNameCell(r){return `<td class="l">${favStar(r.code)}<a class="lk nm" data-code="${r.code}" title="${String(r.name).replace(/"/g,"&quot;")}${r.sector?" · "+r.sector:""}">
-        ${r.market?`<span class="cd" title="${r.market}"${r.market==="ETF"?' style="color:var(--accent,#2f6fed);font-weight:700"':""}>${r.market==="KOSPI"?"피":r.market==="KOSDAQ"?"닥":r.market}</span> `:""}${r.sector?`<span class="cd sc">[${r.sector}]</span> `:""}<span class="nmt">${r.name}</span></a>${nxTag(r.code)}</td>`;}
+function scrSecCell(r){return `<td class="l scsec" title="${String(r.sector||"").replace(/"/g,"&quot;")}">${r.sector?String(r.sector):"–"}</td>`;}   /* 오늘의 종목 표: 종목명 왼쪽 업종 열 */
+function scrNameCell(r,ns){return `<td class="l">${favStar(r.code)}<a class="lk nm" data-code="${r.code}" title="${String(r.name).replace(/"/g,"&quot;")}${r.sector?" · "+r.sector:""}">
+        ${r.market?`<span class="cd" title="${r.market}"${r.market==="ETF"?' style="color:var(--accent,#2f6fed);font-weight:700"':""}>${r.market==="KOSPI"?"피":r.market==="KOSDAQ"?"닥":r.market}</span> `:""}${r.sector&&!ns?`<span class="cd sc">[${r.sector}]</span> `:""}<span class="nmt">${r.name}</span></a>${nxTag(r.code)}</td>`;}
 function scrCellChunks(r){return [
 `      <td>${N(+r.close,0)}</td><td class="${sgn(+r.change_pct)}">${pm(+r.change_pct,1)}%</td>
       <td class="${sgn(+r.weight_per_share)}">${r.weight_per_share==null?"–":pm(+r.weight_per_share*100,1)+"%"}</td>${etfNCell(r.code)}`,
@@ -9144,9 +9145,9 @@ const SCR_HD=[
   ["26E PER","g1","26E PER = 종가 ÷ 2026 연간 예상 EPS(네이버 증권 컨센서스) · 적자·예상치 없으면 –","grp"],
   ["27E PER","g1","27E PER = 종가 ÷ 2027 연간 예상 EPS(KIS 1곳 추정) · 적자·예상치 없으면 –"]
 ];
-function scrThead(extra,ord){
+function scrThead(extra,ord,sec){
   const rs=h=>(h||"").replace(/<th(?=[\s>])/g,'<th rowspan="2"');
-  let r1='<th class="l g0" rowspan="2">#</th><th class="l g0" rowspan="2">종목<span class="nmh" title="드래그: 종목명 폭 조절 · 탭: 6자→11자→전체 순환">↔</span></th>'+rs(extra),r2="";
+  let r1='<th class="l g0" rowspan="2">#</th>'+(sec?'<th class="l g0" rowspan="2">업종</th>':'')+'<th class="l g0" rowspan="2">종목<span class="nmh" title="드래그: 종목명 폭 조절 · 탭: 6자→11자→전체 순환">↔</span></th>'+rs(extra),r2="";
   const hch=[[0,1,2,17],[3],[4],[5],[6],[7],[8],[9,10,11,12,13],[14],[15,16],[18,19]];
   (ord||SCR_ORD_DEF).flatMap(k=>hch[k]).map(i=>SCR_HD[i]).forEach(c=>{
     if(Array.isArray(c)){r1+=`<th rowspan="2" class="g-${c[1]}${c[3]?" "+c[3]:""}"${c[2]?` title="${c[2]}"`:""}>${c[0]}</th>`;return;}
@@ -9156,8 +9157,8 @@ function scrThead(extra,ord){
   return `<tr class="h1">${r1}</tr><tr class="h2">${r2}</tr>`;
 }
 
-$("#tdFlowBody").closest("table").querySelector("thead").innerHTML=scrThead('<th>순매수(억)</th><th>시총대비</th>');
-["#tdTopBody","#tdTopBody2","#tdTopBody3","#tdTopBody4","#tdTopBody5","#tdTopBody6","#tdTopBody7"].forEach(id=>{$(id).closest("table").querySelector("thead").innerHTML=scrThead('<th class="tdTopKeyHd">기준값</th>');});
+$("#tdFlowBody").closest("table").querySelector("thead").innerHTML=scrThead('<th>순매수(억)</th><th>시총대비</th>',null,1);
+["#tdTopBody","#tdTopBody2","#tdTopBody3","#tdTopBody4","#tdTopBody5","#tdTopBody6","#tdTopBody7"].forEach(id=>{$(id).closest("table").querySelector("thead").innerHTML=scrThead('<th class="tdTopKeyHd">기준값</th>',null,1);});
 $("#favBody").closest("table").querySelector("thead").innerHTML=scrThead("",SCR_ORD_FAV);
 $("#scrBody").closest("table").querySelector("thead").innerHTML=scrThead();
 async function runScreener(){
