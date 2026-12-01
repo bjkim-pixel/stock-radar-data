@@ -22,6 +22,36 @@ def cands(h,P):
         out.append(i)
     return out
 
+def sim(code,t,stop,tp,hold):
+    h=H[code]; ent=h[t]['c']; n=len(h); mae=0
+    for j in range(1,hold+1):
+        if t+j>=n: y=h[n-1]; return dict(r=(y['c']/ent-1)*100-COST,ed=y['d'],mae=mae,open=True)
+        y=h[t+j]; mae=min(mae,(y['l']/ent-1)*100)
+        if tp and y['h']>=ent*(1+tp/100): return dict(r=max(tp,(y['o']/ent-1)*100 if y['o']>=ent*(1+tp/100) else tp)-COST,ed=y['d'],mae=mae)
+        if stop and y['c']<=ent*(1-stop/100): return dict(r=(y['c']/ent-1)*100-COST,ed=y['d'],mae=mae)
+    y=h[t+hold]; return dict(r=(y['c']/ent-1)*100-COST,ed=y['d'],mae=mae)
+IDX={code:{x['d']:k for k,x in enumerate(h)} for code,h in H.items()}
+def port(ev,res,N,start):
+    eq=1.0; peak=1.0; mdd=0; pos=[]; ei=0; evs=[(H[c][t]['d'],c,t,r) for (c,t),r in zip(ev,res) if H[c][t]['d']>=start]
+    taken=0; cash=1.0; 
+    for d in [x for x in DATES if x>=start]:
+        # 청산
+        keep=[]
+        for p in pos:
+            if p['ed']<=d: cash+=p['size']*(1+p['r']/100)
+            else: keep.append(p)
+        pos=keep
+        # 진입
+        for e in [e for e in evs if e[0]==d]:
+            if len(pos)>=N: break
+            val=cash+sum(p['size']*H[p['code']][IDX[p['code']][d]]['c']/p['ent'] if d in IDX[p['code']] else p['size'] for p in pos)
+            size=min(cash,val/N)
+            if size<=0: continue
+            cash-=size; pos.append(dict(code=e[1],ent=H[e[1]][e[2]]['c'],size=size,ed=e[3]['ed'],r=e[3]['r'])); taken+=1
+        val=cash+sum(p['size']*(H[p['code']][IDX[p['code']][d]]['c']/p['ent'] if d in IDX[p['code']] else 1) for p in pos)
+        peak=max(peak,val); mdd=min(mdd,val/peak-1)
+    return (val-1)*100,mdd*100,taken
+
 CAPMIN=3000e8
 def mk(amt): return dict(w=0.5,body=8,pos=70,amt=amt,x=3)
 def candsX(amt):
