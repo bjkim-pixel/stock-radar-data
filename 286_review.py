@@ -268,8 +268,8 @@ def main():
         out.append(ck("장 초반 고가 돌파", "장 초반(~09:10) 고가 위", "미돌파" if hit else ("돌파" if d and d.get("stage") in ("rank", "pass") else "–"), False if hit else (True if d and d.get("stage") in ("rank", "pass") else None), hit or ("" if d and d.get("stage") in ("rank", "pass") else "장중 진단 기록 없음"), "장중"))
         if d and d.get("stage") in ("eval", "rank", "pass") and (v.get("opt") is not None or v.get("cttr") is not None):
             met = [z for z in str(v.get("opt") or "").split("·") if z]; need = int(P.get("optMin") or 0)
-            out.append(ck(f"보조 조건 {need}/4", "VWAP 위·고가 근처·체결강도·프로그램 순매수", f"충족 {len(met)}개: {' · '.join(met) or '없음'}", len(met) >= need, f"보조 {len(met)}/{need}개 충족 — 부족: " + (" · ".join(z for z in ["VWAP 위", "고가 근처", "체결강도", "프로그램 순매수"] if not any(z[:3] in m for m in met)) or "–"), "장중"))
-        else: out.append(ck(f"보조 조건 {int(P.get('optMin') or 0)}/4", "VWAP 위·고가 근처·체결강도 120%·프로그램 순매수", "–", None, "앞 조건에서 탈락해 평가하지 않음" if base_stop else "장중 진단 기록 없음"))
+            out.append(ck(f"보조 조건 {need}/5", "VWAP 위·고가 근처·체결강도·프로그램 순매수·호가(매도잔량≥매수잔량×2)", f"충족 {len(met)}개: {' · '.join(met) or '없음'}", len(met) >= need, f"보조 {len(met)}/{need}개 충족 — 부족: " + (" · ".join(z for z in ["VWAP 위", "고가 근처", "체결강도", "프로그램 순매수", "호가 매도/매수"] if not any(z[:3] in m for m in met)) or "–"), "장중"))
+        else: out.append(ck(f"보조 조건 {int(P.get('optMin') or 0)}/5", "VWAP 위·고가 근처·체결강도 120%·프로그램 순매수·호가 매도≥매수×2", "–", None, "앞 조건에서 탈락해 평가하지 않음" if base_stop else "장중 진단 기록 없음"))
         return out
 
     def chk_D(P, r):

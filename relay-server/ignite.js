@@ -7,7 +7,7 @@
      ① 처음부터 너무 오른 종목 제외 — 갭(시가÷전일종가) ≤ gapMaxPct, 등락률 < chgMaxPct, 시가 대비 상승 openRiseMin~openRiseMax
      ② 출발 확인 — 현재가가 장 초반(09:00~09:05) 고가를 넘었음(이력이 없으면 당일 고가 부근) + 최근 riseWinMin 분 동안 riseMinPct% 이상 상승
      ③ 거래 붙음 — 최근 분당 거래대금이 그 전(09:00~)의 분당 평균의 amtSurge 배 이상 + 최근 분당 거래대금 ≥ minMinAmtKrw
-     ④ 보조(optMin개 이상) — 당일 VWAP 위 · 고가 대비 눌림 얕음 · 체결강도 ≥ cttrMin · 프로그램 순매수 양수 */
+     ④ 보조(optMin개 이상) — 당일 VWAP 위 · 고가 대비 눌림 얕음 · 체결강도 ≥ cttrMin · 프로그램 순매수 양수 · 호가 총 매도잔량 ÷ 총 매수잔량 ≥ bookRatio(2026-12-02 추가) */
 
 const OPEN_MIN = 9 * 60, OR_END = OPEN_MIN + 5;   // 장 시작 · 장 초반 5분 끝(09:05)
 const KEEP = 420;                                  // 종목당 보관 스냅샷 수(하루치 분 단위)
@@ -84,9 +84,10 @@ function evaluate(c, a, P, min, ext = {}) {
   if (c.high > 0) { m.pullback = (c.price / c.high - 1) * 100; opt.push(['고가 근처', m.pullback >= -P.pullbackMaxPct]); }
   if (ext.cttr != null) { m.cttr = ext.cttr; opt.push([`체결강도 ${Math.round(ext.cttr)}%`, ext.cttr >= P.cttrMin]); }
   if (ext.pgQty != null) { m.pgQty = ext.pgQty; opt.push(['프로그램 순매수', ext.pgQty > 0]); }
+  if (ext.askBid != null) { m.askBid = ext.askBid; opt.push([`호가 매도/매수 ${ext.askBid.toFixed(1)}배`, ext.askBid >= (P.bookRatio || 2)]); }
   m.optMet = opt.filter(x => x[1]).map(x => x[0]); m.optMissing = opt.filter(x => !x[1]).map(x => x[0]);
-  const need = P.optMin >= 4 ? 4 : Math.min(P.optMin, opt.length || P.optMin);   // 2026-12-01: 4개 모두 요구하면 체결강도·프로그램 자료가 없을 때도 통과시키지 않음
-  if (need >= 4 && opt.length < 4) { if (ext.cttr == null) m.optMissing.push('체결강도 자료 없음'); if (ext.pgQty == null) m.optMissing.push('프로그램 자료 없음'); }
+  const need = P.optMin >= 5 ? 5 : Math.min(P.optMin, opt.length || P.optMin);   // 2026-12-01: 4개 모두 요구하면 체결강도·프로그램 자료가 없을 때도 통과시키지 않음
+  if (need >= 4 && opt.length < 5) { if (ext.cttr == null) m.optMissing.push('체결강도 자료 없음'); if (ext.pgQty == null) m.optMissing.push('프로그램 자료 없음'); if (ext.askBid == null) m.optMissing.push('호가 자료 없음'); }
   if (m.optMet.length < need) fails.push(`보조 ${m.optMet.length}/${P.optMin} (${m.optMissing.join('·') || '자료 없음'} 부족)`);
   return { pass: !fails.length && !unknown.some(u => /거래대금 이력|시세 없음/.test(u)), fails, unknown, m, partial };
 }

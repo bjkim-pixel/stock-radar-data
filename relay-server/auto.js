@@ -462,11 +462,12 @@ function createAuto(deps) {
     const passed = [];
     cand.slice(12).forEach(({ r, ev }) => dg.push({ code: r.code, name: r.name, stage: 'eval', fails: ['2차 판정 대상 밖(1차 통과 중 거래 증가 13위 이하)'], v: { ...dv(r), riseWin: ev.m.riseWin, amtRatio: ev.m.amtRatio } }));
     for (const { r, ev } of cand.slice(0, 12)) {
-      const [power, cttr] = await Promise.all([D.fetchPower(r.code), D.fetchCttr(r.code)]);
+      const [power, cttr, bk] = await Promise.all([D.fetchPower(r.code), D.fetchCttr(r.code), D.getQuote ? Promise.resolve(D.getQuote(r.code)).catch(() => null) : null]);
       const cs = cttr && cttr.err == null ? num(cttr.cttr) : null, pq = power && power.err == null ? num(power.pgQty) : null;
+      const askBid = bk && bk.totalBid > 0 && bk.totalAsk >= 0 ? bk.totalAsk / bk.totalBid : null;   // 호가창 총 매도잔량 ÷ 총 매수잔량
       if (cs == null && pq == null) stat.errs++;
-      const ev2 = IG.evaluate(r, pool.get(r.code), P, min, { cttr: cs, pgQty: pq });
-      dg.push({ code: r.code, name: r.name, stage: ev2.pass ? 'rank' : 'eval', fails: ev2.fails, v: { ...dv(r), riseWin: ev2.m.riseWin, amtRatio: ev2.m.amtRatio, cttr: cs, pAmt: pq != null ? pq * r.price : null, opt: (ev2.m.optMet || []).join('·') } });
+      const ev2 = IG.evaluate(r, pool.get(r.code), P, min, { cttr: cs, pgQty: pq, askBid });
+      dg.push({ code: r.code, name: r.name, stage: ev2.pass ? 'rank' : 'eval', fails: ev2.fails, v: { ...dv(r), riseWin: ev2.m.riseWin, amtRatio: ev2.m.amtRatio, cttr: cs, askBid, pAmt: pq != null ? pq * r.price : null, opt: (ev2.m.optMet || []).join('·') } });
       if (!ev2.pass) { rejected.push({ code: r.code, name: r.name, changePct: r.changePct, fails: ev2.fails }); continue; }
       const s0 = scr.map[r.code], c = { ...r, sector: (s0 && s0.sector) || `미분류-${r.code}`, rs20: s0 ? num(s0.rs20_pctl) : null, smx: null,
         m: { fq: null, oq: null, pq, cttr: cs, fAmt: null, oAmt: null, pAmt: pq != null ? pq * r.price : null, w52: null }, ig: ev2.m };
