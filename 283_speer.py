@@ -1,10 +1,10 @@
 import os, psycopg2, json
 c=psycopg2.connect(os.environ["SUPABASE_DB_URL"]).cursor(); O=["# 스피어 A전략 11-30 + C 파라미터"]
-c.execute("select strategy_id,payload from auto_runs where trade_date='2026-11-30' and strategy_id in ('intraday-default','intraday-mwn2lizr')")
+c.execute("select strategy_id,payload from auto_runs where trade_date='2026-12-01' and strategy_id in ('intraday-default','intraday-mwn2lizr','ignite-default')")
 for sid,p in c.fetchall():
     for pk in p.get('picks',[]):
         if pk['code']=='347700':
-            O.append(f"{sid} pick: "+json.dumps({k:pk.get(k) for k in ('round','score','amt','price','open','changePct','alt','altSum','reasons','m','parts')},ensure_ascii=False)[:900])
+            O.append(f"{sid} pick: "+json.dumps({k:pk.get(k) for k in ('round','score','amt','price','open','changePct','alt','altSum','reasons','m','parts')},ensure_ascii=False)[:1500])
             O.append("order: "+json.dumps((p.get('orders') or {}).get('347700'),ensure_ascii=False)[:500])
     for l in p.get('log') or []:
         t=l.get('text','') if isinstance(l,dict) else str(l)
