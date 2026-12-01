@@ -251,8 +251,9 @@ def main():
         if orr is not None: out.append(ck("시가 대비 상승", f"+{f(P.get('openRiseMin') or 0):g}% ~ +{f(P.get('openRiseMax') or 99):g}%", f"{orr:+.1f}%",
                                           f(P.get("openRiseMin") or 0) <= orr <= f(P.get("openRiseMax") or 99), f"시가 대비 {orr:+.1f}% — " + ("너무 적게 오름" if orr < f(P.get("openRiseMin") or 0) else "너무 많이 오름"), src))
         am = f(v.get("amt")); src = "장중" if am is not None else "종가"; am = am if am is not None else c["amt"]
-        fl_am = max(f(P.get("amtMinEok")) or 0, f(P.get("amtMinEokPm")) or 0)
-        if fl_am: out.append(ck("거래대금", f"오전 {f(P.get('amtMinEok')) or 0:,.0f}억 · 12시 이후 {f(P.get('amtMinEokPm')) or 0:,.0f}억", eokj(am), am >= fl_am * 1e8, f"거래대금 {eokj(am)} < {fl_am:,.0f}억", src))
+        am_am = max(f(P.get("amtMinEok")) or 0, 50); am_pm = f(P.get("amtMinEokPm")) or 100   # 저장값이 옛 값(30)이어도 서버는 시작 때 50·100 으로 올려 씀
+        fl_am = am_pm if src == "종가" else am_am   # 종가 기준 누적 거래대금은 12시 이후 기준과 비교
+        out.append(ck("거래대금", f"오전 {am_am:,.0f}억 · 12시 이후 {am_pm:,.0f}억", eokj(am), am >= fl_am * 1e8, f"거래대금 {eokj(am)} < {fl_am:,.0f}억", src))
         base_stop = d and d.get("stage") == "base"
         def intr(lab, rule, key, test, fmt, whyf, pat=None):
             x = f(v.get(key))
