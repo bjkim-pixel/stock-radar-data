@@ -79,6 +79,7 @@ for i,code in enumerate(codes,1):
     if i%50==0: print(f"{i}/{len(codes)} ok={ok} fail={fail}",flush=True)
 cur.execute("select count(*),count(distinct code),max(record_date),pg_size_pretty(pg_total_relation_size('stock_dividends')) from stock_dividends")
 t=cur.fetchone()
+cur.execute("""update stock_dividends set face_val=nullif(raw->>'face_val','')::numeric, divi_rate=nullif(raw->>'divi_rate','')::numeric, high_divi=nullif(raw->>'high_divi_gb','') where raw is not null and (face_val is null or divi_rate is null or high_divi is null)""")
 rep=f"# 배당 수집 결과 (KIS 예탁원)\n- 대상 {len(codes)}종목 · 성공 {ok} · 실패 {fail} · 배당 있는 종목 {withdiv}\n- 이번 업서트 시도 {nrows}행\n- 테이블 총 {t[0]}행 · {t[1]}종목 · 최대 기준일 {t[2]} · 크기 {t[3]}\n- 실패 종목: {', '.join(failed[:60]) or '없음'}\n"
 rep_extra="\n## KIS 응답 항목(샘플 1건)\n```\n"+"\n".join(f"{k} = {v}" for k,v in (RAW_SAMPLE or {}).items())+"\n```\n"
 cur.execute("select code,record_date,ex_date,divi_kind,dps,pay_date from stock_dividends where code=%s order by record_date",("005930" if "005930" in codes else codes[0],))

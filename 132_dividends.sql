@@ -24,3 +24,7 @@ begin
   exception when undefined_object then null;
   end;
 end $$;
+
+alter table stock_dividends add column if not exists face_val numeric;    -- 액면가(원)
+alter table stock_dividends add column if not exists divi_rate numeric;   -- 액면배당률(%) = 주당배당금 ÷ 액면가
+alter table stock_dividends add column if not exists high_divi text;      -- 고배당 여부(Y/N, 예탁원 표시)

@@ -10383,7 +10383,7 @@ function earnTable(rows,freq,maxQ){
 S.divCache=S.divCache||{};
 async function divRows(code){
   if(!S.divCache[code]){
-    try{S.divCache[code]=await q("stock_dividends",`select=record_date,divi_kind,dps,pay_date&code=eq.${code}&order=record_date.desc&limit=60`);}
+    try{S.divCache[code]=await q("stock_dividends",`select=record_date,ex_date,divi_kind,dps,pay_date,face_val,divi_rate,high_divi&code=eq.${code}&order=record_date.desc&limit=60`);}
     catch(e){S.divCache[code]=[];}
   }
   return S.divCache[code];
@@ -10392,7 +10392,7 @@ function divDate(d){return d?d.slice(2).replace(/-/g,"."):"–";}
 function divAddMonths(ds,m){const d=new Date(ds+"T00:00:00Z");d.setUTCMonth(d.getUTCMonth()+m);return d.toISOString().slice(0,10);}
 /* 계산: rows=확정 배당(기준일 내림차순), er=stock_earnings 행들, close=현재가, asof=기준일(YYYY-MM-DD) */
 function divModel(rows,er,close,asof){
-  const D=rows.map(r=>({rd:r.record_date,kind:r.divi_kind,dps:+r.dps,pay:r.pay_date})).filter(r=>r.dps>0);
+  const D=rows.map(r=>({rd:r.record_date,ex:r.ex_date,kind:r.divi_kind,dps:+r.dps,pay:r.pay_date,fv:r.face_val,rate:r.divi_rate,hi:r.high_divi})).filter(r=>r.dps>0);
   const past=D.filter(r=>r.rd<=asof),fut=D.filter(r=>r.rd>asof).sort((a,b)=>a.rd<b.rd?-1:1);
   const since=divAddMonths(asof,-12);
   const ttmRows=past.filter(r=>r.rd>since),ttm=ttmRows.reduce((a,r)=>a+r.dps,0);
@@ -10439,12 +10439,12 @@ function divSchedHtml(m){
   const n=m.next;
   return `<div class="faint" style="font-size:12px;margin:2px 0 8px">다음 일정: ${n?`기준일 <b>${divDate(n.rd)}</b> · ${N(n.dps,0)}원 · 지급 ${n.pay?divDate(n.pay):"미정"} <span class="tag-d">확정</span>`:"확정된 예정 배당 없음"}${m.exp&&m.exp.rem>0?` · 올해 남은 예상 <b>${N(m.exp.rem,0)}원</b> <span class="tag-d b">E</span>`:""}</div>`;
 }
-function divTableHtml(m,n){
+function divTableHtml(m,n,full){
   const list=[...m.fut.slice().reverse(),...m.past].slice(0,n||8);
-  const rows=list.map(r=>`<tr><td class="l">${divDate(r.rd)}</td><td class="l">${r.kind||"–"}</td><td class="num">${N(r.dps,0)}원</td><td>${r.pay?divDate(r.pay):"–"}</td><td>${r.rd>(S.date||new Date().toISOString().slice(0,10))?'<span class="tag-d">예정</span>':"확정"}</td></tr>`);
-  const e=m.exp&&m.exp.rem>0?`<tr style="background:var(--surface-2)"><td class="l">${m.exp.period.slice(0,4)}년 남은 예상</td><td class="l">–</td><td class="num">${N(m.exp.rem,0)}원</td><td>–</td><td><span class="tag-d b">E</span></td></tr>`:"";
+  const rows=list.map(r=>`<tr><td class="l">${divDate(r.rd)}</td>${full?`<td class="l" title="기준일 직전 영업일로 산출한 값(거래소 공식과 하루 다를 수 있음)">${divDate(r.ex)}</td>`:""}<td class="l">${r.kind||"–"}</td><td class="num">${N(r.dps,0)}원</td>${full?`<td class="num">${r.rate!=null&&r.rate!==""?N(+r.rate,1)+"%":"–"}</td><td>${r.hi==="Y"?'<span class="tag-d b">고배당</span>':"–"}</td>`:""}<td>${r.pay?divDate(r.pay):"–"}</td><td>${r.rd>(S.date||new Date().toISOString().slice(0,10))?'<span class="tag-d">예정</span>':"확정"}</td></tr>`);
+  const e=m.exp&&m.exp.rem>0?`<tr style="background:var(--surface-2)"><td class="l">${m.exp.period.slice(0,4)}년 남은 예상</td>${full?"<td>–</td>":""}<td class="l">–</td><td class="num">${N(m.exp.rem,0)}원</td>${full?"<td>–</td><td>–</td>":""}<td>–</td><td><span class="tag-d b">E</span></td></tr>`:"";
   if(!rows.length&&!e)return "";
-  return `<div class="tw tw-scroll"><table class="earn-t"><thead><tr><th class="l">기준일</th><th class="l">구분</th><th>주당배당금</th><th>지급일</th><th>상태</th></tr></thead><tbody>${e}${rows.join("")}</tbody></table></div>`;
+  return `<div class="tw tw-scroll"><table class="earn-t"><thead><tr><th class="l">기준일</th>${full?'<th class="l">배당락<br><span class="faint" style="font-weight:400">산출</span></th>':""}<th class="l">구분</th><th>주당배당금</th>${full?'<th title="주당배당금 ÷ 액면가(예탁원 제공)">액면<br>배당률</th><th>고배당</th>':""}<th>지급일</th><th>상태</th></tr></thead><tbody>${e}${rows.join("")}</tbody></table></div>`;
 }
 /* ══ 종목후보 배당수익률 필터용: 전 종목 배당 한 번에 로드 → 종목별 계산 ══ */
 function divLoadAll(){
@@ -11034,7 +11034,7 @@ async function renderDivCard(){
   const m=divModel(rows,er,close,S.date||new Date().toISOString().slice(0,10));
   if(!m.D.length&&!m.exp){card.style.display="none";return;}
   card.style.display="";
-  $("#dDivBody").innerHTML=divSummaryHtml(m)+divYearHtml(m)+divSchedHtml(m)+divTableHtml(m,8);
+  $("#dDivBody").innerHTML=divSummaryHtml(m)+divYearHtml(m)+divSchedHtml(m)+divTableHtml(m,24,true);
   $("#dDivSrc").textContent=m.exp?"E = 네이버 예상":"";
 }
 S.pcSmx=S.pcSmx||{};
