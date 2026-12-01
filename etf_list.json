@@ -1693,5 +1693,15 @@
   "country": "",
   "mgmt": "패시브",
   "flags": ""
+ },
+ {
+  "code": "418670",
+  "name": "TIGER 글로벌AI사이버보안",
+  "field": "국내 업종·테마",
+  "subfield": "AI·테크",
+  "tags": "로봇·AI·소프트웨어",
+  "country": "글로벌",
+  "mgmt": "패시브",
+  "flags": ""
  }
 ]
