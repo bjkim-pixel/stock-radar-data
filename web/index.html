@@ -1976,7 +1976,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   <div class="card" style="margin-top:12px"><details id="liveLogBox"><summary style="cursor:pointer;list-style:none"><h3 style="margin:0">진입·이탈 기록 <span class="r">이 화면을 연 뒤 · 눌러서 펼치기</span></h3></summary><div id="liveLog" class="note" style="margin-top:8px">아직 변동이 없습니다</div></details></div>
   <div class="card" style="margin-top:12px"><h3>노필터 종목 리스트 <span class="r" id="laStat">누르면 한 번 불러옵니다</span></h3>
     <div class="note" style="margin-bottom:8px" id="laCrit"></div>
-    <div class="dfrow" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><span class="qf seg" id="laSort" style="display:inline-flex"><button class="fchip" data-v="up" aria-pressed="true">상승률 상위</button><button class="fchip" data-v="down">하락률 상위</button><button class="fchip" data-v="amt">거래대금 상위</button></span>
+    <div class="dfrow" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><span class="qf seg" id="laSort" style="display:inline-flex"><button class="fchip" data-v="up" aria-pressed="true">상승률 상위</button><button class="fchip" data-v="down">하락률 상위</button><button class="fchip" data-v="amt">거래대금 상위</button><button class="fchip" data-v="hot">대금 2000억↑ · 8%↑ 모아보기</button></span>
       <span class="qf seg" id="laKind" style="display:inline-flex"><button class="fchip" data-v="" aria-pressed="true">전체</button><button class="fchip" data-v="일반">일반</button><button class="fchip" data-v="ETF">ETF(레버리지·인버스 포함)</button></span>
       <button class="btn" id="laGo">불러오기</button></div>
     <div style="margin:4px 0;font-size:12px;color:var(--mute,#888)">종목명 너비 <input type="range" id="laNmW" min="80" max="360" value="200" style="vertical-align:middle;width:140px"></div>
@@ -3372,11 +3372,12 @@ function liveFcPass(x){
 
 /* 노필터 종목 리스트: 릴레이 /live-all (한 번 조회, 자동 갱신 없음). 전체·일반 = KIS 순위 상위 30(필터 없음), ETF = 사이트가 추적하는 ETF 전 종목 실시간 시세에서 정렬 상위 50 */
 S.la=S.la||{sort:"up",kind:"",rows:[],at:0,busy:false,etf:false};
-const LA_SORT={up:"등락률이 큰 순(전일 종가 대비)",down:"등락률이 낮은(하락이 큰) 순",amt:"오늘 누적 거래대금이 큰 순"};
+const LA_SORT={up:"등락률이 큰 순(전일 종가 대비)",down:"등락률이 낮은(하락이 큰) 순",amt:"오늘 누적 거래대금이 큰 순",hot:"거래대금 2000억원 이상 + 등락률 +8% 이상만 모아 등락률이 큰 순"};
 function laCrit(){
   const L=S.la;
   $("#laCrit").innerHTML=L.etf
     ?`<b>ETF</b> — 사이트가 추적하는 ETF ${N(Object.keys(S.etfMap||{}).length)}종목(레버리지·인버스 포함)의 현재 시세를 받아 <b>${LA_SORT[L.sort]}</b>으로 상위 50개를 보여줍니다. 시총·수급 등 다른 조건은 없습니다.`
+    :L.sort==="hot"?`<b>대금·급등 모아보기</b> — 조건 필터 없이 증권사(KIS) 순위의 <b>거래대금 상위 30 + 상승률 상위 30</b>을 합쳐, <b>오늘 누적 거래대금 2000억원 이상 + 등락률 +8% 이상</b>인 종목만 등락률 큰 순으로 보여줍니다. 일반종목·우선주·ETF가 섞일 수 있습니다.`
     :`<b>전체·일반</b> — 증권사(KIS) 순위 API 그대로입니다. 조건 필터 없이 일반종목·우선주·스팩·ETF·ETN이 섞여 있고, 전체 종목 중 <b>${LA_SORT[L.sort]}</b> 상위 30개입니다. (ETF만 보려면 ETF 칩을 누르세요)`;
 }
 function laRender(){
@@ -3385,7 +3386,7 @@ function laRender(){
   $("#laBody").innerHTML=rows.length?rows.map((r,i)=>{const etf=r.kind==="ETF"&&S.etfMap&&S.etfMap[r.code],has=etf||stk.has(r.code),
     tg=`<span style="color:${r.kind==="일반"?"var(--mute,#888)":"var(--fg,#222)"};font-weight:600;white-space:nowrap">${escH(r.kind||"일반")}</span>`,
     nm=has?`<a class="lk" data-code="${r.code}" data-etf="${etf?1:0}">${escH(r.name)}</a>`:escH(r.name);
-    return `<tr><td>${L.kind?i+1:r.rank}</td><td class="l" style="max-width:var(--laNm,200px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm}</td><td>${tg}</td><td>${N(r.price,0)}</td><td class="${sgn(r.changePct)}">${pm(r.changePct,2)}%</td><td>${N(r.vol,0)}</td><td>${r.amt?N(r.amt/EOK,0):"–"}</td></tr>`;}).join(""):'<tr><td colspan="7" class="load">해당 구분의 종목이 이번 순위에 없습니다 — ETF를 보려면 ETF 칩을 누르세요</td></tr>';
+    return `<tr><td>${L.kind||L.sort==="hot"?i+1:r.rank}</td><td class="l" style="max-width:var(--laNm,200px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm}</td><td>${tg}</td><td>${N(r.price,0)}</td><td class="${sgn(r.changePct)}">${pm(r.changePct,2)}%</td><td>${N(r.vol,0)}</td><td>${r.amt?N(r.amt/EOK,0):"–"}</td></tr>`;}).join(""):'<tr><td colspan="7" class="load">'+(L.sort==="hot"&&!L.kind?"지금은 거래대금 2000억원 이상이면서 +8% 이상 오른 종목이 없습니다":"해당 구분의 종목이 이번 순위에 없습니다 — ETF를 보려면 ETF 칩을 누르세요")+'</td></tr>';
   $$("#laBody a.lk").forEach(a=>a.onclick=()=>{const c=a.dataset.code;if(a.dataset.etf==="1")go("etf",c);else go("detail",c);});
 }
 async function laLoad(){
@@ -3393,11 +3394,20 @@ async function laLoad(){
   $("#laBody").innerHTML='<tr><td colspan="7" class="load sk"></td></tr>';
   const etf=L.kind==="ETF";
   try{
-    const r=await fetch(RELAY_HTTP_BASE+"/live-all?sort="+L.sort+(etf?"&etf=1":""),{cache:"no-store"}),j=await r.json();
+    let j;
+    if(L.sort==="hot"&&!etf){   // 노필터 모아보기: 거래대금 상위 30 + 상승률 상위 30을 함께 받아 합친 뒤 거래대금 2000억↑·등락률 8%↑만 남김(등락률 큰 순)
+      const [a,b]=await Promise.all(["amt","up"].map(k=>fetch(RELAY_HTTP_BASE+"/live-all?sort="+k,{cache:"no-store"}).then(x=>x.json())));
+      if(!(a&&a.ok)&&!(b&&b.ok))throw new Error((a&&(a.err||a.error))||"응답 없음");
+      const m=new Map();[...((a&&a.rows)||[]),...((b&&b.rows)||[])].forEach(x=>{if(!m.has(x.code))m.set(x.code,x);});
+      const rows=[...m.values()].filter(x=>x.amt>=2000*EOK&&x.changePct>=8).sort((p,q)=>q.changePct-p.changePct);
+      j={ok:true,ts:Math.max((a&&a.ts)||0,(b&&b.ts)||0),rows};
+    }else{
+      const r=await fetch(RELAY_HTTP_BASE+"/live-all?sort="+(L.sort==="hot"?"up":L.sort)+(etf?"&etf=1":""),{cache:"no-store"});j=await r.json();
+    }
     if(!j||!j.ok)throw new Error((j&&(j.err||j.error))||"응답 없음");
     L.rows=j.rows||[];L.at=j.ts||Date.now();L.etf=etf;
     const t=new Date(L.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
-    $("#laStat").textContent=`${{up:"상승률",down:"하락률",amt:"거래대금"}[L.sort]} · ${etf?"ETF":"전체"} · ${t} 조회`;laCrit();laRender();
+    $("#laStat").textContent=`${{up:"상승률",down:"하락률",amt:"거래대금",hot:"대금2000억↑·8%↑ "+L.rows.length+"종목"}[L.sort]} · ${etf?"ETF":"전체"} · ${t} 조회`;laCrit();laRender();
   }catch(e){$("#laBody").innerHTML=`<tr><td colspan="7" class="load">불러오지 못했습니다 — ${escH(String(e.message||e))}. 장이 열려 있는 시간에 다시 눌러 주세요</td></tr>`;$("#laStat").textContent="조회 실패";}
   L.busy=false;$("#laGo").disabled=false;
 }
