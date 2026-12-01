@@ -2773,8 +2773,9 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div id="rvAi" class="hide" style="margin:6px 0 10px;padding:10px 12px;border-radius:10px;background:var(--soft,rgba(120,120,120,.08))"></div>
     <div id="rvSum"></div>
   </div>
-  <div class="card" style="margin-top:12px"><h3>등락률 상위 20 <span class="r">행을 누르면 전략별 조건</span></h3>
-    <div class="tw"><table class="rv-t"><thead><tr><th>#</th><th class="l">종목</th><th>등락률</th><th>거래대금(억)</th><th>시총</th><th class="l">업종</th><th class="l">A 수급 돌파</th><th class="l">C 장초 상승</th><th class="l">D 눌림목</th></tr></thead><tbody id="rvTop"><tr><td colspan="9" class="load sk"></td></tr></tbody></table></div>
+  <div class="card" style="margin-top:12px"><h3>등락률 상위 20 <span class="r">종목별 · 전략 A·C·D 조건표</span></h3>
+    <div class="dfrow" style="gap:6px;margin-bottom:8px"><button class="btn" id="rvAllOpen" style="padding:4px 10px">모두 펼치기</button><button class="btn" id="rvAllShut" style="padding:4px 10px">모두 접기</button><span class="faint" style="font-size:11.5px;align-self:center"><b>–</b>는 장중 진단 기록이 없어 확인하지 못한 조건 · <b>종가</b>/<b>장중</b>은 현황 값의 출처</span></div>
+    <div id="rvTop"><div class="load sk" style="height:80px"></div></div>
   </div>
   <div class="card" style="margin-top:12px"><h3>조건 보완 분석 <span class="r" id="rvFailStat"></span></h3>
     <div class="dfrow" style="gap:6px;margin-bottom:8px"><span class="qf seg" id="rvWin" style="display:inline-flex"><button class="fchip" data-v="1" aria-pressed="true">오늘</button><button class="fchip" data-v="5">최근 5일</button><button class="fchip" data-v="20">최근 20일</button></span></div>
@@ -12294,11 +12295,10 @@ async function rvLoad(d){
   $("#rvSum").innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap">${box("상위 20 평균 등락률",pm(m.topAvg,2)+"%",sgn(m.topAvg))}${box("우리 매수 평균 수익률(종가)",m.buyAvg==null?"–":pm(m.buyAvg,2)+"%",sgn(m.buyAvg))}${box("상위 20 중 매수",`${N(m.caught)} / ${N(m.nTop)}`)}${box("상위 20 중 선정",`${N(m.picked)} / ${N(m.nTop)}`)}</div>
     <div class="faint" style="font-size:12px;margin-top:6px">${["A","C","D"].map(L=>{const b=bl[L]||{};return `<b>${L}</b> 매수 ${N(b.buy)} · 선정 ${N(b.pick)} · 탈락 ${N(b.fail)} · 대상 밖 ${N(b.univ)}`;}).join(" &nbsp;|&nbsp; ")}</div>`;
   const ord=(P.top||[]);
-  $("#rvTop").innerHTML=ord.map((r,i)=>{const o=R.open[d+"|"+r.code];
-    const row=`<tr data-rv="${r.code}" style="cursor:pointer${r.caught?";background:rgba(26,127,55,.07)":""}"><td>${i+1}</td><td class="l"><a class="lk" data-code="${r.code}">${escH(r.name)}</a></td><td class="${sgn(r.chg)}">${pm(r.chg,2)}%</td><td>${r.amt?N(r.amt/EOK,0):"–"}</td><td>${r.mc?fmtEokJo(r.mc/EOK):"–"}</td><td class="l faint" style="font-size:11.5px">${escH(r.sector||"")}</td>${["A","C","D"].map(L=>`<td class="l">${rvChip((r.s||{})[L]||{k:"none"})}</td>`).join("")}</tr>`;
-    return row+(o?`<tr><td></td><td colspan="8" class="l">${rvDetail(r)}</td></tr>`:"");}).join("")||'<tr><td colspan="9" class="load">자료 없음</td></tr>';
-  $$("#rvTop a.lk").forEach(a=>a.onclick=e=>{e.stopPropagation();go("detail",a.dataset.code);});
-  $$("#rvTop tr[data-rv]").forEach(tr=>tr.onclick=()=>{const k=d+"|"+tr.dataset.rv;R.open[k]=!R.open[k];rvLoad(d);});
+  $("#rvTop").innerHTML=ord.map((r,i)=>rvStock(r,i,d)).join("")||'<div class="load">자료 없음</div>';
+  $$("#rvTop a.lk").forEach(a=>a.onclick=e=>{e.preventDefault();e.stopPropagation();go("detail",a.dataset.code);});
+  $$("#rvTop details").forEach(el=>el.addEventListener("toggle",()=>{R.open[d+"|"+el.dataset.c]=el.open?1:0;}));
+  $("#rvAllOpen").onclick=()=>$$("#rvTop details").forEach(el=>{el.open=true;});$("#rvAllShut").onclick=()=>$$("#rvTop details").forEach(el=>{el.open=false;});
   const B=P.bought||[];
   $("#rvBuy").innerHTML=B.length?B.map(b=>`<tr><td>${b.letter}</td><td class="l">${escH(b.name)}</td><td>${N(b.avg,0)}</td><td>${N(b.close,0)}</td><td class="${sgn(b.ret)}">${b.ret==null?"–":pm(b.ret,2)+"%"}</td><td>${b.inTop?"✓":""}</td></tr>`).join(""):'<tr><td colspan="6" class="load">오늘 자동매매 매수가 없습니다</td></tr>';
   const O=P.outside||[];
@@ -12306,12 +12306,21 @@ async function rvLoad(d){
   $("#rvOutNote").textContent="증권사 상승률 순위 상위 30 중 우리 DB에 없는 종목입니다. 추가할지는 직접 정하세요(자동 등록하지 않음)."+(P.outsideErr&&O.length?" ※ "+P.outsideErr:"");
   rvFailsRender();
 }
-function rvDetail(r){
-  const lab={price:"가격",chg:"등락률%",amt:"거래대금",openRise:"시가대비%",cttr:"체결강도%",fAmt:"외국인",oAmt:"기관",pAmt:"프로그램",riseWin:"최근10분%",amtRatio:"거래 배수",minAmt:"분당대금",gap:"갭%",opt:"보조 충족"};
-  const fv=(k,v)=>/amt|Amt/.test(k)&&typeof v==="number"?(Math.abs(v)>=1e8?N(v/EOK,1)+"억":N(v/1e4,0)+"만"):typeof v==="number"?N(v,k==="price"?0:1):escH(v);
-  return ["A","C","D"].map(L=>{const v=(r.s||{})[L]||{};const vals=v.v?Object.entries(v.v).filter(([k])=>lab[k]).map(([k,x])=>`${lab[k]} ${fv(k,x)}`).join(" · "):"";
-    return `<div style="margin:4px 0"><b>${L}</b> ${rvChip(v)}${v.at?` <span class="faint" style="font-size:11.5px">· ${v.at} 시점${v.stage?" ("+({base:"1차 조건",eval:"세부 조건",rank:"점수 순위",universe:"대상"}[v.stage]||v.stage)+")":""}</span>`:""}
-      ${v.fails&&v.fails.length>1?`<div class="faint" style="font-size:11.5px;margin-left:16px">탈락 조건: ${v.fails.map(escH).join(" · ")}</div>`:""}${vals?`<div class="faint" style="font-size:11.5px;margin-left:16px">그때 값: ${vals}</div>`:""}</div>`;}).join("");
+const RV_NM={A:"A 수급 돌파",C:"C 장초 상승 포착",D:"D 눌림목"};
+function rvTable(L,r){
+  const v=(r.s||{})[L]||{k:"none"},rows=((r.chk||{})[L])||[],nf=rows.filter(z=>z.ok===false).length,nu=rows.filter(z=>z.ok==null).length;
+  const mark=z=>z.ok===true?'<span style="color:#1a7f37;font-weight:700">✓</span>':z.ok===false?'<span style="color:#c0392b;font-weight:700">✗</span>':'<span class="faint">–</span>';
+  const tr=rows.map(z=>`<tr style="${z.ok===false?"background:rgba(192,57,43,.07)":""}"><td class="l">${mark(z)} ${escH(z.lab)}</td><td class="l faint" style="font-size:11.5px">${escH(z.rule||"")}</td><td class="l">${escH(z.val==null?"":String(z.val))}${z.src?` <span class="faint" style="font-size:10px">${z.src}</span>`:""}</td><td class="l" style="font-size:11.5px;color:${z.ok===false?"#c0392b":"var(--mute,#888)"}">${escH(z.ok===false?z.why||"":z.ok==null?z.why||"확인 못 함":"")}</td></tr>`).join("");
+  const sum=v.k==="buy"?"매수됨":v.k==="pick"?"선정·미매수":nf?`미충족 ${nf}개`:nu?"확인 못 한 조건만 남음":"모두 충족";
+  return `<div style="margin:8px 0 12px"><div style="font-weight:600;font-size:13px;margin-bottom:3px">${RV_NM[L]} ${rvChip({k:v.k,t:""}).split("</span>")[0]}</span> <span class="faint" style="font-size:11.5px;font-weight:400">${escH(sum)}${v.k==="pick"?" — "+escH(String(v.t||"").replace(/^선정·미매수 — /,"")):""}${nu&&nf?` · 확인 못 한 조건 ${nu}개`:""}</span></div>
+    <div class="tw"><table style="font-size:12px"><thead><tr><th class="l">조건</th><th class="l">기준</th><th class="l">종목 현황</th><th class="l">미충족 이유</th></tr></thead><tbody>${tr||'<tr><td colspan="4" class="load">조건표 없음</td></tr>'}</tbody></table></div></div>`;
+}
+function rvStock(r,i,d){
+  const R=S.rv,k=d+"|"+r.code,op=R.open[k]==null?(i<3?1:0):R.open[k];
+  const chips=["A","C","D"].map(L=>{const v=(r.s||{})[L]||{k:"none"},c=RV_K[v.k]||RV_K.none;return `<span style="font-size:11px;padding:0 6px;border-radius:8px;border:1px solid ${c[1]};color:${c[1]};font-weight:600;white-space:nowrap">${L} ${c[0]}</span>`;}).join(" ");
+  return `<details data-c="${r.code}" ${op?"open":""} style="border:1px solid var(--line,#ddd);border-radius:10px;margin:8px 0;padding:6px 10px;${r.caught?"background:rgba(26,127,55,.06)":""}">
+    <summary style="cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline"><b>${i+1}. <a class="lk" data-code="${r.code}">${escH(r.name)}</a></b> <span class="${sgn(r.chg)}" style="font-weight:700">${pm(r.chg,2)}%</span><span class="faint" style="font-size:11.5px">거래대금 ${r.amt?N(r.amt/EOK,0)+"억":"–"} · 시총 ${r.mc?fmtEokJo(r.mc/EOK):"–"} · ${escH(r.sector||"")}</span><span>${chips}</span></summary>
+    ${["A","C","D"].map(L=>rvTable(L,r)).join("")}</details>`;
 }
 async function rvFailsRender(){
   const R=S.rv,n=+R.win||1,ds=(R.dates||[]).map(d=>d.trade_date).filter(d=>d<=R.cur).slice(0,n);
