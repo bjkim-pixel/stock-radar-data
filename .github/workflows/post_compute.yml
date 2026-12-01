@@ -234,6 +234,17 @@ jobs:
       - if: always()
         uses: ./.github/actions/publish-report
         with: { branch: ai-brief-report, file: brief_report.md }
+      # 복기(2026-12-01): 오늘 상승 상위 20 vs 자동매매(A·C·D) 매수 — 놓친 이유 집계 + AI 보완 포인트 한 줄. 브리핑 성공 여부와 관계없이 실행
+      - name: 복기 집계
+        if: always()
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: python 286_review.py --report review_report.md || true
+      - if: always()
+        uses: ./.github/actions/publish-report
+        with: { branch: review-report, file: review_report.md }
 
   # AI추천 가상매매 — 브리핑의 '추천 종목'이 새로 저장된 직후, 전략성과의 AI추천(AIPICK) 포지션·신호만 다시 계산합니다.
   # (compute.yml 이 VIRTUAL 포지션을 통째로 재생성하는 것과 겹치지 않도록 같은 concurrency 그룹 사용. 추세추종·종가베팅은 건드리지 않음)

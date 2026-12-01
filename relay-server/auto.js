@@ -48,6 +48,23 @@ function baseFilter(pool, scr, smx, held, P = DEFP) {
   return out;
 }
 
+/* 복기 진단(2026-12-01): baseFilter 에서 왜 빠졌는지 — 같은 판정을 순서대로 모두 모아 돌려줌(빈 배열 = 1차 통과) */
+function baseWhy(r, scr, smx, P = DEFP) {
+  const f = [], s = scr && scr[r.code];
+  if (EXCL_NAME.test(r.name || '')) return ['제외 종목(ETF·스팩 등)'];
+  if (!s) return ['스크리너 자료 없음'];
+  const close = num(s.close), m60 = num(s.ma60), m120 = num(s.ma120);
+  if (P.maAbove120) { if (!(m120 > 0 && close > m120)) f.push('종가 120일선 아래'); }
+  else if (P.maTrend && !(m60 > 0 && m120 > 0 && close > m60 && m60 > m120)) f.push('추세(종가>60일>120일선) 아님');
+  const st = (smx && smx[r.code]) || null;
+  if (P.smx !== 'off' && !(st === 'CONT' || (P.smx === 'cont_stall' && st === 'STALL'))) f.push('스마트머니 매집 아님');
+  if (!(r.price > 0) || !(r.changePct > 0)) f.push('상승 아님');
+  if ((+P.amtMinEok || 0) > 0 && !(r.amt >= P.amtMinEok * 1e8)) f.push(`거래대금 ${Math.round((r.amt || 0) / 1e8)}억 (하한 ${P.amtMinEok}억)`);
+  if (r.open > 0 && Math.round((r.price / r.open - 1) * 1e4) / 100 > P.openRiseMax) f.push(`시가 대비 +${((r.price / r.open - 1) * 100).toFixed(1)}% (한도 +${P.openRiseMax}%)`);
+  return f;
+}
+const dv = c => ({ price: c.price, chg: c.changePct, amt: c.amt, openRise: c.open > 0 && c.price > 0 ? (c.price / c.open - 1) * 100 : null });
+
 /* 2차: 시세 조회 결과(flow=외인·기관 잠정 수량, power=프로그램, cttr=체결강도)로 수급 조건 판정 */
 function evalFlow(c, flow, power, cttr, P = DEFP) {
   const fails = [];
@@ -212,6 +229,7 @@ function parseCmdMulti(text, verb) {
    종가베팅 전략은 하나(장중 보유분을 15:10에 넘겨받음). 같은 종목은 먼저 산 전략만 보유 */
 function createAuto(deps) {
   const D = deps;
+  const DG = D.diag !== undefined ? D.diag : (D.sbWrite ? require('./auto-diag').createDiag({ sbGet: D.sbGet, sbWrite: D.sbWrite }) : null);   // 복기 진단 기록
   const state = { date: null, lastErr: null, running: false, runs: {}, runsAt: 0, checkedAt: {}, carry: null, carryAt: 0, multi: false };
   const DEF_SID = 'intraday-default';
   const RISK = require('./auto-risk'), EV = require('./auto-events'), EXC = require('./auto-excursion'), PERF = require('./auto-perf'), LOG = require('./auto-log');
@@ -349,8 +367,17 @@ function createAuto(deps) {
   /* X(종가베팅 저녁 선정 전용): { nxtOnly, skip:Set(이미 후보·주문한 종목), closeHigh:{maxPct, from, max} } — 종가가 당일 고가에서 maxPct 이내만, from% 넘게 내렸으면 점수 감점 */
   async function select(P = DEFP, X = null, sid = null) {
     if (P.selector === 'inverse' && !X) return selectInverse(P, sid);   // 인버스·사이드카(A·B·C)
-    if (P.selector === 'pullback' && !X) return selectPullback(P, sid);   // 눌림목(무게 1·2위일 평균가 회복)
-    if (P.selector === 'ignite' && !X) return selectIgnite(P, sid);   // 장초 상승 포착(시동) 전략은 자기 방식으로 고름
+    if (P.selector === 'pullback' && !X) return diagRec(sid, await selectPullback(P, sid));   // 눌림목(무게 1·2위일 평균가 회복)
+    if (P.selector === 'ignite' && !X) return diagRec(sid, await selectIgnite(P, sid));   // 장초 상승 포착(시동) 전략은 자기 방식으로 고름
+    if (!X && sid) return diagRec(sid, await selectFlow(P, X, sid));
+    return selectFlow(P, X, sid);
+  }
+  /* 복기 진단 기록: 실패해도 선정에는 영향 없음 */
+  function diagRec(sid, res) {
+    try { if (DG && sid && res && res.diag && res.diag.length) DG.rec(kstParts().date, sid, res.diag).catch(() => {}); } catch (_) {}
+    return res;
+  }
+  async function selectFlow(P, X, sid) {
     const useKw = !X && P.kwOn !== false && P.weights !== undefined;   // 장중 전략만(종가베팅 저녁 선정은 해당 없음)
     const [scr, smx, held, pool, kwMap] = await Promise.all([loadScreener(P), loadSmx(smxWinOf(P)), loadHeld(sid || (X && X.sid) || null), D.livePool(P.capMinEok), useKw ? loadKw().catch(() => ({})) : {}]);
     let base = baseFilter(pool, scr.map, smx, held, P).sort((a, b) => b.changePct - a.changePct);
@@ -360,10 +387,14 @@ function createAuto(deps) {
     if (X && X.nxtOnly) base = await nxtOnly(base);
     const stat = { pool: (pool || []).length, base: base.length, flowPass: 0, errs: 0, ...(X && X.nxtOnly ? { nxtOut: nBase0 - base.length } : {}) };
     const passed = [], rejected = [], altPool = [];
+    const dg = [];   // 복기 진단
+    if (!X) { const inBase = new Set(base.map(c => c.code)); for (const r of pool || []) if (r && r.code && !inBase.has(r.code) && r.changePct > 0) { const f = held && held.has(r.code) ? ['이미 보유'] : baseWhy(r, scr.map, smx, P); if (f.length) dg.push({ code: r.code, name: r.name, stage: 'base', fails: f, v: dv(r) }); }
+      base.slice(40).forEach(c => dg.push({ code: c.code, name: c.name, stage: 'eval', fails: ['수급 조회 대상 밖(1차 통과 중 상승률 41위 이하)'], v: dv(c) })); }
     for (const c of base.slice(0, 40)) {
       const [flow, power, cttr] = await Promise.all([D.fetchFlow(c.code), D.fetchPower(c.code), D.fetchCttr(c.code)]);
       const ev = evalFlow(c, flow, power, cttr, P);
       if (ev.fails.some(f => /없음/.test(f))) stat.errs++;
+      if (!X) dg.push({ code: c.code, name: c.name, stage: ev.pass ? 'rank' : 'eval', fails: ev.fails, v: { ...dv(c), cttr: ev.m.cttr, fAmt: ev.m.fAmt, oAmt: ev.m.oAmt, pAmt: ev.m.pAmt } });
       if (!ev.pass) {
         c.fails = ev.fails; c.m = ev.m; rejected.push({ code: c.code, name: c.name, changePct: c.changePct, fails: ev.fails });
         // 대체 후보: 외국인·기관 순매도 때문에만 떨어졌고, 둘의 순매수 합계가 기준(억원) 이상이면 후보로 보관
@@ -406,7 +437,8 @@ function createAuto(deps) {
       alt = rankAndPick(altPool, P.poolTop, P.sectorMax).pick;
     }
     stat.altN = alt.length;
-    return { picks: pick, dropped, stat, scrDate: scr.date, passedAll: passed, rejected, alt };
+    if (!X) { const pk = new Set(pick.map(c => c.code)); dg.forEach(d => { if (d.stage === 'rank') { if (pk.has(d.code)) { d.stage = 'pass'; d.fails = []; } else { const c = passed.find(x => x.code === d.code); d.fails = [`점수 순위 밖(${c && c.score ? c.score.total : '–'}점 · 상위 ${P.poolTop}개·업종당 ${P.sectorMax}개)`]; } } }); }
+    return { picks: pick, dropped, stat, scrDate: scr.date, passedAll: passed, rejected, alt, diag: dg };
   }
 
   /* 장초 상승 포착(시동, 2026-11-25): 서버 추적기(D.ignitePool)가 1분마다 쌓은 시세 이력으로 "시가부터 뜬 종목"이 아니라 "09시 이후 거래가 붙으며 오르기 시작하는 종목"을 고른다.
@@ -415,23 +447,26 @@ function createAuto(deps) {
     const { min } = kstParts();
     const [held, scr, pool] = await Promise.all([loadHeld(sid), loadScreener(P).catch(() => ({ date: null, map: {} })), D.ignitePool ? D.ignitePool(P) : Promise.resolve({ rows: [], get: () => [] })]);
     const stat = { pool: pool.rows.length, base: 0, flowPass: 0, errs: 0, ignite: true, scanAt: pool.scanAt || null, scanErr: pool.scanErr || null, hist: pool.size || 0 };
-    const rejected = [], cand = [];
+    const rejected = [], cand = [], dg = [];
     /* 거래대금 하한: 오전은 amtMinEok, amtPmFrom(기본 12:00) 이후는 amtMinEokPm(0이면 오전과 같음) */
     const amtFloor = (+P.amtMinEokPm > 0 && min >= ST.tmin(P.amtPmFrom || '12:00')) ? +P.amtMinEokPm : (+P.amtMinEok || 0);
     for (const r of pool.rows) {
       if (!r || !r.code || EXCL_NAME.test(r.name || '') || (held && held.has(r.code)) || !(r.price > 0)) continue;
-      if (amtFloor > 0 && !(r.amt >= amtFloor * 1e8)) continue;
+      if (amtFloor > 0 && !(r.amt >= amtFloor * 1e8)) { if (r.changePct > 0) dg.push({ code: r.code, name: r.name, stage: 'base', fails: [`거래대금 ${Math.round((r.amt || 0) / 1e8)}억 (하한 ${amtFloor}억)`], v: dv(r) }); continue; }
       const ev = IG.evaluate(r, pool.get(r.code), { ...P, optMin: 0 }, min);
+      if (!ev.pass && r.changePct > 0) dg.push({ code: r.code, name: r.name, stage: 'eval', fails: ev.fails.length ? ev.fails : ev.unknown, v: { ...dv(r), riseWin: ev.m.riseWin, amtRatio: ev.m.amtRatio, minAmt: ev.m.minAmt, gap: ev.m.gapPct } });
       if (ev.pass) cand.push({ r, ev }); else if (ev.fails.length && rejected.length < 400) rejected.push({ code: r.code, name: r.name, changePct: r.changePct, fails: ev.fails, amt: r.amt });
     }
     stat.base = cand.length;
     cand.sort((a, b) => (b.ev.m.amtRatio || 0) - (a.ev.m.amtRatio || 0));
     const passed = [];
+    cand.slice(12).forEach(({ r, ev }) => dg.push({ code: r.code, name: r.name, stage: 'eval', fails: ['2차 판정 대상 밖(1차 통과 중 거래 증가 13위 이하)'], v: { ...dv(r), riseWin: ev.m.riseWin, amtRatio: ev.m.amtRatio } }));
     for (const { r, ev } of cand.slice(0, 12)) {
       const [power, cttr] = await Promise.all([D.fetchPower(r.code), D.fetchCttr(r.code)]);
       const cs = cttr && cttr.err == null ? num(cttr.cttr) : null, pq = power && power.err == null ? num(power.pgQty) : null;
       if (cs == null && pq == null) stat.errs++;
       const ev2 = IG.evaluate(r, pool.get(r.code), P, min, { cttr: cs, pgQty: pq });
+      dg.push({ code: r.code, name: r.name, stage: ev2.pass ? 'rank' : 'eval', fails: ev2.fails, v: { ...dv(r), riseWin: ev2.m.riseWin, amtRatio: ev2.m.amtRatio, cttr: cs, pAmt: pq != null ? pq * r.price : null, opt: (ev2.m.optMet || []).join('·') } });
       if (!ev2.pass) { rejected.push({ code: r.code, name: r.name, changePct: r.changePct, fails: ev2.fails }); continue; }
       const s0 = scr.map[r.code], c = { ...r, sector: (s0 && s0.sector) || `미분류-${r.code}`, rs20: s0 ? num(s0.rs20_pctl) : null, smx: null,
         m: { fq: null, oq: null, pq, cttr: cs, fAmt: null, oAmt: null, pAmt: pq != null ? pq * r.price : null, w52: null }, ig: ev2.m };
@@ -441,7 +476,8 @@ function createAuto(deps) {
     }
     const { pick, dropped } = rankAndPick(passed, P.poolTop, P.sectorMax);
     rejected.sort((a, b) => (b.amt || 0) - (a.amt || 0));
-    return { picks: pick, dropped, stat, scrDate: scr.date, passedAll: passed, rejected: rejected.slice(0, 20).map(({ amt, ...x }) => x), alt: [] };
+    { const pk = new Set(pick.map(c => c.code)); dg.forEach(d => { if (d.stage === 'rank') { if (pk.has(d.code)) { d.stage = 'pass'; d.fails = []; } else { const c = passed.find(x => x.code === d.code); d.fails = [`점수 순위 밖(${c && c.score ? c.score.total : '–'}점 · 상위 ${P.poolTop}개)`]; } } }); }
+    return { picks: pick, dropped, stat, scrDate: scr.date, passedAll: passed, rejected: rejected.slice(0, 20).map(({ amt, ...x }) => x), alt: [], diag: dg };
   }
 
   /* 눌림목(2026-11-26 규칙 교체 2): "최근 3개월 기준봉(양봉·종가 상단·큰 거래대금·큰 무게) 중 무게 큰 2개 → 기준봉 시가 아래로 빠진 뒤 → 스마트머니 1·3개월이 안 빠졌으면 → 기준가를 +1% 이상 돌파할 때 매수".
@@ -538,7 +574,10 @@ function createAuto(deps) {
     }
     const { pick, dropped } = rankAndPick(passed, P.poolTop, P.sectorMax);
     rejected.sort((a, b) => Math.abs(a.changePct || 0) - Math.abs(b.changePct || 0));
-    return { picks: pick, dropped, stat, scrDate: scr.date, passedAll: passed, rejected: rejected.slice(0, 20), alt: [] };
+    const pk = new Set(pick.map(c => c.code));
+    const dg = rejected.map(x => ({ code: x.code, name: x.name, stage: 'eval', fails: x.fails, v: { chg: x.changePct } }))
+      .concat(passed.map(c => ({ code: c.code, name: c.name, stage: pk.has(c.code) ? 'pass' : 'rank', fails: pk.has(c.code) ? [] : ['점수 순위 밖'], v: dv(c) })));
+    return { picks: pick, dropped, stat, scrDate: scr.date, passedAll: passed, rejected: rejected.slice(0, 20), alt: [], diag: dg };
   }
   /* ── 인버스·사이드카(A·B·C, 2026-11-26) ── */
   const INV_MODE_KO = { regime: 'A 하락 국면 보유', flow: 'B 외국인 현물·선물 동반 순매도', sidecar: 'C 매도 사이드카 반등' };
@@ -2041,4 +2080,4 @@ function createAuto(deps) {
     _select: select, _mutateRun: mutateRun, _readRun: readRun, _readRuns: readRuns, _readCarry: readCarry, _exec: exec };
 }
 
-module.exports = { regimeMult, regimeLine, REGIME_KO, RULES, EXCL_NAME, baseFilter, evalFlow, scoreOne, rankAndPick, formatMessage, parseApproval, parseCmdMulti, createAuto };
+module.exports = { baseWhy, regimeMult, regimeLine, REGIME_KO, RULES, EXCL_NAME, baseFilter, evalFlow, scoreOne, rankAndPick, formatMessage, parseApproval, parseCmdMulti, createAuto };
