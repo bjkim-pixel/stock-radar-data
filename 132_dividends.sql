@@ -10,6 +10,8 @@ create table if not exists stock_dividends (
   updated_at  timestamptz not null default now(),
   primary key (code, record_date, divi_kind)
 );
+alter table stock_dividends add column if not exists ex_date date;     -- 배당락일(산출값: 기준일 직전 영업일 — KIS 가 따로 주지 않음)
+alter table stock_dividends add column if not exists raw jsonb;        -- KIS 응답 원본(액면가·배당률 등 추가 항목 보존)
 alter table stock_earnings add column if not exists dps numeric;   -- 네이버 주당배당금(예상 연간 포함)
 do $$
 begin

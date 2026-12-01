@@ -4,7 +4,7 @@
 덮어쓰기 규칙: 기준일이 120일 이상 지난 행은 값을 고정(이미 저장된 행은 건드리지 않고, 없는 행만 추가). 최근·예정 행은 갱신.
 dps<=0(아직 미정으로 0원 표기된 예정 행)은 저장하지 않으며, 이미 저장돼 있던 같은 행이 0이 되면 삭제하지 않고 그대로 둡니다."""
 import os,sys,time,datetime as dt,importlib,requests,psycopg2
-from psycopg2.extras import execute_values
+from psycopg2.extras import execute_values, Json
 LIMIT=int(sys.argv[1]) if len(sys.argv)>1 and sys.argv[1].isdigit() else 0
 KIS_KEY=os.environ["KIS_APP_KEY"]; KIS_SECRET=os.environ["KIS_APP_SECRET"]
 tok=importlib.import_module("72_kis_token").get_token_cached()
@@ -32,23 +32,46 @@ def fetch(code):
     raise RuntimeError("요청 실패")
 conn=psycopg2.connect(os.environ["SUPABASE_DB_URL"]); conn.autocommit=True; cur=conn.cursor()
 cur.execute(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"132_dividends.sql"),encoding="utf-8").read())
+# 배당락일 = 기준일 직전 영업일(산출). 영업일 = 평일 & 휴장일 아님 — 휴장일은 .github/holidays.txt, DB 에 일봉이 있는 기간은 일봉 거래일로 확인
+HOL=set()
+try:
+    for ln in open(os.path.join(os.path.dirname(os.path.abspath(__file__)),".github","holidays.txt"),encoding="utf-8"):
+        t=ln.split("#")[0].strip()
+        if len(t)==10: HOL.add(dt.date.fromisoformat(t))
+except Exception as e: print("holidays.txt 읽기 실패",e)
+cur.execute("select distinct trade_date from daily_price"); TD={r[0] for r in cur.fetchall()}
+TD_MIN,TD_MAX=(min(TD),max(TD)) if TD else (None,None)
+def is_bd(d):
+    if d.weekday()>=5: return False
+    if TD and TD_MIN<=d<=TD_MAX: return d in TD
+    return d not in HOL
+def ex_date(rd):
+    d=rd-dt.timedelta(days=1)
+    for _ in range(15):
+        if is_bd(d): return d
+        d-=dt.timedelta(days=1)
+    return None
 cur.execute("select code from stocks where is_active and security_type='STOCK' order by code")
 codes=[r[0] for r in cur.fetchall()]
 if LIMIT: codes=codes[:LIMIT]
 print("대상",len(codes),"종목",flush=True)
-ok=fail=nrows=0; failed=[]; withdiv=0
+ok=fail=nrows=0; failed=[]; withdiv=0; RAW_SAMPLE=None
 for i,code in enumerate(codes,1):
     try:
         rows={}
         for r in fetch(code):
             rd=d8(r.get("record_date")); dps=num(r.get("per_sto_divi_amt"))
             if not rd or dps is None or dps<=0 or r.get("sht_cd")!=code: continue
-            rows[(code,rd,r.get("divi_kind") or "")]=(code,rd,r.get("divi_kind") or "",dps,d8(r.get("divi_pay_dt")),r.get("stk_kind"))
+            rows[(code,rd,r.get("divi_kind") or "")]=(code,rd,r.get("divi_kind") or "",dps,d8(r.get("divi_pay_dt")),r.get("stk_kind"),ex_date(rd),Json(r))
+            if RAW_SAMPLE is None: RAW_SAMPLE=dict(r)
         if rows:
             withdiv+=1
-            execute_values(cur,"""insert into stock_dividends(code,record_date,divi_kind,dps,pay_date,stk_kind) values %s
-              on conflict(code,record_date,divi_kind) do update set dps=excluded.dps,pay_date=excluded.pay_date,stk_kind=excluded.stk_kind,updated_at=now()
-              where stock_dividends.record_date>=current_date-120""",list(rows.values()))
+            execute_values(cur,"""insert into stock_dividends(code,record_date,divi_kind,dps,pay_date,stk_kind,ex_date,raw) values %s
+              on conflict(code,record_date,divi_kind) do update set dps=case when stock_dividends.record_date>=current_date-120 then excluded.dps else stock_dividends.dps end,
+                pay_date=case when stock_dividends.record_date>=current_date-120 then excluded.pay_date else stock_dividends.pay_date end,
+                stk_kind=case when stock_dividends.record_date>=current_date-120 then excluded.stk_kind else stock_dividends.stk_kind end,
+                ex_date=excluded.ex_date, raw=excluded.raw, updated_at=now()
+              where stock_dividends.record_date>=current_date-120 or stock_dividends.ex_date is null or stock_dividends.raw is null""",list(rows.values()))
             nrows+=len(rows)
         ok+=1
     except Exception as e:
@@ -57,6 +80,7 @@ for i,code in enumerate(codes,1):
 cur.execute("select count(*),count(distinct code),max(record_date),pg_size_pretty(pg_total_relation_size('stock_dividends')) from stock_dividends")
 t=cur.fetchone()
 rep=f"# 배당 수집 결과 (KIS 예탁원)\n- 대상 {len(codes)}종목 · 성공 {ok} · 실패 {fail} · 배당 있는 종목 {withdiv}\n- 이번 업서트 시도 {nrows}행\n- 테이블 총 {t[0]}행 · {t[1]}종목 · 최대 기준일 {t[2]} · 크기 {t[3]}\n- 실패 종목: {', '.join(failed[:60]) or '없음'}\n"
-cur.execute("select code,record_date,divi_kind,dps,pay_date from stock_dividends where code=%s order by record_date",("005930" if "005930" in codes else codes[0],))
-rep+="\n## 샘플\n```\n"+"\n".join(str(r) for r in cur.fetchall())+"\n```\n"
+rep_extra="\n## KIS 응답 항목(샘플 1건)\n```\n"+"\n".join(f"{k} = {v}" for k,v in (RAW_SAMPLE or {}).items())+"\n```\n"
+cur.execute("select code,record_date,ex_date,divi_kind,dps,pay_date from stock_dividends where code=%s order by record_date",("005930" if "005930" in codes else codes[0],))
+rep+=rep_extra+"\n## 샘플(종목 1개 · 기준일/배당락일/구분/주당배당금/지급일)\n```\n"+"\n".join(str(r) for r in cur.fetchall())+"\n```\n"
 open("dividend_report.md","w",encoding="utf-8").write(rep); print(rep)
