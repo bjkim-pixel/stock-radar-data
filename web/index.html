@@ -12295,7 +12295,7 @@ async function rvLoad(d){
     <div class="faint" style="font-size:12px;margin-top:6px">${["A","C","D"].map(L=>{const b=bl[L]||{};return `<b>${L}</b> 매수 ${N(b.buy)} · 선정 ${N(b.pick)} · 탈락 ${N(b.fail)} · 대상 밖 ${N(b.univ)}`;}).join(" &nbsp;|&nbsp; ")}</div>`;
   const ord=(P.top||[]);
   $("#rvTop").innerHTML=ord.map((r,i)=>{const o=R.open[d+"|"+r.code];
-    const row=`<tr data-rv="${r.code}" style="cursor:pointer${r.caught?";background:rgba(26,127,55,.07)":""}"><td>${i+1}</td><td class="l"><a class="lk" data-code="${r.code}">${escH(r.name)}</a></td><td class="${sgn(r.chg)}">${pm(r.chg,2)}%</td><td>${r.amt?N(r.amt/EOK,0):"–"}</td><td>${r.mc?N(r.mc/EOK,0):"–"}</td><td class="l faint" style="font-size:11.5px">${escH(r.sector||"")}</td>${["A","C","D"].map(L=>`<td class="l">${rvChip((r.s||{})[L]||{k:"none"})}</td>`).join("")}</tr>`;
+    const row=`<tr data-rv="${r.code}" style="cursor:pointer${r.caught?";background:rgba(26,127,55,.07)":""}"><td>${i+1}</td><td class="l"><a class="lk" data-code="${r.code}">${escH(r.name)}</a></td><td class="${sgn(r.chg)}">${pm(r.chg,2)}%</td><td>${r.amt?N(r.amt/EOK,0):"–"}</td><td>${r.mc?fmtEokJo(r.mc/EOK):"–"}</td><td class="l faint" style="font-size:11.5px">${escH(r.sector||"")}</td>${["A","C","D"].map(L=>`<td class="l">${rvChip((r.s||{})[L]||{k:"none"})}</td>`).join("")}</tr>`;
     return row+(o?`<tr><td></td><td colspan="8" class="l">${rvDetail(r)}</td></tr>`:"");}).join("")||'<tr><td colspan="9" class="load">자료 없음</td></tr>';
   $$("#rvTop a.lk").forEach(a=>a.onclick=e=>{e.stopPropagation();go("detail",a.dataset.code);});
   $$("#rvTop tr[data-rv]").forEach(tr=>tr.onclick=()=>{const k=d+"|"+tr.dataset.rv;R.open[k]=!R.open[k];rvLoad(d);});
