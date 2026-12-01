@@ -1491,6 +1491,12 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="tw scrlike" id="tdTopWrap3"><table><thead></thead><tbody id="tdTopBody3"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
     <div class="td-top3-t">무게/주식수 큰 순</div>
     <div class="tw scrlike" id="tdTopWrap4"><table><thead></thead><tbody id="tdTopBody4"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="td-top3-t">52주 신고가 (오늘 52주 최고 종가 갱신 · 거래대금 큰 순)</div>
+    <div class="tw scrlike" id="tdTopWrap5"><table><thead></thead><tbody id="tdTopBody5"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="td-top3-t">역대 신고가 (상장 이후 최고 종가 갱신 · 거래대금 큰 순)</div>
+    <div class="tw scrlike" id="tdTopWrap6"><table><thead></thead><tbody id="tdTopBody6"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="td-top3-t">위쪽 매물대 없거나 적은 순 (+2% 이상 강세 · 위쪽 매물대 금액 작은 순 · 20위)</div>
+    <div class="tw scrlike" id="tdTopWrap7"><table><thead></thead><tbody id="tdTopBody7"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
     <div id="tdTopDupNote" class="note" style="margin-top:6px;display:none"></div>
     <div class="note" style="margin-top:6px">동일 유동성 필터(시총·거래대금 하한) 적용 · 종목명 터치 = 종목상세 · 표 형식은 종목후보와 동일(좌우로 밀어서 보기, #·종목명 고정) · "중복 많은 순" = 위 기준 여러 개에서 동시에 Top 10에 든 횟수 순</div>
   </div>
@@ -8561,7 +8567,12 @@ function tdRankMap(universe,def,topMap){
 }
 /* 2026-11-29: 날짜 선택(오늘·최근 5거래일·5일 누적) + 4번째 표(무게/주식수) + 전일 Top 10에 없던 종목 NEW 표시 */
 S.tdTopMode=S.tdTopMode||"d0"; S.tdDayRows=S.tdDayRows||{};
-const TD_TOP_LISTS=[["#tdTopBody",r=>+r.market_cap||0],["#tdTopBody2",r=>+r.trade_amount||0],["#tdTopBody3",r=>(r.change_pct==null?-1e9:+r.change_pct)],["#tdTopBody4",r=>(r.weight_per_share==null?-1e9:+r.weight_per_share)]];
+const TD_TOP_LISTS=[["#tdTopBody",r=>+r.market_cap||0],["#tdTopBody2",r=>+r.trade_amount||0],["#tdTopBody3",r=>(r.change_pct==null?-1e9:+r.change_pct)],["#tdTopBody4",r=>(r.weight_per_share==null?-1e9:+r.weight_per_share)],
+/* 2026-12-01: 신고가·위쪽 매물대 표 — 3번째 값 = {f:대상 조건, n:표시 개수, v:기준값 칸} */
+["#tdTopBody5",r=>+r.trade_amount||0,{f:r=>!!r.is_new_high,n:10,v:r=>"<b>"+N((+r.trade_amount||0)/EOK,0)+"억</b>"}],
+["#tdTopBody6",r=>+r.trade_amount||0,{f:r=>!!r.is_new_high_all,n:10,v:r=>"<b>"+N((+r.trade_amount||0)/EOK,0)+"억</b>"}],
+["#tdTopBody7",r=>-Math.round((+r.above_high_supply_eok||0)*100)+(+r.change_pct||0)/1000,{f:r=>+r.change_pct>=2&&r.above_high_supply_eok!=null,n:20,v:r=>"<b>"+fmtEokJo(+r.above_high_supply_eok)+"</b>"}]];
+function tdTopListOf(pool,li){const [,fn,o]=TD_TOP_LISTS[li];return [...pool].filter(r=>!o||o.f(r)).sort((a,b)=>fn(b)-fn(a)).slice(0,o?o.n:10);}
 async function tdTopLoadDays(){
   if(S.tdTopDays||!S.date)return;
   try{
@@ -8641,7 +8652,7 @@ async function renderTodayTop(universe){
   const pd=isCum?null:days[idx+1];
   if(pd&&S.tdDayRows[pd]){
     const pp=tdTopPoolOf(S.tdDayRows[pd],crits,pd).pool;
-    prevTop=TD_TOP_LISTS.map(([,fn])=>new Set([...pp].sort((a,b)=>fn(b)-fn(a)).slice(0,10).map(r=>r.code)));
+    prevTop=TD_TOP_LISTS.map((_,li)=>new Set(tdTopListOf(pp,li).map(r=>r.code)));
     S._topCodeMap=null;S._topCodeDate=null;   // 전일 계산이 지도를 덮어썼으므로 오늘 것으로 되돌림
     buildTopCodes(univ,key);
   }else if(pd&&!S.tdDayRows[pd]){
@@ -8657,10 +8668,10 @@ async function renderTodayTop(universe){
     :multi?`<span style="font-size:10.5px;line-height:1.5;display:block">${crits.map((c,k)=>`${TD_TOP_CRITERIA[c].lbl} <b>${rankInfo.get(r.code)[k]}위</b>`).join("<br>")}</span>`
     :`<b>${def.keyFmt(def.keyFn(r),r)}</b>`;
   const NEWB='<span class="tdNew" style="margin-left:4px;font-size:9.5px;font-weight:800;color:#fff;background:#e5484d;border-radius:4px;padding:0 4px;vertical-align:1px">NEW</span>';
-  const rowsOf=(list,li)=>list.map((r,i)=>{const nm=scrNameCell(r);return `<tr><td class="l rank">${i+1}</td>${prevTop&&!prevTop[li].has(r.code)?nm.replace(/<\/td>$/,NEWB+"</td>"):nm}<td>${keyCell(r)}</td>${scrCells(r)}</tr>`;}).join("");
+  const rowsOf=(list,li)=>list.map((r,i)=>{const nm=scrNameCell(r);return `<tr><td class="l rank">${i+1}</td>${prevTop&&!prevTop[li].has(r.code)?nm.replace(/<\/td>$/,NEWB+"</td>"):nm}<td>${TD_TOP_LISTS[li][2]?TD_TOP_LISTS[li][2].v(r):keyCell(r)}</td>${scrCells(r)}</tr>`;}).join("");
   const emptyTx=`<tr><td colspan="30" class="load">${multi?"선택한 조건을 모두 만족하는 종목이 없습니다 — 조건을 줄여 보세요":"해당 종목 없음"}</td></tr>`;
-  TD_TOP_LISTS.forEach(([id,fn],li)=>{
-    const list=[...pool].sort((a,b)=>fn(b)-fn(a)).slice(0,10);
+  TD_TOP_LISTS.forEach(([id,fn,o],li)=>{
+    const list=tdTopListOf(pool,li);
     $(id).innerHTML=list.length?rowsOf(list,li):emptyTx;
     $$(id+" a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
     makeSortable(id.slice(1));
@@ -9108,7 +9119,7 @@ function scrThead(extra,ord){
 }
 
 $("#tdFlowBody").closest("table").querySelector("thead").innerHTML=scrThead('<th>순매수(억)</th><th>시총대비</th>');
-["#tdTopBody","#tdTopBody2","#tdTopBody3","#tdTopBody4"].forEach(id=>{$(id).closest("table").querySelector("thead").innerHTML=scrThead('<th class="tdTopKeyHd">기준값</th>');});
+["#tdTopBody","#tdTopBody2","#tdTopBody3","#tdTopBody4","#tdTopBody5","#tdTopBody6","#tdTopBody7"].forEach(id=>{$(id).closest("table").querySelector("thead").innerHTML=scrThead('<th class="tdTopKeyHd">기준값</th>');});
 $("#favBody").closest("table").querySelector("thead").innerHTML=scrThead("",SCR_ORD_FAV);
 $("#scrBody").closest("table").querySelector("thead").innerHTML=scrThead();
 async function runScreener(){
