@@ -16055,6 +16055,9 @@ async function thPull(){
     else thMsg(`서버와 같음 ✓ (${loc.length}개 테마)`);
   }catch(e){}
 }
+// 2026-12-01: 테마를 서버(DB)와 자주 맞춘다 — 접속 후 4초·화면으로 돌아올 때(60초에 한 번). 토큰이 있으면 더 새로운 쪽이 이기고, 이 브라우저 쪽이 새로우면 서버에 올린다(자동매매가 테마를 읽음)
+let _thBgAt=0;function thSyncBg(){if(Date.now()-_thBgAt<60000)return;_thBgAt=Date.now();try{if(sriLS("sr_acc_token"))thPull();}catch(e){}}
+try{setTimeout(thSyncBg,4000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)thSyncBg();});}catch(e){}
 function thNotes(t){if(!Array.isArray(t.notes))t.notes=[];if(t.memo){t.notes.push({id:"m"+t.id,d:"",t:t.memo});t.memo="";}return t.notes;}
 function thTags(c){return thList().filter(t=>t.codes.includes(c)).map(t=>`<span class="tg th-t" title="단체상승 테마">${accEsc(t.name)}</span>`).join("");}
 function thFavSet(id,on){
