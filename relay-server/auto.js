@@ -12,7 +12,7 @@ const ST = require('./auto-strategy'), XE = require('./auto-exec'), IG = require
 const DEFP = Object.freeze(ST.defaults('intraday'));   // 기본 장중 전략 조건값(= 1~3단계 확정값). 함수 인자를 안 주면 이 값
 const EXCL_NAME = /스팩|ETN|KODEX|TIGER|KBSTAR|ARIRANG|HANARO|KOSEF|SOL |ACE |RISE |PLUS |TIMEFOLIO|WON |BNK |마이티|히어로즈|인버스|레버리지|선물/;
 const RULES = Object.freeze({
-  capMinEok: 10000,          // 시총 1조(억원)
+  capMinEok: 0,              // 시총 하한(억원) — 0 = 없음(2026-12-01: DB 일반 종목 전체)
   amtMinEok: 100,            // 거래대금 하한 100억원(실시간 종목 조건)
   cttrMin: 100,              // 체결강도 하한(%)
   openRiseMax: 8,            // 시가 대비 상승률 상한(%)
@@ -492,7 +492,7 @@ function createAuto(deps) {
     }
     return out;
   }
-  const pbOpts = P => ({ wMin: +P.pbWMin || 0.5, capMinEok: +P.capMinEok || 1000, maxAge: +P.pbMaxAge || 63, dipPct: P.pbDipPct == null ? 0 : +P.pbDipPct, breakPct: P.pbBreakPct == null ? 1 : +P.pbBreakPct, chasePct: +P.pbChasePct || 6,
+  const pbOpts = P => ({ wMin: +P.pbWMin || 0.5, capMinEok: P.capMinEok == null ? 1000 : +P.capMinEok || 0, maxAge: +P.pbMaxAge || 63, dipPct: P.pbDipPct == null ? 0 : +P.pbDipPct, breakPct: P.pbBreakPct == null ? 1 : +P.pbBreakPct, chasePct: +P.pbChasePct || 6,
     bodyPct: P.pbBodyPct == null ? 10 : +P.pbBodyPct, closePos: P.pbClosePos == null ? 70 : +P.pbClosePos, barAmtEok: +P.pbBarAmtEok || 500, barAmtX: +P.pbBarAmtX || 4, ref: P.pbRef === 'vwap' ? 'vwap' : P.pbRef === 'open' ? 'open' : 'close' });
   async function loadPbWatch(P, date) {
     const o = pbOpts(P), key = `${date}|${JSON.stringify(o)}`;

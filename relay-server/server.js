@@ -3315,7 +3315,7 @@ let _liveUni = { at: 0, rows: [] };                 // [{code, cap(원)}] — DB
 async function loadLiveUniverse() {
   if (Date.now() - _liveUni.at < 3600e3 && _liveUni.rows.length) return _liveUni.rows;
   const d = await sbGet('daily_price?select=trade_date&order=trade_date.desc&limit=1');
-  const rows = await sbGet(`daily_price?select=code,market_cap&trade_date=eq.${d[0].trade_date}&market_cap=gte.1000000000000&limit=3000`);
+  const rows = await sbGet(`daily_price?select=code,market_cap&trade_date=eq.${d[0].trade_date}&market_cap=gte.0&limit=3000`);   // 2026-12-01: 시총 하한 없음 — DB 전 종목(시총 기준은 호출한 쪽에서 거름)
   _liveUni = { at: Date.now(), rows: rows.map(r => ({ code: r.code, cap: Number(r.market_cap) })) };
   return _liveUni.rows;
 }
@@ -3396,7 +3396,7 @@ function igniteScan(P) {
     try {
       const day = kstDateStr();
       if (_ign.day !== day) { _ign.tr.reset(); _ign.rows.clear(); _ign.day = day; }
-      const uni = (await loadIgniteUniverse(+P.capMinEok || 3000, +P.capMaxEok || 0)).filter(u => !isPreferred(u.code, ''));
+      const uni = (await loadIgniteUniverse(P.capMinEok == null ? 3000 : +P.capMinEok || 0, +P.capMaxEok || 0)).filter(u => !isPreferred(u.code, ''));
       const now = Date.now(), min = kstMinutesNow(), got = [];
       for (let i = 0; i < uni.length; i += 30) {
         const out = await fetchMultiPrice(uni.slice(i, i + 30).map(u => u.code));
@@ -3656,7 +3656,7 @@ async function flowWarm() {
   await flowSnapLoad();
   await _kisPrio.run(2, async () => {
     const seen = new Map();
-    for (const k of [10000, 0]) {
+    for (const k of [1, 0]) {   // 1 = DB 전 종목 풀(자동매매), 0 = 증권사 상승률 순위
       await refreshLiveTop(k, 'up').catch(() => {});
       const x = _liveTop.get(k); ((x && (x.all || x.rows)) || []).forEach(r => { if (r && r.code && !seen.has(r.code)) seen.set(r.code, r.changePct || 0); });
     }
@@ -3973,7 +3973,8 @@ const autoTrade = require('./auto').createAuto({
   },   // 최근 1000일(매매 화면과 같은 이력)
   kstNow: () => ({ date: kstDateStr(), min: kstMinutesNow() }),
   isTradingDay: d => { const dow = new Date(`${d}T00:00:00Z`).getUTCDay(); return dow !== 0 && dow !== 6 && !KRX_HOLIDAYS.has(d); },
-  livePool: async (cap = 10000) => {   // 장중 전략의 시총 하한(억원)
+  livePool: async (cap0 = 0) => {   // 장중 전략의 시총 하한(억원) — 0 = 하한 없음(DB 전 종목 시세 조회)
+    const cap = Math.max(1, +cap0 || 0);
     const c = _liveTop.get(cap);
     if (!c || Date.now() - c.at > 20000) await refreshLiveTop(cap, 'up');
     const x = _liveTop.get(cap);

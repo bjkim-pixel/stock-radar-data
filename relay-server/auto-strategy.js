@@ -43,7 +43,7 @@ const SCHEMA = {
     F('roundEnd', '적용 시간', '마지막 검토 시각', 'time', '14:30', { min: '10:30', max: '15:00' }),
     F('selector', '선정 방식', '후보를 고르는 방식(아래 \'장초 상승 포착\'·\'눌림목\' 묶음은 이 방식을 고른 전략에서만 적용)', 'enum', 'flow', { opts: ENUM.selector }),
     F('capMaxEok', '대상', '시가총액 상한(0=상한 없음 · 장초 상승 포착에서 큰 대형주 제외용)', 'num', 0, { min: 0, max: 1000000, step: 1000, unit: '억원' }),
-    F('capMinEok', '대상', '시가총액 하한', 'num', 10000, { min: 1000, max: 100000, step: 1000, unit: '억원' }),
+    F('capMinEok', '대상', '시가총액 하한(0=제한 없음 · 2026-12-01부터 DB 일반 종목 전체)', 'num', 0, { min: 0, max: 100000, step: 1000, unit: '억원' }),
     F('amtMinEok', '대상', '거래대금 하한(실시간 종목의 거래대금 조건 · 0=끔)', 'num', 100, { min: 0, max: 5000, step: 10, unit: '억원' }),
     F('maTrend', '대상', '종가 > 60일선 > 120일선', 'bool', true),
     F('maAbove120', '대상', '종가 > 120일선(켜면 위 60·120일선 조건 대신 적용 — 실시간 종목의 "종가>120일선"과 같음)', 'bool', false),
@@ -316,19 +316,19 @@ const BUILTIN0 = [
   { id: 'closing-default', name: '장중 강세 이월', kind: 'closing', builtin: true, desc: CLOSE_DESC },
 ];
 /* 장초 상승 포착("시동", 2026-11-25) 기본값: 중소형(시총 3천억~4조 미만)을 09:15부터 10분 간격으로 훑어 종목당 100만원·하루 5종목, 15:14 전량 청산(가상) */
-const IGNITE_PRESET = { selector: 'ignite', capMinEok: 3000, capMaxEok: 40000, amtMinEok: 50, amtMinEokPm: 100, amtPmFrom: '12:00', maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
+const IGNITE_PRESET = { selector: 'ignite', capMinEok: 0, capMaxEok: 0, amtMinEok: 50, amtMinEokPm: 100, amtPmFrom: '12:00', maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
   selectAt: '09:15', noticeAfter: 0, approveWindow: 5, roundMin: 10, roundEnd: '14:30', openRiseMax: 6, cttrMin: 120, poolTop: 5, notifyTop: 5, sectorMax: 2, maxBuys: 5, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
   buyType: 'market', stopPct: 3, rr: 2, minRr: 0, tpStyle: 'fixed', tp1Pct: 6, tp2Pct: 9, tp1Share: 50, runnerPct: 30, ratchet: true, trail: 2, flatOn: false, flatAt: '15:14', execMode: 'paper' };
 const BUILTIN = BUILTIN0.concat([{ id: 'ignite-default', name: '장초 상승 포착(시동)', kind: 'intraday', builtin: true, off: true, preset: IGNITE_PRESET, desc: '시총 3천억~4조 미만 중소형주 중 처음부터 많이 뜬 종목은 빼고, 09시 이후 거래가 붙으며 오르기 시작하는 종목을 09:15부터 10분마다 포착해 가상 매수(종목당 100만원·하루 5종목) · 15:14 전량 청산' }]);
 /* 눌림목("기준봉 시가 회복", 2026-11-26 규칙 교체 · 198 백테스트) 기본값: 15:10 에 후보를 골라 시장가로 매수(가상), 매수가 −5% 아래 종가 마감 손절 · +10/+15% 2분할(손절 5% 기준 손익비 1:2·1:3, 최대 목표 15%) · 시간 청산 없음.
    하루 최대 3종목(종목당 100만원). 시총 상한 같은 조건은 처음엔 모두 끄고 신호를 모은다(스마트머니 점검만 켜짐) */
-const PULLBACK_PRESET = { selector: 'pullback', capMinEok: 1000, capMaxEok: 0, amtMinEok: 0, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
+const PULLBACK_PRESET = { selector: 'pullback', capMinEok: 0, capMaxEok: 0, amtMinEok: 0, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
   selectAt: '15:10', noticeAfter: 0, approveWindow: 5, roundMin: 0, poolTop: 5, notifyTop: 5, sectorMax: 2, maxBuys: 3, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
   buyType: 'market', stopPct: 5, rr: 3, minRr: 0, tpStyle: 'fixed', tp1Pct: 10, tp2Pct: 15, tp1Share: 50, runnerPct: 30, ratchet: true, trail: 2, flatOn: false, execMode: 'paper',
   pbWMin: 0.5, pbBodyPct: 10, pbClosePos: 70, pbBarAmtEok: 500, pbBarAmtX: 4, pbRef: 'close', pbMaxAge: 63, pbDipPct: 0, pbBreakPct: 1, pbChasePct: 6, pbStopBelowPct: 5, pbHoldDays: 0, pbSmGate: true };
 BUILTIN.push({ id: 'pullback-default', name: '눌림목(기준봉 시가 회복)', kind: 'intraday', builtin: true, off: true, preset: PULLBACK_PRESET, desc: '최근 3개월 안의 기준봉(양봉 +10%↑ · 종가 상단 70%↑ · 무게 0.5↑ · 거래대금 500억↑이면서 20일 평균 4배↑) 중 무게 큰 2개를 관찰해, 주가가 그 기준봉 시가 아래로 빠졌고 스마트머니 1개월·3개월에서 주도 세력이 아직 안 빠졌으면, 현재가가 시가를 +1% 이상 돌파하는 15:10 에 가상 매수(종목당 100만원·하루 3종목) · 매수가 −5% 아래 종가 마감 시 손절, +10%(손익비 1:2)·+15%(1:3, 최대 목표) 2분할 익절, 시간 청산 없음. 과거 14개월 백테스트: 거래 55건·승률 51%·평균 +1.3%·손익비 1.3(전반·후반 모두 플러스, 표본 작음 — 가상으로 계속 검증)' });
 /* 인버스·사이드카(2026-11-26): 191·192·193 연구. 지수 ETF 를 시장가로(승인 자동·종목 1개 100만원). 익절 없이 정리 규칙으로만 나온다(A 60일선 회복 · B 15:15 · C 보유일) — 모두 꺼진 가상 전략 */
-const INV_BASE = { selector: 'inverse', capMinEok: 1000, capMaxEok: 0, amtMinEok: 0, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
+const INV_BASE = { selector: 'inverse', capMinEok: 0, capMaxEok: 0, amtMinEok: 0, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
   selectAt: '15:10', noticeAfter: 0, approveWindow: 5, roundMin: 0, poolTop: 1, notifyTop: 1, sectorMax: 1, maxBuys: 1, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
   buyType: 'market', stopPct: 5, rr: 2, minRr: 0, tpStyle: 'fixed', tp1Pct: 8, tp2Pct: 12, tp1Share: 50, runnerPct: 30, ratchet: false, trail: 2, flatOn: false, execMode: 'paper', invMaDays: 60, invDropPct: 4, invHoldDays: 2 };
 BUILTIN.push(
