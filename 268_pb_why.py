@@ -7,7 +7,7 @@ H=collections.defaultdict(list)
 for code,d,o,h,l,cl,v,a,w,mc in c.fetchall():
     if H[code] and H[code][-1]['d']==d: H[code].pop()
     H[code].append(dict(d=d,o=float(o or 0),h=float(h or 0),l=float(l or 0),c=float(cl or 0),a=float(a or 0),w=float(w or 0),mc=float(mc or 0)))
-c.execute("select code,win,st,lead_nm,lead_trend from smx_state where win in (21,63)")
+c.execute("select code,win,st,lead_nm,lead_trend from smx_state where win in ('21','63')")
 SM=collections.defaultdict(dict)
 for code,win,st,ln,lt in c.fetchall(): SM[code][int(win)]=(st,ln,lt)
 def smfail(code):
