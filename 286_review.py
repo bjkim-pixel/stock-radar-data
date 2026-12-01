@@ -71,10 +71,11 @@ def main():
     log(f"# 복기 {D}")
 
     # ① DB 종목 등락률 상위 20 (ETF·스팩 등 제외)
-    cur.execute("""select p.code, s.name, p.open, p.high, p.close, p.change_pct::float chg, p.trade_amount, p.market_cap
+    cur.execute("""select p.code, s.name, s.security_type, p.open, p.high, p.close, p.change_pct::float chg, p.trade_amount, p.market_cap
                    from daily_price p join stocks s on s.code=p.code
                    where p.trade_date=%s and p.change_pct is not null order by p.change_pct desc limit 80""", (D,))
-    top = [r for r in cur.fetchall() if not EXCL.search(r["name"] or "")][:TOPN]
+    PREF = re.compile(r"우[A-C]?$|\d우[A-C]?\(|우선주")   # 우선주 제외(security_type 이 STOCK 으로 잘못 들어간 종목도 이름으로 거름)
+    top = [r for r in cur.fetchall() if not EXCL.search(r["name"] or "") and r.get("security_type") != "PREF" and not PREF.search(r["name"] or "")][:TOPN]
     codes = [r["code"] for r in top]
     sec = {}
     if codes:
