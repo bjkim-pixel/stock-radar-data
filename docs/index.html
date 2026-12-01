@@ -15860,6 +15860,12 @@ async function divInvLoad(){
   }catch(e){console.error("배당 투자",e);$("#dvBody").innerHTML='<div class="empty">배당 데이터를 불러오지 못했습니다.</div>';return;}
   dvRender();
 }
+function dvYearCell(D,y){
+  const L=D.filter(d=>d.rd.slice(0,4)===String(y)).sort((a,b)=>a.rd<b.rd?-1:1);
+  if(!L.length)return '<td class="faint">–</td>';
+  const sum=L.reduce((a,d)=>a+d.dps,0);
+  return `<td class="num" style="white-space:nowrap">${N(sum,0)}원<div class="faint" style="font-size:10px;white-space:normal;min-width:64px">${L.map(d=>divDate(d.rd).slice(3)+(d.sp?"*":"")).join(" ")}</div></td>`;
+}
 function dvGrowthCell(g){
   if(!g)return '<span class="faint">–</span>';
   const y=g.yoy==null?"":`<div class="faint" style="font-size:10px">${g.last} ${pm(g.yoy,0)}%</div>`;
@@ -15910,10 +15916,10 @@ function dvRender(){
       <td class="num">${r.ref?N(r.ref.dps,0)+"원":"–"}${r.isNext?"":'<div class="faint" style="font-size:10px">직전</div>'}</td>
       <td class="num"><b>${f1(be)}%</b></td><td>${r.nextRd?`${divDate(r.nextRd)}<div class="faint" style="font-size:10px">매수 ~${divDate(r.buyBy)}</div>`:'<span class="faint">미정</span>'}</td>
       <td>${r.pay?divDate(r.pay):"–"}<div class="faint" style="font-size:10px">대기 ${lagM}</div></td>
-      <td class="num ${cls(r.chg)}">${r.chg==null?"–":pm(r.chg,1)+"%"}</td><td class="num ${cls(r.hi)}">${r.hi==null?"–":N(r.hi,1)+"%"}</td><td class="num">${r.yrs}년</td><td>${dvGrowthCell(r.m.gr)}</td></tr>`
-      +(open?`<tr><td colspan="12" class="l" id="dvDet" style="background:var(--surface-2)"><div class="load sk"></div></td></tr>`:"");
+      <td class="num ${cls(r.chg)}">${r.chg==null?"–":pm(r.chg,1)+"%"}</td><td class="num ${cls(r.hi)}">${r.hi==null?"–":N(r.hi,1)+"%"}</td><td class="num">${r.yrs}년</td><td>${dvGrowthCell(r.m.gr)}</td>${[2023,2024,2025,2026].map(y=>dvYearCell(r.m.D,y)).join("")}</tr>`
+      +(open?`<tr><td colspan="16" class="l" id="dvDet" style="background:var(--surface-2)"><div class="load sk"></div></td></tr>`:"");
   }).join("");
-  $("#dvBody").innerHTML=L.length?`<div class="tw tw-scroll"><table class="earn-t"><thead><tr><th class="l">종목</th><th>현재가</th><th>배당률<br><span class="faint" style="font-weight:400">12개월</span></th><th>주기</th><th>1회 배당금</th><th>손익분기<br>하락률</th><th>다음 기준일</th><th>지급일</th><th>기간<br>수익률</th><th>고점<br>대비</th><th>배당<br>이력</th><th title="완결된 연도 기준 주당배당금 연속 증가 햇수">증배</th></tr></thead><tbody>${body}</tbody></table></div>`:'<div class="empty">조건에 맞는 종목이 없습니다.</div>';
+  $("#dvBody").innerHTML=L.length?`<div class="tw tw-scroll"><table class="earn-t"><thead><tr><th class="l">종목</th><th>현재가</th><th>배당률<br><span class="faint" style="font-weight:400">12개월</span></th><th>주기</th><th>1회 배당금</th><th>손익분기<br>하락률</th><th>다음 기준일</th><th>지급일</th><th>기간<br>수익률</th><th>고점<br>대비</th><th>배당<br>이력</th><th title="완결된 연도 기준 주당배당금 연속 증가 햇수">증배</th>${[2023,2024,2025,2026].map(y=>`<th>${y}<br><span class="faint" style="font-weight:400">배당·기준일</span></th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`:'<div class="empty">조건에 맞는 종목이 없습니다.</div>';
   $("#dvNote").innerHTML=`<b>손익분기 하락률</b> = (다음 확정 배당금 ${tx?"× (1−15.4%)":""} ÷ 현재가). 기준일에 산 뒤 <b>지급일까지 주가가 이 % 넘게 떨어지면</b> 배당을 받아도 손실입니다(확정 일정이 없으면 직전 배당금을 가정, “직전” 표시). <b>매수 마감</b>은 기준일 2영업일 전(공휴일 미반영). <b>기간 수익률</b>은 우리 DB 시세 시작일(${DV.first||"–"}) 대비, 고점 대비는 기존 화면과 같은 기준입니다. 배당 이력 연수는 우리 DB에 수집된 기간 기준이라 실제 연속 배당 연수와 다를 수 있습니다.${med!=null?` 참고: ETF 구성종목 배당률 중앙값 ${N(med,1)}%.`:""}`;
   const cal=$("#dvCal");if(cal&&cal.open)$("#dvCalBody").innerHTML=dvCalHtml(L);
   if(DV.open)dvDetail(DV.open);
@@ -15959,7 +15965,7 @@ async function dvDetail(code){
     box.innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><b>${escH(r.name)}</b><a class="lk" data-dvgo="${code}" style="font-size:12px">종목 상세 →</a></div>`+divSummaryHtml(m)+divSchedHtml(m)
       +`<div style="margin:8px 0 4px;font-weight:600;font-size:13px">과거 기준일에 샀다면 (매수 후 지급일까지)</div>`
       +(done.length?`<div class="faint" style="font-size:12px;margin-bottom:6px">지급 완료 ${done.length}회 중 <b class="${loss.length?"down":"up"}">${loss.length}회 손실</b> · 평균 손익 ${pm(done.reduce((a,e)=>a+e.res,0)/done.length,1)}% · 평균 대기 ${N(done.filter(e=>e.pay).reduce((a,e)=>a+dvDays(e.rd,e.pay),0)/Math.max(1,done.filter(e=>e.pay).length)/30.4,1)}개월</div>`:"")
-      +evHtml+exHtml+`<div style="margin:10px 0 4px;font-weight:600;font-size:13px">연도별 배당·배당성향</div>`+divYearHtml(m)+poHtml
+      +`<div style="margin:10px 0 4px;font-weight:600;font-size:13px">배당 내역 (2023~) <span class="faint" style="font-weight:400">기준일·배당락(산출)·배당금·액면배당률</span></div>`+divTableHtml(m,40,true)+evHtml+exHtml+`<div style="margin:10px 0 4px;font-weight:600;font-size:13px">연도별 배당·배당성향</div>`+divYearHtml(m)+poHtml
       +`<div class="faint" style="font-size:11px;margin-top:6px">시세는 ${dates[0]||"–"}부터라 그 이전 기준일은 계산하지 못합니다. 매수가는 기준일 2영업일 전 종가, 지급 후 손익은 지급일(또는 직전 거래일) 종가 기준이며 거래비용은 제외했습니다.</div>`;
   }catch(e){console.error("배당 상세",e);box.innerHTML='<span class="faint">상세를 불러오지 못했습니다.</span>';}
 }
