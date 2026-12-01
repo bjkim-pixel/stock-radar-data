@@ -73,7 +73,7 @@ function loadConfig(env) {
     ntfyTopic: String(env.NTFY_TOPIC || '').trim(),
     limits: {
       REAL:    { order: numEnv(env.MAX_ORDER_KRW, 500000),     day: numEnv(env.MAX_DAILY_KRW, 2000000),     positions: numEnv(env.MAX_POSITIONS, 5) },
-      VIRTUAL: { order: numEnv(env.VIRTUAL_MAX_ORDER_KRW, 5000000), day: numEnv(env.VIRTUAL_MAX_DAILY_KRW, 20000000), positions: numEnv(env.VIRTUAL_MAX_POSITIONS, 10) },
+      VIRTUAL: { order: numEnv(env.VIRTUAL_MAX_ORDER_KRW, 5000000), day: numEnv(env.VIRTUAL_MAX_DAILY_KRW, 20000000), positions: Infinity /* 2026-12-01: 가상매매는 동시 보유 종목 수 제한 없음 */ },
     },
   };
 }

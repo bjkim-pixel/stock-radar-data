@@ -254,8 +254,10 @@ function createExec(deps) {
     if (D.halt) { const h = await D.halt().catch(() => null); if (h) return { st: 'skipped', why: h }; }   // 정지 단계(신규 매수 정지·자동매매 전체 정지)
     if (gated()) { const r0 = await D.readRun(date).catch(() => null), w = SZ.gateCheck(r0 && r0.payload && r0.payload.gate, code, LIM(opt || {})); if (w) return { st: 'skipped', why: w }; }
     // 같은 종목은 한 포지션으로 합쳐지므로 겹쳐 사지 않음. 2026-11-18: 예전 코드는 Set 에 .includes 를 불러 늘 예외 → 무시되어 이 검사가 실제로는 돌지 않았음(수정)
+    if (B.mode !== 'paper') {   // 2026-12-01: 가상매매(mode paper)는 이미 보유한 종목도 추가매수(피라미딩) 허용 — 평균단가·매도계획은 가상 엔진이 다시 계산(paper.js pyramidPlan). 실전·드라이런은 그대로 겹쳐 사지 않음
     let held; try { held = await heldNow(); } catch (e) { return { st: 'skipped', why: '보유 종목 확인 실패 — ' + ((e && e.message) || '알 수 없음') }; }
     if (held && held.has(code)) return { st: 'skipped', why: '이미 보유·주문 중(다른 전략 또는 직접 매매)' };
+    }
     let q; try { q = await D.getQuote(code); } catch (e) { return { st: 'skipped', why: '시세 조회 실패: ' + e.message }; }
     if (notice && notice.pb && notice.pb.stopPx > 0) opt = { ...opt, stopAbs: notice.pb.stopPx };
     if (notice && notice.inv) opt = { ...opt, tag: notice.inv.tag || '' };

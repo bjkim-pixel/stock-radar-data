@@ -204,6 +204,30 @@ function createPaper(deps) {
   let preHold = null;   // (code)=>boolean|Promise — 자동매매가 이월 종목인지 알려 줌
   const stopOf = p => !p || !p.plan ? null : RT.ratchetStop(p.plan, p.avg, p.plan.peak || 0, E.floorTick);   // 손절 올리기(ratchet)가 켜진 계획은 고점·체결 단계에 따라 올라간 손절가
 
+  /* 추가매수(피라미딩) 때 매도계획 재계산(2026-12-01): 새 주문 계획의 손절·익절 간격(%)을 '이 주문의 기준가' 대비로 읽어 새 평균단가에 다시 적용.
+     이미 판 단계 수량(sold)·고점(peak)·손절 이력(hist)은 이어받고, 같은 주문의 다음 부분 체결에도 같은 간격으로 평균단가에 맞춰 다시 계산. 변경은 plan.hist 와 이벤트에 기록 */
+  function pyramidPlan(old, o, fp, oldAvg, newAvg, newQty) {
+    const ref = o.refPrice > 0 ? o.refPrice : fp;
+    const first = !(old.pyr && old.pyr.orderId === o.id);
+    const pyr = first ? { orderId: o.id, ref, steps: {}, stop: null } : old.pyr;
+    const src = first ? o.plan : old;
+    if (first) {
+      for (const s of (o.plan.steps || [])) if (s.p > 0 && ref > 0) pyr.steps[s.n] = s.p / ref - 1;
+      if (!(o.plan.stopPct > 0) && o.plan.stop > 0 && ref > 0) pyr.stop = o.plan.stop / ref - 1;
+    }
+    const oldStop = stopOf({ qty: 0, avg: oldAvg, plan: old });
+    const sold = {}; for (const s of (old.steps || [])) sold[s.n] = s.sold || 0;
+    const oldRun = new Set((old.steps || []).filter(s => s.runner).map(s => s.n));
+    const mk = s => { const pct = pyr.steps[s.n]; const px = pct == null ? s.p : E.floorTick(newAvg * (1 + pct)); return { ...s, p: Math.max(px, E.floorTick(newAvg * 1.003)), sold: sold[s.n] || 0, ...(s.runner || oldRun.has(s.n) ? { runner: true } : {}) }; };
+    const np = { ...JSON.parse(JSON.stringify(src)), steps: (src.steps || []).map(mk), orderId: old.orderId, stopped: false, pyr, hist: Array.isArray(old.hist) ? old.hist.slice() : [], peak: old.peak || 0, curStop: 0, ...(old.sid ? { sid: old.sid } : {}) };
+    if (pyr.stop != null) np.stop = E.floorTick(newAvg * (1 + pyr.stop));
+    const newStop = stopOf({ qty: newQty, avg: newAvg, plan: np });
+    np.hist.push({ t: now(), from: oldStop || null, to: newStop || null, why: `추가매수(피라미딩) ${fp.toLocaleString('ko-KR')}원 → 평균단가 ${Math.round(oldAvg).toLocaleString('ko-KR')}→${Math.round(newAvg).toLocaleString('ko-KR')}원, 손절·익절 재계산` });
+    if (np.hist.length > 30) np.hist.splice(1, np.hist.length - 30);
+    np.curStop = newStop || 0;
+    event('plan_pyramid', o.code, { avg: [Math.round(oldAvg), Math.round(newAvg)], stop: [oldStop || null, newStop || null], steps: np.steps.map(x => x.p) });
+    return np;
+  }
   /* 체결을 주문·보유·체결 목록·익절 진행에 반영 */
   function applyFills(o, list) {
     const out = [];
@@ -218,7 +242,9 @@ function createPaper(deps) {
       out.push(row); fills.unshift(row); dirty.fills.set(row.id, row);
       if (r.pos) {
         let plan = pos && pos.plan || null;
-        if (o.side === 'buy' && o.plan && !(plan && plan.orderId === o.id)) {   // 새 매수 주문의 계획으로 교체(같은 주문의 부분 체결이면 진행 상황 유지)
+        if (o.side === 'buy' && o.plan && pos && plan && plan.orderId !== o.id) {   // 추가매수(피라미딩): 계획을 새로 덮지 않고 새 평균단가에 맞춰 손절·익절가를 다시 계산하고 이력을 남김
+          plan = pyramidPlan(plan, o, f.p, pos.avg, r.pos.avg, r.pos.qty);
+        } else if (o.side === 'buy' && o.plan && !(plan && plan.orderId === o.id)) {   // 새 매수 주문의 계획으로 교체(같은 주문의 부분 체결이면 진행 상황 유지)
           plan = { ...JSON.parse(JSON.stringify(o.plan)), orderId: o.id, stopped: false };
           plan.steps = (plan.steps || []).map(s => ({ ...s, sold: 0 }));
           if (sidOfOrigin(o.origin)) plan.sid = sidOfOrigin(o.origin);   // 어느 전략이 산 포지션인지(화면 표시용)

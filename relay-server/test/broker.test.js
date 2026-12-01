@@ -186,7 +186,7 @@ test('auto-exec: 보유 확인이 실패하면 사지 않는다 · 이미 보유
   const runs = { payload: { picks: [{ code: '005930', name: '삼성전자', price: 70000 }], approved: ['005930'] } };
   const ex = X.createExec({ broker: x.BR.of('intraday-y'), getQuote: async () => ({ price: 70000, bids: [] }), loadChart: async () => [],
     sendTelegram: async () => {}, mutateRun: async (d, fn) => fn(runs), readRun: async () => runs, perStock: async () => 1e6, opt: async () => ({}) });
-  assert.match(await ex.approve('D', runs.payload), /이미 보유·주문 중/);
+  assert.doesNotMatch(await ex.approve('D', runs.payload), /이미 보유·주문 중/, '2026-12-01: 가상매매는 보유 종목도 추가매수 허용');
   await x.c.close();
 });
 

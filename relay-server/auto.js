@@ -326,7 +326,8 @@ function createAuto(deps) {
   async function loadHeld(sid) {   // 매매 엔진(가상·실전)에서 이미 보유·주문 중인 종목은 후보에서 제외. 실전 계좌는 직접 산 종목도 여기에 들어가 자동으로 빠진다
     if (sid) {   // 2단계: 전략마다 자기 엔진 기준(가상 전략과 그 실전 복제가 같은 종목을 각자 살 수 있게). 실전·드라이런은 실제 계좌 보유도 포함, 확인 못 하면 선정 중단
       const b = BR.of(sid);
-      try { return await b.held(); } catch (e) { if (b.mode !== 'paper') throw e; return new Set(); }
+      if (b.mode === 'paper') return new Set();   // 2026-12-01: 가상매매는 이미 보유·매도한 종목도 조건에 맞으면 후보 — 보유 중이면 추가매수(피라미딩)로 평균단가·매도계획을 다시 계산
+      return await b.held();
     }
     try { return await BR.heldAll(); }
     catch (e) { if (BR.kindsInUse().includes('live')) throw e; return new Set(); }   // 실전 보유를 확인하지 못하면 선정을 멈춤(빈 목록으로 보고 사는 일이 없게)
