@@ -107,6 +107,16 @@ def main():
     for w in {str(((strat.get(runs[L][0]) or {}).get("params") or {}).get("smxWin") or "126") for L in runs}:
         cur.execute("select code, st from smx_state where win=%s and code = any(%s)", (w, codes)); smx[w] = {r["code"]: r["st"] for r in cur.fetchall()}
 
+    # D 눌림목 판정용: 최근 일봉 + 스마트머니(1·3개월) 행
+    H, smrows = {}, {}
+    if codes:
+        cur.execute("""select code, trade_date::text d, open::float o, high::float h, low::float l, close::float c, volume::float v, trade_amount::float a, weight_per_share::float w
+                       from daily_price where code = any(%s) and trade_date >= (%s::date - 130) and trade_date < %s::date order by code, trade_date""", (codes, D, D))
+        for x in cur.fetchall():
+            if (x["v"] or 0) > 0 and datetime.date.fromisoformat(x["d"]).weekday() < 5: H.setdefault(x["code"], []).append(x)
+        cur.execute("select code, win, st, lead_nm, lead_trend from smx_state where win in ('21','63') and code = any(%s)", (codes,))
+        for x in cur.fetchall(): smrows.setdefault(x["code"], []).append(x)
+
     # ③ 오늘 매수한 종목(A·C·D 가상) + 종가 기준 수익률
     bought = []
     allbuy = {}
@@ -177,11 +187,167 @@ def main():
         if not fl: return {"k": "none", "t": "종가 기준 1차 조건은 충족 — 장중 세부 조건(수급·체결강도·속도)은 기록 없음", "fails": [], "est": True}
         return {"k": "fail", "t": " · ".join(fl[:3]) + " (종가 기준 추정)", "fails": fl, "n": len(fl), "est": True, "stage": "base"}
 
+
+    DEFID = {"A": "intraday-default", "C": "ignite-default", "D": "pullback-default"}
+    def PRM(L):
+        sid = runs[L][0] if L in runs else DEFID[L]
+        return (strat.get(sid) or {}).get("params") or {}
+    def ck(lab, rule, val, ok, why="", src=None):
+        return {"lab": lab, "rule": rule, "val": val, "ok": ok, "why": why, **({"src": src} if src else {})}
+    def eokj(v):
+        return "–" if v is None else (f"{v/1e12:,.1f}조" if abs(v) >= 1e12 else f"{v/1e8:,.0f}억")
+    def signed(v):
+        return "–" if v is None else (f"{v/1e8:+,.1f}억" if abs(v) >= 1e8 else f"{v/1e4:+,.0f}만")
+    SMKO = {"CONT": "매집 지속", "STALL": "고점 후 정체", "LEAVE": "이탈 진행", "HEAVY": "이탈 심화", "OUT": "순유출", "NONE": "매집 이력 없음"}
+
+    def common(r):
+        chg = f(r["chg"]) or 0; op, cl, hi = f(r["open"]), f(r["close"]), f(r["high"]); amt = f(r["trade_amount"]) or 0
+        prev = cl / (1 + chg / 100) if cl and chg > -99 else None
+        return dict(chg=chg, op=op, cl=cl, hi=hi, amt=amt, mc=f(r["market_cap"]), prev=prev,
+                    orise=(cl / op - 1) * 100 if op and cl else None, gap=(op / prev - 1) * 100 if op and prev else None)
+
+    def chk_A(P, r, d):
+        c = common(r); v = (d or {}).get("v") or {}; out = []
+        lo = f(P.get("capMinEok"))
+        if lo: out.append(ck("시가총액", f"{eokj(lo*1e8)} 이상", eokj(c["mc"]), c["mc"] is not None and c["mc"] >= lo * 1e8, f"시총 {eokj(c['mc'])} < 하한 {eokj(lo*1e8)}"))
+        out.append(ck("상승 중", "등락률 0% 초과", f"{c['chg']:+.2f}%", c["chg"] > 0, "상승 종목 아님"))
+        am = f(v.get("amt")); src = "장중" if am is not None else "종가"; am = am if am is not None else c["amt"]
+        if f(P.get("amtMinEok")): out.append(ck("거래대금", f"{f(P['amtMinEok']):,.0f}억 이상", eokj(am), am >= f(P["amtMinEok"]) * 1e8, f"거래대금 {eokj(am)} < {f(P['amtMinEok']):,.0f}억", src))
+        orr = f(v.get("openRise")); src = "장중" if orr is not None else "종가"; orr = orr if orr is not None else c["orise"]
+        if orr is not None and f(P.get("openRiseMax")) is not None: out.append(ck("시가 대비 상승", f"+{f(P['openRiseMax']):g}% 이하", f"{orr:+.1f}%", orr <= f(P["openRiseMax"]), f"시가 대비 {orr:+.1f}% > 한도 +{f(P['openRiseMax']):g}% (이미 많이 오름)", src))
+        s0 = scr0.get(r["code"])
+        if P.get("maTrend") or P.get("maAbove120"):
+            if not s0: out.append(ck("이평선 추세", "스크리너 자료", "자료 없음", False, "스크리너 자료 없음"))
+            else:
+                c0, m60, m120 = f(s0["close"]), f(s0["ma60"]), f(s0["ma120"]); val = f"종가 {c0:,.0f} · 60일 {m60:,.0f} · 120일 {m120:,.0f}" if c0 and m60 and m120 else "자료 부족"
+                if P.get("maAbove120"): out.append(ck("이평선 추세", "종가 > 120일선", val, bool(m120 and c0 and c0 > m120), "종가가 120일선 아래"))
+                else: out.append(ck("이평선 추세", "종가 > 60일선 > 120일선", val, bool(m60 and m120 and c0 and c0 > m60 > m120), "종가>60일>120일선 배열이 아님(정배열 아님)"))
+        if P.get("smx", "off") != "off":
+            st = smx.get(str(P.get("smxWin") or "126"), {}).get(r["code"]); ok = st == "CONT" or (P.get("smx") == "cont_stall" and st == "STALL")
+            out.append(ck("스마트머니 매집", "지속" if P.get("smx") == "cont" else "지속 또는 고점 후 정체", SMKO.get(st, "자료 없음"), ok, f"매집 상태가 '{SMKO.get(st, '자료 없음')}'"))
+        base_stop = d and d.get("stage") == "base"
+        def intr(lab, rule, key, test, fmt, whyf):
+            x = f(v.get(key))
+            if x is not None: out.append(ck(lab, rule, fmt(x), test(x), whyf(x), "장중"))
+            else: out.append(ck(lab, rule, "–", None, "1차 조건에서 탈락해 수급을 조회하지 않음" if base_stop else "장중 진단 기록 없음"))
+        if not P.get("noCttr"): intr("체결강도", f"{f(P.get('cttrMin')):g}% 이상", "cttr", lambda x: x >= f(P["cttrMin"]), lambda x: f"{x:.0f}%", lambda x: f"체결강도 {x:.0f}% < {f(P['cttrMin']):g}%")
+        for key, lab, mk in (("flowForeign", "외국인 순매수", "fAmt"), ("flowInst", "기관 순매수", "oAmt"), ("flowProgram", "프로그램 순매수", "pAmt")):
+            if P.get(key) == "req": intr(lab, "0원 초과(필수)", mk, lambda x: x > 0, signed, lambda x, lab=lab: f"{lab[:-3]} {signed(x)} — 순매도")
+        if d and d.get("stage") in ("rank", "pass", "eval") and any("점수 순위" in str(z) for z in (d.get("fails") or [])):
+            out.append(ck("점수 순위", f"상위 {P.get('poolTop', 5)}개·업종당 {P.get('sectorMax', 2)}개", next(str(z) for z in d["fails"] if "점수 순위" in str(z)), False, "조건은 통과했지만 점수 순위에서 밀림"))
+        return out
+
+    def chk_C(P, r, d):
+        c = common(r); v = (d or {}).get("v") or {}; fl = [str(z) for z in ((d or {}).get("fails") or [])]; out = []
+        lo, hi = f(P.get("capMinEok")), f(P.get("capMaxEok"))
+        if lo or hi:
+            ok = c["mc"] is not None and (not lo or c["mc"] >= lo * 1e8) and (not hi or c["mc"] < hi * 1e8)
+            out.append(ck("시가총액", f"{eokj((lo or 0)*1e8)} ~ {eokj((hi or 0)*1e8)}", eokj(c["mc"]), ok, f"시총 {eokj(c['mc'])} " + ("< 하한" if lo and c["mc"] is not None and c["mc"] < lo * 1e8 else "≥ 상한") ))
+        gp = f(v.get("gap")); src = "장중" if gp is not None else "종가"; gp = gp if gp is not None else c["gap"]
+        if gp is not None and f(P.get("gapMaxPct")) is not None: out.append(ck("시초 갭", f"{f(P['gapMaxPct']):g}% 이하", f"{gp:+.1f}%", gp <= f(P["gapMaxPct"]), f"갭 {gp:+.1f}% > 상한 {f(P['gapMaxPct']):g}% (처음부터 너무 오름)", src))
+        ch = f(v.get("chg")); src = "장중" if ch is not None else "종가"; ch = ch if ch is not None else c["chg"]
+        if f(P.get("chgMaxPct")): out.append(ck("등락률", f"0% 초과 ~ {f(P['chgMaxPct']):g}% 미만", f"{ch:+.2f}%", 0 < ch < f(P["chgMaxPct"]), f"등락률 {ch:+.1f}% — " + ("상승 아님" if ch <= 0 else f"{f(P['chgMaxPct']):g}% 이상은 이미 과열"), src))
+        orr = f(v.get("openRise")); src = "장중" if orr is not None else "종가"; orr = orr if orr is not None else c["orise"]
+        if orr is not None: out.append(ck("시가 대비 상승", f"+{f(P.get('openRiseMin') or 0):g}% ~ +{f(P.get('openRiseMax') or 99):g}%", f"{orr:+.1f}%",
+                                          f(P.get("openRiseMin") or 0) <= orr <= f(P.get("openRiseMax") or 99), f"시가 대비 {orr:+.1f}% — " + ("너무 적게 오름" if orr < f(P.get("openRiseMin") or 0) else "너무 많이 오름"), src))
+        am = f(v.get("amt")); src = "장중" if am is not None else "종가"; am = am if am is not None else c["amt"]
+        fl_am = max(f(P.get("amtMinEok")) or 0, f(P.get("amtMinEokPm")) or 0)
+        if fl_am: out.append(ck("거래대금", f"오전 {f(P.get('amtMinEok')) or 0:,.0f}억 · 12시 이후 {f(P.get('amtMinEokPm')) or 0:,.0f}억", eokj(am), am >= fl_am * 1e8, f"거래대금 {eokj(am)} < {fl_am:,.0f}억", src))
+        base_stop = d and d.get("stage") == "base"
+        def intr(lab, rule, key, test, fmt, whyf, pat=None):
+            x = f(v.get(key))
+            if x is not None: out.append(ck(lab, rule, fmt(x), test(x), whyf(x), "장중")); return
+            hit = next((z for z in fl if pat and re.search(pat, z)), None) if d else None
+            if hit: out.append(ck(lab, rule, "–", False, hit, "장중")); return
+            out.append(ck(lab, rule, "–", None, "앞 조건에서 탈락해 평가하지 않음" if base_stop else "장중 진단 기록 없음"))
+        intr("최근 상승 속도", f"{f(P.get('riseWinMin') or 10):g}분 +{f(P.get('riseMinPct') or 0):g}% 이상", "riseWin", lambda x: x >= f(P["riseMinPct"]), lambda x: f"{x:+.1f}%", lambda x: f"최근 {P.get('riseWinMin', 10)}분 {x:+.1f}% < +{f(P['riseMinPct']):g}%", r"최근 \d+분")
+        intr("분당 거래대금", f"{f(P.get('minMinAmtKrw') or 0)/1e4:,.0f}만 이상", "minAmt", lambda x: x >= f(P["minMinAmtKrw"]), lambda x: f"{x/1e4:,.0f}만", lambda x: f"분당 {x/1e4:,.0f}만 < {f(P['minMinAmtKrw'])/1e4:,.0f}만", r"분당 거래대금")
+        intr("거래 증가 배수", f"직전 대비 {f(P.get('amtSurge') or 0):g}배 이상", "amtRatio", lambda x: x >= f(P["amtSurge"]), lambda x: f"{x:.1f}배", lambda x: f"{x:.1f}배 < {f(P['amtSurge']):g}배", r"거래대금 [\d–.]+배")
+        hit = next((z for z in fl if re.search(r"초반 고가|고가보다", z)), None) if d else None
+        out.append(ck("장 초반 고가 돌파", "장 초반(~09:10) 고가 위", "미돌파" if hit else ("돌파" if d and d.get("stage") in ("rank", "pass") else "–"), False if hit else (True if d and d.get("stage") in ("rank", "pass") else None), hit or ("" if d and d.get("stage") in ("rank", "pass") else "장중 진단 기록 없음"), "장중"))
+        if d and d.get("stage") in ("eval", "rank", "pass") and (v.get("opt") is not None or v.get("cttr") is not None):
+            met = [z for z in str(v.get("opt") or "").split("·") if z]; need = int(P.get("optMin") or 0)
+            out.append(ck(f"보조 조건 {need}/4", "VWAP 위·고가 근처·체결강도·프로그램 순매수", f"충족 {len(met)}개: {' · '.join(met) or '없음'}", len(met) >= need, f"보조 {len(met)}/{need}개 충족 — 부족: " + (" · ".join(z for z in ["VWAP 위", "고가 근처", "체결강도", "프로그램 순매수"] if not any(z[:3] in m for m in met)) or "–"), "장중"))
+        else: out.append(ck(f"보조 조건 {int(P.get('optMin') or 0)}/4", "VWAP 위·고가 근처·체결강도 120%·프로그램 순매수", "–", None, "앞 조건에서 탈락해 평가하지 않음" if base_stop else "장중 진단 기록 없음"))
+        return out
+
+    def chk_D(P, r):
+        c = common(r); code = r["code"]; hist = H.get(code, []); out = []
+        lo = f(P.get("capMinEok"))
+        if lo: out.append(ck("시가총액", f"{eokj(lo*1e8)} 이상", eokj(c["mc"]), c["mc"] is not None and c["mc"] >= lo * 1e8, f"시총 {eokj(c['mc'])} < 하한 {eokj(lo*1e8)}"))
+        W, BD, CP, BA, BX = (f(P.get(k)) for k in ("pbWMin", "pbBodyPct", "pbClosePos", "pbBarAmtEok", "pbBarAmtX")); AGE = int(P.get("pbMaxAge") or 63); m = len(hist)
+        cands = []
+        for i, x in enumerate(hist):
+            if m - i < 2 or m - i > AGE or not (x["o"] > 0 and x["h"] > x["l"]): continue
+            body = (x["c"] - x["o"]) / x["o"] * 100; pos = (x["c"] - x["l"]) / (x["h"] - x["l"]) * 100
+            pv = hist[max(0, i - 20):i]; avg = sum((y["a"] or 0) for y in pv) / len(pv) if len(pv) >= 10 else None
+            mult = x["a"] / avg if avg else None; w = x["w"] or 0
+            ps = [x["c"] > x["o"] and body >= BD, pos >= CP, x["a"] >= BA * 1e8, mult is not None and mult >= BX, w >= W]
+            cands.append(dict(i=i, d=x["d"], body=body, pos=pos, a=x["a"], mult=mult, w=w, ps=ps, n=sum(ps), x=x))
+        full = [z for z in cands if z["n"] == 5]
+        if not cands:
+            out.append(ck("기준봉(최근 %d거래일)" % AGE, "양봉·종가 상단·큰 거래대금·큰 무게", "일봉 없음", False, "최근 일봉 자료가 없음")); return out
+        best = max(cands, key=lambda z: (z["n"], z["w"]))
+        tag = best["d"][5:]; head = "기준봉 후보 " + tag
+        out.append(ck("기준봉 양봉 몸통", f"시가 대비 +{BD:g}% 이상", f"{head}: {best['body']:+.1f}%", best["ps"][0], f"몸통 {best['body']:+.1f}% < +{BD:g}%"))
+        out.append(ck("기준봉 종가 위치", f"고저 폭 상단 {CP:g}% 이상", f"{best['pos']:.0f}%", best["ps"][1], f"종가 위치 {best['pos']:.0f}% < {CP:g}%"))
+        out.append(ck("기준봉 거래대금", f"{BA:,.0f}억 이상", eokj(best["a"]), best["ps"][2], f"{eokj(best['a'])} < {BA:,.0f}억"))
+        out.append(ck("20일 평균 대비 배수", f"{BX:g}배 이상", "–" if best["mult"] is None else f"{best['mult']:.1f}배", best["ps"][3], "20일 평균 자료 부족" if best["mult"] is None else f"{best['mult']:.1f}배 < {BX:g}배"))
+        out.append(ck("기준봉 무게/주식수", f"{W:g} 이상", f"{best['w']:.2f}", best["ps"][4], f"무게 {best['w']:.2f} < {W:g}"))
+        if not full:
+            out.append(ck("관찰 대상(무게 1·2위 기준봉)", f"최근 {AGE}거래일 내 기준봉", "기준봉 없음", False, "다섯 조건을 모두 만족하는 기준봉이 최근 %d거래일에 없음" % AGE))
+            return out
+        lv = sorted(full, key=lambda z: -z["w"])[:2]; mode = P.get("pbRef") or "close"; dip, brk, chase = f(P.get("pbDipPct") or 0), f(P.get("pbBreakPct") or 1), f(P.get("pbChasePct") or 6)
+        chosen = None
+        for rk, z in enumerate(lv, 1):
+            x = z["x"]; ref = x["c"] if mode == "close" else (x["a"] / x["v"] if mode == "vwap" and x["v"] else x["o"]); sub = hist[z["i"]:]
+            armed, dd, cross, minc = False, None, None, None
+            for j in range(1, len(sub)):
+                cc = sub[j]["c"]; minc = cc if minc is None or cc < minc else minc
+                if cc < ref * (1 - dip / 100):
+                    if not armed: dd = sub[j]["d"]
+                    armed = True
+                elif armed and cc >= ref * (1 + brk / 100): armed, dd, cross = False, None, sub[j]["d"]
+            gap = (c["cl"] / ref - 1) * 100 if c["cl"] else None
+            cur_ = dict(rk=rk, z=z, ref=ref, armed=armed, dd=dd, cross=cross, minc=minc, gap=gap)
+            if chosen is None or (armed and not chosen["armed"]): chosen = cur_
+            if armed: break
+        z, ref = chosen["z"], chosen["ref"]
+        out.append(ck("관찰 대상(무게 1·2위 기준봉)", f"최근 {AGE}거래일 내 기준봉", f"{z['d'][5:]} 기준봉 무게 {chosen['rk']}위 · 기준가 {ref:,.0f}", True))
+        if chosen["armed"]: out.append(ck("기준가 아래로 눌림", f"종가가 기준가 {ref:,.0f} 아래로 내려간 뒤 되찾지 못함", f"{chosen['dd'][5:]} 종가가 기준가 아래로 빠짐", True))
+        elif chosen["cross"]: out.append(ck("기준가 아래로 눌림", "기준가 아래로 눌린 상태", f"{chosen['cross'][5:]}에 이미 기준가를 되찾음", False, "눌림 뒤 기준가를 이미 회복해 눌림 상태가 아님"))
+        else: out.append(ck("기준가 아래로 눌림", "종가가 기준가 아래로 내려간 적 있음", "기준가 아래 종가 없음" + (f" (최저 종가 {(chosen['minc']/ref-1)*100:+.1f}%)" if chosen["minc"] else ""), False, "기준봉 이후 종가가 기준가 밑으로 내려간 적이 없어 눌림 매수 대상 아님"))
+        g = chosen["gap"]
+        out.append(ck("오늘 기준가 돌파", f"기준가 +{brk:g}% ~ +{chase:g}%", "–" if g is None else f"{g:+.1f}%", g is not None and brk <= g <= chase,
+                      "종가 자료 없음" if g is None else (f"기준가 대비 {g:+.1f}% — 아직 돌파 전" if g < brk else f"기준가 대비 {g:+.1f}% > +{chase:g}% (이미 많이 오름)")))
+        if P.get("pbSmGate", True):
+            by = {str(x["win"]): x for x in smrows.get(code, [])}; fl = []; vs = []
+            for win, nm in (("21", "1개월"), ("63", "3개월")):
+                x = by.get(win)
+                if not x: fl.append(f"{nm} 자료 없음"); vs.append(f"{nm} –"); continue
+                vs.append(f"{nm} {SMKO.get(x['st'], x['st'])}")
+                if x["st"] not in ("CONT", "STALL"): fl.append(f"{nm}: {SMKO.get(x['st'], x['st'])}")
+                elif x["lead_trend"] in ("DOWN", "TURN"): fl.append(f"{nm}: 주도 세력 매도")
+            out.append(ck("스마트머니(1·3개월)", "둘 다 매집 지속·정체 · 주도 세력 매도 아님", " / ".join(vs), not fl, " · ".join(fl)))
+        return out
+
     rows = []
     for r in top:
         vs = {L: verdict(L, r) for L in LETTERS}
+        chk = {}
+        for L in LETTERS:
+            try:
+                P_ = PRM(L); d_ = diag.get((runs[L][0], r["code"])) if L in runs else None
+                chk[L] = chk_A(P_, r, d_) if L == "A" else chk_C(P_, r, d_) if L == "C" else chk_D(P_, r)
+            except Exception as ex:
+                log(f"- 체크표 오류 {L} {r['code']}: {str(ex)[:120]}"); chk[L] = []
+            bad = [z["lab"] for z in chk[L] if z["ok"] is False]
+            if vs[L]["k"] not in ("buy", "pick", "off"):
+                if bad: vs[L] = {**vs[L], "k": "fail", "fails": bad, "n": len(bad), "t": " · ".join(bad[:3])}
+                elif chk[L] and all(z["ok"] is not False for z in chk[L]) and vs[L]["k"] != "fail": vs[L] = {**vs[L], "fails": [], "n": 0}
+            vs[L].pop("v", None)
         rows.append({"code": r["code"], "name": r["name"], "chg": round(f(r["chg"]) or 0, 2), "close": f(r["close"]), "open": f(r["open"]), "high": f(r["high"]),
-                     "amt": f(r["trade_amount"]), "mc": f(r["market_cap"]), "sector": sec.get(r["code"]), "s": vs,
+                     "amt": f(r["trade_amount"]), "mc": f(r["market_cap"]), "sector": sec.get(r["code"]), "s": vs, "chk": chk,
                      "caught": any(v["k"] == "buy" for v in vs.values())})
 
     # ⑤ 탈락 원인 집계(못 잡은 종목 기준, 전략별)
@@ -189,11 +355,12 @@ def main():
     for row in rows:
         if row["caught"]: continue
         for L, v in row["s"].items():
-            for x in set(norm_fail(s) for s in (v.get("fails") or [])):
+            labs = [z["lab"] for z in (row.get("chk") or {}).get(L, []) if z["ok"] is False] or [norm_fail(s) for s in (v.get("fails") or [])]
+            for x in set(labs):
                 cnt.setdefault(L, {}); cnt[L][x] = cnt[L].get(x, 0) + 1
     fails = {L: sorted(([k, n] for k, n in c.items()), key=lambda t: -t[1])[:8] for L, c in cnt.items()}
     near = sorted([{"code": r["code"], "name": r["name"], "chg": r["chg"], "L": L, "fails": v.get("fails")} for r in rows if not r["caught"]
-                   for L, v in r["s"].items() if v["k"] == "fail" and v.get("n") == 1], key=lambda x: -x["chg"])[:10]
+                   for L, v in r["s"].items() if v["k"] == "fail" and v.get("n") == 1 and not any(z["ok"] is None for z in (r.get("chk") or {}).get(L, []))], key=lambda x: -x["chg"])[:10]
 
     # ⑥ DB 밖 상승 종목(증권사 상승률 순위, 최대 10)
     outside, out_err = [], None
