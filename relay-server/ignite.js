@@ -85,7 +85,8 @@ function evaluate(c, a, P, min, ext = {}) {
   if (ext.cttr != null) { m.cttr = ext.cttr; opt.push([`체결강도 ${Math.round(ext.cttr)}%`, ext.cttr >= P.cttrMin]); }
   if (ext.pgQty != null) { m.pgQty = ext.pgQty; opt.push(['프로그램 순매수', ext.pgQty > 0]); }
   m.optMet = opt.filter(x => x[1]).map(x => x[0]); m.optMissing = opt.filter(x => !x[1]).map(x => x[0]);
-  const need = Math.min(P.optMin, opt.length || P.optMin);
+  const need = P.optMin >= 4 ? 4 : Math.min(P.optMin, opt.length || P.optMin);   // 2026-12-01: 4개 모두 요구하면 체결강도·프로그램 자료가 없을 때도 통과시키지 않음
+  if (need >= 4 && opt.length < 4) { if (ext.cttr == null) m.optMissing.push('체결강도 자료 없음'); if (ext.pgQty == null) m.optMissing.push('프로그램 자료 없음'); }
   if (m.optMet.length < need) fails.push(`보조 ${m.optMet.length}/${P.optMin} (${m.optMissing.join('·') || '자료 없음'} 부족)`);
   return { pass: !fails.length && !unknown.some(u => /거래대금 이력|시세 없음/.test(u)), fails, unknown, m, partial };
 }
