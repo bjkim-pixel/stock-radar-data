@@ -12836,7 +12836,7 @@ function trdNonce(){const a=new Uint8Array(12);crypto.getRandomValues(a);return 
 /* 섞임 방지(2026-11-19): 쪽을 바꾸면 한쪽에서 입력하던 값·"한 번 더 누르면" 확인·계획/정정 입력을 모두 비움 */
 function trdDeskReset(){
   TRD.arm=null;TRD.sellArm=null;TRD.auArm=null;TRD.aueArm=null;TRD.aue=null;TRD.aueMsg=null;TRD.msg=null;
-  TRD.pe={};TRD.mod={};TRD.hq={};TRD.sopen=null;TRD.rep=null;TRD.repP=null;
+  TRD.pe={};TRD.mod={};TRD.hq={};TRD.sopen=null;TRD.rep=null;TRD.repP=null;TRD.hrep=null;
   clearTimeout(TRD.armT);clearTimeout(TRD.sellT);
 }
 const trdDesk=()=>trdDeskCfg().key;   // 서버가 주소·전략의 쪽과 대조(다르면 409)
@@ -13692,6 +13692,30 @@ function trdRenderPlanAll(){
 const trdTm=ts=>new Date(ts).toLocaleTimeString("ko-KR",{hour12:false});
 const trdSgn=v=>(v>0?"+":v<0?"-":"")+N(Math.abs(v),0);
 const TRD_RSN=r=>/^tp[1-5]$/.test(r||"")?`익절 ${r.slice(2)}단계`:r==="stop"?"손절":"";
+/* 보유 종목 펼침: 이 종목을 언제 어떤 전략으로 사고 팔았는지(체결 이력) — 체결 리포트를 한 번 받아 종목별로 거름 */
+async function trdLoadHrep(P){
+  if(TRD.hrepBusy||(TRD.hrep&&Date.now()-TRD.hrep.t<120000))return;
+  const ks=ts=>new Date(ts+9*3600e3).toISOString().slice(0,10),t0=Math.min(...P.positions.map(p=>p.openedAt||Date.now()));
+  TRD.hrepBusy=true;
+  try{const r=await trdApi(trdBase()+"/report?from="+ks(t0-86400e3)+"&to="+ks(Date.now()));TRD.hrep={t:Date.now(),fills:r.fills||[]};}
+  catch(e){TRD.hrep={t:Date.now(),fills:[],err:true};}
+  TRD.hrepBusy=false;trdRenderHold();
+}
+function trdHistHtml(p){
+  const H=TRD.hrep;if(!H)return '<div class="faint" style="font-size:11.5px">매수·매도 이력 불러오는 중…</div>';
+  const t0=(p.openedAt||0)-3600e3,L=H.fills.filter(f=>f.code===p.code&&f.ts>=t0).sort((a,b)=>a.ts-b.ts);
+  if(!L.length)return `<div class="faint" style="font-size:11.5px">${H.err?"이력을 불러오지 못했습니다":"이 포지션의 체결 이력이 없습니다"}</div>`;
+  const tm=ts=>{const d=new Date(ts+9*3600e3).toISOString();return d.slice(5,10).replace("-","/")+" "+d.slice(11,16);};
+  return L.map(f=>{const buy=f.side==="buy",rs=TRD_RSN(f.reason),rz=f.realized;
+    return `<div class="num" style="font-size:12px;padding:2px 0"><span class="faint">${tm(f.ts)}</span> ${auSidTag(f.sid)}<b class="${buy?"up":"down"}">${buy?"매수":"매도"}</b>${!buy&&rs?` <b>${rs}</b>`:""}${!buy&&!rs&&f.reason==="manual"?" 수동":""} ${N(f.qty)}주 @ ${N(f.price,0)}${f.sid?` · ${trdEsc(auName(f.sid))}`:""}${!buy&&rz!=null?` · 실현 <b class="${rz>0?"up":rz<0?"down":""}">${trdSgn(rz)}원</b>`:""}</div>`;}).join("");
+}
+function trdPlanHtml(p){
+  const pl=p.plan;if(!pl)return "자동 매도 계획 없음";
+  const st=pl.steps||[],pc=x=>p.avg?`${x>=p.avg?"+":""}${N((x/p.avg-1)*100,1)}%`:"";
+  const stop=p.stop?`<div>손절 <b class="down">${N(p.stop)}</b> <span class="faint">(평단 ${pc(p.stop)})</span>${pl.stopped?" · 손절 실행됨":""}${pl.ratchetOn||pl.ratchet?" · 이익 구간 손절 상향":""}</div>`:"<div>손절 없음</div>";
+  const tp=st.length?st.map((x,i)=>`<div>익절 ${x.n||i+1}단계 <b class="up">${N(x.p)}</b> <span class="faint">(${pc(x.p)}) · ${N(x.q)}주</span>${x.sold?` <span class="up">✓${N(x.sold)}주 체결</span>`:""}</div>`).join(""):"<div>익절 계획 없음</div>";
+  return stop+tp;
+}
 function trdPeInit(p){   // 계획 수정 입력값 준비: 지금 걸린 익절 주문 수량(없으면 매도 가능 수량을 5등분)
   const P=TRD.ps,steps=(p.plan&&p.plan.steps||[]).slice().sort((a,b)=>a.n-b.n);
   const rem={};for(const o of P.orders)if(/^tp/.test(o.reason||"")&&o.code===p.code&&(o.status==="open"||o.status==="partial"))rem[o.reason.slice(2)]=(rem[o.reason.slice(2)]||0)+o.qty-o.filled;
@@ -13742,10 +13766,13 @@ function trdRenderHold(){
       <div class="c ${cls}"><b>${pl==null?"–":trdSgn(Math.round(pl))}</b><b>${pc==null?"–":(pc>0?"+":"")+N(pc,2)}</b></div>
       <div class="c"><b>${cp?N(cp*p.qty):"–"}</b><span>${N(Math.round(p.avg*p.qty))}</span></div>
       <div class="c"><b class="${pcls}">${cp?N(cp):"–"}</b><span>${N(p.avg,0)}</span></div></div>
-      ${open?`<div class="x"><div class="au">${p.sid?`${auSidTag(p.sid)}<b>${trdEsc(auName(p.sid))}</b> · `:""}자동 매도 · ${plan}</div>
+      ${open?`<div class="x"><div class="au">${p.sid?`${auSidTag(p.sid)}<b>${trdEsc(auName(p.sid))}</b> · `:""}자동 매도 계획${p.openedAt?` <span class="faint">· 첫 매수 ${new Date(p.openedAt+9*3600e3).toISOString().slice(5,16).replace("-","/").replace("T"," ")}</span>`:""}</div>
+        <div class="au" style="font-size:12.5px;line-height:1.55">${trdPlanHtml(p)}</div>
+        <div class="au"><b style="font-size:12px">매수·매도 이력</b>${trdHistHtml(p)}</div>
         ${editing?trdPeHtml(p):`<div class="bt"><button type="button" class="lk" data-pe-open="${p.code}">계획 수정</button><button type="button" class="lk" data-plgo="${p.code}">주문 화면</button><span class="sp"></span><button type="button" class="b buy" data-plgo="${p.code}">매수</button><button type="button" class="b sell" data-hsell="${p.code}">매도</button></div>
         ${sopen?`<div class="trd-sell"><input data-hq="${p.code}" inputmode="numeric" placeholder="수량 ${p.avail??p.qty}" value="${q.qty||""}"><input data-hp="${p.code}" inputmode="numeric" placeholder="비우면 시장가" value="${q.price||""}"><button type="button" class="btn${armed?"":" ghost"}" data-sell="${p.code}">${armed?"한 번 더 누르면 매도":"매도 확인"}</button></div>`:""}`}</div>`:""}</div>`;
   }).join("");
+  if(P.positions.some(p=>TRD.hopen===p.code||TRD.pe[p.code]||TRD.sopen===p.code))trdLoadHrep(P);
   box.innerHTML=probe+sum+eng+(P.positions.length?`<div class="trd-ht"><div class="trd-hh"><div class="c0"><span>종목명</span><div class="q"><span>주문가능</span><span>보유수량</span></div></div><div class="c"><span>평가손익</span><span>수익률(%)</span></div><div class="c"><span>평가금액</span><span>매입금액</span></div><div class="c"><span>현재가</span><span>평균단가</span></div></div>${rows}</div><div class="faint" style="font-size:11px;margin-top:6px">종목을 누르면 매수·매도·계획 수정이 펼쳐집니다</div>`
     :'<div class="faint" style="font-size:12.5px">보유 종목이 없습니다.</div>');
   trdRenderOrdList(P);
