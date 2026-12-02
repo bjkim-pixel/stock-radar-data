@@ -9200,11 +9200,11 @@ function scrCellChunks(r){return [
       <td class="opt ${sgn(+r.r_1w)}" title="외+기 누적 순매수 ÷ 1주 전(5거래일 전) 시가총액${r.a_1w==null?"":" · 누적 "+pm(+r.a_1w/EOK,0)+"억"}">${r.r_1w==null?"–":pm(+r.r_1w,2)+"%"}</td>`,
 `      <td class="grp">${N(+r.market_cap/JO,1)}조</td>
       <td class="opt">${N(+r.trade_amount/EOK,0)}억</td>
-      <td class="opt">${r.amt_cap_pct==null?"–":N(+r.amt_cap_pct,+r.amt_cap_pct<10?2:1)+"%"}</td>
+      <td class="opt${+r.vol_ratio20_prev>=300?" up":""}" data-sort-val="${r.vol_ratio20_prev??''}">${r.vol_ratio20_prev==null?"–":N(+r.vol_ratio20_prev/100,1)+"배"}<br><small class="dim">${r.amt_cap_pct==null?"–":N(+r.amt_cap_pct,+r.amt_cap_pct<10?2:1)+"%"}</small></td>
       <td class="grp opt">${r.high_period==null?"–":N(+r.high_period,0)}</td>
       <td class="opt dim">${shortDate(r.high_period_date)}</td>`,
 `      <td class="grp opt" data-smx="peak" data-code="${r.code}">–</td><td class="opt dim" data-smx="date" data-code="${r.code}">–</td><td class="opt" data-smx="dd" data-code="${r.code}">–</td><td class="opt" data-smx="rec" data-code="${r.code}">–</td><td class="opt" data-smx="lead" data-code="${r.code}">–</td><td class="opt" data-smx="ltr" data-code="${r.code}">–</td>`,
-`      <td class="opt${+r.vol_ratio20_prev>=300?" up":""}">${r.vol_ratio20_prev==null?"–":N(+r.vol_ratio20_prev/100,1)+"배"}</td>
+`      <td class="opt">${r.vol_ratio20_prev==null?"–":N(+r.vol_ratio20_prev,0)+"%"}</td>
       <td class="${sgn(+r.foreign_net)}">${flowAmtRankCell(r.foreign_net,r.foreign_rank,r.foreign_total)}</td>
       <td class="${sgn(+r.inst_net)}">${flowAmtRankCell(r.inst_net,r.inst_rank,r.inst_total)}</td>
       <td class="opt ${sgn(+r.fin_inv_net)}">${flowAmtRankCell(r.fin_inv_net,r.fin_inv_rank,r.fin_inv_total)}</td>
@@ -9230,10 +9230,10 @@ const SCR_HD=[
   ["위쪽매물대","g2","현재가~조회기간 내 최고 종가 구간을 24등분한 개인 누적 순매수 합계(양수 구간만)","grp"],
   {top:"외+기 순매수/시총",g:"g3",title:"외+기 순매수 주식수 ÷ 상장주식수의 누적(지분 변화율). 종목상세 수급표의 순매수/시총과 같은 값",
     subs:[["3M","3개월 전(60거래일) 시점"],["1M","1개월 전(20거래일) 시점"],["1W","1주 전(5거래일) 시점"]]},
-  ["시총","g1","","grp"],["거래대금","g4"],["회전율","g4","그날 거래대금 ÷ 시가총액(%). 상장주식수 기준 회전율(거래량÷상장주식수)과 거의 같은 값입니다. 높을수록 그날 주인이 많이 바뀐 종목(관심·수급 집중, 단기 과열 가능), 낮을수록 거래가 한산한 종목입니다. 종목마다 평소 수준이 달라 '평소보다 얼마나 높은가'로 보세요."],
+  ["시총","g1","","grp"],["거래대금","g4"],["회전율 배수","g4","오늘 회전율 ÷ 직전 20일 평균 회전율(배). 상장주식수가 거의 일정해 거래량 ÷ 20일 평균과 같은 값. 아래 작은 숫자는 오늘 회전율(거래대금÷시총). 1배=평소, 2~3배↑=평소보다 주인이 크게 바뀐 날(수급 집중·이슈), 0.5배↓=한산"],
   ["52주 신고가","g2","","grp"],["신고가일","g2"],
   {top:"외+기 수급 고점",g:"g3",title:"종목후보의 스마트머니 기간 선택(3개월/6개월/전체) 기준 — 외+기 누적 순매수의 고점 금액·날짜, 고점 대비 현재 차이, 고점 이후 회수율(매집분 대비)",subs:[["금액(억)","외+기 누적 고점(기간 첫날=0)"],["고점일"],["현재-고점(억)","오늘 누적 − 고점 누적"],["회수율","고점 이후 순매도 ÷ 매집분"],["주도","같은 기간 매집 구간(저점→고점)에서 순매수가 가장 큰 주체(외국인·금융투자·투신·연기금·사모·기타기관)"],["추세","주도 주체의 최근 5일·20일 순매수 방향: 매수 추세 · 매수 둔화 · 매도 추세 · 매도 후 재매수 …"]]},
-  ["회전율 배수","g4","오늘 회전율 ÷ 직전 20일 평균 회전율(배). 상장주식수가 거의 일정해 거래량 ÷ 20일 평균 거래량과 같은 값입니다. 1배=평소 수준, 2~3배 이상=평소보다 주인이 크게 바뀐 날(수급 집중·이슈), 0.5배 이하=한산."],
+  ["거래량비","g4"],
   {top:"당일 순매수",g:"g5",nogrp:1,subs:[["외국인"],["기관합계"],["금융투자"],["투신"],["연기금"],["사모"],["개인"],["기타법인"],["프로그램","","grp"]]},
   ["ETF","g1","이 종목을 구성종목(상위 30)에 담은 ETF 수 · 우리 DB 등록 ETF 기준"],
   ["26E PER","g1","26E PER = 종가 ÷ 2026 연간 예상 EPS(네이버 증권 컨센서스) · 적자·예상치 없으면 –","grp"],
