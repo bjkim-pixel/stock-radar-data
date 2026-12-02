@@ -564,6 +564,7 @@ function createAuto(deps) {
       const gapPct = (q.price / w.ref - 1) * 100, fails = [], kind = w.refKind === 'vwap' ? '평균가' : w.refKind === 'close' ? '종가' : '시가';
       if (!PB.todayBreak(w.ref, q, o)) { if (Math.abs(gapPct) < 12) rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: [`${w.barDate.slice(5)} 기준봉 ${kind} ${Math.round(w.ref).toLocaleString('ko-KR')}원 대비 ${gapPct >= 0 ? '+' : ''}${gapPct.toFixed(1)}% (${gapPct < o.breakPct ? '아직 못 되찾음' : '이미 많이 올라 쫓지 않음'}: +${o.breakPct}%~+${o.chasePct}% 돌파 구간만)`] }); continue; }
       if (P.pbSmGate !== false && !w.sm.ok) fails.push(...w.sm.fails);
+      if (P.kwOn !== false) { const r = kwMap[w.code], lim = (+P.kwMax || 100) / 100; if (r != null && r > lim) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: [`개인 계좌 ${Math.round(r * 100)}% (8월 대비, 상한 ${Math.round(lim * 100)}%)`] }); continue; } }
       if ((+P.capMaxEok || 0) > 0 && w.mcEok >= P.capMaxEok) fails.push(`시총 ${Math.round(w.mcEok).toLocaleString('ko-KR')}억 (상한 ${P.capMaxEok}억)`);
       if ((+P.amtMinEok || 0) > 0 && !(q.amt >= P.amtMinEok * 1e8)) fails.push(`거래대금 ${Math.round(q.amt / 1e8)}억 (하한 ${P.amtMinEok}억)`);
       if (fails.length) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails }); continue; }
@@ -600,6 +601,7 @@ function createAuto(deps) {
       const base = await pbPages(`daily_price?select=code&trade_date=eq.${endD}&trade_amount=gte.${Math.round(o.liqMinEok * 1e8 * 0.3)}&order=code.asc`, 6);
       const cand = [...new Set(base.map(r => r.code))], meta = new Map();
       for (let i = 0; i < cand.length; i += 100) for (const r of await D.sbGet(`stocks?select=code,name,security_type,sector_krx&code=in.(${cand.slice(i, i + 100).join(',')})&limit=200`).catch(() => []) || []) meta.set(r.code, r);
+      for (let i = 0; i < cand.length; i += 100) for (const r of await D.sbGet(`sector_override?select=code,sector_override&code=in.(${cand.slice(i, i + 100).join(',')})&limit=200`).catch(() => []) || []) { const m = meta.get(r.code); if (m && r.sector_override) m.sector_krx = r.sector_override; }   // 화면 업종(수동 지정 우선)과 같은 기준 — '지주사' 업종 제외에 쓴다
       const codes = cand.filter(c => { const m = meta.get(c); return m && m.security_type === 'STOCK' && !EXCL_NAME.test(m.name || '') && !OH.isPref(m.name) && !OH.isFinance(m.name, m.sector_krx); });
       res.pool = codes.length;
       const hist = new Map(), dow = d => new Date(`${d}T00:00:00Z`).getUTCDay();
@@ -633,7 +635,7 @@ function createAuto(deps) {
   }
   async function selectOverhead(P, sid) {
     const { date } = kstParts(), o = ohOpts(P);
-    const [held, scr] = await Promise.all([loadHeld(sid), loadScreener(P).catch(() => ({ date: null, map: {} }))]);
+    const [held, scr, kwMap] = await Promise.all([loadHeld(sid), loadScreener(P).catch(() => ({ date: null, map: {} })), P.kwOn !== false ? loadKw().catch(() => ({})) : {}]);
     const stat = { pool: 0, base: 0, flowPass: 0, errs: 0, overhead: true, scanAt: null, scanErr: null };
     const W = await loadOhWatch(P, date);
     stat.pool = W.pool; stat.base = W.watch.length; stat.hist = W.watch.length;
@@ -653,7 +655,7 @@ function createAuto(deps) {
       else ev.m.cttr = null;
       if ((+P.capMaxEok || 0) > 0 && w.mcEok >= P.capMaxEok) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: [`시총 ${Math.round(w.mcEok).toLocaleString('ko-KR')}억 (상한 ${P.capMaxEok}억)`] }); continue; }
       const s0 = scr.map[w.code], c = { code: w.code, name: q.name || w.name, price: q.price, open: q.open, high: q.high, low: q.low, changePct: q.changePct, vol: q.vol, amt: q.amt,
-        sector: w.sector || (s0 && s0.sector) || `미분류-${w.code}`, rs20: s0 ? num(s0.rs20_pctl) : null, smx: null, m: { fq: null, oq: null, pq: null, cttr: ct, fAmt: null, oAmt: null, pAmt: null, w52: null }, oh: { ohEok: w.ohEok, amtX: ev.m.amtX, prevHigh: w.prevHigh } };
+        sector: w.sector || (s0 && s0.sector) || `미분류-${w.code}`, rs20: s0 ? num(s0.rs20_pctl) : null, smx: null, ...(kwMap[w.code] != null ? { kw8: kwMap[w.code], kwHigh: false } : {}), m: { fq: null, oq: null, pq: null, cttr: ct, fAmt: null, oAmt: null, pAmt: null, w52: null }, oh: { ohEok: w.ohEok, amtX: ev.m.amtX, prevHigh: w.prevHigh } };
       c.score = OH.score(ev.m, w); c.reasons = OH.reasons(ev.m, w);
       passed.push(c); stat.flowPass++;
     }
