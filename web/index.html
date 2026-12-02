@@ -2007,7 +2007,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   <div class="card" style="margin-top:16px"><h3>글로벌 상승률 TOP <span class="r" id="grkAsOf"></span></h3>
     <div class="note" style="margin:0 0 8px">우리 DB에 있는 <b>한국 종목·ETF</b>와 <b>수집한 해외(미국·홍콩·일본·중국) 종목·ETF</b> 안에서의 순위입니다(시장 전체 순위가 아님). 한국과 미국은 지표 점수를 합칠 수 없어 <b>상승률(현지 통화 종가 기준)</b>로만 비교합니다. 상승률은 종목마다 자기 시장의 거래일 기준(오늘=전일 대비, 1주=5거래일, 1개월=21거래일, 3개월=63거래일)이고, 거래량이 없는 날은 빠집니다.</div>
     <div class="dfrow" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="faint" style="font-size:11px;width:34px">기간</span><span class="qf seg" id="grkPer" style="display:inline-flex"><button class="fchip" data-v="r1" aria-pressed="true">오늘</button><button class="fchip" data-v="r5">1주일</button><button class="fchip" data-v="r21">1개월</button><button class="fchip" data-v="r63">3개월</button></span></div>
-    <div class="dfrow" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="faint" style="font-size:11px;width:34px">시장</span><span class="qf seg" id="grkMkt" style="display:inline-flex"><button class="fchip" data-v="all" aria-pressed="true">전체</button><button class="fchip" data-v="KR">한국</button><button class="fchip" data-v="US">미국</button><button class="fchip" data-v="OT">기타(홍콩·일본·중국)</button></span></div>
+    <div class="dfrow" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="faint" style="font-size:11px;width:34px">시장</span><span class="qf seg" id="grkMkt" style="display:inline-flex"><button class="fchip" data-v="all" aria-pressed="true">전체</button><button class="fchip" data-v="KR">한국</button><button class="fchip" data-v="US">미국</button><button class="fchip" data-v="HK">홍콩</button><button class="fchip" data-v="JP">일본</button><button class="fchip" data-v="CN">중국</button></span></div>
     <div class="dfrow" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="faint" style="font-size:11px;width:34px">종류</span><span class="qf seg" id="grkKind" style="display:inline-flex"><button class="fchip" data-v="all" aria-pressed="true">전체</button><button class="fchip" data-v="STOCK">일반 종목</button><button class="fchip" data-v="ETF">ETF</button></span>
       <select id="grkLev" class="df" style="flex:0 0 auto;width:auto;max-width:none;height:30px;font-size:11.5px;padding:0 6px"><option value="show">레버리지·인버스 포함</option><option value="hide">레버리지·인버스 제외</option><option value="only">레버리지·인버스만</option></select>
       <select id="grkAmt" class="df" style="flex:0 0 auto;width:auto;max-width:none;height:30px;font-size:11.5px;padding:0 6px"><option value="0">거래대금 제한 없음</option><option value="10">거래대금 10억↑</option><option value="50">거래대금 50억↑</option><option value="100">거래대금 100억↑</option></select>
@@ -15469,7 +15469,7 @@ async function grkLoad(){
 }
 function grkRender(){
   const G=S.grk,all=G.rows||[],per=G.per,pp=GRK_P[per];
-  const mk=r=>r.mkt==="KR"?"KR":r.mkt==="US"?"US":"OT";
+  const mk=r=>r.mkt;
   let U=all.filter(r=>(G.mkt==="all"||mk(r)===G.mkt)&&(G.kind==="all"||r.kind===G.kind)
     &&(G.lev==="show"||(G.lev==="hide"?!r.lev:!!r.lev))&&(!G.amt||(+r.amt||0)>=G.amt*1e8));
   const rankMap=(k)=>{const m={},a=U.filter(r=>r[k]!=null).sort((x,y)=>y[k]-x[k]);a.forEach((r,i)=>m[r.mkt+":"+r.code]=i+1);return m;};
