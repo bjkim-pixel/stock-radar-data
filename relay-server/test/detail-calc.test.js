@@ -77,3 +77,8 @@ t('첫 행이 1위여도(전일 없음) 죽지 않는다',()=>{
   const x=m.detWtTop(r,r[0].trade_date,r[2].trade_date,1)[0];
   assert.equal(x.i,0);assert.deepEqual(x.subj,[]);
 });
+
+{const f=new Function(src+';return {detAvgBuy};')();
+const mk2=(cum,ta,vol)=>({individual_cum:cum,trade_amount:ta,volume:vol,close:10,foreign_cum:0,inst_cum:0,fin_inv_cum:0,inv_trust_cum:0,pension_cum:0,pe_cum:0,corp_other_cum:0});
+const rr=[mk2(0,1000,100),mk2(100,1000,100),mk2(50,2000,100),mk2(150,2000,100)];
+t('detAvgBuy: 순매수한 날만 일 평균가로 가중',()=>{const v=f.detAvgBuy(rr,1,3,'개인');assert.ok(Math.abs(v-200/(100/10+100/20))<1e-9,String(v));assert.equal(f.detAvgBuy(rr,2,2,'개인'),null);});}

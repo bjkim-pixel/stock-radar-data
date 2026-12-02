@@ -9369,6 +9369,17 @@ function detSpanNet(rows,i0,i1){
   return {"외+기 합계":fo+inst,"외국인":fo,"기관합계":inst,"금융투자":fi,"투신":it,"연기금":pn,"사모":pe,
     "기타기관":inst-fi-it-pn-pe,"기타법인":dv("corp_other_cum"),"개인":dv("individual_cum")};
 }
+/* 주체별 추정 평균 매수단가(평단): i0~i1(양쪽 포함) 중 해당 주체가 순매수한 날만, 순매수대금 ÷ (순매수대금 ÷ 그날 평균가[거래대금÷거래량])
+   = 순매수대금 가중 조화평균. 투자자별 실제 체결가는 없어 일봉 추정이며, 기간 내 순매수한 날이 없으면 null */
+function detAvgBuy(rows,i0,i1,key){
+  let a=0,q=0;
+  for(let i=Math.max(1,i0);i<=i1&&i<rows.length;i++){
+    const n=detDayNet(rows,i),v=n?n[key]:null;if(!(v>0))continue;
+    const r=rows[i],ta=+r.trade_amount,vol=+r.volume,px=ta>0&&vol>0?ta/vol:+r.close;if(!(px>0))continue;
+    a+=v;q+=v/px;
+  }
+  return q>0?a/q:null;
+}
 /* 주도 세력 매집·이탈 판정: entry=진입일들 순매수 합(+), after=마지막 진입일 다음 날~최근 순매수 */
 function detLeadState(entry,after){
   if(!(entry>0))return {k:"none",t:"판단 불가"};
@@ -9645,7 +9656,7 @@ function renderWeight(rp){
   let wr=rp;
   if(S.wtWin){const st=detPeriodStart(rows,S.wtWin);wr=rows.filter(r=>r.trade_date>=st);if(!wr.length)wr=rp;}
   const lb=wr.map(r=>r.trade_date.slice(2).replace(/-/g,"/")),wps=wr.map(r=>r.weight_per_share!=null?+r.weight_per_share*100:null);
-  const off=rows.indexOf(wr[0]),flags=detWtTop(rows,wr[0].trade_date,wr.at(-1).trade_date,3).map(x=>{const l1=(x.subj||[]).filter(z=>["외국인","금융투자","투신","연기금","사모","기타기관"].includes(z.nm)&&z.net>0).sort((p,q)=>q.net-p.net)[0];return {i:x.i-off,t:`${["①","②","③"][x.rank-1]} ${x.rank}위 ${x.d.slice(5).replace("-","/")} · ${x.close!=null?N(x.close,0)+"원":"–"}${l1?" · "+l1.nm:""}`,c:["--up","--warn","--s1"][x.rank-1]};});
+  const off=rows.indexOf(wr[0]),flags=detWtTop(rows,wr[0].trade_date,wr.at(-1).trade_date,3).map(x=>{const l1=(x.subj||[]).filter(z=>["외국인","금융투자","투신","연기금","사모","기타기관","개인"].includes(z.nm)&&z.net>0).sort((p,q)=>q.net-p.net)[0];return {i:x.i-off,t:`${["①","②","③"][x.rank-1]} ${x.rank}위 ${x.d.slice(5).replace("-","/")} · ${x.close!=null?N(x.close,0)+"원":"–"}${l1?" · "+l1.nm:""}`,c:["--up","--warn","--s1"][x.rank-1]};});
   volumeBars($("#dWeight"),wps,lb,{h:450,w:1180,pr:66,monthTicks:true,marks:true,flags,sub:wr.map(r=>+r.close),bg:wr.map(r=>+r.close),fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
   const cur=S.wtWin||S.dPeriod||"";
   $$("#dWtWin .fchip").forEach(b=>b.setAttribute("aria-pressed",String(!!cur&&b.dataset.v===cur)));
@@ -9661,7 +9672,7 @@ function renderWtTop(rows,start,end){
   if(!top.length){host.innerHTML='<div class="faint" style="font-size:12px;margin-top:8px">이 기간에는 외+기 순매수 우위(무게/주식수 양수)인 날이 없습니다.</div>';return;}
   const eok=v=>v==null?"–":pm(v/EOK,0)+"억",px=v=>v==null?"–":N(v,0)+"원";
   const L=rows.length-1,cur=+rows[L].close,lastI=top.at(-1).i;
-  const LEAD=["외국인","금융투자","투신","연기금","사모","기타기관"];
+  const LEAD=["외국인","금융투자","투신","연기금","사모","기타기관","개인"];
   const ST_CLS={add:"up",hold:"",part:"down",most:"down",out:"down",none:"faint"};
   /* ── 종합: 3일 합계로 주도 세력을 정하고, 마지막 진입일 이후 지금까지 더 샀는지·팔았는지 ── */
   const ent={},wpx={};
@@ -9677,7 +9688,7 @@ function renderWtTop(rows,start,end){
       <div class="faint" style="font-size:11px;margin-bottom:4px">종합 판단 · 마지막 진입일 ${top.at(-1).d} 이후 ~ ${rows[L].trade_date}</div>
       ${leads.map((nm,k)=>line(nm,k===0)).join("")}
       <div style="font-size:12px;margin-top:6px">외+기 전체 — 진입 합계 ${eok(fiEnt)} · 이후 <span class="${sgn(after["외+기 합계"]||0)}">${eok(after["외+기 합계"]||0)}</span> → <b class="${ST_CLS[fiSt.k]}">${fiSt.t}</b></div></div>`;
-  }else verdict='<div class="faint" style="font-size:12px;margin-top:10px">세 날 모두 6개 주체(외국인·금융투자·투신·연기금·사모·기타기관) 중 순매수 우위 세력이 없어 주도 세력을 정할 수 없습니다.</div>';
+  }else verdict='<div class="faint" style="font-size:12px;margin-top:10px">세 날 모두 7개 주체(외국인·금융투자·투신·연기금·사모·기타기관·개인) 중 순매수 우위 세력이 없어 주도 세력을 정할 수 없습니다.</div>';
   /* ── 날짜순 요약: 그날 무게·가격·주도 세력, 그리고 그 세력이 그날 이후 지금까지 더 샀는지·팔았는지 ── */
   const sum=x=>{
     const gap=(x.vwap&&cur>0)?`현재가 <span class="${sgn(cur/x.vwap-1)}">${pm((cur/x.vwap-1)*100,1)}%</span>`:"";
@@ -9687,14 +9698,14 @@ function renderWtTop(rows,start,end){
     if(l1){const a=aft[l1.nm]||0,st=detLeadState(l1.net,a);
       leadTx=`<div style="font-size:12.5px;margin-top:3px">주도 세력 <b>${l1.nm}</b> ${eok(l1.net)}${l1.pct==null?"":` (거래대금의 ${pm(l1.pct,1)}%)`}${ld[1]?` · 다음 ${ld[1].nm} ${eok(ld[1].net)}`:""}</div>
         <div style="font-size:12px;margin-top:2px">└ 그날 이후 ${l1.nm} <span class="${sgn(a)}">${eok(a)}</span> → <b class="${ST_CLS[st.k]}">${st.t}</b></div>`;}
-    else leadTx=`<div class="faint" style="font-size:12px;margin-top:3px">그날은 6개 주체 중 순매수 우위 세력이 없습니다</div>`;
+    else leadTx=`<div class="faint" style="font-size:12px;margin-top:3px">그날은 7개 주체(개인 포함) 중 순매수 우위 세력이 없습니다</div>`;
     return `<div style="margin-top:10px"><div style="font-size:13px"><b>${["①","②","③"][x.rank-1]} ${x.rank}위 ${x.d}</b> · 무게 <b>${pm(x.w,2)}%</b> · 종가 ${px(x.close)} · 거래대금 <b>${x.amt==null?"–":N(x.amt/EOK,0)+"억"}</b>${fi&&fi.net>0&&x.vwap?` · 그날 평균가 <b>${px(x.vwap)}</b> ${gap}`:""}</div>${leadTx}</div>`;
   };
   const mdd=d=>`${+d.slice(5,7)}/${+d.slice(8,10)}`,CN=["①","②","③"];
   const aftAll=top.map(x=>detSpanNet(rows,x.i,L)||{});
   const leadOf=x=>{const l=x.subj.filter(z=>LEAD.includes(z.nm)&&z.net>0).sort((p,q)=>q.net-p.net)[0];return l?l.nm:null;};
   const cell=(s,a,isLead)=>s?`<td class="num ${sgn(s.net)}"${isLead?' style="font-weight:800;background:color-mix(in srgb,var(--up,#d33) 7%,transparent)"':""}>${isLead?"<div style=\"font-size:10.5px\">주도</div>":""}${eok(s.net)}<div class="faint" style="font-size:10.5px">${s.pct==null?"":pm(s.pct,1)+"%"}${s.sh==null?"":(s.pct==null?"":" · ")+N(s.sh,0)+"주"}</div><div style="font-size:10.5px">이후 <span class="${sgn(a)}">${eok(a)}</span></div></td>`:'<td class="num faint">–</td>';
-  const rowsT=top[0].subj.filter(s0=>s0.nm!=="개인").map((s0,k)=>`<tr${k===0?' style="font-weight:700"':""}><td class="l">${s0.nm}</td>${top.map((x,j)=>cell(x.subj.find(z=>z.nm===s0.nm),aftAll[j][s0.nm]||0,leadOf(x)===s0.nm)).join("")}</tr>`).join("");
+  const rowsT=top[0].subj.map((s0,k)=>`<tr${k===0?' style="font-weight:700"':""}><td class="l">${s0.nm}</td>${top.map((x,j)=>cell(x.subj.find(z=>z.nm===s0.nm),aftAll[j][s0.nm]||0,leadOf(x)===s0.nm)).join("")}</tr>`).join("");
   const tbl=`<div class="tw tw-scroll" style="margin-top:8px"><table class="earn-t smx-t"><thead><tr><th class="l">주체</th>${top.map(x=>`<th title="${x.rank}위 ${x.d}">${CN[x.rank-1]} ${mdd(x.d)}<br><span class="faint" style="font-weight:400">그날 / 이후</span></th>`).join("")}</tr></thead><tbody>${rowsT}</tbody></table></div>`;
   host.innerHTML=`<div class="faint" style="font-size:11.5px;margin-top:10px"><b>주도 세력 진입 TOP 3일 분석</b> — 선택 기간(${start}~${end}) 안에서 외+기 순매수 무게(무게/주식수)가 <b>가장 큰 3일</b>(①②③ = 크기 순위)을 <b>날짜순</b>으로 보여줍니다. 누가 얼마나 샀고, 그 뒤 지금까지 <b>더 샀는지(매집 지속) · 팔았는지(이탈)</b>를 봅니다.</div>`+verdict+top.map(sum).join("")+tbl
     +`<div class="note">굵은 칸 = 그날 주도 세력. 큰 숫자 = 그날 순매수대금 · 작은 글씨 = 거래대금 비중·추정 주식수 · "이후" = 다음 거래일부터 ${rows[L].trade_date}까지 같은 주체의 누적 순매수. 이후가 진입액의 +10% 초과면 추가 매집, ±10% 이내 보유, 그 아래는 이탈. 평균 가격대는 추정치입니다.</div>`;
@@ -11093,13 +11104,18 @@ function smxDraw(all,win,E){
   try{if(!cp)E.status.innerHTML=smxLeadBox(m,rows,pv,f0,md,D)+E.status.innerHTML;}catch(e){console.error("주도 세력 점검",e);}
   const recov=x=>x.acc>0&&x.after<0?N(-x.after/x.acc*100,0)+"%":x.after>0?'<span class="up">매수중</span>':"–";
   const td=v=>`<td class="num ${sgn(v)}">${f0(v)}</td>`;
-  const row=x=>`<tr><td class="l"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(${x.c});margin-right:4px"></i>${x.nm}</td>${td(x.day)}<td class="num ${sgn(x.hold)}" style="font-weight:700">${f0(x.hold)}</td>${td(x.acc)}${td(x.after)}<td>${recov(x)}</td></tr>`;
+  /* 평단: 매집 구간·당일·선택 기간 각각의 추정 평균 매수단가 (순매수한 날만, 일 평균가 기준) */
+  const b0=all.length-w,KEY={"기타기관":"기타기관","개인 (상대)":"개인","외+기 합계":"외+기 합계"};
+  const avgs=nm=>{const k=KEY[nm]||nm,f=(i0,i1)=>{const v=detAvgBuy(all,i0,i1,k);return `<td class="num">${v==null?"–":N(v,0)}</td>`;};
+    return f(b0+m.tr+1,b0+m.pk)+f(b0+m.L,b0+m.L)+f(b0,b0+m.L);};
+  const row=x=>`<tr><td class="l"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(${x.c});margin-right:4px"></i>${x.nm}</td>${td(x.acc)}${td(x.day)}<td class="num ${sgn(x.hold)}" style="font-weight:700">${f0(x.hold)}</td>${td(x.after)}<td>${recov(x)}</td>${avgs(x.nm)}</tr>`;
   const tot={acc:m.build,after:m.combo[m.L]-m.combo[m.pk],r5:m.r5,r20:m.r20};
   E.table.classList.add("smx-t");
-  E.table.innerHTML=`<thead><tr><th class="l">주체</th><th title="가장 최근 거래일(${md(D(m.L))}) 하루 순매수 금액(억원) — 주도 세력이 아직 사고 있는지 확인용">당일<br><span class="faint" style="font-weight:400">${md(D(m.L))}</span></th><th title="${wl} 동안(${md(D(0))}~${md(D(m.L))}, ${rows.length}거래일) 주체별 순매수 금액의 합계(억원). 실제 보유 잔고가 아니라 수급 누적입니다">${wl}<br>누적</th><th title="매집 시작 저점 → 외+기 고점">매집 구간<br><span class="faint" style="font-weight:400">${md(D(m.tr))}→${md(D(m.pk))}</span></th><th>고점→오늘</th><th title="고점 이후 순매도 ÷ 매집 구간 순매수">회수율</th></tr></thead><tbody>`+
+  const pH=`<span class="faint" style="font-weight:400">`;
+  E.table.innerHTML=`<thead><tr><th class="l" rowspan="2">주체</th><th rowspan="2" title="매집 시작 저점 → 외+기 고점 사이 순매수 금액(억원)">매집 구간<br>${pH}${md(D(m.tr))}→${md(D(m.pk))}</span></th><th rowspan="2" title="가장 최근 거래일(${md(D(m.L))}) 하루 순매수 금액(억원) — 주도 세력이 아직 사고 있는지 확인용">당일<br>${pH}${md(D(m.L))}</span></th><th rowspan="2" title="${wl} 동안(${md(D(0))}~${md(D(m.L))}, ${rows.length}거래일) 주체별 순매수 금액의 합계(억원). 실제 보유 잔고가 아니라 수급 누적입니다">${wl}<br>누적</th><th rowspan="2">고점→오늘</th><th rowspan="2" title="고점 이후 순매도 ÷ 매집 구간 순매수">회수율</th><th colspan="3" title="주체별 추정 평균 매수단가(원) — 그 기간에 순매수한 날만, 순매수대금을 그날 평균가(거래대금÷거래량)로 환산한 가중평균. 실제 체결가가 아니라 일봉 추정입니다">평단</th></tr><tr><th>매집<br>구간</th><th>당일</th><th>${wl}</th></tr></thead><tbody>`+
     m.subj.map(row).join("")+
-    `<tr style="border-top:2px solid var(--border);font-weight:700"><td class="l">외+기 합계</td>${td(dayTot)}${td(holdTot)}${td(tot.acc)}${td(tot.after)}<td>${m.ratio==null?"–":m.dd>0?N(m.ratio*100,0)+"%":'<span class="up">매수중</span>'}</td></tr>`+
-    `<tr class="faint"><td class="l">${m.indiv.nm}</td>${td(dayInd)}${td(holdInd)}${td(m.indiv.acc)}${td(m.indiv.after)}<td></td></tr></tbody>`;
+    `<tr style="border-top:2px solid var(--border);font-weight:700"><td class="l">외+기 합계</td>${td(tot.acc)}${td(dayTot)}${td(holdTot)}${td(tot.after)}<td>${m.ratio==null?"–":m.dd>0?N(m.ratio*100,0)+"%":'<span class="up">매수중</span>'}</td>${avgs("외+기 합계")}</tr>`+
+    `<tr class="faint"><td class="l">${m.indiv.nm}</td>${td(m.indiv.acc)}${td(dayInd)}${td(holdInd)}${td(m.indiv.after)}<td></td>${avgs(m.indiv.nm)}</tr></tbody>`;
   if(E.sub)E.sub.textContent=`외국인+기관합계 누적 기준 · 억원 · ${md(D(0))}~${md(D(m.L))} (${rows.length}거래일)`;
   const labels=rows.map(r=>r.trade_date.slice(2).replace(/-/g,"/"));
   const pts=m.build>0?[{i:m.tr,s:0,c:"--up",t:`▲ 매집 시작 ${md(D(m.tr))} ${f0(m.combo[m.tr])}억`,below:true},{i:m.pk,s:0,c:"--up",t:`▼ 고점 ${md(D(m.pk))} ${f0(m.combo[m.pk])}억`}]:[];
