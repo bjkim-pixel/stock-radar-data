@@ -28,18 +28,24 @@ def is_fin(code):
 
 def overhead(rows, t):
     """rows[0..t] 기준 t일 위쪽 개인 매물대(원)"""
-    lo = rows[t]["cl"]; hi = max(x["cl"] for x in rows[:t + 1])
-    if hi <= lo: return 0.0
+    lo = rows[t]["cl"]; hi = lo * UP   # 2026-12-02: 현재가 ~ 현재가×1.5 구간(사용자 정의)
     b = [0.0] * 24; w = (hi - lo) / 24
     for x in rows[:t + 1]:
-        if x["cl"] > lo:
+        if lo < x["cl"] <= hi:
             i = min(23, max(0, int((x["cl"] - lo) / w)))
             b[i] += x["ind"]
     return sum(v for v in b if v > 0)
 
-STEPS = [3, 6, 9, 12, 15]; STOP = 5.0; FLOOR = 0.35; MAXD = 40
-def simulate(rows, t):
-    """t일 종가 매수 → A 규칙 청산. 반환: (수익률%, 보유일, 사유)"""
+UP = 1.5
+STOP = 5.0; FLOOR = 0.35; MAXD = 40
+VARS = {"V1 A 규칙(익절 3~15%)": dict(steps=[3, 6, 9, 12, 15], ratchet="step"),
+        "V2 목표 30%(익절 6~30%)": dict(steps=[6, 12, 18, 24, 30], ratchet="step"),
+        "V3 익절 없이 고점 −10% 추적": dict(steps=[], trail=10),
+        "V4 목표 30% · 손절은 본전까지만": dict(steps=[6, 12, 18, 24, 30], ratchet="be"),
+        "V5 손절 5%만 · 40일 보유": dict(steps=[])}
+def simulate(rows, t, steps=(3, 6, 9, 12, 15), ratchet="step", trail=None):
+    """t일 종가 매수 → 청산. 반환: (수익률%, 보유일, 사유)"""
+    STEPS = list(steps); n = len(STEPS); q = 1.0 / n if n else 0
     e = rows[t]["cl"]; left = 1.0; pnl = 0.0; filled = 0; peak = 0.0
     stop = e * (1 - STOP / 100)
     for k in range(1, MAXD + 1):
@@ -47,17 +53,20 @@ def simulate(rows, t):
         x = rows[t + k]
         if x["o"] <= stop: return (pnl + left * (x["o"] / e - 1) * 100, k, "손절(갭)" if filled == 0 else "익절후 스톱")
         if x["l"] <= stop: return (pnl + left * (stop / e - 1) * 100, k, "손절" if filled == 0 else "익절후 스톱")   # 같은 날 고가·저가 순서는 모름 → 손절 먼저(보수적)
-        for i in range(filled, 5):
+        for i in range(filled, n):
             tp = e * (1 + STEPS[i] / 100)
-            if x["h"] >= tp: pnl += 0.2 * STEPS[i]; left -= 0.2; filled = i + 1
+            if x["h"] >= tp: pnl += q * STEPS[i]; left -= q; filled = i + 1
         if left <= 1e-9: return (pnl, k, "익절 완료")
         peak = max(peak, (x["h"] / e - 1) * 100)
         # 손절 올리기(ratchet.js): 0.5R~1R 선형 → 본전+0.35%, 단계 체결 시 직전 단계 익절가
         R = STOP; base = -STOP
-        if peak >= R: base = FLOOR
-        elif peak > 0.5 * R: base = -STOP + (FLOOR + STOP) * (peak - 0.5 * R) / (0.5 * R)
-        if filled >= 1: base = max(base, FLOOR if filled == 1 else STEPS[filled - 2])
+        if ratchet == "step":
+            if peak >= R: base = FLOOR
+            elif peak > 0.5 * R: base = -STOP + (FLOOR + STOP) * (peak - 0.5 * R) / (0.5 * R)
+            if filled >= 1: base = max(base, FLOOR if filled == 1 else STEPS[filled - 2])
+        elif ratchet == "be" and filled >= 1: base = FLOOR
         stop = max(stop, e * (1 + base / 100))
+        if trail: stop = max(stop, e * (1 + peak / 100) * (1 - trail / 100))
     k = min(MAXD, len(rows) - 1 - t)
     if k <= 0: return None
     return (pnl + left * (rows[t + k]["cl"] / e - 1) * 100, k, "기간 만료" if k == MAXD else "진행 중")
@@ -79,8 +88,9 @@ for code, rows in S.items():
         oh = overhead(rows, t - 1); cap = rows[t - 1]["cap"]
         r = simulate(rows, t)
         if r is None: continue
+        vr = {k: simulate(rows, t, **v) for k, v in VARS.items()}
         EV.append(dict(code=code, name=nm, d=str(rows[t]["d"]), chg=chg, vol=vol, a20=a20 / 1e8, oh=oh / 1e8, ratio=(oh / cap * 100) if cap > 0 else None,
-                       fin=is_fin(code), ret=r[0], days=r[1], why=r[2], f5=fwd(rows, t, 5), f10=fwd(rows, t, 10), f20=fwd(rows, t, 20), f40=fwd(rows, t, 40)))
+                       fin=is_fin(code), vr=vr, ret=r[0], days=r[1], why=r[2], f5=fwd(rows, t, 5), f10=fwd(rows, t, 10), f20=fwd(rows, t, 20), f40=fwd(rows, t, 40)))
 
 def summ(L):
     if not L: return "| 0 | – | – | – | – | – | – | – |"
@@ -95,7 +105,7 @@ def row(lbl, L): return f"| {lbl} " + summ(L)
 out = [f"# 전략 E 백테스트 (매물대 공백 돌파)\n", f"- 종목 {len(S)}개 · 트리거 {len(EV)}건 · 기간 {min(e['d'] for e in EV) if EV else '–'} ~ {max(e['d'] for e in EV) if EV else '–'}",
        "- 트리거(일봉): 거래대금 ≥ 20일 평균×3 · 등락률 ≥ max(3%, 평소 변동폭×1.5) · 종가 > 전일 고가 · 상한가 제외",
        "- 매수 = 트리거 날 종가 · 청산 = A 규칙(손절 5%, 익절 +3/6/9/12/15% 각 20%, 손절 올리기), 최대 40거래일 · 수익률은 수수료·세금 제외",
-       "- 위쪽 매물대 = 트리거 전날 기준 (현재가~최고 종가 24구간 개인 순매수 양수 합)\n"]
+       "- 위쪽 매물대 = 트리거 전날 기준 (전날 종가 ~ ×1.5 구간을 24등분, 구간별 개인 순매수 합 중 양수만)\n"]
 liq = [x for x in EV if x["a20"] >= 20]
 for lab, base in [("전체(유동성 무관)", EV), ("20일 평균 거래대금 ≥ 20억", liq)]:
     out.append(f"\n## {lab}\n" + HD)
@@ -113,8 +123,25 @@ for th in (0, 10, 20, 50):
     out.append(f"\n- 가벼움(<1%) · 유동성 ≥ {th}억: " + summ(L))
 ex = collections.Counter(x["why"] for x in EV if x["ratio"] is not None and x["ratio"] < 1)
 out.append("\n## 가벼움(<1%) 청산 사유\n" + " · ".join(f"{k} {v}" for k, v in ex.most_common()))
+def vsum(L, k):
+    R = [x["vr"][k][0] for x in L if x["vr"][k]]
+    if not R: return "| 0 | – | – | – | – | – |"
+    w = [v for v in R if v > 0]; ls = [v for v in R if v <= 0]; pf = (sum(w) / -sum(ls)) if ls and sum(ls) < 0 else float("inf")
+    dd = st.mean([x["vr"][k][1] for x in L if x["vr"][k]])
+    return f"| {len(R)} | {len(w) / len(R) * 100:.0f}% | {st.mean(R):+.2f}% | {st.median(R):+.2f}% | {pf:.2f} | {dd:.1f}일 |"
+G = {"매물대 0~50억(금융·지주 제외)": [x for x in EV if x["oh"] < 50 and not x["fin"]],
+     "매물대 0 (금융·지주 제외)": [x for x in EV if x["oh"] <= 0 and not x["fin"]],
+     "매물대 200억↑(비교)": [x for x in EV if x["oh"] >= 200 and not x["fin"]],
+     "모든 트리거(비교)": EV}
+for g, L in G.items():
+    out.append(f"\n## 3단계 매도 규칙 비교 — {g}\n| 규칙 | 건수 | 승률 | 평균 | 중앙값 | PF | 평균 보유 |\n|---|---|---|---|---|---|---|")
+    out += [f"| {k} " + vsum(L, k) for k in VARS]
+for half, (a, b) in {"앞 6개월": ("0000", "2026-06-01"), "뒤 6개월": ("2026-06-01", "9999")}.items():
+    L = [x for x in G["매물대 0~50억(금융·지주 제외)"] if a <= x["d"] < b]
+    out.append(f"\n### 기간 나눔 — {half} (매물대 0~50억, 금융·지주 제외)\n| 규칙 | 건수 | 승률 | 평균 | 중앙값 | PF | 평균 보유 |\n|---|---|---|---|---|---|---|")
+    out += [f"| {k} " + vsum(L, k) for k in VARS]
 sam = [x for x in EV if x["code"] == "437730"]
-out.append("\n## 삼현(437730) 트리거\n" + ("\n".join(f"- {x['d']} 등락 {x['chg']:+.1f}% 매물대 {x['oh']:.0f}억({x['ratio'] and round(x['ratio'], 2)}%) → {x['ret']:+.1f}% ({x['why']}, {x['days']}일) · 20일 {x['f20'] and round(x['f20'], 1)}% · 40일 {x['f40'] and round(x['f40'], 1)}%" for x in sam) or "- 트리거 없음(조건 미달)"))
+out.append("\n## 삼현(437730) 트리거\n" + ("\n".join(f"- {x['d']} 등락 {x['chg']:+.1f}% 매물대 {x['oh']:.0f}억({x['ratio'] and round(x['ratio'], 2)}%) → A {x['ret']:+.1f}% · V2 {x['vr']['V2 목표 30%(익절 6~30%)'][0]:+.1f}% · V3 {x['vr']['V3 익절 없이 고점 −10% 추적'][0]:+.1f}% · 20일 {x['f20'] and round(x['f20'], 1)}% · 40일 {x['f40'] and round(x['f40'], 1)}%" for x in sam) or "- 트리거 없음(조건 미달)"))
 best = sorted([x for x in EV if x["ratio"] is not None and x["ratio"] < 1], key=lambda x: -(x["f40"] or -999))[:15]
 out.append("\n## 가벼움(<1%) 40일 상위 15\n| 날짜 | 종목 | 등락 | 매물대(억) | 비율 | 전략 수익 | 40일 |\n|---|---|---|---|---|---|---|")
 out += [f"| {x['d']} | {x['name']} | {x['chg']:+.1f}% | {x['oh']:.0f} | {x['ratio']:.2f}% | {x['ret']:+.1f}% | {x['f40']:+.1f}% |" for x in best]
