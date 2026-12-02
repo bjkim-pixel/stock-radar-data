@@ -337,3 +337,6 @@ test('수급 돌파 기본 전략: 저장값이 옛 값이면 종가>120일선 �
   P = L.find(r => r.id === 'intraday-default').params;
   assert.equal(P.maAbove120, false); assert.equal(P.smxWin, '126');
 });
+test('내장 전략 프리셋은 모두 검증을 통과(실패하면 조용히 기본값으로 대체돼 엉뚱한 전략이 돈다)', () => {
+  for (const b of S.BUILTIN) { if (!b.preset) continue; const r = S.validate(b.kind, b.preset); assert.ok(!(r.errs && r.errs.length), `${b.id}: ${JSON.stringify(r.errs)}`); }
+});

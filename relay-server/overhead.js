@@ -3,7 +3,7 @@
    · 관찰 목록(전일까지 일봉·개인 순매수로 계산) → 장중 시세로 트리거 판정 → 체결강도 확인 → 점수순
    · 금융·지주·우선주 제외. 매도 계획은 전략 설정(손절 5%, +15%·+30% 2분할, 첫 익절 뒤 손절 본전)이 만든다. */
 const DEF = { ohUpPct: 50, ohMaxEok: 50, liqMinEok: 10, amtX: 3, volX: 1.5, minRisePct: 3, maxRisePct: 29.5, cttrMin: 110, buckets: 24 };
-const FIN_RE = /금융|은행|보험|증권|지주|홀딩스|캐피탈|투자/;
+const FIN_RE = /금융|은행|보험|증권|지주|홀딩스|캐피탈|투자|한진칼|SK스퀘어/;
 const PREF_RE = /우[A-C]?$|\d우[A-C]?\(|우선주/;
 const isFinance = (name, sector) => FIN_RE.test(`${sector || ''} ${name || ''}`);
 const isPref = name => PREF_RE.test(name || '');
