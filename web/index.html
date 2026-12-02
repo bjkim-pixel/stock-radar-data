@@ -278,6 +278,7 @@ svg.tl-paths{position:absolute;left:0;top:0;width:100%;height:100%;pointer-event
 .fsm-day tr.fsm-st td.sec a.nm{font-weight:500;border-bottom:none}
 .fsm-day tr.fsm-more td{text-align:left;padding-left:12px}
 .fsm-day tr.fsm-more a{color:var(--ink-3);font-size:11px;cursor:pointer}
+b.wthl{background:#ffe55c;color:#111;padding:0 3px;border-radius:3px;font-weight:700}
 .fsm-day td.hl{background:rgba(214,69,69,.13);font-weight:700;border-radius:4px}
 .tile .sub{font-size:10.5px;color:var(--ink-3);margin-top:2px}
 
@@ -5175,6 +5176,20 @@ function volumeBars(host,vals,labels,opt={}){
       svg.appendChild(el("path",{d,fill:"none",stroke:css(panel?"--ink-2":"--ink-3"),"stroke-width":panel?1.6:1.2,opacity:panel?.95:.7,"stroke-linecap":"round","stroke-linejoin":"round","pointer-events":"none"}));
     }
   }
+  // opt.line={v,c,n,ft}: 막대와 같은 칸에 겹치는 보조 선(예: 외+기 누적) — 자기 범위로 맞추고 오른쪽 끝에 값 표시
+  if(opt.line){
+    const lv=opt.line.v,lvv=lv.filter(v=>v!=null&&!isNaN(v));
+    if(lvv.length>1){
+      let lmin=Math.min(...lvv),lmax=Math.max(...lvv);if(lmax===lmin){lmax+=1;lmin-=1;}
+      const Yl=v=>T+8+(lmax-v)/(lmax-lmin)*(H-T-P.b-16),lc=css(opt.line.c||"--up");let d="",pen=false;
+      lv.forEach((v,i)=>{if(v==null||isNaN(v)){pen=false;return;}d+=`${pen?"L":"M"}${X(i).toFixed(1)},${Yl(v).toFixed(1)}`;pen=true;});
+      if(lmin<0&&lmax>0)svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:Yl(0),y2:Yl(0),stroke:lc,"stroke-dasharray":"3 4","stroke-width":1,opacity:.45}));
+      svg.appendChild(el("path",{d,fill:"none",stroke:lc,"stroke-width":2.2,opacity:.95,"stroke-linecap":"round","stroke-linejoin":"round","pointer-events":"none"}));
+      let li=lv.length-1;while(li>0&&(lv[li]==null||isNaN(lv[li])))li--;
+      const t=el("text",{x:W-P.r+4,y:Yl(lv[li])+3.5,"text-anchor":"start","font-size":10,"font-weight":700,fill:lc,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});
+      t.textContent=(opt.line.n||"")+" "+(opt.line.ft?opt.line.ft(lv[li]):N(lv[li],0));svg.appendChild(t);
+    }
+  }
   // opt.marks: 최고·최저·오늘 표시 (lineChart와 동일 스타일)
   if(opt.marks){
     const valid2=vals.map((v,i)=>({v,i})).filter(o=>o.v!=null&&!isNaN(o.v));
@@ -9657,7 +9672,8 @@ function renderWeight(rp){
   if(S.wtWin){const st=detPeriodStart(rows,S.wtWin);wr=rows.filter(r=>r.trade_date>=st);if(!wr.length)wr=rp;}
   const lb=wr.map(r=>r.trade_date.slice(2).replace(/-/g,"/")),wps=wr.map(r=>r.weight_per_share!=null?+r.weight_per_share*100:null);
   const off=rows.indexOf(wr[0]),flags=detWtTop(rows,wr[0].trade_date,wr.at(-1).trade_date,3).map(x=>{const l1=(x.subj||[]).filter(z=>["외국인","금융투자","투신","연기금","사모","기타기관","개인"].includes(z.nm)&&z.net>0).sort((p,q)=>q.net-p.net)[0];return {i:x.i-off,t:`${["①","②","③"][x.rank-1]} ${x.rank}위 ${x.d.slice(5).replace("-","/")} · ${x.close!=null?N(x.close,0)+"원":"–"}${l1?" · "+l1.nm:""}`,c:["--up","--warn","--s1"][x.rank-1]};});
-  volumeBars($("#dWeight"),wps,lb,{h:450,w:1180,pr:66,monthTicks:true,marks:true,flags,sub:wr.map(r=>+r.close),bg:wr.map(r=>+r.close),fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
+  const fi0=off>0?rows[off-1]:wr[0],fiLine=wr.map(r=>((+r.foreign_cum+ +r.inst_cum)-(+fi0.foreign_cum+ +fi0.inst_cum))/EOK);
+  volumeBars($("#dWeight"),wps,lb,{h:450,w:1180,pr:96,monthTicks:true,marks:true,flags,line:{v:fiLine,c:"--up",n:"외+기 누적",ft:v=>pm(v,0)+"억"},sub:wr.map(r=>+r.close),bg:wr.map(r=>+r.close),fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
   const cur=S.wtWin||S.dPeriod||"";
   $$("#dWtWin .fchip").forEach(b=>b.setAttribute("aria-pressed",String(!!cur&&b.dataset.v===cur)));
   const rg=$("#dWtRange");if(rg)rg.textContent=`${wr[0].trade_date}~${wr.at(-1).trade_date} · ${N(wr.length)}거래일${S.wtWin?"":" (위 기간 입력 구간)"}`;
@@ -9683,7 +9699,7 @@ function renderWtTop(rows,start,end){
   let verdict="";
   if(leads.length){
     const line=(nm,main)=>{const e=ent[nm],ap=wpx[nm]?wpx[nm]/e:null,st=detLeadState(e,after[nm]||0),r5=rec5[nm]||0;
-      return `<div style="font-size:${main?13:12}px;margin-top:${main?0:4}px">${main?"주도 세력 ":""}<b>${nm}</b> — 진입 ${top.length}일 합계 <b class="up">${eok(e)}</b>${ap?` (평균 가격대 ${px(ap)}, 현재가 <span class="${sgn(cur/ap-1)}">${pm((cur/ap-1)*100,1)}%</span>)`:""} · 마지막 진입일 이후 <span class="${sgn(after[nm]||0)}">${eok(after[nm]||0)}</span> → <b class="${ST_CLS[st.k]}">${st.t}</b> · 최근 5일 <span class="${sgn(r5)}">${eok(r5)}</span></div>`;};
+      return `<div style="font-size:${main?13:12}px;margin-top:${main?0:4}px">${main?"주도 세력 ":""}<b class="wthl">${nm}</b> — 진입 ${top.length}일 합계 <b class="wthl">${eok(e)}</b>${ap?` (평균 가격대 ${px(ap)}, 현재가 <span class="${sgn(cur/ap-1)}">${pm((cur/ap-1)*100,1)}%</span>)`:""} · 마지막 진입일 이후 <span class="${sgn(after[nm]||0)}">${eok(after[nm]||0)}</span> → <b class="${ST_CLS[st.k]}">${st.t}</b> · 최근 5일 <span class="${sgn(r5)}">${eok(r5)}</span></div>`;};
     verdict=`<div style="margin-top:10px;padding:10px 12px;border:1px solid var(--axis);border-radius:10px;background:color-mix(in srgb,var(--ink) 3%,transparent)">
       <div class="faint" style="font-size:11px;margin-bottom:4px">종합 판단 · 마지막 진입일 ${top.at(-1).d} 이후 ~ ${rows[L].trade_date}</div>
       ${leads.map((nm,k)=>line(nm,k===0)).join("")}
@@ -9696,10 +9712,10 @@ function renderWtTop(rows,start,end){
     const ld=x.subj.filter(z=>LEAD.includes(z.nm)&&z.net>0).sort((a,b)=>b.net-a.net),l1=ld[0];
     let leadTx;
     if(l1){const a=aft[l1.nm]||0,st=detLeadState(l1.net,a);
-      leadTx=`<div style="font-size:12.5px;margin-top:3px">주도 세력 <b>${l1.nm}</b> ${eok(l1.net)}${l1.pct==null?"":` (거래대금의 ${pm(l1.pct,1)}%)`}${ld[1]?` · 다음 ${ld[1].nm} ${eok(ld[1].net)}`:""}</div>
+      leadTx=`<div style="font-size:12.5px;margin-top:3px">주도 세력 <b class="wthl">${l1.nm} ${eok(l1.net)}</b>${l1.pct==null?"":` (거래대금의 ${pm(l1.pct,1)}%)`}${ld[1]?` · 다음 ${ld[1].nm} ${eok(ld[1].net)}`:""}</div>
         <div style="font-size:12px;margin-top:2px">└ 그날 이후 ${l1.nm} <span class="${sgn(a)}">${eok(a)}</span> → <b class="${ST_CLS[st.k]}">${st.t}</b></div>`;}
     else leadTx=`<div class="faint" style="font-size:12px;margin-top:3px">그날은 7개 주체(개인 포함) 중 순매수 우위 세력이 없습니다</div>`;
-    return `<div style="margin-top:10px"><div style="font-size:13px"><b>${["①","②","③"][x.rank-1]} ${x.rank}위 ${x.d}</b> · 무게 <b>${pm(x.w,2)}%</b> · 종가 ${px(x.close)} · 거래대금 <b>${x.amt==null?"–":N(x.amt/EOK,0)+"억"}</b>${fi&&fi.net>0&&x.vwap?` · 그날 평균가 <b>${px(x.vwap)}</b> ${gap}`:""}</div>${leadTx}</div>`;
+    return `<div style="margin-top:10px"><div style="font-size:13px"><b class="wthl">${["①","②","③"][x.rank-1]} ${x.rank}위 ${x.d}</b> · 무게 <b class="wthl">${pm(x.w,2)}%</b> · 종가 <b class="wthl">${px(x.close)}</b> · 거래대금 <b class="wthl">${x.amt==null?"–":N(x.amt/EOK,0)+"억"}</b>${fi&&fi.net>0&&x.vwap?` · 그날 평균가 <b class="wthl">${px(x.vwap)}</b> ${gap}`:""}</div>${leadTx}</div>`;
   };
   const mdd=d=>`${+d.slice(5,7)}/${+d.slice(8,10)}`,CN=["①","②","③"];
   const aftAll=top.map(x=>detSpanNet(rows,x.i,L)||{});
