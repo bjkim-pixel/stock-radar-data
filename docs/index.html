@@ -5191,7 +5191,7 @@ function volumeBars(host,vals,labels,opt={}){
   // opt.flags=[{i,t,c}]: 특정 막대 표시(예: 무게 1·2위일) — 막대 윗부분 옆에 동그라미와 글씨
   if(opt.flags)opt.flags.forEach(f=>{
     const v=vals[f.i];if(v==null||isNaN(v))return;
-    const cx=X(f.i),cy=Y(v),c=css(f.c||"--ink"),ta=f.i>labels.length*0.8?"end":"start";
+    const cx=X(f.i),cy=Y(v),c=css(f.c||"--ink"),ta=f.i>labels.length*((f.t||"").length>14?0.5:0.8)?"end":"start";
     svg.appendChild(el("circle",{cx,cy,r:5,fill:"none",stroke:c,"stroke-width":2.2}));
     const t=el("text",{x:cx+(ta==="end"?-9:9),y:cy+14,"text-anchor":ta,"font-size":10.5,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3.5,"paint-order":"stroke"});
     t.textContent=f.t;svg.appendChild(t);});
@@ -9551,7 +9551,7 @@ function renderWeight(rp){
   let wr=rp;
   if(S.wtWin){const st=detPeriodStart(rows,S.wtWin);wr=rows.filter(r=>r.trade_date>=st);if(!wr.length)wr=rp;}
   const lb=wr.map(r=>r.trade_date.slice(2).replace(/-/g,"/")),wps=wr.map(r=>r.weight_per_share!=null?+r.weight_per_share*100:null);
-  const off=rows.indexOf(wr[0]),flags=detWtTop(rows,wr[0].trade_date,wr.at(-1).trade_date,3).map(x=>({i:x.i-off,t:`${["①","②","③"][x.rank-1]} ${x.rank}위 ${x.d.slice(5).replace("-","/")}`,c:["--up","--warn","--s1"][x.rank-1]}));
+  const off=rows.indexOf(wr[0]),flags=detWtTop(rows,wr[0].trade_date,wr.at(-1).trade_date,3).map(x=>{const l1=(x.subj||[]).filter(z=>["외국인","금융투자","투신","연기금","사모","기타기관"].includes(z.nm)&&z.net>0).sort((p,q)=>q.net-p.net)[0];return {i:x.i-off,t:`${["①","②","③"][x.rank-1]} ${x.rank}위 ${x.d.slice(5).replace("-","/")} · ${x.close!=null?N(x.close,0)+"원":"–"}${l1?" · "+l1.nm:""}`,c:["--up","--warn","--s1"][x.rank-1]};});
   volumeBars($("#dWeight"),wps,lb,{h:450,w:1180,pr:66,monthTicks:true,marks:true,flags,sub:wr.map(r=>+r.close),bg:wr.map(r=>+r.close),fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
   const cur=S.wtWin||S.dPeriod||"";
   $$("#dWtWin .fchip").forEach(b=>b.setAttribute("aria-pressed",String(!!cur&&b.dataset.v===cur)));
@@ -9582,7 +9582,7 @@ function renderWtTop(rows,start,end){
     verdict=`<div style="margin-top:10px;padding:10px 12px;border:1px solid var(--axis);border-radius:10px;background:color-mix(in srgb,var(--ink) 3%,transparent)">
       <div class="faint" style="font-size:11px;margin-bottom:4px">종합 판단 · 마지막 진입일 ${top.at(-1).d} 이후 ~ ${rows[L].trade_date}</div>
       ${leads.map((nm,k)=>line(nm,k===0)).join("")}
-      <div style="font-size:12px;margin-top:6px">외+기 전체 — 진입 합계 ${eok(fiEnt)} · 이후 <span class="${sgn(after["외+기 합계"]||0)}">${eok(after["외+기 합계"]||0)}</span> → <b class="${ST_CLS[fiSt.k]}">${fiSt.t}</b> · 개인 이후 <span class="${sgn(after["개인"]||0)}">${eok(after["개인"]||0)}</span></div></div>`;
+      <div style="font-size:12px;margin-top:6px">외+기 전체 — 진입 합계 ${eok(fiEnt)} · 이후 <span class="${sgn(after["외+기 합계"]||0)}">${eok(after["외+기 합계"]||0)}</span> → <b class="${ST_CLS[fiSt.k]}">${fiSt.t}</b></div></div>`;
   }else verdict='<div class="faint" style="font-size:12px;margin-top:10px">세 날 모두 6개 주체(외국인·금융투자·투신·연기금·사모·기타기관) 중 순매수 우위 세력이 없어 주도 세력을 정할 수 없습니다.</div>';
   /* ── 날짜순 요약: 그날 무게·가격·주도 세력, 그리고 그 세력이 그날 이후 지금까지 더 샀는지·팔았는지 ── */
   const sum=x=>{
@@ -9598,11 +9598,12 @@ function renderWtTop(rows,start,end){
   };
   const mdd=d=>`${+d.slice(5,7)}/${+d.slice(8,10)}`,CN=["①","②","③"];
   const aftAll=top.map(x=>detSpanNet(rows,x.i,L)||{});
-  const cell=(s,a)=>s?`<td class="num ${sgn(s.net)}">${eok(s.net)}<div class="faint" style="font-size:10.5px">${s.pct==null?"":pm(s.pct,1)+"%"}${s.sh==null?"":(s.pct==null?"":" · ")+N(s.sh,0)+"주"}</div><div style="font-size:10.5px">이후 <span class="${sgn(a)}">${eok(a)}</span></div></td>`:'<td class="num faint">–</td>';
-  const rowsT=top[0].subj.map((s0,k)=>`<tr${k===0?' style="font-weight:700"':""}><td class="l">${s0.nm}</td>${top.map((x,j)=>cell(x.subj.find(z=>z.nm===s0.nm),aftAll[j][s0.nm]||0)).join("")}</tr>`).join("");
+  const leadOf=x=>{const l=x.subj.filter(z=>LEAD.includes(z.nm)&&z.net>0).sort((p,q)=>q.net-p.net)[0];return l?l.nm:null;};
+  const cell=(s,a,isLead)=>s?`<td class="num ${sgn(s.net)}"${isLead?' style="font-weight:800;background:color-mix(in srgb,var(--up,#d33) 7%,transparent)"':""}>${isLead?"<div style=\"font-size:10.5px\">주도</div>":""}${eok(s.net)}<div class="faint" style="font-size:10.5px">${s.pct==null?"":pm(s.pct,1)+"%"}${s.sh==null?"":(s.pct==null?"":" · ")+N(s.sh,0)+"주"}</div><div style="font-size:10.5px">이후 <span class="${sgn(a)}">${eok(a)}</span></div></td>`:'<td class="num faint">–</td>';
+  const rowsT=top[0].subj.filter(s0=>s0.nm!=="개인").map((s0,k)=>`<tr${k===0?' style="font-weight:700"':""}><td class="l">${s0.nm}</td>${top.map((x,j)=>cell(x.subj.find(z=>z.nm===s0.nm),aftAll[j][s0.nm]||0,leadOf(x)===s0.nm)).join("")}</tr>`).join("");
   const tbl=`<div class="tw tw-scroll" style="margin-top:8px"><table class="earn-t smx-t"><thead><tr><th class="l">주체</th>${top.map(x=>`<th title="${x.rank}위 ${x.d}">${CN[x.rank-1]} ${mdd(x.d)}<br><span class="faint" style="font-weight:400">그날 / 이후</span></th>`).join("")}</tr></thead><tbody>${rowsT}</tbody></table></div>`;
   host.innerHTML=`<div class="faint" style="font-size:11.5px;margin-top:10px"><b>주도 세력 진입 TOP 3일 분석</b> — 선택 기간(${start}~${end}) 안에서 외+기 순매수 무게(무게/주식수)가 <b>가장 큰 3일</b>(①②③ = 크기 순위)을 <b>날짜순</b>으로 보여줍니다. 누가 얼마나 샀고, 그 뒤 지금까지 <b>더 샀는지(매집 지속) · 팔았는지(이탈)</b>를 봅니다.</div>`+verdict+top.map(sum).join("")+tbl
-    +`<div class="note">표 칸 = 그날 순매수대금 / 작은 글씨 = 거래대금 비중 · 순매수 주식수(추정) / "이후" = 그날 다음 거래일부터 ${rows[L].trade_date}까지 같은 주체의 누적 순매수. 판정 기준: 이후 순매수가 진입 매수액의 +10% 넘으면 추가 매집, ±10% 안이면 보유 유지, −10~−50% 일부 이탈, −50~−100% 대부분 이탈, −100% 이하 전량 이탈 이상. 평균 가격대는 그날 일 평균가(거래대금 ÷ 거래량)를 주도 세력 순매수액으로 가중한 값이라 주체별 실제 평단이 아닌 <b>추정 가격대</b>입니다. 투자자별 실제 체결 수량은 수집하지 않습니다.</div>`;
+    +`<div class="note">굵은 칸 = 그날 주도 세력. 큰 숫자 = 그날 순매수대금 · 작은 글씨 = 거래대금 비중·추정 주식수 · "이후" = 다음 거래일부터 ${rows[L].trade_date}까지 같은 주체의 누적 순매수. 이후가 진입액의 +10% 초과면 추가 매집, ±10% 이내 보유, 그 아래는 이탈. 평균 가격대는 추정치입니다.</div>`;
 }
 $("#dSel").onchange=e=>{S.dRangeTouched=false;loadDetail(e.target.value);};
 // 2026-10-29: 종목상세 업종 필터 — 기본 "업종 전체". 업종을 고르면 종목 선택 목록과 "다음 종목"이 그 업종 안에서만 움직임.
