@@ -1332,8 +1332,18 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="ng" data-g="mkt"><div class="ngh" role="button" tabindex="0" aria-expanded="true">시황</div><div class="ngi">
       <button aria-selected="true" data-v="proc">시장</button>
       <button data-v="gm">글로벌 시황</button>
-      <button data-v="grk">글로벌 상승률</button>
       <button data-v="sector">업종·테마</button></div></div>
+    <div class="ng" data-g="stock"><div class="ngh" role="button" tabindex="0" aria-expanded="true">종목</div><div class="ngi">
+      <button data-v="grk">글로벌 종목</button>
+      <button data-v="today">오늘의 종목</button>
+      <button data-v="scr">종목 후보</button>
+      <button data-v="trend">종목 추세</button>
+      <button data-v="allinfo">전 종목 정보</button>
+      <button data-v="wtrec">주식무게수 종목</button>
+      <button data-v="etfhub">ETF</button>
+      <button data-v="divinv">배당 투자</button>
+      <button data-v="pair">짝꿍매매</button>
+      <button data-v="sw">국면 전략</button></div></div>
     <div class="ng" data-g="disc"><div class="ngh" role="button" tabindex="0" aria-expanded="true">공시</div><div class="ngi">
       <button data-v="dart">공시 동향</button>
       <button data-v="f13">미국 13F 공시</button></div></div>
@@ -1348,16 +1358,6 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <button data-v="semi">반도체 추종</button>
       <button data-v="pe">사모 추종</button>
       <button data-v="acc">매집 종목</button></div></div>
-    <div class="ng" data-g="stock"><div class="ngh" role="button" tabindex="0" aria-expanded="true">종목</div><div class="ngi">
-      <button data-v="today">오늘의 종목</button>
-      <button data-v="scr">종목 후보</button>
-      <button data-v="trend">종목 추세</button>
-      <button data-v="allinfo">전 종목 정보</button>
-      <button data-v="wtrec">주식무게수 종목</button>
-      <button data-v="etfhub">ETF</button>
-      <button data-v="divinv">배당 투자</button>
-      <button data-v="pair">짝꿍매매</button>
-      <button data-v="sw">국면 전략</button></div></div>
     <div class="ng" data-g="mgmt"><div class="ngh" role="button" tabindex="0" aria-expanded="true">관리</div><div class="ngi">
       <button data-v="perf">전략 성과</button>
       <button data-v="perf2">전략 성과2</button>
@@ -2004,7 +2004,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   <div style="margin:16px 0 40px"><button class="btn ghost" id="eBack">← 이전 화면으로</button></div>
 </section>
 <section id="v-grk" class="hide">
-  <div class="card" style="margin-top:16px"><h3>글로벌 상승률 TOP <span class="r" id="grkAsOf"></span></h3>
+  <div class="card" style="margin-top:16px"><h3>글로벌 종목 상승률 TOP <span class="r" id="grkAsOf"></span></h3>
     <div class="note" style="margin:0 0 8px">우리 DB에 있는 <b>한국 종목·ETF</b>와 <b>수집한 해외(미국·홍콩·일본·중국) 종목·ETF</b> 안에서의 순위입니다(시장 전체 순위가 아님). 한국과 미국은 지표 점수를 합칠 수 없어 <b>상승률(현지 통화 종가 기준)</b>로만 비교합니다. 상승률은 종목마다 자기 시장의 거래일 기준(오늘=전일 대비, 1주=5거래일, 1개월=21거래일, 3개월=63거래일)이고, 거래량이 없는 날은 빠집니다.</div>
     <div class="dfrow" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="faint" style="font-size:11px;width:34px">기간</span><span class="qf seg" id="grkPer" style="display:inline-flex"><button class="fchip" data-v="r1" aria-pressed="true">오늘</button><button class="fchip" data-v="r5">1주일</button><button class="fchip" data-v="r21">1개월</button><button class="fchip" data-v="r63">3개월</button></span></div>
     <div class="dfrow" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="faint" style="font-size:11px;width:34px">시장</span><span class="qf seg" id="grkMkt" style="display:inline-flex"><button class="fchip" data-v="all" aria-pressed="true">전체</button><button class="fchip" data-v="KR">한국</button><button class="fchip" data-v="US">미국</button><button class="fchip" data-v="HK">홍콩</button><button class="fchip" data-v="JP">일본</button><button class="fchip" data-v="CN">중국</button></span></div>
