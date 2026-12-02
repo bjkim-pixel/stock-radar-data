@@ -3,7 +3,7 @@ c=psycopg2.connect(os.environ["SUPABASE_DB_URL"]).cursor(cursor_factory=psycopg2
 o=[]
 def q(sql,a=()):
     c.execute(sql,a); return c.fetchall()
-for r in q("select strategy_id,status,payload from auto_runs where trade_date=current_date and strategy_id like 'overhead%'"):
+for r in q("select strategy_id,status,payload from auto_runs where trade_date=current_date and strategy_id like 'overhead%%'"):
     p=r["payload"] if isinstance(r["payload"],dict) else json.loads(r["payload"])
     o.append(f"## {r['strategy_id']} {r['status']} keys={list(p.keys())}")
     for k in ("picks","cands","candidates"):
