@@ -564,7 +564,6 @@ function createAuto(deps) {
       const gapPct = (q.price / w.ref - 1) * 100, fails = [], kind = w.refKind === 'vwap' ? '평균가' : w.refKind === 'close' ? '종가' : '시가';
       if (!PB.todayBreak(w.ref, q, o)) { if (Math.abs(gapPct) < 12) rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: [`${w.barDate.slice(5)} 기준봉 ${kind} ${Math.round(w.ref).toLocaleString('ko-KR')}원 대비 ${gapPct >= 0 ? '+' : ''}${gapPct.toFixed(1)}% (${gapPct < o.breakPct ? '아직 못 되찾음' : '이미 많이 올라 쫓지 않음'}: +${o.breakPct}%~+${o.chasePct}% 돌파 구간만)`] }); continue; }
       if (P.pbSmGate !== false && !w.sm.ok) fails.push(...w.sm.fails);
-      if (P.kwOn !== false) { const r = kwMap[w.code], lim = (+P.kwMax || 100) / 100; if (r != null && r > lim) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: [`개인 계좌 ${Math.round(r * 100)}% (8월 대비, 상한 ${Math.round(lim * 100)}%)`] }); continue; } }
       if ((+P.capMaxEok || 0) > 0 && w.mcEok >= P.capMaxEok) fails.push(`시총 ${Math.round(w.mcEok).toLocaleString('ko-KR')}억 (상한 ${P.capMaxEok}억)`);
       if ((+P.amtMinEok || 0) > 0 && !(q.amt >= P.amtMinEok * 1e8)) fails.push(`거래대금 ${Math.round(q.amt / 1e8)}억 (하한 ${P.amtMinEok}억)`);
       if (fails.length) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails }); continue; }
@@ -653,6 +652,7 @@ function createAuto(deps) {
       let ct = null;
       if (o.cttrMin > 0) { const r = await D.fetchCttr(w.code).catch(() => null); ct = r && r.cttr != null ? +r.cttr : null; ev = OH.evaluate(w, q, o, ct); if (!ev.pass) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: ev.fails }); continue; } }
       else ev.m.cttr = null;
+      if (P.kwOn !== false) { const r = kwMap[w.code], lim = (+P.kwMax || 100) / 100; if (r != null && r > lim) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: [`개인 계좌 ${Math.round(r * 100)}% (8월 대비, 상한 ${Math.round(lim * 100)}%)`] }); continue; } }
       if ((+P.capMaxEok || 0) > 0 && w.mcEok >= P.capMaxEok) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: [`시총 ${Math.round(w.mcEok).toLocaleString('ko-KR')}억 (상한 ${P.capMaxEok}억)`] }); continue; }
       const s0 = scr.map[w.code], c = { code: w.code, name: q.name || w.name, price: q.price, open: q.open, high: q.high, low: q.low, changePct: q.changePct, vol: q.vol, amt: q.amt,
         sector: w.sector || (s0 && s0.sector) || `미분류-${w.code}`, rs20: s0 ? num(s0.rs20_pctl) : null, smx: null, ...(kwMap[w.code] != null ? { kw8: kwMap[w.code], kwHigh: false } : {}), m: { fq: null, oq: null, pq: null, cttr: ct, fAmt: null, oAmt: null, pAmt: null, w52: null }, oh: { ohEok: w.ohEok, amtX: ev.m.amtX, prevHigh: w.prevHigh } };
