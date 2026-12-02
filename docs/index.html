@@ -1385,6 +1385,8 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <div class="tile"><div class="lb">시장 거래대금</div><div class="vl" id="tdAmt">–</div><div class="sub" id="tdAmtSub"></div></div>
       <div class="tile"><div class="lb">KOSPI 10일 박스</div><div class="vl" id="tdBoxKospi">–</div><div class="boxbar" id="tdBoxKospiBar"></div><div class="sub" id="tdBoxKospiSub"></div></div>
       <div class="tile"><div class="lb">KOSDAQ 10일 박스</div><div class="vl" id="tdBoxKosdaq">–</div><div class="boxbar" id="tdBoxKosdaqBar"></div><div class="sub" id="tdBoxKosdaqSub"></div></div>
+      <div class="tile"><div class="lb">KOSPI 상승·하락 종목</div><div class="vl" id="tdBrKospi">–</div><div class="sub" id="tdBrKospiSub"></div></div>
+      <div class="tile"><div class="lb">KOSDAQ 상승·하락 종목</div><div class="vl" id="tdBrKosdaq">–</div><div class="sub" id="tdBrKosdaqSub"></div></div>
       <div class="tile"><div class="lb">오늘 최다 순매수 주체</div><div class="vl" id="tdTopSubj">–</div><div class="sub" id="tdTopSubjSub"></div></div>
       <div class="tile"><div class="lb">외국인 순매수</div><div class="vl" id="tdForeign">–</div><div class="sub" id="tdForeignSub"></div></div>
       <div class="tile"><div class="lb">기관합계 순매수</div><div class="vl" id="tdInst">–</div><div class="sub" id="tdInstSub"></div></div>
@@ -7783,6 +7785,21 @@ function flowCmpHtml(v,days,key){
   return h;
 }
 /* 시장 요약 타일 — "시장" 탭으로 옮겨졌고, 오늘의 종목(loadToday)도 이 결과(S.flowTrendRow·S.tradeDaySet)를 쓰므로 한 번만 실행(공유) */
+/* 코스피·코스닥 상승·하락 종목수 — 우리 DB 종목(v_sector_stocks, 보통주 등 STOCK) 기준, 개수만 세는 가벼운 요청 */
+async function brCount(mk,cmp,d){
+  const r=await fetch(`${CFG.url}/rest/v1/v_sector_stocks?select=code&market=eq.${mk}&trade_date=eq.${d}&change_pct=${cmp}`,{headers:{...(await authHdr()),Prefer:"count=exact",Range:"0-0","Range-Unit":"items"}});
+  if(!r.ok)throw new Error("count "+r.status);
+  const m=/\/(\d+)$/.exec(r.headers.get("content-range")||"");return m?+m[1]:null;
+}
+async function fillBreadth(d){
+  for(const [mk,id] of [["KOSPI","tdBrKospi"],["KOSDAQ","tdBrKosdaq"]]){
+    const [up,dn,tot]=await Promise.all([brCount(mk,"gt.0",d),brCount(mk,"lt.0",d),brCount(mk,"not.is.null",d)]);
+    if(up==null||dn==null||!tot){$("#"+id).textContent="–";continue;}
+    const fl=tot-up-dn;
+    $("#"+id).innerHTML=`<span class="up">▲ ${N(up)}</span> <span class="faint">/</span> <span class="down">▼ ${N(dn)}</span>`;
+    $("#"+id+"Sub").textContent=`보합 ${N(fl)} · 우리 DB ${N(tot)}종목 기준 · ${d}`;
+  }
+}
 function ensureTodayMarket(){return S._tdMktP||(S._tdMktP=loadTodayMarket().catch(e=>{S._tdMktP=null;throw e;}));}
 async function loadTodayMarket(){
   {
@@ -7805,6 +7822,7 @@ async function loadTodayMarket(){
     const idxChg=(rows)=>rows.length>=2&&rows[1].index_close?((+rows[0].index_close/+rows[1].index_close-1)*100):null;
     const kospiChg=idxChg(mdKospi), kosdaqChg=idxChg(mdKosdaq);
     fillBoxTile("tdBoxKospi",mdKospi); fillBoxTile("tdBoxKosdaq",mdKosdaq);
+    fillBreadth(mdKospi[0]&&mdKospi[0].trade_date||S.date).catch(e=>console.warn("등락 종목수",e));
     $("#tdKospi").innerHTML=mdKospi[0]?.index_close?N(+mdKospi[0].index_close,2):"–";
     $("#tdKospiSub").innerHTML=idxSubHtml(mdKospi);
     $("#tdKosdaq").innerHTML=mdKosdaq[0]?.index_close?N(+mdKosdaq[0].index_close,2):"–";
