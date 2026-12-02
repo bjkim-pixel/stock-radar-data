@@ -2272,6 +2272,14 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 </section>
 
 <section id="v-sector" class="hide">
+  <div class="card" id="bigCard" style="margin-top:16px"><h3>대형5 vs 나머지 거래대금 <span class="r" id="bigSub">코스피+코스닥 합계</span></h3>
+    <div class="tl-tabs" id="bigTabs"><button data-n="22">1M</button><button data-n="63" class="on">3M</button><button data-n="126">6M</button><button data-n="250">1Y</button></div>
+    <div id="bigDetail" class="faint" style="font-size:12px;margin:6px 0 2px">막대를 누르면 그날 금액·비중이 보입니다</div>
+    <div id="bigChart"><div class="load sk" style="height:260px"></div></div>
+    <div class="legend" style="margin:6px 0 0"><span><i style="background:var(--accent,#2f6fed)"></i>위: 대형5(삼성전자·삼성전자우·삼성전기·SK하이닉스·SK스퀘어)</span><span><i style="background:var(--ink-3)"></i>아래: 나머지(코스피+코스닥 전체 − 대형5)</span></div>
+    <div id="bigTbl"></div>
+    <div class="note" style="margin-top:6px">전체 = 코스피 + 코스닥 시장 거래대금(지수 누적 거래대금). 비중 = 대형5 ÷ 전체. 대형5는 위 카드 "KOSPI 대형5 거래대금 비중"과 같은 5종목입니다.</div>
+  </div>
   <div class="card" id="hmCard" style="margin-top:16px"><h3>업종 히트맵
     <span class="r" id="hmSub">면적 = 시가총액 · 색 = 등락률 · 시총 1천억원 이상</span></h3>
     <div class="tl-tabs" id="hmTabs"><button data-m="all" class="on">전체</button><button data-m="KOSPI">코스피</button><button data-m="KOSDAQ">코스닥</button></div>
@@ -5556,7 +5564,7 @@ function go(v,detailCode){
   if(v==="semi")semiOpen();
   if(v==="sw")loadSw().catch(e=>{console.error("국면 전략",e);});
   if(v==="pair"&&!S.pairLoaded){S.pairLoaded=true;loadPairSectors().catch(()=>{});}
-  if(v==="sector"&&!S.sectorTrendLoaded){S.sectorTrendLoaded=true;loadHeatmap();loadFlowSectorMap().catch(()=>{});loadFlowTimeline().catch(()=>{});loadSectorTrend().catch(()=>{});loadSectorCluster().catch(()=>{});}
+  if(v==="sector"&&!S.sectorTrendLoaded){S.sectorTrendLoaded=true;bigLoad(63);loadHeatmap();loadFlowSectorMap().catch(()=>{});loadFlowTimeline().catch(()=>{});loadSectorTrend().catch(()=>{});loadSectorCluster().catch(()=>{});}
   redraw(detailJustLoaded);
 }
 $("#dBack").onclick=()=>go(S.prevView||"proc");
@@ -7089,6 +7097,52 @@ function hmColor(c){
   const m=mid.map((m0,i)=>Math.round(m0+(base[i]-m0)*Math.min(1,a*1.05)));
   return `rgb(${m[0]},${m[1]},${m[2]})`;
 }
+/* 대형5 vs 나머지 거래대금(코스피+코스닥 합계) — 위 대형5 · 아래 나머지 막대, 가운데가 날짜 축 */
+const BIG5=["005930","005935","009150","000660","402340"];
+async function bigLoad(n){
+  n=n||63;const box=$("#bigChart");if(!box)return;
+  try{
+    if(!S._big||S._big.n<n){
+      const from=new Date(Date.now()-(n*1.5+20)*86400e3).toISOString().slice(0,10);
+      const [mk,...pr]=await Promise.all([q("market_daily",`select=trade_date,market,index_amount&market=in.(KOSPI,KOSDAQ)&trade_date=gte.${from}&order=trade_date.asc&limit=2000`),
+        ...BIG5.map(c=>q("daily_price",`select=trade_date,trade_amount&code=eq.${c}&trade_date=gte.${from}&order=trade_date.asc&limit=1000`))]);
+      const tot={},top={};
+      mk.forEach(r=>{if(+r.index_amount>0)(tot[r.trade_date]||(tot[r.trade_date]={}))[r.market]=+r.index_amount;});
+      pr.forEach(L=>L.forEach(r=>{top[r.trade_date]=(top[r.trade_date]||0)+(+r.trade_amount||0);}));
+      const rows=Object.keys(tot).sort().filter(d=>tot[d].KOSPI&&tot[d].KOSDAQ&&top[d]>0&&new Date(d+"T00:00:00+09:00").getDay()%6!==0)
+        .map(d=>{const t=tot[d].KOSPI+tot[d].KOSDAQ;return{d,t,top:top[d],rest:t-top[d],pct:top[d]/t*100};});
+      S._big={n,rows};
+    }
+    const R=S._big.rows.slice(-n);S._bigShown=R;
+    if(!R.length){box.innerHTML='<div class="faint">데이터가 없습니다</div>';return;}
+    bigDraw(R);bigDetail(R.length-1);bigTable(R);
+  }catch(e){console.warn("대형5 거래대금",e);box.innerHTML=`<div class="faint">불러오지 못했습니다 — ${escH(String(e&&e.message||e).slice(0,120))}</div>`;}
+}
+const bigF=v=>v>=1e12?N(v/1e12,1)+"조":N(v/1e8,0)+"억";
+function bigDraw(R){
+  const W=1000,H=300,pl=8,pr=8,mid=H/2,gap=9,mx=Math.max(...R.map(r=>Math.max(r.top,r.rest))),sc=(mid-gap-14)/mx,bw=(W-pl-pr)/R.length;
+  let g="";const C1=css("--accent")||"#2f6fed",C2=css("--ink-3")||"#888";
+  R.forEach((r,i)=>{const x=pl+i*bw,w=Math.max(1,bw*0.72),h1=r.top*sc,h2=r.rest*sc;
+    g+=`<rect x="${(x+(bw-w)/2).toFixed(1)}" y="${(mid-gap-h1).toFixed(1)}" width="${w.toFixed(1)}" height="${h1.toFixed(1)}" fill="${C1}"/><rect x="${(x+(bw-w)/2).toFixed(1)}" y="${mid+gap}" width="${w.toFixed(1)}" height="${h2.toFixed(1)}" fill="${C2}" opacity=".75"/>`;});
+  // 가운데 날짜 축: 월이 바뀌는 날에 눈금·월 표시
+  let ax=`<line x1="${pl}" x2="${W-pr}" y1="${mid}" y2="${mid}" stroke="${css("--border")||"#ccc"}"/>`,pm0="";
+  R.forEach((r,i)=>{const m=r.d.slice(0,7);if(m!==pm0){pm0=m;const x=pl+i*bw+bw/2;ax+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${mid-4}" y2="${mid+4}" stroke="${css("--ink-3")||"#888"}"/><text x="${x.toFixed(1)}" y="${mid+4}" dy="0.9em" font-size="17" fill="${css("--ink-3")||"#888"}" text-anchor="start" transform="translate(2 0)">${+r.d.slice(5,7)}월</text>`;}});
+  // 오늘(마지막) 값 라벨
+  const L=R[R.length-1],lx=pl+(R.length-1)*bw+bw/2;
+  ax+=`<text x="${(lx-6).toFixed(1)}" y="${(mid-gap-L.top*sc-5).toFixed(1)}" font-size="19" font-weight="700" text-anchor="end" fill="${C1}">${bigF(L.top)} · ${N(L.pct,1)}%</text><text x="${(lx-6).toFixed(1)}" y="${(mid+gap+L.rest*sc+19).toFixed(1)}" font-size="19" font-weight="700" text-anchor="end" fill="${C2}">${bigF(L.rest)}</text>`;
+  $("#bigChart").innerHTML=`<svg id="bigSvg" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;touch-action:manipulation">${g}${ax}<rect id="bigHi" x="0" y="0" width="${bw.toFixed(1)}" height="${H}" fill="${C1}" opacity=".12" style="display:none"/></svg>`;
+  const svg=$("#bigSvg");svg.onclick=ev=>{const b=svg.getBoundingClientRect(),i=Math.min(R.length-1,Math.max(0,Math.floor(((ev.clientX-b.left)/b.width*W-pl)/bw)));bigDetail(i);};
+}
+function bigDetail(i){
+  const R=S._bigShown||[],r=R[i];if(!r)return;
+  $("#bigDetail").innerHTML=`<b>${r.d}</b> · 대형5 <b style="color:var(--accent,#2f6fed)">${bigF(r.top)}</b> (<b>${N(r.pct,1)}%</b>) · 나머지 <b>${bigF(r.rest)}</b> (${N(100-r.pct,1)}%) · 전체 ${bigF(r.t)}`;
+  const hi=$("#bigHi"),svg=$("#bigSvg");if(hi&&svg){const bw=(1000-16)/R.length;hi.setAttribute("x",(8+i*bw).toFixed(1));hi.style.display="";}
+}
+function bigTable(R){
+  const L=R.slice(-10).reverse();
+  $("#bigTbl").innerHTML=`<div class="tw"><table class="eh-t" style="margin-top:8px"><thead><tr><th class="l">날짜</th><th class="r">대형5</th><th class="r">나머지</th><th class="r">전체</th><th class="r">대형5 비중</th></tr></thead><tbody>${L.map(r=>`<tr><td class="l">${r.d.slice(5)}</td><td class="r">${bigF(r.top)}</td><td class="r">${bigF(r.rest)}</td><td class="r">${bigF(r.t)}</td><td class="r"><b>${N(r.pct,1)}%</b></td></tr>`).join("")}</tbody></table></div><div class="faint" style="font-size:11px">최근 10거래일</div>`;
+}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#bigTabs button");if(!b)return;$$("#bigTabs button").forEach(x=>x.classList.toggle("on",x===b));bigLoad(+b.dataset.n);});
 async function loadHeatmap(){
   const host=$("#hmWrap");
   try{
