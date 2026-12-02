@@ -24,7 +24,7 @@ test('기본 전략 목록: 시동은 꺼진 채 들어 있고 기존 전략은 
   const L = await st.list(true);
   assert.strictEqual(L.find(x => x.id === 'ignite-default').enabled, false);
   assert.strictEqual(L.find(x => x.id === 'intraday-default').params.selector, 'flow');
-  assert.deepStrictEqual((await st.actives()).Is.map(x => x.id), ['intraday-default']);
+  assert.deepStrictEqual((await st.actives()).Is.map(x => x.id), ['intraday-default', 'overhead-default']);
 });
 test('오르기 시작하는 종목은 통과', () => {
   // 09:00~09:10 잔잔(10000~10050, 분당 1억) → 09:11~09:20 상승(10050→10300), 분당 4억
