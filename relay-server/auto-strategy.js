@@ -26,7 +26,7 @@ const ENUM = {
   unfilledEnd: { cancel: '취소', keep: '장 마감까지 유지' },
   execMode: { paper: '가상(가상 엔진으로 주문)', dryrun: '드라이런(실제 계좌로 금액·점검만, 주문은 가상)', live: '실전(실제 계좌로 주문)' },
   pbRef: { close: '기준봉 종가', open: '기준봉 시가', vwap: '기준봉 평균가(거래대금÷거래량)' },
-  selector: { flow: '수급 돌파(외국인·기관·프로그램 + 체결강도)', ignite: '장초 상승 포착(거래 붙으며 오르기 시작하는 종목)', pullback: '눌림목(3개월 내 기준봉 시가 아래로 빠진 뒤 스마트머니 유지 확인 → 시가 돌파 매수)', inverse: '인버스·사이드카(지수 ETF 매매: 하락 국면 보유 · 외국인 동반 순매도 · 매도 사이드카 반등)' },
+  selector: { flow: '수급 돌파(외국인·기관·프로그램 + 체결강도)', ignite: '장초 상승 포착(거래 붙으며 오르기 시작하는 종목)', pullback: '눌림목(3개월 내 기준봉 시가 아래로 빠진 뒤 스마트머니 유지 확인 → 시가 돌파 매수)', overhead: '매물대 공백 돌파(위쪽 개인 매물대가 가벼운 종목이 거래대금·상승률이 터지며 전일 고가를 돌파)', inverse: '인버스·사이드카(지수 ETF 매매: 하락 국면 보유 · 외국인 동반 순매도 · 매도 사이드카 반등)' },
   invMode: { regime: 'A 하락 국면 보유(코스피200 < 60일선이면 보유)', flow: 'B 외국인 현물·선물 동반 순매도 다음날 장중 매수', sidecar: 'C 매도 사이드카 반등 매수(이틀째 정리)' },
   invCode: { '114800': 'KODEX 인버스(1X)', '252670': 'KODEX 200선물인버스2X', '251340': 'KODEX 코스닥150선물인버스', '0197X0': 'SOL SK하이닉스단일종목인버스2X', '069500': 'KODEX 200(1X)', '122630': 'KODEX 레버리지(2X)', '494310': 'KODEX 반도체레버리지(2X)' },
   sizeMode: { fixed: '고정(종목당 금액)', balance: '계좌 잔고 기준 자동' },
@@ -89,6 +89,13 @@ const SCHEMA = {
     F('pbSmGate', '눌림목', '스마트머니 점검: 1개월·3개월 모두 매집 지속/정체이고 주도 세력이 팔고 있지 않을 때만(끄면 상관없음)', 'bool', true),
     F('pbStopBelowPct', '눌림목', '손절: 매수가 아래 이 % 밑에서 종가 마감(15:15 이후 판단)', 'num', 5, { min: 2, max: 10, step: 0.5, unit: '%' }),
     F('pbHoldDays', '눌림목', '시간 청산: 매수 후 이 거래일째 15:05 에 남은 수량 전량 매도(0 = 시간 청산 없음 · 손절·익절로만)', 'num', 0, { min: 0, max: 30, step: 1, unit: '일' }),
+    F('ohUpPct', '매물대 공백 돌파', '위쪽 매물대를 재는 범위: 전일 종가에서 이 % 위까지', 'num', 50, { min: 10, max: 100, step: 5 }),
+    F('ohMaxEok', '매물대 공백 돌파', '관찰 조건: 위쪽 개인 매물대(양수 구간 합)가 이 억원 이하', 'num', 50, { min: 0, max: 500, step: 5 }),
+    F('ohLiqMinEok', '매물대 공백 돌파', '관찰 조건: 최근 20일 평균 거래대금이 이 억원 이상', 'num', 10, { min: 0, max: 500, step: 5 }),
+    F('ohAmtX', '매물대 공백 돌파', '매수: 오늘 누적 거래대금이 20일 평균의 이 배 이상', 'num', 3, { min: 1, max: 20, step: 0.5 }),
+    F('ohVolX', '매물대 공백 돌파', '매수: 등락률이 평소 일간 변동폭의 이 배 이상(아래 최소 상승률과 큰 쪽)', 'num', 1.5, { min: 0, max: 5, step: 0.1 }),
+    F('ohMinRise', '매물대 공백 돌파', '매수: 최소 상승률 %', 'num', 3, { min: 1, max: 15, step: 0.5 }),
+    F('ohHoldDays', '매물대 공백 돌파', '시간 청산: 매수 후 이 거래일째 15:05 에 남은 수량 전량 매도(0 = 시간 청산 없음)', 'num', 40, { min: 0, max: 120, step: 1 }),
     F('invMode', '인버스·사이드카', '전략 종류(A·B·C)', 'enum', 'regime', { opts: ENUM.invMode }),
     F('invCode', '인버스·사이드카', '매매할 ETF', 'enum', '114800', { opts: ENUM.invCode }),
     F('invMaDays', '인버스·사이드카', '하락 국면 기준: 코스피200이 이 일수 이동평균선 아래(A·C)', 'num', 60, { min: 20, max: 120, step: 5, unit: '일' }),
@@ -328,6 +335,11 @@ const PULLBACK_PRESET = { selector: 'pullback', capMinEok: 0, capMaxEok: 0, amtM
   buyType: 'market', stopPct: 5, rr: 3, minRr: 0, tpStyle: 'fixed', tp1Pct: 10, tp2Pct: 15, tp1Share: 50, runnerPct: 30, ratchet: true, trail: 2, flatOn: false, execMode: 'paper',
   pbWMin: 0.5, pbBodyPct: 10, pbClosePos: 70, pbBarAmtEok: 500, pbBarAmtX: 4, pbRef: 'close', pbMaxAge: 63, pbDipPct: 0, pbBreakPct: 1, pbChasePct: 6, pbStopBelowPct: 5, pbHoldDays: 0, pbSmGate: true };
 BUILTIN.push({ id: 'pullback-default', name: '눌림목(기준봉 시가 회복)', kind: 'intraday', builtin: true, off: true, preset: PULLBACK_PRESET, desc: '최근 3개월 안의 기준봉(양봉 +10%↑ · 종가 상단 70%↑ · 무게 0.5↑ · 거래대금 500억↑이면서 20일 평균 4배↑) 중 무게 큰 2개를 관찰해, 주가가 그 기준봉 시가 아래로 빠졌고 스마트머니 1개월·3개월에서 주도 세력이 아직 안 빠졌으면, 현재가가 시가를 +1% 이상 돌파하는 15:10 에 가상 매수(종목당 100만원·하루 3종목) · 매수가 −5% 아래 종가 마감 시 손절, +10%(손익비 1:2)·+15%(1:3, 최대 목표) 2분할 익절, 시간 청산 없음. 과거 14개월 백테스트: 거래 55건·승률 51%·평균 +1.3%·손익비 1.3(전반·후반 모두 플러스, 표본 작음 — 가상으로 계속 검증)' });
+const OVERHEAD_PRESET = { selector: 'overhead', capMinEok: 0, capMaxEok: 0, amtMinEok: 0, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
+  selectAt: '09:20', noticeAfter: 0, approveWindow: 5, roundMin: 10, roundEnd: '14:30', cttrMin: 110, poolTop: 5, notifyTop: 5, sectorMax: 2, maxBuys: 3, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
+  buyType: 'market', stopPct: 5, rr: 6, minRr: 0, tpStyle: 'fixed', tp1Pct: 15, tp2Pct: 30, tp1Share: 50, runnerPct: 30, ratchet: true, trail: 2, flatOn: false, execMode: 'paper',
+  ohUpPct: 50, ohMaxEok: 50, ohLiqMinEok: 10, ohAmtX: 3, ohVolX: 1.5, ohMinRise: 3, ohHoldDays: 40 };
+BUILTIN.push({ id: 'overhead-default', name: '매물대 공백 돌파', kind: 'intraday', builtin: true, off: true, preset: OVERHEAD_PRESET, desc: '위쪽 개인 매물대(전일 종가~+50%)가 50억 이하로 가볍고 20일 평균 거래대금 10억↑인 종목(금융·지주·우선주 제외)이, 장중 거래대금이 평균의 3배↑ · 등락률이 평소 변동폭의 1.5배(최소 3%)↑ · 전일 고가 돌파 · 체결강도 110↑이면 09:20부터 10분마다 포착해 가상 매수(종목당 100만원·하루 3종목) · 매수가 −5% 손절, +15%·+30% 2분할 익절(첫 익절 뒤 손절은 본전으로), 40거래일 시간 청산. 289 백테스트는 표본·기간이 짧아 가상으로 검증' });
 /* 인버스·사이드카(2026-11-26): 191·192·193 연구. 지수 ETF 를 시장가로(승인 자동·종목 1개 100만원). 익절 없이 정리 규칙으로만 나온다(A 60일선 회복 · B 15:15 · C 보유일) — 모두 꺼진 가상 전략 */
 const INV_BASE = { selector: 'inverse', capMinEok: 0, capMaxEok: 0, amtMinEok: 0, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
   selectAt: '15:10', noticeAfter: 0, approveWindow: 5, roundMin: 0, poolTop: 1, notifyTop: 1, sectorMax: 1, maxBuys: 1, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
