@@ -51,7 +51,13 @@ function createCollector(deps) {
     const mk = S.mode === 'UN' ? ['UN'] : ['J'].concat(hour >= 15 ? ['NX'] : []);
     const lists = []; let anyOk = false;
     for (const m of mk) {
-      const r = await kisGet({ FID_ETC_CLS_CODE: '', FID_COND_MRKT_DIV_CODE: m, FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: hhmmss(t), FID_PW_DATA_INCU_YN: 'N' });
+      let r;
+      for (let k = 0; k < 4; k++) {   // 초당 호출 한도 초과(EGW00201)는 잠깐 쉬었다 다시 — 다른 매매 감시와 한도를 나눠 쓰므로 자주 생김
+        r = await kisGet({ FID_ETC_CLS_CODE: '', FID_COND_MRKT_DIV_CODE: m, FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: hhmmss(t), FID_PW_DATA_INCU_YN: 'N' });
+        const msg = r && r.body && ((r.body.msg1 || '') + (r.body.msg_cd || ''));
+        if (r && !r.ok && /초당|EGW00201/.test(msg || '') && k < 3) { await sleep(1200); continue; }
+        break;
+      }
       if (r && r.ok) { anyOk = true; lists.push(parseMinuteRows(r.body)); }
       else if (S.mode === 'UN' && m === 'UN') return { fail: true, msg: (r && r.body && (r.body.msg1 || r.body.msg_cd)) || ('HTTP ' + (r && r.http)) };
       await sleep(paceMs);
@@ -71,7 +77,10 @@ function createCollector(deps) {
   async function collectHour(date, hour) {
     const codes = await codesToday();
     const have = new Set((await sbGet(`intraday_hourly?select=code&trade_date=eq.${date}&hour=eq.${hour}&limit=2000`)).map(x => x.code));
-    const todo = codes.filter(c => !have.has(c));
+    const pri = new Set();   // 보유·최근 거래 종목을 먼저 받아 화면에 빨리 보이게
+    try { (await sbGet('paper_positions?select=code&qty=gt.0&limit=500')).forEach(x => pri.add(x.code)); } catch (_) {}
+    try { (await sbGet(`paper_orders?select=code&created_at=gte.${date}T00:00:00%2B09:00&limit=1000`)).forEach(x => pri.add(x.code)); } catch (_) {}
+    const todo = codes.filter(c => !have.has(c)).sort((x, y) => (pri.has(y) ? 1 : 0) - (pri.has(x) ? 1 : 0));
     let buf = [], fail = 0, empty = 0, ok = 0, first = true;
     const flush = async () => { if (!buf.length) return; await sbWrite('intraday_hourly?on_conflict=trade_date,code,hour', 'POST', buf); buf = []; };
     for (const code of todo) {
