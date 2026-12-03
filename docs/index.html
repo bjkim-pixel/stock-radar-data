@@ -2523,7 +2523,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <button class="fchip" data-v="126" aria-pressed="true">6개월</button>
       <button class="fchip" data-v="all" aria-pressed="false">전체</button>
     </div>
-    <div class="faint" style="font-size:11.5px;margin:4px 0"><b>막대</b> = 무게/주식수(외+기 순매수 ÷ 상장주식수, %) · <b style="color:var(--up)">빨간 선</b> = 외+기 누적 순매수(기간 시작=0, 억원) · 위쪽 회색 선 = 종가 · ▲ 매집 시작 저점 · ▼ 고점 · ①②③ = 무게 큰 날 TOP 3</div>
+    <div class="faint" style="font-size:11.5px;margin:4px 0">무게/주식수 = 외+기 순매수 ÷ 상장주식수(%) · 외+기 누적 = 기간 시작 0 기준(억원) · 세 단 차트: 위 = 종가 · 가운데 빨간 선 = 외+기 누적(▲ 매집 시작 저점 · ▼ 고점) · 아래 막대 = 무게/주식수(①②③ = 무게 큰 날 TOP 3)</div>
     <div class="chart" id="dComb"></div>
   </div>
 
@@ -11114,8 +11114,56 @@ function renderLead(full,el){
     +`<div class="faint" style="font-size:11px" title="외국인+기관합계 누적 기준(아래 매집·이탈 진단 카드와 동일). 주도 세력 한 주체의 추세와 다를 수 있습니다">외+기 합계(6개월) <b class="${m6.cls}">${m6.st}</b></div>`;
   el.style.display="flex";
 }
-/* 외+기 누적(A 차트)과 무게/주식수 차트를 한 차트로 합침(2026-12-03): 막대 = 무게/주식수, 선 = 외+기 누적, 위 패널 = 종가 */
+/* 외+기 누적(A 차트)과 무게/주식수 차트를 한 차트로 합침(2026-12-03): 한 SVG 안에 위부터 종가 → 외+기 누적(선) → 무게/주식수(막대) 3단, x축(날짜) 공유 */
 S.cWin=S.cWin||"126";
+function combChart(host,o){
+  host.innerHTML="";const n=o.labels.length;
+  if(!n){host.innerHTML='<div class="load">데이터 없음</div>';return;}
+  const W=1180,H=o.h||420,L=48,R=96,T=10,Bm=22,GAP=10,avail=H-T-Bm-GAP*2,hP=Math.round(avail*.30),hL=Math.round(avail*.35),hB=avail-hP-hL;
+  const y1=T,y2=y1+hP+GAP,y3=y2+hL+GAP;
+  const X=i=>L+i*(W-L-R)/Math.max(1,n-1),bw=Math.max(1,(W-L-R)/n-1);
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"}),tip=tipFor(host);
+  const tx=(x,y,anchor,str,ex={})=>{const t=el("text",{x,y,"text-anchor":anchor,"font-size":10,fill:css("--ink-3"),...ex});t.textContent=str;svg.appendChild(t);return t;};
+  const hline=(y,c,dash)=>svg.appendChild(el("line",{x1:L,x2:W-R,y1:y,y2:y,stroke:css(c||"--grid"),"stroke-width":1,...(dash?{"stroke-dasharray":dash}:{})}));
+  const path=(arr,Y,color,wd)=>{let d="",pen=false;arr.forEach((v,i)=>{if(v==null||isNaN(v)){pen=false;return;}d+=`${pen?"L":"M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`;pen=true;});
+    svg.appendChild(el("path",{d,fill:"none",stroke:color,"stroke-width":wd,"stroke-linecap":"round","stroke-linejoin":"round","pointer-events":"none"}));};
+  // ① 종가
+  {const v=o.close.filter(x=>x>0);let lo=Math.min(...v),hi=Math.max(...v);if(hi===lo){hi+=1;lo-=1;}const Y=q=>y1+3+(hi-q)/(hi-lo)*(hP-6);
+    hline(y1+hP);tx(L-7,Y(hi)+3.5,"end",N(hi,0));tx(L-7,Y(lo)+3.5,"end",N(lo,0));tx(L+4,y1+10,"start","종가",{"font-size":9.5,"font-weight":700});
+    path(o.close.map(q=>q>0?q:null),Y,css("--ink-2"),1.6);
+    const lv=o.close[n-1];if(lv>0)tx(W-R+4,Y(lv)+3.5,"start","종가 "+N(lv,0));}
+  // ② 외+기 누적
+  {const v=o.line.filter(x=>x!=null&&!isNaN(x));let lo=Math.min(...v,0),hi=Math.max(...v,0);if(hi===lo){hi+=1;lo-=1;}const pad=(hi-lo)*.1;lo-=pad;hi+=pad;const Y=q=>y2+(hi-q)/(hi-lo)*hL,lc=css("--up");
+    hline(y2+hL);hline(Y(0),"--up","3 4");tx(L-7,Y(hi-pad)+3.5,"end",o.lf(hi-pad));tx(L-7,Y(0)+3.5,"end","0");if(lo+pad<0)tx(L-7,Y(lo+pad)+3.5,"end",o.lf(lo+pad));
+    tx(L+4,y2+10,"start","외+기 누적",{"font-size":9.5,"font-weight":700,fill:lc});
+    path(o.line,Y,lc,2.2);
+    let li=n-1;while(li>0&&(o.line[li]==null||isNaN(o.line[li])))li--;
+    tx(W-R+4,Y(o.line[li])+3.5,"start","외+기 누적 "+o.lf(o.line[li]),{"font-size":10,"font-weight":700,fill:lc,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});
+    (o.pts||[]).forEach(q=>{const val=o.line[q.i];if(val==null||isNaN(val))return;const cx=X(q.i),cy=Y(val),ta=q.i>n*.7?"end":q.i<n*.12?"start":"middle";
+      svg.appendChild(el("circle",{cx,cy,r:4.5,fill:lc,stroke:css("--surface"),"stroke-width":2}));
+      tx(cx,cy+(q.below?16:-8),ta,q.t,{"font-size":10.5,"font-weight":700,fill:lc,stroke:css("--surface"),"stroke-width":3.5,"paint-order":"stroke"});});}
+  // ③ 무게/주식수 막대
+  const vals=o.bars,vv=vals.filter(x=>x!=null&&!isNaN(x));
+  {const bip=vv.some(x=>x<0),mx=(Math.max(...vv.map(x=>Math.abs(x)),0.0001))*1.08,Y=bip?(q=>y3+(mx-q)/(2*mx)*hB):(q=>y3+(mx-q)/mx*hB),y0=Y(0);
+    hline(y3+hB);tx(L+4,y3+10,"start","무게/주식수",{"font-size":9.5,"font-weight":700});
+    (bip?[mx,0,-mx]:[mx,0]).forEach(q=>{const yy=Y(q);if(yy<y3-1||yy>y3+hB+1)return;if(q!==0)hline(yy);tx(L-7,Math.min(Math.max(yy+3.5,y3+8),y3+hB),"end",o.bf(q));});
+    vals.forEach((q,i)=>{if(q==null||isNaN(q))return;const ry=bip?(q>=0?Y(q):y0):Y(q),rh=bip?Math.max(1,Math.abs(Y(q)-y0)):Math.max(1,y0-Y(q));
+      svg.appendChild(el("rect",{x:X(i)-bw/2,y:ry,width:bw,height:rh,fill:css(bip?(q>=0?"--s1":"--s3"):"--ma3"),opacity:.85,rx:1,"pointer-events":"none"}));});
+    (o.flags||[]).forEach(f=>{const q=vals[f.i];if(q==null||isNaN(q))return;const cx=X(f.i),cy=Y(q),c=css(f.c||"--ink"),ta=f.i>n*.8?"end":"start";
+      svg.appendChild(el("circle",{cx,cy,r:5,fill:"none",stroke:c,"stroke-width":2.2}));
+      tx(cx+(ta==="end"?-9:9),cy+(q>=0?-6:14),ta,f.t,{"font-size":10.5,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3.5,"paint-order":"stroke"});});}
+  // x축 월 눈금
+  monthTicks(o.labels).forEach(i=>tx(X(i),H-6,i===0?"start":i===n-1?"end":"middle",monthLabel(o.labels[i])));
+  // 날짜 위로 세로 선 + 툴팁(세 패널 값을 한 번에)
+  const vl=el("line",{y1:T,y2:H-Bm,stroke:css("--ink-3"),"stroke-width":1,opacity:0,"pointer-events":"none"});svg.appendChild(vl);
+  const hit=el("rect",{x:L,y:T,width:W-L-R,height:H-T-Bm,fill:"transparent"});
+  const show=ev=>{const rc=svg.getBoundingClientRect(),px=(ev.clientX-rc.left)/rc.width*W,i=Math.max(0,Math.min(n-1,Math.round((px-L)/((W-L-R)/Math.max(1,n-1)))));
+    vl.setAttribute("x1",X(i));vl.setAttribute("x2",X(i));vl.setAttribute("opacity",.5);
+    tip.innerHTML=`<b>${o.labels[i]}</b><div class="row">종가 <b>${N(o.close[i],0)}</b></div><div class="row">외+기 누적 <b>${o.lf(o.line[i])}</b></div><div class="row">무게/주식수 <b>${vals[i]==null?"–":o.bf(vals[i],2)}</b></div>`;
+    tip.style.opacity=1;tip.style.left=Math.min(rc.width-170,Math.max(0,X(i)/W*rc.width-40))+"px";tip.style.top="4px";};
+  hit.addEventListener("pointermove",show);hit.addEventListener("pointerdown",show);hit.addEventListener("pointerleave",()=>{tip.style.opacity=0;vl.setAttribute("opacity",0);});
+  svg.appendChild(hit);host.appendChild(svg);
+}
 function renderComb(){
   const card=$("#dCombCard"),host=$("#dComb"),rows=S.chart&&S.chart.rows,code=S.chart&&S.chart.code;
   if(!card||!host)return;
@@ -11124,10 +11172,10 @@ function renderComb(){
   card.style.display="";
   const w=S.cWin==="all"?rows.length:Math.min(rows.length,+S.cWin||126),wr=rows.slice(rows.length-w),m=smxModel(wr);
   const lb=wr.map(r=>r.trade_date.slice(2).replace(/-/g,"/")),wps=wr.map(r=>r.weight_per_share!=null?+r.weight_per_share*100:null);
-  const off=rows.length-w,md=d=>`${+d.slice(5,7)}/${+d.slice(8,10)}`,f0=v=>pm(v,0)+"억";
+  const off=rows.length-w,md=d=>`${+d.slice(5,7)}/${+d.slice(8,10)}`,f0=v=>v==null||isNaN(v)?"–":pm(v,0)+"억";
   const flags=detWtTop(rows,wr[0].trade_date,wr.at(-1).trade_date,3).map(x=>({i:x.i-off,t:`${["①","②","③"][x.rank-1]} ${md(x.d)}`,c:["--up","--warn","--s1"][x.rank-1]}));
-  const pts=m.build>0?[{i:m.tr,c:"--up",t:`▲ 매집 시작 ${md(wr[m.tr].trade_date)} ${f0(m.combo[m.tr])}`,below:true},{i:m.pk,c:"--up",t:`▼ 고점 ${md(wr[m.pk].trade_date)} ${f0(m.combo[m.pk])}`}]:[];
-  volumeBars(host,wps,lb,{h:420,w:1180,pr:96,monthTicks:true,bgPanel:true,flags,line:{v:m.combo,c:"--up",n:"외+기 누적",ft:f0,pts},bg:wr.map(r=>+r.close),fy:v=>pm(v,1)+"%",ft:v=>pm(v,2)+"%"});
+  const pts=m.build>0?[{i:m.tr,t:`▲ 매집 시작 ${md(wr[m.tr].trade_date)} ${f0(m.combo[m.tr])}`,below:true},{i:m.pk,t:`▼ 고점 ${md(wr[m.pk].trade_date)} ${f0(m.combo[m.pk])}`}]:[];
+  combChart(host,{h:420,labels:lb,close:wr.map(r=>+r.close),line:m.combo,bars:wps,flags,pts,lf:f0,bf:(v,d=1)=>pm(v,d)+"%"});
   $$("#dCombWin .fchip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.cWin)));
   const rg=$("#dCombRange");if(rg)rg.textContent=`${wr[0].trade_date}~${wr.at(-1).trade_date} · ${N(wr.length)}거래일`;
 }
