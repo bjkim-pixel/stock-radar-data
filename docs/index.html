@@ -2519,6 +2519,11 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="chart" id="dVolume"></div>
   </div>
 
+  <div class="card" id="dHourCard"><h3>시간대별 가격 <span class="r" style="font-weight:400;font-size:11px">1시간봉 · 최근 5거래일 · 정시 +3분 뒤 반영 <a class="lk" id="dHourRf" style="margin-left:6px">새로고침</a></span></h3>
+    <div class="qf seg" id="dHourDays" style="margin:6px 0 4px"></div>
+    <div id="dHourBody"><div class="faint" style="font-size:12px">불러오는 중…</div></div>
+  </div>
+
   <div class="card" id="dPgtrCard"><h3>프로그램 누적 순매수<span class="r" id="dPgtrRange">2025-09-01~오늘 · 억원</span></h3>
     <div class="legend">
       <span><i style="background:var(--ma3)"></i>프로그램</span></div>
@@ -9439,9 +9444,30 @@ function detailWt(rows,isEtf){if(isEtf)return null;let k=-1,m=0;rows.forEach((r,
     const cand=[["외국인",dv("foreign_cum")],["금융투자",fi],["투신",it],["연기금",pn],["사모",pe],["기타기관",inst-fi-it-pn-pe],["기타법인",dv("corp_other_cum")],["개인",dv("individual_cum")]].sort((x,y)=>y[1]-x[1]);
     return {w:m*100,close:+rows[k].close,d:rows[k].trade_date,who:cand[0][0],amt:cand[0][1]};}
 let S_detailReqId=0;
+/* 시간봉(intraday_hourly): 일반종목만, 최근 5거래일. 봉 H = H:00~(H+1):00 */
+async function loadDetailHourly(code,reqId,day){
+  const card=$("#dHourCard"),body=$("#dHourBody"),dayBox=$("#dHourDays");if(!card)return;
+  const isEtf=!!(S.etfMap&&S.etfMap[code]);card.style.display=isEtf?"none":"";if(isEtf)return;
+  let rows;
+  try{rows=await q("intraday_hourly",`select=trade_date,hour,open,high,low,close,volume,amount&code=eq.${code}&order=trade_date.desc,hour.asc&limit=120`);}
+  catch(e){if(reqId===S_detailReqId)body.innerHTML='<div class="faint" style="font-size:12px">시간봉을 불러오지 못했습니다.</div>';return;}
+  if(reqId!==S_detailReqId)return;
+  if(!rows.length){dayBox.innerHTML="";body.innerHTML='<div class="faint" style="font-size:12px">아직 저장된 시간봉이 없습니다. 장중에는 정시 +3분 뒤(예: 10:03)에 직전 1시간 봉이 반영됩니다.</div>';return;}
+  const days=[...new Set(rows.map(r=>r.trade_date))];day=days.includes(day)?day:days[0];
+  dayBox.innerHTML=days.map(d=>`<button class="fchip" data-d="${d}" aria-pressed="${d===day}">${d.slice(5)}</button>`).join("");
+  dayBox.onclick=e=>{const b=e.target.closest("[data-d]");if(b)loadDetailHourly(code,reqId,b.dataset.d);};
+  $("#dHourRf").onclick=()=>loadDetailHourly(code,S_detailReqId,day);
+  const R=rows.filter(r=>r.trade_date===day).sort((a,b)=>a.hour-b.hour);
+  const hi=Math.max(...R.map(r=>+r.high)),lo=Math.min(...R.map(r=>+r.low)),o0=+R[0].open,c1=+R.at(-1).close;
+  const eok=v=>v==null?"–":(+v)>=1e8?N(+v/1e8,1)+"억":N(+v/1e4,0)+"만";
+  body.innerHTML=`<div class="faint" style="font-size:12px;margin-bottom:6px"><b class="wthl">${day} ${String(R[0].hour).padStart(2,"0")}시~${String(R.at(-1).hour+1).padStart(2,"0")}시</b> · 시가 ${N(o0)} → 현재/마지막 ${N(c1)} <span class="${c1>=o0?"up":"down"}">(${pm((c1/o0-1)*100,1)}%)</span> · 고가 ${N(hi)} · 저가 ${N(lo)}</div>
+    <div class="tw"><table><thead><tr><th class="l">시간</th><th>시가</th><th>고가</th><th>저가</th><th>종가</th><th>봉 등락</th><th>거래량</th><th>거래대금</th></tr></thead><tbody>${R.map(r=>{const ch=+r.open>0?(+r.close/+r.open-1)*100:0;return `<tr><td class="l">${String(r.hour).padStart(2,"0")}~${String(r.hour+1).padStart(2,"0")}시</td><td>${N(+r.open)}</td><td class="up">${N(+r.high)}</td><td class="down">${N(+r.low)}</td><td><b>${N(+r.close)}</b></td><td class="${ch>0?"up":ch<0?"down":""}">${pm(ch,2)}%</td><td>${N(+r.volume)}</td><td>${eok(r.amount)}</td></tr>`;}).join("")}</tbody></table></div>
+    <div class="note">1시간봉은 KIS 분봉을 모아 만든 값이며 거래대금은 분봉 거래량×종가 합으로 추정합니다. 최근 5거래일만 보관하고 이전 데이터는 자동 삭제됩니다.</div>`;
+}
 async function loadDetail(code){
   if(!code)return;
   const myReqId=++S_detailReqId;
+  loadDetailHourly(code,myReqId).catch(e=>console.error("hourly",e));
   // 2026-09-20: v_stock_chart(시세·수급 전체 이력)와 v_stock_summary(현재가·
   // 시총 등 요약)는 서로 의존 관계가 없는데 예전엔 순차로 await해서 네트워크
   // 왕복이 2번 직렬로 걸렸다 — Promise.all로 병렬 조회해 왕복 1번만큼 단축
