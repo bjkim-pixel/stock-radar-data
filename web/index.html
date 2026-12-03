@@ -2519,7 +2519,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="chart" id="dVolume"></div>
   </div>
 
-  <div class="card" id="dHourCard"><h3>시간대별 가격 <span class="r" style="font-weight:400;font-size:11px">1시간봉 · 최근 5거래일 · 정시 +3분 뒤 반영 <a class="lk" id="dHourRf" style="margin-left:6px">새로고침</a></span></h3>
+  <div class="card" id="dHourCard"><h3>시간대별 가격 <span class="r" style="font-weight:400;font-size:11px">1시간봉 · 최근 5거래일 · 마감 후 16:05 일괄 · 이후 매시간 <a class="lk" id="dHourRf" style="margin-left:6px">새로고침</a></span></h3>
     <div class="qf seg" id="dHourDays" style="margin:6px 0 4px"></div>
     <div id="dHourBody"><div class="faint" style="font-size:12px">불러오는 중…</div></div>
   </div>
@@ -9473,7 +9473,7 @@ async function loadDetailHourly(code,reqId,day){
   try{rows=await q("intraday_hourly",`select=trade_date,hour,open,high,low,close,volume,amount&code=eq.${code}&order=trade_date.desc,hour.asc&limit=120`);}
   catch(e){if(reqId===S_detailReqId)body.innerHTML='<div class="faint" style="font-size:12px">시간봉을 불러오지 못했습니다.</div>';return;}
   if(reqId!==S_detailReqId)return;
-  if(!rows.length){dayBox.innerHTML="";body.innerHTML='<div class="faint" style="font-size:12px">아직 저장된 시간봉이 없습니다. 장중에는 정시 +3분 뒤(예: 10:03)에 직전 1시간 봉이 반영됩니다.</div>';return;}
+  if(!rows.length){dayBox.innerHTML="";body.innerHTML='<div class="faint" style="font-size:12px">아직 저장된 시간봉이 없습니다. 정규장 마감 후 16:05에 9~15시 봉이 한꺼번에, 이후 17~20시 5분에 매시간 반영됩니다.</div>';return;}
   const days=[...new Set(rows.map(r=>r.trade_date))];day=days.includes(day)?day:days[0];
   dayBox.innerHTML=days.map(d=>`<button class="fchip" data-d="${d}" aria-pressed="${d===day}">${d.slice(5)}</button>`).join("");
   dayBox.onclick=e=>{const b=e.target.closest("[data-d]");if(b)loadDetailHourly(code,reqId,b.dataset.d);};

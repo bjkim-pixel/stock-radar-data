@@ -1,0 +1,68 @@
+name: "[자동] 시간봉 수집 | 평일 16:05 · 17~20시 5분 | 종목상세 시간대별 가격"
+
+# 정규장 종료 후 16:05(KST)에 9~15시 봉을 한꺼번에 받고, 이후 17·18·19·20시 5분에 직전 1시간 봉(16~19시)을 받습니다.
+# 이미 저장된 봉은 건너뛰므로 지연·재실행에 안전합니다. 릴레이(Render)의 KIS 호출을 쓰지 않습니다.
+# GitHub cron 은 몇~수십 분 늦을 수 있어, 다음 실행이 빠진 시간을 자동으로 이어서 채웁니다.
+on:
+  schedule:
+    - cron: "5 7 * * 1-5"    # 16:05 KST — 9~15시
+    - cron: "5 8 * * 1-5"    # 17:05 KST — 16시
+    - cron: "5 9 * * 1-5"    # 18:05 KST — 17시
+    - cron: "5 10 * * 1-5"   # 19:05 KST — 18시
+    - cron: "5 11 * * 1-5"   # 20:05 KST — 19시
+  workflow_dispatch:
+    inputs:
+      only_hours:
+        description: '특정 시간만(예: 9,10) — 비우면 끝난 시간 전부'
+        required: false
+        default: ''
+      date:
+        description: '날짜(YYYY-MM-DD) — 비우면 오늘'
+        required: false
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: kis-rest-batch
+  cancel-in-progress: false
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - name: 거래일 확인
+        id: day
+        run: |
+          TODAY=$(TZ=Asia/Seoul date +%F)
+          HOLIDAYS="$(bash .github/scripts/holidays.sh)"
+          if [ -z "${{ github.event.inputs.date }}" ] && echo " $HOLIDAYS " | grep -q " $TODAY "; then echo "::notice::휴장일($TODAY) — 건너뜀"; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-python@v5
+        if: steps.day.outputs.skip != '1'
+        with: {python-version: "3.11"}
+      - name: 의존성
+        if: steps.day.outputs.skip != '1'
+        run: pip install requests psycopg2-binary
+      - name: KIS 공유 토큰
+        id: kistoken
+        if: steps.day.outputs.skip != '1'
+        env:
+          KIS_APP_KEY:      ${{ secrets.KIS_APP_KEY }}
+          KIS_APP_SECRET:   ${{ secrets.KIS_APP_SECRET }}
+          SUPABASE_DB_URL:  ${{ secrets.SUPABASE_DB_URL }}
+          KIS_TOKEN_ISSUER: "gha:${{ github.workflow }}"
+        run: |
+          TOKEN=$(python 72_kis_token.py)
+          if [ -z "$TOKEN" ]; then echo "::error::KIS 토큰 획득 실패"; exit 1; fi
+          echo "::add-mask::$TOKEN"
+          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
+      - name: 시간봉 수집
+        if: steps.day.outputs.skip != '1'
+        env:
+          KIS_TOKEN:       ${{ steps.kistoken.outputs.token }}
+          KIS_APP_KEY:     ${{ secrets.KIS_APP_KEY }}
+          KIS_APP_SECRET:  ${{ secrets.KIS_APP_SECRET }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          ONLY_HOURS:      ${{ github.event.inputs.only_hours }}
+          DATE:            ${{ github.event.inputs.date }}
+        run: python 310_hourly_collect.py
