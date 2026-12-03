@@ -57,6 +57,28 @@ test('거래대금이 안 붙으면 제외', () => {
   const ev = IG.evaluate(row(px(M(9, 20)), amt(M(9, 20))), t.get('A'), PP, M(9, 20), { cttr: 150, pgQty: 1 });
   assert.ok(!ev.pass); assert.ok(ev.fails.some(f => /거래대금 \d/.test(f)));
 });
+test('배수 비교 기준(2026-12-03): 초반에 거래가 몰린 종목은 직전 30분 평균 기준으로 보면 통과 · 09:00~ 평균(0)이면 미달', () => {
+  const px = m => (m <= M(10, 30) ? 10000 + (m - 540) * 3 : 10270 + (m - M(10, 30)) * 12);
+  const amt = m => (m <= M(9, 30) ? (m - 539) * 10e8 : m <= M(10, 30) ? 310e8 + (m - M(9, 30)) * 1e8 : 370e8 + (m - M(10, 30)) * 2.5e8);   // 초반 분당 10억 → 이후 1억 → 막판 2.5억
+  const t = series(M(9, 0), M(10, 40), px, amt), now = M(10, 40), c = row(px(now), amt(now), { changePct: 4 });
+  const ext = { cttr: 135, pgQty: 1000 };
+  const a = IG.evaluate(c, t.get('A'), { ...PP, amtBigEok: 0 }, now, ext);
+  assert.ok(a.m.amtRatio >= 2 && !a.fails.some(f => /거래대금 \d/.test(f)), JSON.stringify(a.m.amtRatio) + a.fails.join('|'));
+  const b = IG.evaluate(c, t.get('A'), { ...PP, amtBigEok: 0, amtBaseMin: 0 }, now, ext);
+  assert.ok(b.m.amtRatio < 2 && b.fails.some(f => /거래대금 \d/.test(f)), '예전 방식은 미달: ' + b.m.amtRatio);
+});
+test('거래대금이 큰 종목은 배수 조건 면제, 분당 하한은 그대로(2026-12-03)', () => {
+  const px = m => (m <= M(10, 30) ? 10000 + (m - 540) * 3 : 10270 + (m - M(10, 30)) * 12);
+  const amt = m => (m <= M(9, 30) ? (m - 539) * 10e8 : m <= M(10, 30) ? 310e8 + (m - M(9, 30)) * 1e8 : 370e8 + (m - M(10, 30)) * 2.5e8);
+  const t = series(M(9, 0), M(10, 40), px, amt), now = M(10, 40), c = row(px(now), amt(now), { changePct: 4 }), ext = { cttr: 135, pgQty: 1000 };
+  const big = IG.evaluate(c, t.get('A'), { ...PP, amtBaseMin: 0, amtBigEok: 300 }, now, ext);   // 누적 395억 ≥ 300억
+  assert.ok(big.m.amtBig && !big.fails.some(f => /거래대금 \d/.test(f)), big.fails.join('|'));
+  assert.ok(IG.reasons(big.m, PP).some(r => /면제/.test(r)));
+  const small = IG.evaluate(c, t.get('A'), { ...PP, amtBaseMin: 0, amtBigEok: 500 }, now, ext);   // 395억 < 500억 → 배수 미달 그대로
+  assert.ok(!small.m.amtBig && small.fails.some(f => /거래대금 \d/.test(f)));
+  const low = IG.evaluate(c, t.get('A'), { ...PP, amtBaseMin: 0, amtBigEok: 300, minMinAmtKrw: 1e9 }, now, ext);   // 분당 하한 10억 → 배수 면제여도 막힘
+  assert.ok(low.fails.some(f => /분당 거래대금/.test(f)));
+});
 test('이력이 없으면(서버 재시작 직후) 통과시키지 않고 이유를 남김', () => {
   const ev = IG.evaluate(row(10250, 50e8), [], PP, M(10, 0), { cttr: 150, pgQty: 1 });
   assert.ok(!ev.pass); assert.ok(ev.unknown.length);

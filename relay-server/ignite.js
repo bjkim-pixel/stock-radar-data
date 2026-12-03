@@ -6,7 +6,7 @@
    조건(기본값은 auto-strategy.js SCHEMA 의 '장초 상승 포착' 묶음):
      ① 처음부터 너무 오른 종목 제외 — 갭(시가÷전일종가) ≤ gapMaxPct, 등락률 < chgMaxPct, 시가 대비 상승 openRiseMin~openRiseMax
      ② 출발 확인 — 현재가가 장 초반(09:00~09:05) 고가를 넘었음(이력이 없으면 당일 고가 부근) + 최근 riseWinMin 분 동안 riseMinPct% 이상 상승
-     ③ 거래 붙음 — 최근 분당 거래대금이 그 전(09:00~)의 분당 평균의 amtSurge 배 이상 + 최근 분당 거래대금 ≥ minMinAmtKrw
+     ③ 거래 붙음 — 최근 분당 거래대금이 직전 amtBaseMin 분 분당 평균의 amtSurge 배 이상(누적 거래대금이 amtBigEok 억 이상이면 배수 면제) + 최근 분당 거래대금 ≥ minMinAmtKrw
      ④ 보조(optMin개 이상) — 당일 VWAP 위 · 고가 대비 눌림 얕음 · 체결강도 ≥ cttrMin · 프로그램 순매수 양수 · 호가 총 매도잔량 ÷ 총 매수잔량 ≥ bookRatio(2026-12-02 추가) */
 
 const OPEN_MIN = 9 * 60, OR_END = OPEN_MIN + 5;   // 장 시작 · 장 초반 5분 끝(09:05)
@@ -72,10 +72,16 @@ function evaluate(c, a, P, min, ext = {}) {
   // ③ 거래 붙음
   if (base && base.amt > 0 && c.amt > 0) {
     const w = Math.max(1, min - base.m), recent = (c.amt - base.amt) / w;   // 최근 분당 거래대금
-    const before = Math.max(1, base.m - OPEN_MIN), prior = base.amt / before;   // 그 전 분당 평균(09:00~)
+    /* 비교 기준(2026-12-03): 직전 amtBaseMin 분의 분당 평균 — 장 초반에 거래가 몰린 대형주가 하루 종일 배수 미달로 막히는 것을 푼다.
+       직전 구간이 09:00 이전까지 닿거나(장 초반) 그 시점 스냅샷이 없으면 예전처럼 09:00~ 평균. amtBaseMin 0 = 예전 방식 */
+    const bm = +P.amtBaseMin > 0 ? +P.amtBaseMin : 0, startM = Math.max(OPEN_MIN, base.m - bm), s0 = bm > 0 && startM > OPEN_MIN ? snapAtOrBefore(a, startM, 5) : null;
+    const prior = s0 && s0.amt > 0 && base.amt > s0.amt ? (base.amt - s0.amt) / Math.max(1, base.m - s0.m) : base.amt / Math.max(1, base.m - OPEN_MIN);
+    m.amtBase = s0 && s0.amt > 0 && base.amt > s0.amt ? bm : 0;
     m.minAmt = recent; m.amtRatio = prior > 0 ? recent / prior : null;
     if (!(recent >= P.minMinAmtKrw)) fails.push(`분당 거래대금 ${Math.round(recent / 1e4).toLocaleString('ko-KR')}만 (최소 ${Math.round(P.minMinAmtKrw / 1e4).toLocaleString('ko-KR')}만)`);
-    if (m.amtRatio == null || m.amtRatio < P.amtSurge) fails.push(`거래대금 ${m.amtRatio == null ? '–' : m.amtRatio.toFixed(1)}배 (최소 ${P.amtSurge}배)`);
+    /* 거래대금이 큰 종목은 배수 조건 면제(2026-12-03): 오늘 누적 거래대금 ≥ amtBigEok 억이면 이미 거래가 충분히 붙은 종목 — 분당 하한(위)은 그대로 적용 */
+    m.amtBig = +P.amtBigEok > 0 && c.amt >= P.amtBigEok * 1e8;
+    if (!m.amtBig && (m.amtRatio == null || m.amtRatio < P.amtSurge)) fails.push(`거래대금 ${m.amtRatio == null ? '–' : m.amtRatio.toFixed(1)}배 (최소 ${P.amtSurge}배)`);
   } else unknown.push('거래대금 이력 없음');
   // ④ 보조
   const opt = [];
@@ -107,7 +113,7 @@ function score(m, P) {
 function reasons(m, P) {
   const r = [];
   if (m.riseWin != null) r.push(`최근 ${P.riseWinMin}분 +${m.riseWin.toFixed(1)}%`);
-  if (m.amtRatio != null) r.push(`거래대금 ${m.amtRatio.toFixed(1)}배(분당 ${Math.round(m.minAmt / 1e4).toLocaleString('ko-KR')}만)`);
+  if (m.amtRatio != null) r.push(`거래대금 ${m.amtRatio.toFixed(1)}배${m.amtBig ? '(대형 거래대금이라 배수 면제)' : ''}(분당 ${Math.round(m.minAmt / 1e4).toLocaleString('ko-KR')}만)`);
   if (m.orHigh) r.push('장 초반 고가 돌파');
   if (m.optMet && m.optMet.length) r.push(m.optMet.join('·'));
   if (m.openRise != null) r.push(`시가 대비 +${m.openRise.toFixed(1)}%`);
