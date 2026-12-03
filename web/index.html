@@ -2516,6 +2516,17 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div id="dWtTop"></div>
   </div>
 
+  <div class="card" id="dCombCard" style="display:none"><h3>외+기 누적 · 무게/주식수 <span class="r" id="dCombRange" style="font-weight:400;font-size:11px"></span></h3>
+    <div class="qf seg" id="dCombWin" style="margin:6px 0 4px">
+      <button class="fchip" data-v="21" aria-pressed="false">1개월</button>
+      <button class="fchip" data-v="63" aria-pressed="false">3개월</button>
+      <button class="fchip" data-v="126" aria-pressed="true">6개월</button>
+      <button class="fchip" data-v="all" aria-pressed="false">전체</button>
+    </div>
+    <div class="faint" style="font-size:11.5px;margin:4px 0"><b>막대</b> = 무게/주식수(외+기 순매수 ÷ 상장주식수, %) · <b style="color:var(--up)">빨간 선</b> = 외+기 누적 순매수(기간 시작=0, 억원) · 위쪽 회색 선 = 종가 · ▲ 매집 시작 저점 · ▼ 고점 · ①②③ = 무게 큰 날 TOP 3</div>
+    <div class="chart" id="dComb"></div>
+  </div>
+
   <div class="card" id="dVolCard"><h3>거래량<span class="r" id="dVolRange">2025-09-01~오늘</span></h3>
     <div class="chart" id="dVolume"></div>
   </div>
@@ -5203,6 +5214,11 @@ function volumeBars(host,vals,labels,opt={}){
       let li=lv.length-1;while(li>0&&(lv[li]==null||isNaN(lv[li])))li--;
       const t=el("text",{x:W-P.r+4,y:Yl(lv[li])+3.5,"text-anchor":"start","font-size":10,"font-weight":700,fill:lc,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});
       t.textContent=(opt.line.n||"")+" "+(opt.line.ft?opt.line.ft(lv[li]):N(lv[li],0));svg.appendChild(t);
+      /* opt.line.pts=[{i,t,c,below}]: 선 위의 점·글씨(예: ▲ 매집 시작 · ▼ 고점) */
+      (opt.line.pts||[]).forEach(q=>{const v=lv[q.i];if(v==null||isNaN(v))return;const cx=X(q.i),cy=Yl(v),c=css(q.c||opt.line.c||"--up"),ta=q.i>labels.length*0.7?"end":q.i<labels.length*0.12?"start":"middle";
+        svg.appendChild(el("circle",{cx,cy,r:4.5,fill:c,stroke:css("--surface"),"stroke-width":2}));
+        const tt=el("text",{x:cx,y:cy+(q.below?17:-9),"text-anchor":ta,"font-size":10.5,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3.5,"paint-order":"stroke"});
+        tt.textContent=q.t;svg.appendChild(tt);});
     }
   }
   // opt.marks: 최고·최저·오늘 표시 (lineChart와 동일 스타일)
@@ -9563,13 +9579,14 @@ async function loadDetail(code){
     $("#dStart").value=detPeriodStart(rows,S.dPeriod);$("#dEnd").value=last.trade_date;}
   detPerSync();
   renderRangeCharts();
-  if(isEtf){$("#dSmxCard").style.display="none";return;}   // ETF는 수급 데이터가 없어 가격·이평·거래량까지만
+  if(isEtf){$("#dSmxCard").style.display="none";const cc0=$("#dCombCard");if(cc0)cc0.style.display="none";return;}   // ETF는 수급 데이터가 없어 가격·이평·거래량까지만
   S.dFlowPeriodSort=null;
   loadStockFlowPeriods(code).catch(()=>{
     $("#dFlowPeriodBody").innerHTML='<tr><td colspan="10" class="load">조회 실패 (42_stock_flow_periods_program.sql 적용 여부 확인)</td></tr>';
   });
   try{renderLead(rows);}catch(e){console.error("주도 세력",e);}
   try{renderSmx();}catch(e){console.error("매집·이탈 진단",e);$("#dSmxCard").style.display="none";}
+  try{renderComb();}catch(e){console.error("외+기·무게 합친 차트",e);$("#dCombCard").style.display="none";}
 }
 /* 수급 주체별 누적 미니 차트 9개 — 선택 기간(rp) 시작 = 0으로 다시 계산. renderRangeCharts가 기간이 바뀔 때마다 호출 */
 function renderMinis(rp){
@@ -11097,6 +11114,24 @@ function renderLead(full,el){
     +`<div class="faint" style="font-size:11px" title="외국인+기관합계 누적 기준(아래 매집·이탈 진단 카드와 동일). 주도 세력 한 주체의 추세와 다를 수 있습니다">외+기 합계(6개월) <b class="${m6.cls}">${m6.st}</b></div>`;
   el.style.display="flex";
 }
+/* 외+기 누적(A 차트)과 무게/주식수 차트를 한 차트로 합침(2026-12-03): 막대 = 무게/주식수, 선 = 외+기 누적, 위 패널 = 종가 */
+S.cWin=S.cWin||"126";
+function renderComb(){
+  const card=$("#dCombCard"),host=$("#dComb"),rows=S.chart&&S.chart.rows,code=S.chart&&S.chart.code;
+  if(!card||!host)return;
+  const isEtf=!!(S.etfMap&&code&&S.etfMap[code]);
+  if(isEtf||!rows||rows.length<10||rows[0].foreign_cum==null||!rows.some(r=>r.weight_per_share!=null)){card.style.display="none";return;}
+  card.style.display="";
+  const w=S.cWin==="all"?rows.length:Math.min(rows.length,+S.cWin||126),wr=rows.slice(rows.length-w),m=smxModel(wr);
+  const lb=wr.map(r=>r.trade_date.slice(2).replace(/-/g,"/")),wps=wr.map(r=>r.weight_per_share!=null?+r.weight_per_share*100:null);
+  const off=rows.length-w,md=d=>`${+d.slice(5,7)}/${+d.slice(8,10)}`,f0=v=>pm(v,0)+"억";
+  const flags=detWtTop(rows,wr[0].trade_date,wr.at(-1).trade_date,3).map(x=>({i:x.i-off,t:`${["①","②","③"][x.rank-1]} ${md(x.d)}`,c:["--up","--warn","--s1"][x.rank-1]}));
+  const pts=m.build>0?[{i:m.tr,c:"--up",t:`▲ 매집 시작 ${md(wr[m.tr].trade_date)} ${f0(m.combo[m.tr])}`,below:true},{i:m.pk,c:"--up",t:`▼ 고점 ${md(wr[m.pk].trade_date)} ${f0(m.combo[m.pk])}`}]:[];
+  volumeBars(host,wps,lb,{h:420,w:1180,pr:96,monthTicks:true,bgPanel:true,flags,line:{v:m.combo,c:"--up",n:"외+기 누적",ft:f0,pts},bg:wr.map(r=>+r.close),fy:v=>pm(v,1)+"%",ft:v=>pm(v,2)+"%"});
+  $$("#dCombWin .fchip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.cWin)));
+  const rg=$("#dCombRange");if(rg)rg.textContent=`${wr[0].trade_date}~${wr.at(-1).trade_date} · ${N(wr.length)}거래일`;
+}
+$("#dCombWin").addEventListener("seg-change",e=>{S.cWin=e.detail;try{renderComb();}catch(err){console.error(err);}});
 function renderSmx(){
   const all=S.chart&&S.chart.rows,card=$("#dSmxCard");
   if(!all||all.length<10||all[0].foreign_cum==null){card.style.display="none";return;}
@@ -11230,7 +11265,7 @@ function smxDraw(all,win,E){
 {const pc2=$("#dPrice2Card"),dc2=$("#dDartCard");if(pc2&&dc2)dc2.before(pc2);}   /* 공시(DART) 카드 바로 위: 위 블록이 공시 카드를 옮기므로 그 뒤에 맞춘다 */
 // 무게/주식수 차트를 수급 주체별 누적 카드 안, 외국인+기관합계 미니차트 위로(카드 테두리 없이 블록으로)
 {const pc=$("#dPgtrCard"),mg=$("#dMinis");if(pc&&mg){pc.style.cssText="border:none;box-shadow:none;padding:0;margin:12px 0 0;background:none";mg.after(pc);}}
-{const vc=$("#dVolCard"),ec=$("#dEarnCard"),hc=$("#dHourCard");if(vc&&ec)ec.before(vc);if(vc&&hc)vc.after(hc);}
+{const vc=$("#dVolCard"),ec=$("#dEarnCard"),hc=$("#dHourCard");if(vc&&ec)ec.before(vc);if(vc&&hc)vc.after(hc);{const cc=$("#dCombCard");if(cc&&vc)vc.before(cc);}}
 {const wc=$("#dWeightCard"),mg=$("#dMinis");if(wc&&mg){wc.style.cssText="border:none;box-shadow:none;padding:0;margin:0 0 12px;background:none";mg.before(wc);}}
 /* 실적·배당·이사회·주요주주 카드는 기본 접힘 — 제목을 누르면 펼침(종목을 바꿔도 펼침 상태 유지) */
 ["#dEarnCard","#dDivCard","#dBoardCard","#dOwnCard"].forEach(id=>{const c=$(id);if(!c)return;c.classList.add("fold","collapsed");
