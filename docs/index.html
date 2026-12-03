@@ -429,6 +429,8 @@ select,input[type=date],input[type=number],input[type=text]{width:100%;backgroun
 }
 
 .chart{position:relative}
+/* 2026-12-03: 종목상세의 거래량 차트 카드는 감춤 — 시장(KOSPI) 화면은 이 카드를 복제해 id 가 kdVolCard 라 영향 없음 */
+#dVolCard{display:none!important}
 .sv-h{margin:10px 0 4px;font-size:13px}
 .sv-tm{position:relative;width:100%;background:var(--surface-2);border-radius:8px;overflow:hidden;margin-bottom:6px}
 .sv-tm .hs{position:absolute;box-sizing:border-box;border:1.5px solid var(--surface);overflow:hidden}
