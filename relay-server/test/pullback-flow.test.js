@@ -7,7 +7,7 @@ const { createAuto } = require('../auto');
 const { fakeDb, boot } = require('./paper-harness');
 
 const MIN = 60e3, DAY = 86400e3;
-async function rig({ hourPx = 10650, pExtra = {}, smx = [{ win: '21', st: 'CONT', lead_nm: '외국인', lead_trend: 'UP' }, { win: '63', st: 'CONT', lead_nm: '외국인', lead_trend: 'UP' }], lastDelta = 1, priceToday = 10650, noDip = false } = {}) {
+async function rig({ hourRows = [], hourPx = 10650, pExtra = {}, smx = [{ win: '21', st: 'CONT', lead_nm: '외국인', lead_trend: 'UP' }, { win: '63', st: 'CONT', lead_nm: '외국인', lead_trend: 'UP' }], lastDelta = 1, priceToday = 10650, noDip = false } = {}) {
   const db = fakeDb(); db.t.stocks.set('035420', { code: '035420', nxt_ok: false, security_type: 'STOCK' });
   const c = await boot(db, {});
   const runs = {}, cfg = { main: { on: true, liveOn: true, perStockKrw: 1000000 } }, sent = [];
@@ -41,6 +41,7 @@ async function rig({ hourPx = 10650, pExtra = {}, smx = [{ win: '21', st: 'CONT'
       if (p.startsWith('daily_price?select=trade_date')) return [{ trade_date: lastD }];
       if (p.startsWith('daily_price?select=code&weight_per_share')) return p.includes('offset=0') ? [{ code: '035420' }, { code: '035420' }] : [];
       if (p.startsWith('daily_price?select=code,trade_date,open')) return p.includes('offset=0') ? H : [];
+      if (p.startsWith('intraday_hourly')) return hourRows;
       if (p.startsWith('smx_state')) return smx.map(r => ({ code: '035420', ...r }));
       if (p.startsWith('stocks?select=code,name,security_type')) return [{ code: '035420', name: 'NAVER', security_type: 'STOCK' }];
       return [];
@@ -187,6 +188,18 @@ test('시간별 종가 점검(2026-12-03): 15:00 종가가 시가 이하면 후�
     try { at(0, 15, 10); quote(10650); await A.tick();
       const P = runs.r && runs.r.payload; assert.equal(P.picks.length, 0);
       assert.ok((P.rejected || []).some(x => x.fails.some(f => /시간별 종가 없음/.test(f))));
+    } finally { await c.close(); } }
+});
+
+test('시간별 종가 > 당일 고가(2026-12-03): 앞선 시간봉 최고가 이하면 탈락, 넘으면 통과', async () => {
+  { const { c, A, runs, at, quote } = await rig({ hourRows: [{ hour: 9, high: 10900 }, { hour: 11, high: 10300 }] });   // 15시 종가 10,650 ≤ 10,900
+    try { at(0, 15, 10); quote(10650); await A.tick();
+      const P = runs.r.payload; assert.equal(P.picks.length, 0);
+      assert.ok((P.rejected || []).some(x => x.fails.some(f => /15시 종가 10,650원 ≤ 당일 고가 10,900원/.test(f))), JSON.stringify(P.rejected));
+    } finally { await c.close(); } }
+  { const { c, A, runs, at, quote } = await rig({ hourRows: [{ hour: 9, high: 10500 }] });
+    try { at(0, 15, 10); quote(10650); await A.tick();
+      const P = runs.r.payload; assert.equal(P.picks.length, 1, JSON.stringify(P.rejected));
     } finally { await c.close(); } }
 });
 

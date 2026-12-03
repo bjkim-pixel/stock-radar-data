@@ -553,6 +553,13 @@ function createAuto(deps) {
     for (const h of [H - 1, H - 2]) { const x = rows.find(y => +y.hour === h); if (x && +x.close > 0) return { px: +x.close, lab: `${hh(h + 1)} 종가`, src: `DB ${h}~${h + 1}시 봉` }; }
     return null;
   }
+  /* 종가를 낸 봉 '앞'까지의 당일 최고가 — 15시 종가면 9~13시 봉(14~15시 봉 제외), 19시 종가면 9~17시 봉 */
+  async function pbPriorHigh(code, date, lab) {
+    const b = parseInt(lab, 10) - 1;
+    const rows = await D.sbGet(`intraday_hourly?select=hour,high&code=eq.${code}&trade_date=eq.${date}&hour=lt.${b}`).catch(() => []) || [];
+    const hs = rows.map(r => +r.high).filter(x => x > 0);
+    return hs.length ? Math.max(...hs) : null;
+  }
   async function selectPullback(P, sid) {
     const { date, min: nowMin } = kstParts();
     const [held, scr] = await Promise.all([loadHeld(sid), loadScreener(P).catch(() => ({ date: null, map: {} }))]);
@@ -581,6 +588,10 @@ function createAuto(deps) {
         if (!hc) fails.push('시간별 종가 없음(분봉·DB 시간봉 모두 없음)');
         else if (!(q.open > 0)) fails.push('시가 없음');
         else if (!(hc.px > q.open)) fails.push(`${hc.lab} ${Math.round(hc.px).toLocaleString('ko-KR')}원 ≤ 시가 ${Math.round(q.open).toLocaleString('ko-KR')}원`);
+        else {   // 같은 날 앞선 시간봉들의 최고가를 넘겨야 한다(종가가 그날 고가를 새로 쓰며 마감) — 앞선 봉 자료가 없으면 이 비교만 건너뜀
+          const hi = await pbPriorHigh(w.code, date, hc.lab).catch(() => null);
+          if (hi && hi > 0) { hc.hi = hi; if (!(hc.px > hi)) fails.push(`${hc.lab} ${Math.round(hc.px).toLocaleString('ko-KR')}원 ≤ 당일 고가 ${Math.round(hi).toLocaleString('ko-KR')}원`); }
+        }
       }
       if (fails.length) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails }); continue; }
       const sig = { barDate: w.barDate, rk: w.rk, w: w.w, chg: w.chg, body: w.body, pos: w.pos, amtEok: w.amtEok, ref: w.ref, refKind: w.refKind, gapPct, dipDate: w.dipDate, sm: w.sm.info, mcEok: w.mcEok, age: w.age };
@@ -588,8 +599,8 @@ function createAuto(deps) {
         sector: (s0 && s0.sector) || `미분류-${w.code}`, rs20: s0 ? num(s0.rs20_pctl) : null, smx: null, m: { fq: null, oq: null, pq: null, cttr: null, fAmt: null, oAmt: null, pAmt: null, w52: null },
         pb: { ref: w.ref, vw: w.ref, refKind: w.refKind, stopPx: q.price * (1 - (+P.pbStopBelowPct || 5) / 100), barDate: w.barDate, rk: w.rk, age: w.age, gapPct } };
       c.score = PB.score(sig); c.reasons = PB.reasons(sig);
-      if (hc && Array.isArray(c.reasons)) c.reasons.push(`${hc.lab} ${Math.round(hc.px).toLocaleString('ko-KR')}원 > 시가 ${Math.round(q.open).toLocaleString('ko-KR')}원(+${((hc.px / q.open - 1) * 100).toFixed(1)}%)`);
-      if (hc) c.pb.hc = { px: hc.px, lab: hc.lab, src: hc.src };
+      if (hc && Array.isArray(c.reasons)) c.reasons.push(`${hc.lab} ${Math.round(hc.px).toLocaleString('ko-KR')}원 > 시가 ${Math.round(q.open).toLocaleString('ko-KR')}원(+${((hc.px / q.open - 1) * 100).toFixed(1)}%)` + (hc.hi ? `, 당일 고가 ${Math.round(hc.hi).toLocaleString('ko-KR')}원 돌파` : ''));
+      if (hc) c.pb.hc = { px: hc.px, lab: hc.lab, src: hc.src, hi: hc.hi || null };
       passed.push(c); stat.flowPass++;
     }
     const { pick, dropped } = rankAndPick(passed, P.poolTop, P.sectorMax);
