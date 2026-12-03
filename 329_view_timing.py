@@ -13,7 +13,7 @@ def timing(con, views):
     for v in views:
         st = "ok"; t0 = time.time()
         try:
-            cur.execute("begin"); cur.execute("set local role authenticated"); cur.execute("set local statement_timeout='8s'")
+            cur.execute("begin"); cur.execute("set local statement_timeout='8s'")
             cur.execute("select set_config('request.jwt.claims','{\"role\":\"authenticated\",\"sub\":\"00000000-0000-0000-0000-000000000000\"}',true)")
             t0 = time.time(); cur.execute(f'select * from public."{v}" limit 100000'); n = len(cur.fetchall())
         except Exception as e:
@@ -26,7 +26,7 @@ def main():
     con = psycopg2.connect(os.environ["SUPABASE_DB_URL"]); con.autocommit = True; cur = con.cursor()
     cur.execute("select viewname from pg_views where schemaname='public' and viewname like 'v\\_%' order by 1")
     views = [r[0] for r in cur.fetchall()]
-    log(f"- 뷰 {len(views)}개 (ANALYZE 는 직전 실행에서 완료 — 이번엔 jwt 클레임 포함 재측정)"); before = after = timing(con, views)
+    log(f"- 뷰 {len(views)}개 (ANALYZE 는 직전 실행에서 완료 — 이번엔 역할 전환 없이(RLS 우회) 실제 계산 시간 측정)"); before = after = timing(con, views)
     log("\n| 뷰 | 전(s) | 후(s) | 상태(후) | 행 |\n|---|---|---|---|---|")
     for v in sorted(views, key=lambda x: -max(before[x][0], after[x][0])):
         b, a = before[v], after[v]
