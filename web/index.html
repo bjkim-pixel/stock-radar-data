@@ -2789,12 +2789,12 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 </section>
 <section id="v-review" class="hide">
   <div class="card" style="margin-top:16px"><h3>복기 <span class="r" id="rvStat">장 마감 후(16시·18시) 자동 생성</span></h3>
-    <div class="note" style="margin-bottom:8px">오늘 많이 오른 종목(DB 종목 등락률 상위 20)과 자동매매 A·C·D(가상)가 산 종목을 비교하고, 못 잡은 종목은 전략별로 <b>어느 조건에서 걸렸는지</b> 보여줍니다. 탈락 값은 장 마감 값이 아니라 <b>장중 선정 회차에서 통과에 가장 가까웠던 시점</b>의 값입니다(2026-12-01부터 기록).</div>
+    <div class="note" style="margin-bottom:8px">오늘 10% 이상 오른 종목(DB 종목 전체)과 자동매매 A·C·D(가상)가 산 종목을 비교하고, 못 잡은 종목은 전략별로 <b>어느 조건에서 걸렸는지</b> 보여줍니다. 탈락 값은 장 마감 값이 아니라 <b>장중 선정 회차에서 통과에 가장 가까웠던 시점</b>의 값입니다(2026-12-01부터 기록).</div>
     <div class="dfrow" style="gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><select id="rvDate" style="width:auto"></select><span class="faint" id="rvMeta" style="font-size:11.5px"></span></div>
     <div id="rvAi" class="hide" style="margin:6px 0 10px;padding:10px 12px;border-radius:10px;background:var(--soft,rgba(120,120,120,.08))"></div>
     <div id="rvSum"></div>
   </div>
-  <div class="card" style="margin-top:12px"><h3>등락률 상위 20 <span class="r">종목별 · 전략 A·C·D 조건표</span></h3>
+  <div class="card" style="margin-top:12px"><h3>당일 +10% 이상 상승 <span class="r">종목별 · 전략 A·C·D 조건표</span></h3>
     <div class="dfrow" style="gap:6px;margin-bottom:8px"><button class="btn" id="rvAllOpen" style="padding:4px 10px">모두 펼치기</button><button class="btn" id="rvAllShut" style="padding:4px 10px">모두 접기</button><span class="faint" style="font-size:11.5px;align-self:center"><b>–</b>는 장중 진단 기록이 없어 확인하지 못한 조건 · <b>종가</b>/<b>장중</b>은 현황 값의 출처</span></div>
     <div id="rvTop"><div class="load sk" style="height:80px"></div></div>
   </div>
@@ -2804,7 +2804,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div id="rvNear" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px"><h3>오늘 자동매매로 산 종목 <span class="r">종가 기준</span></h3>
-    <div class="tw"><table><thead><tr><th>전략</th><th class="l">종목</th><th>매수가</th><th>종가</th><th>수익률</th><th>상위 20</th></tr></thead><tbody id="rvBuy"></tbody></table></div>
+    <div class="tw"><table><thead><tr><th>전략</th><th class="l">종목</th><th>매수가</th><th>종가</th><th>수익률</th><th>+10%↑</th></tr></thead><tbody id="rvBuy"></tbody></table></div>
   </div>
   <div class="card" style="margin-top:12px"><h3>DB 밖 상승 종목 <span class="r">최대 10개 · 전략 대상 아님</span></h3>
     <div class="tw"><table><thead><tr><th class="l">종목</th><th>구분</th><th>등락률</th><th>거래대금(억)</th></tr></thead><tbody id="rvOut"></tbody></table></div>
@@ -12504,7 +12504,7 @@ async function rvLoad(d){
   $("#rvMeta").textContent=`DB ${N(m.nDb)}종목 기준 · 장중 진단 ${N(m.nDiag)}건${m.nDiag?"":" (진단 기록 전 날짜 — 남아 있던 탈락 기록으로만 판정)"}`;
   const ai=$("#rvAi");if(x.ai_comment){ai.classList.remove("hide");ai.innerHTML=`<b>오늘의 보완 포인트</b> <span class="faint" style="font-size:11px">AI · ${escH(x.ai_model||"")}</span><div style="margin-top:4px">${escH(x.ai_comment)}</div>`;}else ai.classList.add("hide");
   const box=(l,v,c)=>`<div style="flex:1;min-width:120px;padding:8px 10px;border:1px solid var(--line,#ddd);border-radius:10px"><div class="faint" style="font-size:11.5px">${l}</div><div style="font-size:18px;font-weight:700" class="${c||""}">${v}</div></div>`;
-  $("#rvSum").innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap">${box("상위 20 평균 등락률",pm(m.topAvg,2)+"%",sgn(m.topAvg))}${box("우리 매수 평균 수익률(종가)",m.buyAvg==null?"–":pm(m.buyAvg,2)+"%",sgn(m.buyAvg))}${box("상위 20 중 매수",`${N(m.caught)} / ${N(m.nTop)}`)}${box("상위 20 중 선정",`${N(m.picked)} / ${N(m.nTop)}`)}</div>
+  $("#rvSum").innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap">${box("+10%↑ 평균 등락률",pm(m.topAvg,2)+"%",sgn(m.topAvg))}${box("우리 매수 평균 수익률(종가)",m.buyAvg==null?"–":pm(m.buyAvg,2)+"%",sgn(m.buyAvg))}${box("+10%↑ 중 매수",`${N(m.caught)} / ${N(m.nTop)}`)}${box("상위 20 중 선정",`${N(m.picked)} / ${N(m.nTop)}`)}</div>
     <div class="faint" style="font-size:12px;margin-top:6px">${["A","C","D"].map(L=>{const b=bl[L]||{};return `<b>${L}</b> 매수 ${N(b.buy)} · 선정 ${N(b.pick)} · 탈락 ${N(b.fail)} · 대상 밖 ${N(b.univ)}`;}).join(" &nbsp;|&nbsp; ")}</div>`;
   const ord=(P.top||[]);
   $("#rvTop").innerHTML=ord.map((r,i)=>rvStock(r,i,d)).join("")||'<div class="load">자료 없음</div>';

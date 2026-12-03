@@ -2,7 +2,7 @@
 """복기(2026-12-01): 장 마감 뒤 '오늘 많이 오른 종목'과 '자동매매(A·C·D)가 산 종목'을 비교하고,
 못 잡은 종목은 전략별로 어디서·왜 탈락했는지 판정해 review_daily 에 저장합니다. AI(Gemini)는 결과 요약을 보고 '보완 포인트 한 줄'만 씁니다.
 
-자료: daily_price(DB 종목 등락률 상위 20) · auto_runs(선정·주문) · auto_diag(장중 회차별 탈락 사유 — 릴레이 서버가 기록)
+자료: daily_price(DB 종목 등락률 +10% 이상 전 종목) · auto_runs(선정·주문) · auto_diag(장중 회차별 탈락 사유 — 릴레이 서버가 기록)
       · auto_strategies(시총 등 대상 조건) · 릴레이 /live-all(증권사 상승률 순위 → DB 밖 종목 최대 10개)
 사용: SUPABASE_DB_URL=... [GEMINI_API_KEY=...] python 286_review.py [--date YYYY-MM-DD] [--report r.md] [--no-ai]
 여러 번 실행해도 안전(같은 날짜는 덮어씀). 표가 없으면 만듭니다.
@@ -17,7 +17,8 @@ RELAY = os.environ.get("RELAY_HTTP_BASE", "https://kis-relay-server.onrender.com
 ARGS = sys.argv[1:]
 def arg(n, d=None): return ARGS[ARGS.index(n) + 1] if n in ARGS and ARGS.index(n) + 1 < len(ARGS) else d
 REPORT = arg("--report", "review_report.md")
-TOPN, OUTN = 20, 10
+TOPN, OUTN = 200, 10
+MIN_CHG = 10.0   # 2026-12-03: 상위 20이 아니라 '당일 +10% 이상 전 종목'
 LETTERS = ("A", "C", "D")
 EXCL = re.compile(r"스팩|ETN|KODEX|TIGER|KBSTAR|ARIRANG|HANARO|KOSEF|SOL |ACE |RISE |PLUS |TIMEFOLIO|WON |BNK |마이티|히어로즈|인버스|레버리지|선물")
 lines = []
@@ -73,9 +74,9 @@ def main():
     # ① DB 종목 등락률 상위 20 (ETF·스팩 등 제외)
     cur.execute("""select p.code, s.name, s.security_type, p.open, p.high, p.close, p.change_pct::float chg, p.trade_amount, p.market_cap
                    from daily_price p join stocks s on s.code=p.code
-                   where p.trade_date=%s and p.change_pct is not null order by p.change_pct desc limit 80""", (D,))
+                   where p.trade_date=%s and p.change_pct is not null order by p.change_pct desc limit 400""", (D,))
     PREF = re.compile(r"우[A-C]?$|\d우[A-C]?\(|우선주")   # 우선주 제외(security_type 이 STOCK 으로 잘못 들어간 종목도 이름으로 거름)
-    top = [r for r in cur.fetchall() if not EXCL.search(r["name"] or "") and r.get("security_type") != "PREF" and not PREF.search(r["name"] or "")][:TOPN]
+    top = [r for r in cur.fetchall() if not EXCL.search(r["name"] or "") and r.get("security_type") != "PREF" and not PREF.search(r["name"] or "") and (r["chg"] or 0) >= MIN_CHG][:TOPN]
     codes = [r["code"] for r in top]
     sec = {}
     if codes:
