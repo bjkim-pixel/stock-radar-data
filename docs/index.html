@@ -2418,7 +2418,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     </div>
     <div class="tw tw-scroll"><table class="earn-t"><thead id="dEarnHead"></thead><tbody id="dEarnBody"></tbody></table></div>
     <div class="note">2024년 4분기~2026년 3분기 확정 실적(EPS·BPS·ROE 포함)은 DART 공시 기준(EPS=기본주당이익, BPS·ROE는 지배주주지분 기준 계산값), 이후 확정치와 <b>예상(E)</b>은 네이버 증권 기준입니다. 분기는 단일 분기 값이며 매출액·영업이익·순이익은 억원(1만억원 이상은 조원) 단위입니다.
-      네이버가 제공하는 예상치는 올해 연간과 다음 분기 1개입니다. 증감률은 연간은 전년 대비, 분기 표의 매출액·영업이익은 전분기 대비(EPS는 전년 동기 대비)입니다.</div>
+      네이버가 제공하는 예상치는 올해 연간과 다음 분기 1개입니다. 증감률은 연간은 전년 대비, 분기 표의 매출액·영업이익·EPS는 전분기 대비입니다.</div>
   </div>
 
   <div class="card" id="dDivCard" style="display:none"><h3>배당<span class="r" id="dDivSrc"></span></h3>
@@ -10585,11 +10585,11 @@ function earnTable(rows,freq,maxQ){
   const prevOf=r=>{const y=+r.period.slice(0,4),m=r.period.slice(4);return byP[(y-1)+m];};
   const list=A?all:all.slice(-(maxQ||9));
   const yoy=(r,k)=>{const p=prevOf(r);return p?earnPct(r[k],p[k]):null;};
-  /* 2026-12-03: 분기 표의 매출액·영업이익 증감률은 전분기 대비(영업이익 증가율 차트와 같은 기준), EPS 는 그대로 전년 동기 대비 */
+  /* 2026-12-03: 분기 표의 매출액·영업이익·EPS 증감률은 전분기 대비(영업이익 증가율 차트와 같은 기준) */
   const qoq=(r,k)=>{const m=+r.period.slice(4),pp=m>3?r.period.slice(0,4)+String(m-3).padStart(2,"0"):(+r.period.slice(0,4)-1)+"12",p=byP[pp];return p?earnPct(r[k],p[k]):null;};
   const g=(v)=>v==null?"":`<div class="${v>=0?"up":"down"}" style="font-size:10px">${pm(v,0)}%</div>`;
   const head="<tr><th class=\"l\">항목</th>"+list.map(r=>`<th>${r.period.slice(0,4)}.${r.period.slice(4)}${r.is_est?' <span class="tag-d b"'+(r.src==="kis_est"?' title="증권사 1곳(KIS) 추정"':'')+'>E</span>':""}${r.src==="kis_est"?'<div class="faint" style="font-size:9px;font-weight:500">1곳 추정</div>':""}</th>`).join("")+"</tr>";
-  const row=(lb,k,f,withG)=>"<tr><td class=\"l\">"+lb+"</td>"+list.map(r=>`<td class="num"${r.is_est?' style="background:var(--surface-2)"':""}>${r[k]==null?"–":f(r[k])}${withG?g(!A&&(k==="sales"||k==="op_profit")?qoq(r,k):yoy(r,k)):""}</td>`).join("")+"</tr>";
+  const row=(lb,k,f,withG)=>"<tr><td class=\"l\">"+lb+"</td>"+list.map(r=>`<td class="num"${r.is_est?' style="background:var(--surface-2)"':""}>${r[k]==null?"–":f(r[k])}${withG?g(!A&&(k==="sales"||k==="op_profit"||k==="eps")?qoq(r,k):yoy(r,k)):""}</td>`).join("")+"</tr>";
   const mrg=list.map(r=>r.sales>0&&r.op_profit!=null?r.op_profit/r.sales*100:null);
   const body=row("매출액","sales",earnEok,true)+row("영업이익","op_profit",earnEok,true)+
     "<tr><td class=\"l\">영업이익률</td>"+mrg.map((v,i)=>`<td class="num"${list[i].is_est?' style="background:var(--surface-2)"':""}>${v==null?"–":N(v,1)+"%"}</td>`).join("")+"</tr>"+
