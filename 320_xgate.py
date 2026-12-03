@@ -5,9 +5,9 @@ c.execute("select code,name from stocks where name like %s or name ilike %s",('%
 S=c.fetchall(); o.append("stocks "+str(S))
 codes=[s[0] for s in S]
 for code in codes:
-    c.execute("select strategy_id,stage,fails,reasons,v,updated_at from auto_diag where trade_date=current_date and code=%s order by updated_at",(code,))
+    c.execute("select * from auto_diag where trade_date=current_date and code=%s order by updated_at",(code,))
     for x in c.fetchall(): o.append("diag "+json.dumps(x,default=str,ensure_ascii=False)[:900])
-    c.execute("select hour,open,close,volume from intraday_hourly where code=%s and trade_date=current_date order by hour",(code,))
+    c.execute("select * from intraday_hourly where code=%s and trade_date=current_date",(code,))
     for x in c.fetchall(): o.append("hour "+str(x))
     c.execute("select * from v_stock_chart where code=%s order by 2 desc limit 3",(code,))
     for x in c.fetchall(): o.append("chart "+str(x)[:300])
