@@ -3,7 +3,7 @@ c=psycopg2.connect(os.environ["SUPABASE_DB_URL"]).cursor()
 o=[]
 c.execute("select column_name from information_schema.columns where table_name='stocks'"); cols=[r[0] for r in c.fetchall()]; o.append("stocks cols: "+",".join(cols))
 c.execute("select count(*) from stocks"); o.append(f"stocks 전체 {c.fetchone()[0]}")
-for k in ("market","is_etf","type","kind","asset_type"):
+for k in ("market","security_type","is_active"):
     if k in cols:
         c.execute(f"select {k},count(*) from stocks group by 1 order by 2 desc"); o.append(k+": "+str(c.fetchall()))
 c.execute("select max(trade_date) from daily_price"); d=c.fetchone()[0]; o.append(f"최근 일봉일 {d}")
