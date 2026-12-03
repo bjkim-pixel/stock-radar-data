@@ -279,6 +279,7 @@ svg.tl-paths{position:absolute;left:0;top:0;width:100%;height:100%;pointer-event
 .fsm-day tr.fsm-more td{text-align:left;padding-left:12px}
 .fsm-day tr.fsm-more a{color:var(--ink-3);font-size:11px;cursor:pointer}
 b.wthl{background:#ffe55c;color:#111;padding:0 3px;border-radius:3px;font-weight:700}
+b.wthl.up{color:#c62828}b.wthl.down{color:#1a56c4}
 .fsm-day td.hl{background:rgba(214,69,69,.13);font-weight:700;border-radius:4px}
 .tile .sub{font-size:10.5px;color:var(--ink-3);margin-top:2px}
 
@@ -11084,8 +11085,8 @@ function smxLeadBox(m,rows,pvRow,f0,md,D){
         :`<div style="margin-top:6px"><b>판단 보류</b> — 매도 중이지만 거래량은 평소 수준(${N(vr,0)}%)이고 보유 물량이 ${rem==null?"–":N(rem,0)+"%"} 남아 있습니다.</div>`;
     }
     return `<div style="border:1px solid var(--border);border-radius:10px;padding:9px 11px;font-size:12.5px;line-height:1.5;background:var(--surface-2)">
-      <div style="font-size:13.5px"><b>${k}위 ${z.nm}</b> <span class="tag-d" style="font-size:11.5px;padding:1px 7px">${act}</span></div>
-      <div class="num" style="margin-top:4px">보유(기간 순매수 누적) <b class="${sgn(z.hold)}">${f0(z.hold)}억</b> · 최고점 ${md(D(z.pkI))} ${f0(z.peak)}억 대비 <b>${rem==null?"–":N(rem,0)+"%"}</b> → <b>${hv}</b></div>
+      <div style="font-size:13.5px"><b class="wthl">${k}위 ${z.nm}</b> <span class="tag-d" style="font-size:11.5px;padding:1px 7px">${act}</span></div>
+      <div class="num" style="margin-top:4px">보유(기간 순매수 누적) <b class="wthl ${sgn(z.hold)}">${f0(z.hold)}억</b> · 최고점 <b class="wthl">${md(D(z.pkI))} ${f0(z.peak)}억</b> 대비 <b class="wthl">${rem==null?"–":N(rem,0)+"%"}</b> → <b class="wthl">${hv}</b></div>
       <div class="num faint">오늘 <span class="${sgn(z.day)}">${f0(z.day)}</span> · 5일 <span class="${sgn(z.r5)}">${f0(z.r5)}</span> · 20일 <span class="${sgn(z.r20)}">${f0(z.r20)}</span> (억)</div>${ant}</div>`;
   };
   const ctx=`거래량: 오늘 ${vtr==null?"–":N(vtr,0)+"%"} · 최근 5일 ${vr==null?"–":N(vr,0)+"%"}(직전 20일 평균 대비) · 5일 주가 ${p5==null?"–":pm(p5,1)+"%"}${a5>0&&lead[0].r5<0?` · 1위 5일 순매도는 거래대금의 ${N(-lead[0].r5/a5*100,1)}%`:""}`;
@@ -11101,11 +11102,11 @@ function smxDraw(all,win,E){
   const f0=v=>pm(v,0),CM=["","①","②","③","④","⑤","⑥"];
   const badge=`<span class="tag-d" style="font-size:12px;padding:2px 8px;${m.cls==="up"?"background:color-mix(in srgb,var(--up) 15%,transparent);color:var(--up)":m.cls==="down"?"background:color-mix(in srgb,var(--down) 15%,transparent);color:var(--down)":m.cls==="warn"?"background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--ink)":""}">${m.st}</span>`;
   E.status.innerHTML=m.build<=0?`${badge} <span class="faint" style="font-size:12px">이 기간에는 외+기 누적이 올라간 구간이 없습니다 (기간 시작 대비 ${f0(m.combo[m.L])}억)${m.combo[m.L]<0?" — 고점이 기간 이전일 수 있으니 더 긴 기간에서 확인하세요":""}</span>`:
-    `<div style="font-size:13px">${badge} 외+기 누적 고점 <b>${md(D(m.pk))} ${f0(m.combo[m.pk])}억</b> → 오늘 <b>${f0(m.combo[m.L])}억</b>
+    `<div style="font-size:13px">${badge} 외+기 누적 고점 <b class="wthl">${md(D(m.pk))} ${f0(m.combo[m.pk])}억</b> → 오늘 <b class="wthl">${f0(m.combo[m.L])}억</b>
       <span class="${m.dd>0?"down":"up"}">(${f0(-m.dd)}억${m.ratio!=null&&m.dd>0?`, 매집분의 ${N(m.ratio*100,0)}% 회수`:""})</span></div>
-     <div class="faint" style="font-size:12px;margin-top:2px">매집 구간 ${md(D(m.tr))}→${md(D(m.pk))} ${f0(m.build)}억 · 고점 후 ${m.since}거래일 · 고점 이후 주가 <span class="${sgn(m.pchg)}">${m.pchg==null?"–":pm(m.pchg,1)+"%"}</span> · 최근 5일 <span class="${sgn(m.r5)}">${f0(m.r5)}억</span> / 20일 <span class="${sgn(m.r20)}">${f0(m.r20)}억</span></div>`;
+     <div class="faint" style="font-size:12px;margin-top:2px">매집 구간 <b class="wthl" style="font-weight:600">${md(D(m.tr))}→${md(D(m.pk))} ${f0(m.build)}억</b> · 고점 후 ${m.since}거래일 · 고점 이후 주가 <span class="${sgn(m.pchg)}">${m.pchg==null?"–":pm(m.pchg,1)+"%"}</span> · 최근 5일 <span class="${sgn(m.r5)}">${f0(m.r5)}억</span> / 20일 <span class="${sgn(m.r20)}">${f0(m.r20)}억</span></div>`;
   /* 주도 세력: 6개 주체(기관합계는 합계라 제외) 중 기간 내 순매수 누적·매집 구간·최근 20일 순매수가 가장 큰 주체 */
-  const lead=(k,pos=true)=>{const a=m.subj.filter(z=>!z.flat&&(!pos||z[k]>0)).sort((x,y)=>y[k]-x[k])[0];return a?`<b>${a.nm}</b> ${f0(a[k])}억`:"<span class=\"faint\">없음</span>";};
+  const lead=(k,pos=true)=>{const a=m.subj.filter(z=>!z.flat&&(!pos||z[k]>0)).sort((x,y)=>y[k]-x[k])[0];return a?`<b class="wthl">${a.nm} ${f0(a[k])}억</b>`:"<span class=\"faint\">없음</span>";};
   /* 기간 누적 순매수: 선택한 기간(1·3·6개월·전체)의 첫날 순매수까지 포함하도록 기간 직전 거래일의 누적을 기준으로 뺌 */
   const pv=all.length-w-1>=0?all[all.length-w-1]:rows[0],per=f=>(f(rows[m.L])-f(pv))/EOK;
   m.subj.forEach((z,i)=>{z.hold=per(SMX_SUBJ[i][2]);});
