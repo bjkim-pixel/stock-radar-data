@@ -89,6 +89,9 @@ const SCHEMA = {
     F('pbSmGate', '눌림목', '스마트머니 점검: 1개월·3개월 모두 매집 지속/정체이고 주도 세력이 팔고 있지 않을 때만(끄면 상관없음)', 'bool', true),
     F('pbStopBelowPct', '눌림목', '손절: 매수가 아래 이 % 밑에서 종가 마감(15:15 이후 판단)', 'num', 5, { min: 2, max: 10, step: 0.5, unit: '%' }),
     F('pbHoldDays', '눌림목', '시간 청산: 매수 후 이 거래일째 15:05 에 남은 수량 전량 매도(0 = 시간 청산 없음 · 손절·익절로만)', 'num', 0, { min: 0, max: 30, step: 1, unit: '일' }),
+    F('pbHourGate', '눌림목', '시간별 종가 점검(2026-12-03): 검토 시각의 정시 종가(15:10 → 15:00, 19:00 → 19:00)가 그날 정규장 시가보다 높을 때만. 릴레이가 분봉으로 직접 계산 · 실패하면 DB 시간봉(없으면 한 시간 전 종가)', 'bool', true),
+    F('pbEveOn', '눌림목', '저녁 추가 검토: 15:10 외에 애프터마켓(KRX·NXT, ~20:00) 시간에 한 번 더 같은 조건으로 검토 · 지정가 매수(하루 최대 종목 수는 합산)', 'bool', true),
+    F('pbEveAt', '눌림목', '저녁 추가 검토 시각', 'time', '19:00', { min: '16:00', max: '19:45' }),
     F('ohUpPct', '매물대 공백 돌파', '위쪽 매물대를 재는 범위: 전일 종가에서 이 % 위까지', 'num', 50, { min: 10, max: 100, step: 5 }),
     F('ohMaxEok', '매물대 공백 돌파', '관찰 조건: 위쪽 개인 매물대(양수 구간 합)가 이 억원 이하', 'num', 50, { min: 0, max: 500, step: 5 }),
     F('ohLiqMinEok', '매물대 공백 돌파', '관찰 조건: 최근 20일 평균 거래대금이 이 억원 이상', 'num', 10, { min: 0, max: 500, step: 5 }),
@@ -314,7 +317,8 @@ function cbWatchTimes(C) {
 function timesOf(I, C) {
   const sel = tmin(I.selectAt), notice = sel + I.noticeAfter, deadline = notice + I.approveWindow;
   const judge = tmin(C.judgeAt), reply = judge + C.replyMin, njudge = tmin(C.nxtJudgeAt), nreply = njudge + C.nxtReplyMin;
-  return { sel, notice, deadline, selEnd: deadline + 30, judge, reply, njudge, nreply, cbWatch: cbWatchTimes(C), cbAt: tmin(C.closeBuyAt), cbEnd: tmin(C.closeBuyEnd), convert: tmin(C.convertAt), slices: C.slices.map(tmin) };
+  const eve = I.selector === 'pullback' && I.pbEveOn !== false ? tmin(I.pbEveAt || '19:00') : null;   // 눌림목 저녁 추가 검토(2026-12-03)
+  return { sel, notice, deadline, selEnd: deadline + 30, eve, judge, reply, njudge, nreply, cbWatch: cbWatchTimes(C), cbAt: tmin(C.closeBuyAt), cbEnd: tmin(C.closeBuyEnd), convert: tmin(C.convertAt), slices: C.slices.map(tmin) };
 }
 
 const CLOSE_DESC_OLD = /약한 종목을 (알려 )?승인 후 정리/;   // 장중 보유분을 넘겨받던 때의 설명(독립 전환 때 새 설명으로 바꿈)
@@ -333,7 +337,7 @@ const BUILTIN = BUILTIN0.concat([{ id: 'ignite-default', name: '장초 상승 �
 const PULLBACK_PRESET = { selector: 'pullback', capMinEok: 0, capMaxEok: 0, amtMinEok: 0, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
   selectAt: '15:10', noticeAfter: 0, approveWindow: 5, roundMin: 0, poolTop: 5, notifyTop: 5, sectorMax: 2, maxBuys: 3, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
   buyType: 'market', stopPct: 5, rr: 3, minRr: 0, tpStyle: 'fixed', tp1Pct: 10, tp2Pct: 15, tp1Share: 50, runnerPct: 30, ratchet: true, trail: 2, flatOn: false, execMode: 'paper',
-  pbWMin: 0.5, pbBodyPct: 10, pbClosePos: 70, pbBarAmtEok: 500, pbBarAmtX: 4, pbRef: 'close', pbMaxAge: 63, pbDipPct: 0, pbBreakPct: 1, pbChasePct: 6, pbStopBelowPct: 5, pbHoldDays: 0, pbSmGate: true };
+  pbWMin: 0.5, pbBodyPct: 10, pbClosePos: 70, pbBarAmtEok: 500, pbBarAmtX: 4, pbRef: 'close', pbMaxAge: 63, pbDipPct: 0, pbBreakPct: 1, pbChasePct: 6, pbStopBelowPct: 5, pbHoldDays: 0, pbSmGate: true, pbHourGate: true, pbEveOn: true, pbEveAt: '19:00' };
 BUILTIN.push({ id: 'pullback-default', name: '눌림목(기준봉 시가 회복)', kind: 'intraday', builtin: true, off: true, preset: PULLBACK_PRESET, desc: '최근 3개월 안의 기준봉(양봉 +10%↑ · 종가 상단 70%↑ · 무게 0.5↑ · 거래대금 500억↑이면서 20일 평균 4배↑) 중 무게 큰 2개를 관찰해, 주가가 그 기준봉 시가 아래로 빠졌고 스마트머니 1개월·3개월에서 주도 세력이 아직 안 빠졌으면, 현재가가 시가를 +1% 이상 돌파하는 15:10 에 가상 매수(종목당 100만원·하루 3종목) · 매수가 −5% 아래 종가 마감 시 손절, +10%(손익비 1:2)·+15%(1:3, 최대 목표) 2분할 익절, 시간 청산 없음. 과거 14개월 백테스트: 거래 55건·승률 51%·평균 +1.3%·손익비 1.3(전반·후반 모두 플러스, 표본 작음 — 가상으로 계속 검증)' });
 const OVERHEAD_PRESET = { selector: 'overhead', capMinEok: 0, capMaxEok: 0, amtMinEok: 0, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: true, kwMax: 100,
   selectAt: '09:20', noticeAfter: 0, approveWindow: 5, roundMin: 10, roundEnd: '14:30', cttrMin: 110, poolTop: 5, notifyTop: 5, sectorMax: 2, maxBuys: 3, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',

@@ -144,11 +144,14 @@ function makeOrder({ q, rows, perStockKrw, opt = {}, force = null }) {   // forc
   const rec = recBids(q.bids, cur);
   const bid1 = (q.bids || []).filter(b => b.p > 0 && b.q > 0).reduce((m, b) => (!m || b.p > m.p ? b : m), null);   // 최우선 매수 호가
   const ask1 = (q.asks || []).filter(a => a.p > 0 && a.q > 0).reduce((m, a) => (!m || a.p < m.p ? a : m), null);   // 최우선 매도 호가
-  const mkt = o.buyType === 'market' && !o.closing && !force;   // 시장가 매수(시동 전략): 기다리지 않고 바로 삼 — 계획은 최우선 매도 호가를 예상 체결가로 계산
-  let pick = mkt ? { k: 'ask1', p: ask1 ? ask1.p : floorTick(cur) } : (o.buyPick === 'low' ? rec.find(r => r.k === 'low') : o.buyPick === 'bid1' ? (bid1 && { k: 'bid1', p: bid1.p }) : rec[0]) || null;
+  let mkt = o.buyType === 'market' && !o.closing && !force;   // 시장가 매수(시동 전략): 기다리지 않고 바로 삼 — 계획은 최우선 매도 호가를 예상 체결가로 계산
+  // 2026-12-03: 프리·애프터마켓은 시장가 주문 불가 → 시장가 전략도 최우선 매도 호가(없으면 현재가 올림 호가) 지정가로
+  const askLimit = mkt && o.noMarket ? { k: 'ask1', p: ask1 ? ask1.p : ceilTick(cur) } : null;
+  if (askLimit) mkt = false;
+  let pick = askLimit ? askLimit : mkt ? { k: 'ask1', p: ask1 ? ask1.p : floorTick(cur) } : (o.buyPick === 'low' ? rec.find(r => r.k === 'low') : o.buyPick === 'bid1' ? (bid1 && { k: 'bid1', p: bid1.p }) : rec[0]) || null;
   /* 강세 종목 보정(smartBuy): 잔량 최다 호가(q1)는 현재가보다 아래라 오르는 종목은 안 와서 체결이 안 됨 → 강세이거나 q1이 현재가보다 q1GapPct 넘게 낮으면 최우선 매수 호가부터 */
   let smartWhy = null;
-  if (!mkt && o.buyPick !== 'low' && o.buyPick !== 'bid1' && o.smartBuy && !force && rec[0] && bid1 && bid1.p > rec[0].p && cur > 0) {
+  if (!mkt && !askLimit && o.buyPick !== 'low' && o.buyPick !== 'bid1' && o.smartBuy && !force && rec[0] && bid1 && bid1.p > rec[0].p && cur > 0) {
     const gap = (cur - rec[0].p) / cur * 100, rise = q.open > 0 ? (cur / q.open - 1) * 100 : null;
     const strongC = q.strength != null && q.strength >= o.smartCttr, strongR = rise != null && rise >= o.smartRise;
     if (strongC || strongR) smartWhy = `강세(${[strongC ? `체결강도 ${Math.round(q.strength)}%` : '', strongR ? `시가 대비 +${rise.toFixed(1)}%` : ''].filter(Boolean).join(' · ')})`;
@@ -260,6 +263,7 @@ function createExec(deps) {
     }
     let q; try { q = await D.getQuote(code); } catch (e) { return { st: 'skipped', why: '시세 조회 실패: ' + e.message }; }
     if (notice && notice.pb && notice.pb.stopPx > 0) opt = { ...opt, stopAbs: notice.pb.stopPx };
+    { const t = new Date(now() + 9 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes(); if (opt && opt.buyType === 'market' && (m < 9 * 60 || m >= 15 * 60 + 30)) opt = { ...opt, noMarket: true }; }   // 정규장 밖(애프터마켓 등)은 시장가 불가
     if (notice && notice.inv) opt = { ...opt, tag: notice.inv.tag || '' };
     const why = recheck(q, notice, opt), snap = snapOf(q, notice, opt);
     if (snap) snap.at = now();

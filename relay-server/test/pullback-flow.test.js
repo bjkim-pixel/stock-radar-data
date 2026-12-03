@@ -7,8 +7,9 @@ const { createAuto } = require('../auto');
 const { fakeDb, boot } = require('./paper-harness');
 
 const MIN = 60e3, DAY = 86400e3;
-async function rig({ pExtra = {}, smx = [{ win: '21', st: 'CONT', lead_nm: '외국인', lead_trend: 'UP' }, { win: '63', st: 'CONT', lead_nm: '외국인', lead_trend: 'UP' }], lastDelta = 1, priceToday = 10650, noDip = false } = {}) {
-  const db = fakeDb(), c = await boot(db, {});
+async function rig({ hourPx = 10650, pExtra = {}, smx = [{ win: '21', st: 'CONT', lead_nm: '외국인', lead_trend: 'UP' }, { win: '63', st: 'CONT', lead_nm: '외국인', lead_trend: 'UP' }], lastDelta = 1, priceToday = 10650, noDip = false } = {}) {
+  const db = fakeDb(); db.t.stocks.set('035420', { code: '035420', nxt_ok: false, security_type: 'STOCK' });
+  const c = await boot(db, {});
   const runs = {}, cfg = { main: { on: true, liveOn: true, perStockKrw: 1000000 } }, sent = [];
   const kst = () => { const d = new Date(c.st.clock + 9 * 3600e3); return { date: d.toISOString().slice(0, 10), min: d.getUTCHours() * 60 + d.getUTCMinutes() }; };
   const I0 = { ...ST.defaults('intraday'), ...ST.BUILTIN.find(b => b.id === 'pullback-default').preset, pbRef: 'open', ...pExtra };
@@ -49,6 +50,7 @@ async function rig({ pExtra = {}, smx = [{ win: '21', st: 'CONT', lead_nm: '외�
     prevTradingDay: d => { let x = Date.parse(d + 'T00:00:00Z') - DAY; while (!isWk(new Date(x).toISOString().slice(0, 10))) x -= DAY; return new Date(x).toISOString().slice(0, 10); },
     paper: c.t.paper, getQuote: code => c.t.getQuote(code, true), loadChart: async () => Array.from({ length: 30 }, (_, i) => ({ close: 9000 + i * 30, high: 9100 + i * 30, low: 8900 + i * 30, trade_amount: 5e10, individual_net: 0, trade_date: wd(30 - i) })),
     pbQuotes: async codes => codes.map(code => ({ code, name: 'NAVER', price: priceToday, open: 10200, high: 10700, low: 10100, changePct: -6, vol: 4e5, amt: 4.3e9 })),
+    pbMinuteClose: async (code, sec) => { const v = typeof hourPx === 'function' ? hourPx(sec) : hourPx; return v ? { px: v, mkt: 'UN', at: '15:00' } : null; },
     livePool: async () => [], fetchFlow: async () => ({ err: 'x' }), fetchPower: async () => ({ pgQty: 100 }), fetchCttr: async () => ({ cttr: 60 }), marketState: async () => null, marketIdx: async () => ({ 코스피: 0.2, 코스닥: 0.1 }),
   });
   const at = (k, hh, mm) => { c.st.clock = Date.parse(`${date0}T00:00:00+09:00`) + k * DAY + (hh * 60 + mm) * MIN; };
@@ -172,4 +174,49 @@ test('화면 상태: 어제 산 눌림목 종목도 보유 목록에 전략 id �
     assert.ok(f, '시간 청산 체결이 오늘 매매 내역에 보여야 함');
     assert.equal(f.sid, 'pullback-default');
   } finally { await c.close(); }
+});
+
+test('시간별 종가 점검(2026-12-03): 15:00 종가가 시가 이하면 후보에서 탈락, 분봉이 없고 DB 시간봉도 없으면 탈락', async () => {
+  { const { c, A, runs, at, quote } = await rig({ hourPx: 10150 });   // 시가 10,200 보다 낮음
+    try { at(0, 15, 10); quote(10650); await A.tick();
+      const P = runs.r && runs.r.payload; assert.ok(P);
+      assert.equal(P.picks.length, 0);
+      assert.ok((P.rejected || []).some(x => x.fails.some(f => /15시 종가 10,150원 ≤ 시가 10,200원/.test(f))), JSON.stringify(P.rejected));
+    } finally { await c.close(); } }
+  { const { c, A, runs, at, quote } = await rig({ hourPx: 0 });
+    try { at(0, 15, 10); quote(10650); await A.tick();
+      const P = runs.r && runs.r.payload; assert.equal(P.picks.length, 0);
+      assert.ok((P.rejected || []).some(x => x.fails.some(f => /시간별 종가 없음/.test(f))));
+    } finally { await c.close(); } }
+});
+
+test('저녁 추가 검토(2026-12-03): 15:10 에 탈락한 종목이 19:00 에 조건을 채우면 애프터마켓 지정가로 매수', async () => {
+  const { c, A, runs, at, quote } = await rig({ hourPx: sec => (sec >= 19 * 3600 ? 10700 : 10150) });
+  try {
+    at(0, 15, 10); quote(10650); await A.tick();
+    assert.equal(runs.r.payload.picks.length, 0, '15:10 은 15시 종가가 시가 아래라 후보 없음');
+    at(0, 19, 0); quote(10650); const tk = await A.tick();
+    const P = runs.r.payload;
+    assert.ok(P.eveAt, '저녁 검토 기록: ' + JSON.stringify(tk).slice(0, 600));
+    assert.deepEqual(P.picks.map(p => p.code), ['035420'], JSON.stringify(P.log && P.log.slice(-4)));
+    assert.ok(P.picks[0].reasons.some(r => /19시 종가 10,700원 > 시가 10,200원/.test(r)));
+    const o = P.orders && P.orders['035420'];
+    assert.ok(o && o.st !== 'skipped' && o.st !== 'failed', JSON.stringify(o));
+    const b = (await c.t.paper.state()).orders.find(x => x.code === '035420' && x.side === 'buy');
+    assert.equal(b.type, 'limit', '애프터마켓은 지정가');
+    at(0, 19, 10); quote(10650); await A.tick();
+    assert.equal(runs.r.payload.picks.length, 1, '저녁 검토는 하루 한 번');
+  } finally { await c.close(); }
+});
+
+test('애프터마켓에서는 시장가 전략도 최우선 매도 호가 지정가로 주문', () => {
+  const X = require('../auto-exec');
+  const rows = [{ close: 9000, high: 9100, trade_amount: 5e10, individual_net: 5e9 }, { close: 10000, high: 10000, trade_amount: 5e10, individual_net: 1e9 }];
+  const q = { price: 10000, amt: 3e10, upper: 13000, bids: [{ p: 9990, q: 900 }], asks: [{ p: 10010, q: 50 }, { p: 10020, q: 500 }] };
+  const m = X.makeOrder({ q, rows, perStockKrw: 1000000, opt: { buyType: 'market' } });
+  assert.equal(m.market, true);
+  const a = X.makeOrder({ q, rows, perStockKrw: 1000000, opt: { buyType: 'market', noMarket: true } });
+  assert.equal(a.market, false); assert.equal(a.buy, 10010); assert.equal(a.pick, 'ask1');
+  const b = X.makeOrder({ q: { ...q, asks: [] }, rows, perStockKrw: 1000000, opt: { buyType: 'market', noMarket: true } });
+  assert.equal(b.buy, 10000);
 });

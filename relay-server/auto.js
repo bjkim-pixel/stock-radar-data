@@ -544,8 +544,17 @@ function createAuto(deps) {
       const rank = x => (inBand(x) ? 0 : 1) * 1e6 + Math.abs(gapOf(x)); if (!cur || cg == null || rank(w) < rank(cur)) by.set(w.code, w); }
     return [...by.values()];
   }
+  /* 시간별 종가(2026-12-03): 검토 시각이 속한 정시(15:10 → 15:00, 19:05 → 19:00)의 종가.
+     ① 릴레이가 KIS 분봉으로 직접(거래량 0 채움 분봉 제외) ② 실패하면 DB 시간봉의 같은 정시 종가 ③ 없으면 한 시간 전 정시 종가 */
+  async function pbHourClose(code, date, nowMin) {
+    const H = Math.floor(nowMin / 60), hh = h => String(h).padStart(2, '0') + '시';
+    if (D.pbMinuteClose) { const r = await D.pbMinuteClose(code, H * 3600).catch(() => null); if (r && r.px > 0) return { px: r.px, lab: `${hh(H)} 종가`, src: '분봉 ' + (r.mkt || '') + ' ' + r.at }; }
+    const rows = await D.sbGet(`intraday_hourly?select=hour,close&code=eq.${code}&trade_date=eq.${date}&hour=in.(${H - 1},${H - 2})`).catch(() => []) || [];
+    for (const h of [H - 1, H - 2]) { const x = rows.find(y => +y.hour === h); if (x && +x.close > 0) return { px: +x.close, lab: `${hh(h + 1)} 종가`, src: `DB ${h}~${h + 1}시 봉` }; }
+    return null;
+  }
   async function selectPullback(P, sid) {
-    const { date } = kstParts();
+    const { date, min: nowMin } = kstParts();
     const [held, scr] = await Promise.all([loadHeld(sid), loadScreener(P).catch(() => ({ date: null, map: {} }))]);
     const stat = { pool: 0, base: 0, flowPass: 0, errs: 0, pullback: true, scanAt: null, scanErr: null };
     const W = await loadPbWatch(P, date);
@@ -566,12 +575,21 @@ function createAuto(deps) {
       if (P.pbSmGate !== false && !w.sm.ok) fails.push(...w.sm.fails);
       if ((+P.capMaxEok || 0) > 0 && w.mcEok >= P.capMaxEok) fails.push(`시총 ${Math.round(w.mcEok).toLocaleString('ko-KR')}억 (상한 ${P.capMaxEok}억)`);
       if ((+P.amtMinEok || 0) > 0 && !(q.amt >= P.amtMinEok * 1e8)) fails.push(`거래대금 ${Math.round(q.amt / 1e8)}억 (하한 ${P.amtMinEok}억)`);
+      let hc = null;
+      if (!fails.length && P.pbHourGate !== false) {   // 2026-12-03: 시간별 종가 점검 — 검토 시각의 정시 종가가 그날 정규장 시가보다 높아야(개미 이탈 뒤 시가 회복 확인)
+        hc = await pbHourClose(w.code, date, nowMin).catch(() => null);
+        if (!hc) fails.push('시간별 종가 없음(분봉·DB 시간봉 모두 없음)');
+        else if (!(q.open > 0)) fails.push('시가 없음');
+        else if (!(hc.px > q.open)) fails.push(`${hc.lab} ${Math.round(hc.px).toLocaleString('ko-KR')}원 ≤ 시가 ${Math.round(q.open).toLocaleString('ko-KR')}원`);
+      }
       if (fails.length) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails }); continue; }
       const sig = { barDate: w.barDate, rk: w.rk, w: w.w, chg: w.chg, body: w.body, pos: w.pos, amtEok: w.amtEok, ref: w.ref, refKind: w.refKind, gapPct, dipDate: w.dipDate, sm: w.sm.info, mcEok: w.mcEok, age: w.age };
       const s0 = scr.map[w.code], c = { code: w.code, name: q.name || w.name, price: q.price, open: q.open, high: q.high, low: q.low, changePct: q.changePct, vol: q.vol, amt: q.amt,
         sector: (s0 && s0.sector) || `미분류-${w.code}`, rs20: s0 ? num(s0.rs20_pctl) : null, smx: null, m: { fq: null, oq: null, pq: null, cttr: null, fAmt: null, oAmt: null, pAmt: null, w52: null },
         pb: { ref: w.ref, vw: w.ref, refKind: w.refKind, stopPx: q.price * (1 - (+P.pbStopBelowPct || 5) / 100), barDate: w.barDate, rk: w.rk, age: w.age, gapPct } };
       c.score = PB.score(sig); c.reasons = PB.reasons(sig);
+      if (hc && Array.isArray(c.reasons)) c.reasons.push(`${hc.lab} ${Math.round(hc.px).toLocaleString('ko-KR')}원 > 시가 ${Math.round(q.open).toLocaleString('ko-KR')}원(+${((hc.px / q.open - 1) * 100).toFixed(1)}%)`);
+      if (hc) c.pb.hc = { px: hc.px, lab: hc.lab, src: hc.src };
       passed.push(c); stat.flowPass++;
     }
     const { pick, dropped } = rankAndPick(passed, P.poolTop, P.sectorMax);
@@ -1326,7 +1344,8 @@ function createAuto(deps) {
     const A = await actives();
     const T0 = A.CI.T;   // 판정·전환·분할·저녁 매수는 종가 전략 시각
     const roundEnd = I => (I.params.roundMin > 0 ? ST.tmin(I.params.roundEnd) : 0), selEndOf = I => Math.max(I.T.selEnd, roundEnd(I) + I.params.approveWindow);
-    const selNow = A.Is.filter(I => W(I.T.sel, selEndOf(I)));
+    const eveWin = I => I.T.eve != null && W(I.T.eve, I.T.eve + 40);   // 눌림목 저녁 추가 검토 창
+    const selNow = A.Is.filter(I => W(I.T.sel, selEndOf(I)) || eveWin(I));
     const hasPaper = HAS;
     const inOrd = hasPaper && (W(540, 930) || W(T0.njudge, T0.convert)), inEodJ = hasPaper && W(T0.judge, T0.reply), inEodT = hasPaper && W(T0.reply, 930), inNxJ = hasPaper && W(T0.njudge, T0.nreply), inNxT = hasPaper && W(T0.nreply, T0.convert), inCb = hasPaper && A.C.enabled && !!A.C.params.closeBuyOn && W(T0.cbWatch && T0.cbWatch.length ? T0.cbWatch[0] : T0.cbAt, T0.cbEnd);
     const inJr = min >= JR_AT || W(JR_FIN, 930), inConv = hasPaper && min >= T0.convert, inPre = hasPaper && W(480, 540), inMorn = hasPaper && W(540, 920);
@@ -1437,11 +1456,17 @@ function createAuto(deps) {
           const n = Math.floor((min - I.T.sel) / I.params.roundMin) + 1;   // 1회차 = 첫 선정
           if (n > (r.payload.roundN || 1)) { state.roundBusy = true; try { o.round = await runRoundFor(I, n, min).catch(err); } finally { state.roundBusy = false; } }
         }
+        // 눌림목 저녁 추가 검토(2026-12-03): 하루 한 번, 애프터마켓 시간에 같은 조건으로 새 후보만(지정가 매수)
+        if (eveWin(I) && !r.payload.eveAt && !state.roundBusy) {
+          state.roundBusy = true;
+          try { await mutateRun(date, I.id, x => { x.payload.eveAt = new Date().toISOString(); state.runs[I.id] = x; }); o.eve = await runRoundFor(I, (r.payload.roundN || 1) + 1, min).catch(err); } finally { state.roundBusy = false; }
+        }
         o.idle = 'done';
-      } else if (min <= I.T.selEnd && (r || !(state.checkedAt[I.id] && Date.now() - state.checkedAt[I.id] < 25000))) {   // 재호출 방지는 아직 기록이 없을 때만
+      } else if ((min <= I.T.selEnd || eveWin(I)) && (r || !(state.checkedAt[I.id] && Date.now() - state.checkedAt[I.id] < 25000))) {   // 재호출 방지는 아직 기록이 없을 때만
         state.checkedAt[I.id] = Date.now();
         o.sel = await runSelectionFor(I, false).catch(err);
         if (o.sel && o.sel.ok) state.runs[I.id] = await readRun(date, I.id).catch(() => state.runs[I.id]) || state.runs[I.id];
+        if (o.sel && o.sel.ok && !o.sel.skipped && min > I.T.selEnd && eveWin(I)) await mutateRun(date, I.id, x => { x.payload.eveAt = new Date().toISOString(); state.runs[I.id] = x; }).catch(() => {});   // 15:10 선정을 놓쳐 저녁에 처음 고른 경우 = 저녁 검토로 침
         state.multi = A.Is.length > 1 || Object.keys(state.runs).length > 1;
         if (min >= I.T.notice && o.sel && o.sel.ok) {
           o.notice = await sendNoticeFor(I.id, false).catch(err);

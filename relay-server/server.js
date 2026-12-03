@@ -4018,6 +4018,16 @@ const autoTrade = require('./auto').createAuto({
     }
     return out;
   }),
+  /* 눌림목 시간별 종가(2026-12-03): sec(KST 0시부터 초) 시점까지의 마지막 체결 분봉 종가. 통합(UN) 먼저 — 거래량 0 채움 분봉은 버림, 없으면 KRX(J) */
+  pbMinuteClose: (code, sec) => _kisPrio.run(1, async () => {
+    for (const m of ['UN', 'J']) {
+      const r = await kisQuoteGet('/uapi/domestic-stock/v1/quotations/inquire-time-itemchartprice', 'FHKST03010200', { FID_ETC_CLS_CODE: '', FID_COND_MRKT_DIV_CODE: m, FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: HOURLY.hhmmss(sec), FID_PW_DATA_INCU_YN: 'N' }).catch(() => null);
+      if (!r || !r.ok) continue;
+      const x = HOURLY.parseMinuteRows(r.body).filter(y => y.v > 0 && y.t <= sec).sort((a, b) => b.t - a.t)[0];
+      if (x) return { px: x.c, mkt: m, at: HOURLY.hhmmss(x.t).slice(0, 4).replace(/^(..)/, '$1:') };
+    }
+    return null;
+  }),
   fetchFlow: code => _kisPrio.run(1, () => fetchFlowEst(code)).catch(e => ({ err: e.message })),
   fetchPower: code => _kisPrio.run(1, () => fetchPower(code)).catch(e => ({ err: e.message })),
   fetchCttr: code => _kisPrio.run(1, () => fetchCttr(code)).catch(e => ({ err: e.message })),
