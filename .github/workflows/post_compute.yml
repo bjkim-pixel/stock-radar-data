@@ -124,6 +124,11 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: python 87_sector_flow_daily.py --report sectorflow_report.md
+      # 2026-12-04: 시장 탭 v_market_overview 는 이 표를 읽습니다(화면마다 15만 행을 다시 합산하다 statement timeout 으로 죽던 문제 해결)
+      - name: Refresh market_overview_daily
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python 328_market_overview_cache.py --report mo_cache_report.md
       - if: always()
         uses: ./.github/actions/publish-report
         with: { branch: sectorflow-report, file: sectorflow_report.md }
