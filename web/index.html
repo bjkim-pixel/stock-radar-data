@@ -2441,6 +2441,12 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   </div>
 
   <div class="card" id="dPrice2Card"><h3>가격 · 공시 · 분기 영업이익<span class="r" id="dRange2">전 기간</span></h3>
+    <div class="qf seg" id="dP2Win" style="margin:6px 0 4px">
+      <button class="fchip" data-v="21" aria-pressed="false">1개월</button>
+      <button class="fchip" data-v="63" aria-pressed="false">3개월</button>
+      <button class="fchip" data-v="126" aria-pressed="false">6개월</button>
+      <button class="fchip" data-v="all" aria-pressed="false">전체</button>
+    </div>
     <div class="legend" id="dDartMkLg"></div>
     <div class="legend" id="dOpgLg" style="margin-top:-2px"></div>
     <div class="chart" id="dPrice2"></div>
@@ -9665,10 +9671,26 @@ function renderRangeCharts(){
       fy:v=>N(v,0),fm:v=>N(v)+"원",ft:v=>N(v)+"원",
       refLine:maxClose,refLabel:`전고점 ${N(maxClose)}`,bands:ovl.bands,pts:ovl.pts.concat(mk.pts)});
     lineChart($("#dPrice"),SER,rlb,O());
-    if(!S.chart.etf){const ob=opgBars(rp),pl=ob.pad.map(d=>d.slice(2).replace(/-/g,"/"));
-      lineChart($("#dPrice2"),[{...SER[0],v:SER[0].v.concat(pl.map(()=>null))}],rlb.concat(pl),{...O(),opBars:ob.bars});$("#dRange2").textContent=rangeTxt;$("#dDartMkLg").innerHTML=mk.lg;$("#dDartMkLg0").innerHTML=mk.lg;}
+    if(!S.chart.etf)$("#dDartMkLg0").innerHTML=mk.lg;
+    drawPrice2();
   };
-  S._drawPrice=drawPrice;drawPrice();
+  /* 가격·공시·분기 영업이익 차트는 자체 기간 선택(1·3·6개월·전체, 2026-12-03) — 고르지 않았으면 위 기간 입력 구간(rp) 그대로 */
+  const drawPrice2=()=>{
+    if(S.chart.etf)return;
+    let rp2=rp;
+    if(S.p2Win){const st=S.p2Win==="all"?rows[0].trade_date:detPeriodStart(rows,S.p2Win),x=rows.filter(r=>r.trade_date>=st);if(x.length)rp2=x;}
+    const rlb2=rp2.map(r=>r.trade_date.slice(2).replace(/-/g,"/")),mx2=Math.max(...rp2.map(r=>+r.close)),mk2=dartMarkPts(rp2),pts2=[];
+    try{if(rp2.length>=10&&rp2[0].foreign_cum!=null){const m=smxModel(rp2);
+      if(m.build>0){const md=i=>String(rp2[i].trade_date).slice(5).replace("-","/");
+        pts2.push({i:m.tr,v:+rp2[m.tr].close,t:"매집 시작 "+md(m.tr),c:"--s1",below:true});
+        pts2.push({i:m.pk,v:+rp2[m.pk].close,t:"외+기 고점 "+md(m.pk),c:"--up"});}}}catch(e){console.error("가격차트 덧그림",e);}
+    const ob=opgBars(rp2),pl=ob.pad.map(d=>d.slice(2).replace(/-/g,"/")),close2=rp2.map(r=>+r.close);
+    lineChart($("#dPrice2"),[{n:"종가",v:close2.concat(pl.map(()=>null)),c:"--ink"}],rlb2.concat(pl),{h:450,w:1180,pr:66,labelEnds:false,marks:true,monthTicks:true,
+      fy:v=>N(v,0),fm:v=>N(v)+"원",ft:v=>N(v)+"원",refLine:mx2,refLabel:`전고점 ${N(mx2)}`,bands:ovl.bands,pts:pts2.concat(mk2.pts),opBars:ob.bars});
+    $("#dRange2").textContent=`${rp2[0].trade_date}~${rp2.at(-1).trade_date}`;$("#dDartMkLg").innerHTML=mk2.lg;
+    $$("#dP2Win .fchip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===(S.p2Win||S.dPeriod||""))));
+  };
+  S._drawPrice=drawPrice;S._drawPrice2=drawPrice2;drawPrice();
   if(S.chart.etf){
     {const vc_=$("#dVolProfCard");if(vc_)vc_.style.display="none";}
     volumeBars($("#dVolume"),rp.map(r=>+r.volume),rlb,
@@ -11128,6 +11150,7 @@ function renderComb(){
   $$("#dCombWin .fchip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.cWin)));
   const rg=$("#dCombRange");if(rg)rg.textContent=`${wr[0].trade_date}~${wr.at(-1).trade_date} · ${N(wr.length)}거래일`;
 }
+$("#dP2Win").addEventListener("seg-change",e=>{S.p2Win=e.detail;try{S._drawPrice2&&S._drawPrice2();}catch(err){console.error(err);}});
 $("#dCombWin").addEventListener("seg-change",e=>{S.cWin=e.detail;try{renderComb();}catch(err){console.error(err);}});
 function renderSmx(){
   const all=S.chart&&S.chart.rows,card=$("#dSmxCard");
