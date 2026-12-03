@@ -3832,6 +3832,35 @@ function handleStockInfo(req, res) {
   return true;
 }
 
+/* ── 시간봉 수집(2026-12-03): 정시 +3분마다 직전 1시간 봉을 일반종목 전체에 대해 저장. 끄려면 Render 환경변수 HOURLY_OFF=1 ──
+   /hourly-diag?status=1 → 수집 상태(시장 모드·완료 시간·최근 메시지)
+   /hourly-diag?code=005930&t=100000&mkt=UN → KIS 분봉 원본 응답(시장구분 UN·J·NX 확인용) */
+const HOURLY = require('./hourly-bars');
+const hourlyCol = HOURLY.createCollector({
+  kisGet: p => kisQuoteGet('/uapi/domestic-stock/v1/quotations/inquire-time-itemchartprice', 'FHKST03010200', p),
+  sbGet, sbWrite,
+});
+function hourlyNow() {
+  const date = kstDateStr(), d = new Date(date + 'T00:00:00Z').getUTCDay();
+  return { date, sec: kstMinutesNow() * 60, tradingDay: d !== 0 && d !== 6 && !KRX_HOLIDAYS.has(date) };
+}
+if (process.env.HOURLY_OFF !== '1') setInterval(() => { hourlyCol.tick(hourlyNow()).catch(e => console.error('[시간봉] tick 실패:', e.message)); }, 30000).unref();
+function handleHourlyDiag(req, res) {
+  const path = (req.url || '').split('?')[0];
+  if (path !== '/hourly-diag') return false;
+  accessCors(req, res, 'GET, OPTIONS');
+  if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return true; }
+  const sp = new URLSearchParams((req.url.split('?')[1]) || '');
+  const json = (c, o) => { res.writeHead(c, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+  if (sp.get('status') === '1') { json(200, { ok: true, off: process.env.HOURLY_OFF === '1', now: hourlyNow(), ...hourlyCol.state() }); return true; }
+  const code = (sp.get('code') || '').trim(), mkt = sp.get('mkt') || 'UN', t = sp.get('t') || '100000';
+  if (!/^[0-9A-Z]{6}$/.test(code) || !/^(UN|J|NX)$/.test(mkt) || !/^\d{6}$/.test(t)) { json(400, { ok: false, error: 'bad params' }); return true; }
+  kisQuoteGet('/uapi/domestic-stock/v1/quotations/inquire-time-itemchartprice', 'FHKST03010200', { FID_ETC_CLS_CODE: '', FID_COND_MRKT_DIV_CODE: mkt, FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: t, FID_PW_DATA_INCU_YN: 'N' })
+    .then(r => json(200, { ok: r.ok, http: r.http, rt_cd: r.body && r.body.rt_cd, msg: r.body && r.body.msg1, n: (r.body && r.body.output2 || []).length, first: (r.body && r.body.output2 || [])[0], last: (r.body && r.body.output2 || []).slice(-1)[0] }))
+    .catch(e => json(500, { ok: false, error: e.message }));
+  return true;
+}
+
 function handleAccessLog(req, res) {
   const path = (req.url || '').split('?')[0];
   if (path === '/visit-log') {
@@ -4011,7 +4040,7 @@ setInterval(() => { ghCron.tick().catch(e => console.error('[gh-cron] tick 실�
 
 const server = http.createServer((req, res) => {
   if (trade.handle(req, res)) return;
-  if (handleAccessLog(req, res) || handleJournal(req, res) || handleWatchlist(req, res) || handleThemes(req, res) || handleSubStatus(req, res) || handleLivePower(req, res) || handleLiveTop(req, res) || handleLiveAll(req, res) || handleLiveFlow(req, res) || handleLiveCttr(req, res) || handleLiveMarket(req, res) || handleStockInfo(req, res)) return;
+  if (handleAccessLog(req, res) || handleJournal(req, res) || handleWatchlist(req, res) || handleThemes(req, res) || handleSubStatus(req, res) || handleLivePower(req, res) || handleLiveTop(req, res) || handleLiveAll(req, res) || handleLiveFlow(req, res) || handleLiveCttr(req, res) || handleLiveMarket(req, res) || handleStockInfo(req, res) || handleHourlyDiag(req, res)) return;
   // /push-subscribe 는 GitHub Pages(다른 오리진)에서 fetch로 호출하므로 CORS 필요
   if (req.url === '/push-subscribe') {
     const origin = req.headers.origin;
