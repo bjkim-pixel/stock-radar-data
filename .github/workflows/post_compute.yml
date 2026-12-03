@@ -129,6 +129,10 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: python 328_market_overview_cache.py --report mo_cache_report.md
+      - name: Refresh view caches (v_stock_flow_periods, v_kospi_flow_daily)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python 330_view_cache.py --report view_cache_report.md
       - if: always()
         uses: ./.github/actions/publish-report
         with: { branch: sectorflow-report, file: sectorflow_report.md }
