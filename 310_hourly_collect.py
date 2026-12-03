@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """310_hourly_collect.py — 시간봉(1시간) 수집: 장 마감 후 GitHub Actions 에서 실행.
 오늘(KST) 봉 중 '끝난 시간(정시+3분 경과)'인데 DB 에 없는 종목·시간만 받는다(여러 번 돌려도 안전).
-16:05 실행 → 9~15시 봉 한꺼번에, 17·18·19·20시 실행 → 16·17·18·19시 봉.
+14:05→9~13시, 15:05→14시, 18:05→15~17시, 20:05→18~19시 (KST).
 봉 H = (H:00, (H+1):00] 분봉. 통합시세(UN) 우선, 거래량 있는 분봉이 하나도 없으면 KRX(J)(+16시 이후 NX)로 재조회.
 환경변수: KIS_TOKEN, KIS_APP_KEY, KIS_APP_SECRET, SUPABASE_DB_URL / 선택: ONLY_HOURS=9,10  DATE=YYYY-MM-DD
 """

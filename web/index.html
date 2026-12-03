@@ -2519,7 +2519,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="chart" id="dVolume"></div>
   </div>
 
-  <div class="card" id="dHourCard"><h3>시간대별 가격 <span class="r" style="font-weight:400;font-size:11px">1시간봉 · 최근 5거래일 · 마감 후 16:05 일괄 · 이후 매시간 <a class="lk" id="dHourRf" style="margin-left:6px">새로고침</a></span></h3>
+  <div class="card" id="dHourCard"><h3>시간대별 가격 <span class="r" style="font-weight:400;font-size:11px">1시간봉 · 최근 5거래일 · 14·15·18·20시 5분 수집 <a class="lk" id="dHourRf" style="margin-left:6px">새로고침</a></span></h3>
     <div class="qf seg" id="dHourDays" style="margin:6px 0 4px"></div>
     <div id="dHourBody"><div class="faint" style="font-size:12px">불러오는 중…</div></div>
   </div>
@@ -9481,7 +9481,7 @@ async function loadDetailHourly(code,reqId,day){
   day=days.includes(day)?day:(days.find(d=>have.has(d))||days[0]);
   dayBox.innerHTML=days.map(d=>`<button class="fchip" data-d="${d}" aria-pressed="${d===day}"${have.has(d)?"":' style="opacity:.45"'}>${d.slice(5)}</button>`).join("");
   dayBox.onclick=e=>{const b=e.target.closest("[data-d]");if(b)loadDetailHourly(code,reqId,b.dataset.d);};
-  if(!have.has(day)){body.innerHTML='<div class="faint" style="font-size:12px">'+day+' 시간봉은 아직 수집되지 않았습니다. 시간봉 수집은 2026-12-03부터 시작했고, 이후 거래일부터 최근 5거래일이 쌓입니다. 오늘 봉은 마감 후 16:05에 9~15시가 한꺼번에, 이후 17~20시 5분에 매시간 반영됩니다.</div>';$("#dHourRf").onclick=()=>loadDetailHourly(code,S_detailReqId,day);return;}
+  if(!have.has(day)){body.innerHTML='<div class="faint" style="font-size:12px">'+day+' 시간봉은 아직 수집되지 않았습니다. 시간봉 수집은 2026-12-03부터 시작했고, 이후 거래일부터 최근 5거래일이 쌓입니다. 오늘 봉은 14:05(9~13시), 15:05(14시), 18:05(15~17시), 20:05(18~19시)에 나눠 반영됩니다.</div>';$("#dHourRf").onclick=()=>loadDetailHourly(code,S_detailReqId,day);return;}
   $("#dHourRf").onclick=()=>loadDetailHourly(code,S_detailReqId,day);
   const R=rows.filter(r=>r.trade_date===day).sort((a,b)=>a.hour-b.hour);
   const hi=Math.max(...R.map(r=>+r.high)),lo=Math.min(...R.map(r=>+r.low)),o0=+R[0].open,c1=+R.at(-1).close;
