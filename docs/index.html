@@ -3324,6 +3324,7 @@ function ensureLiveConn(){
     if(m.type!=="price"||!m.code) return;
     S.livePrices[m.code]=m;
     updateLiveCell(m.code,m);
+    if(S.detWanted&&S.detWanted.has(m.code)) updateDetLive(m);
     if(S.favWanted.has(m.code)) updateFavLive(m.code,m);
     if(S.swLiveWanted&&S.swLiveWanted.has(m.code)) updateSwLive(m.code,m);
     if(S.liveTopWanted&&S.liveTopWanted.has(m.code)) liveTick(m.code,m);
@@ -3348,7 +3349,8 @@ function ensureLiveConn(){
 function liveWantOrdered(){
   if(document.hidden)return [];
   const g={trade:S.trdWanted,live:S.liveTopWanted,fav:S.favWanted,sw:S.swLiveWanted,perf:S.swingWanted,perf2:S.sangttaWanted};
-  const seq=[S.trdWanted,g[S.curTab],S.liveTopWanted,S.favWanted,S.swLiveWanted,S.swingWanted,S.sangttaWanted];
+  const dw=(S.curTab==="detail"&&S.detWanted)?S.detWanted:null;
+  const seq=[S.trdWanted,dw,g[S.curTab],S.liveTopWanted,S.favWanted,S.swLiveWanted,S.swingWanted,S.sangttaWanted];
   const out=[],seen=new Set();seq.forEach(x=>{if(x)for(const c of x)if(!seen.has(c)){seen.add(c);out.push(c);}});
   return out;
 }
@@ -3380,6 +3382,12 @@ const FAV_LIVE_MAX=25;   // KIS 슬롯 36 중 보유·청산용 여유를 남기
 const FAV_LIVE_PAUSED=false;   // 2026-11-16: 내 종목(관심종목)은 페이지를 보는 동안만 구독(다른 탭으로 가면 해제)
 function setFavLiveCodes(codes){ S.favWanted=new Set(FAV_LIVE_PAUSED?[]:codes); reconcileLiveSubscription(); }
 // 내 종목 표: 종가·등락률 셀을 KIS 실시간 체결가로 덮어쓴다(전략성과2와 같은 릴레이 웹소켓 사용)
+function updateDetLive(m){
+  if(m.price==null)return;
+  const a=$("#dPx"),b=$("#dPct");if(!a)return;
+  a.textContent=N(+m.price,0);a.title="KIS 실시간 체결가";
+  if(m.changePct!=null){const c=sgn(+m.changePct);a.className="num "+c;if(b){b.className="num "+c;b.textContent=pm(+m.changePct)+"%";}}
+}
 function updateFavLive(code,m){
   if(m.price==null)return;
   $$(`#favBody td[data-fclose="${code}"]`).forEach(c=>{c.textContent=N(+m.price,0);c.dataset.sortVal=m.price;c.title="KIS 실시간 체결가";});
@@ -5504,6 +5512,7 @@ function go(v,detailCode){
   if(cur2&&cur2!==v)S.prevView=cur2;
   if(v==="etf"&&cur2&&cur2!=="etf"&&cur2!=="detail")S.etfBack=cur2;
   if(v==="ovs"&&cur2&&cur2!=="ovs"){S.ovsBack=cur2;S.ovsBackY=scrollY;}   // ETF 페이지의 이전 화면(종목상세 왕복과 무관하게 유지)
+  if(S.curTab==='detail'&&v!=='detail'&&S.detWanted&&S.detWanted.size){S.detWanted=new Set();reconcileLiveSubscription();}
   if(S.curTab==='fav'&&v!=='fav'&&S.favWanted.size)setFavLiveCodes([]);
   if(S.curTab==='sw'&&v!=='sw'&&S.swLiveWanted&&S.swLiveWanted.size)setSwLiveCodes([]);
   if(S.curTab==='live'&&v!=='live')liveStop();
@@ -9496,9 +9505,9 @@ async function loadDetail(code){
     <div><div style="font-size:18px;font-weight:680">${holdBtn(code)}${favStar(code,"big")}${isEtf?'<span class="cd" style="color:var(--accent,#2f6fed);font-weight:700">ETF</span> ':""}${sum.name||code}<button type="button" class="btn ghost" id="dCopyName" title="종목명 복사" style="margin-left:8px;padding:1px 8px;font-size:11px;font-weight:500;vertical-align:middle">복사</button>
       <span class="faint" style="font-size:11.5px;font-weight:400">${code} · ${sum.market||""}</span></div>
       <div class="faint" style="font-size:11px">${rows.length}거래일 이력</div></div>
-    <div class="num ${sgn(+last.change_pct)}" style="font-size:28px;font-weight:730;letter-spacing:-.025em;line-height:1">${N(+last.close)}</div>
+    <div id="dPx" class="num ${sgn(+last.change_pct)}" style="font-size:28px;font-weight:730;letter-spacing:-.025em;line-height:1">${N(+last.close)}</div>
     <div style="display:flex;flex-direction:column;gap:2px">
-      <div class="num ${sgn(+last.change_pct)}" style="font-size:14px;font-weight:640">${pm(+last.change_pct)}%</div>
+      <div id="dPct" class="num ${sgn(+last.change_pct)}" style="font-size:14px;font-weight:640">${pm(+last.change_pct)}%</div>
       <div class="faint num" style="font-size:12px">${sum.market_cap!=null?N(+sum.market_cap/JO,1)+"조":"–"}</div>
       ${isEtf?"":`<div class="faint num" data-etfn="${code}" data-fmt="1" style="font-size:12px" title="이 종목을 구성종목(상위 30)에 담은 ETF 수 · 우리 DB 등록 ETF 기준"></div>`}
       ${isEtf?"":'<div class="faint num" id="dPer" style="font-size:12px;display:none"></div>'}
@@ -9514,6 +9523,7 @@ async function loadDetail(code){
       <div class="faint" style="font-size:12px">${isEtf?(sum.etf_field||"ETF"):"업종RS "+(sum.sector_rs_rank?sum.sector_rs_rank+"위":"–")}</div>
     </div>
     <div id="dLead" style="display:none;flex-direction:column;gap:2px;font-size:12px"></div>`;
+  S.detWanted=new Set([code]);if(S.livePrices[code])updateDetLive(S.livePrices[code]);reconcileLiveSubscription();
   if(!isEtf)perFill(code,+last.close,$("#dPer"));
   {const e=$("#dKw");kwLoadMap().then(m=>{const v=m[code];if(e&&v)e.innerHTML=`매집 6월 <b style="${kwStyle(v.r6)}">${kwFmt(v.r6)}</b> · 8월 <b style="${kwStyle(v.r8)}">${kwFmt(v.r8)}</b>`;});}
   const cpb=$("#dCopyName");

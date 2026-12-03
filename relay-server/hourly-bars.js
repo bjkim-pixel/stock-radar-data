@@ -31,7 +31,7 @@ function mergeMinutes(lists) {
 /* 분봉 → 시간봉(없으면 null). 거래대금은 분봉 거래량×분봉 종가 합(추정) */
 function buildBar(rows, hour) {
   const lo = hour * 3600, hi = (hour + 1) * 3600;
-  const r = rows.filter(x => x.t > lo && x.t <= hi).sort((a, b) => a.t - b.t);
+  const r = rows.filter(x => x.t > lo && x.t <= hi && x.v > 0).sort((a, b) => a.t - b.t);
   if (!r.length) return null;
   let h = -Infinity, l = Infinity, v = 0, amt = 0;
   for (const x of r) { h = Math.max(h, x.h || x.c); l = Math.min(l, x.l || x.c); v += x.v; amt += x.v * x.c; }
@@ -47,8 +47,8 @@ function createCollector(deps) {
   const S = { date: null, done: new Set(), tries: {}, running: false, mode: 'UN', codes: null, last: null, err: [] };
   const note = m => { S.err.unshift(new Date().toISOString().slice(11, 19) + ' ' + m); S.err.length = Math.min(S.err.length, 20); log('[시간봉] ' + m); };
 
-  async function fetchMin(code, t, hour) {
-    const mk = S.mode === 'UN' ? ['UN'] : ['J'].concat(hour >= 15 ? ['NX'] : []);
+  async function fetchMin(code, t, hour, forceJ) {
+    const mk = (S.mode === 'UN' && !forceJ) ? ['UN'] : ['J'].concat(hour >= 15 ? ['NX'] : []);
     const lists = []; let anyOk = false;
     for (const m of mk) {
       let r;
@@ -59,15 +59,18 @@ function createCollector(deps) {
         break;
       }
       if (r && r.ok) { anyOk = true; lists.push(parseMinuteRows(r.body)); }
-      else if (S.mode === 'UN' && m === 'UN') return { fail: true, msg: (r && r.body && (r.body.msg1 || r.body.msg_cd)) || ('HTTP ' + (r && r.http)) };
+      else if (S.mode === 'UN' && !forceJ && m === 'UN') return { fail: true, msg: (r && r.body && (r.body.msg1 || r.body.msg_cd)) || ('HTTP ' + (r && r.http)) };
       await sleep(paceMs);
     }
     return anyOk ? { rows: mergeMinutes(lists) } : { fail: true, msg: 'no ok' };
   }
-  async function barFor(code, hour) {
-    const a = await fetchMin(code, (hour + 1) * 3600, hour); if (a.fail) return a;
-    const b = await fetchMin(code, hour * 3600 + 1800, hour); if (b.fail) return b;
-    return { bar: buildBar(mergeMinutes([a.rows, b.rows]), hour) };
+  async function barFor(code, hour, forceJ) {
+    const a = await fetchMin(code, (hour + 1) * 3600, hour, forceJ); if (a.fail) return a;
+    const b = await fetchMin(code, hour * 3600 + 1800, hour, forceJ); if (b.fail) return b;
+    const bar = buildBar(mergeMinutes([a.rows, b.rows]), hour);
+    // 통합시세(UN)가 이 종목은 거래량 0 분봉만 주면 KRX(J)(+15시 이후 NX)로 다시 받아 본다
+    if (!bar && S.mode === 'UN' && !forceJ) { const r = await barFor(code, hour, true); if (r.bar) r.bar._src = hour >= 15 ? 'J+NX' : 'J'; return r; }
+    return { bar };
   }
   async function codesToday() {
     if (S.codes && S.codes.date === S.date) return S.codes.list;
@@ -89,7 +92,7 @@ function createCollector(deps) {
       first = false;
       if (r.fail) { fail++; if (fail <= 3) note(`${code} ${hour}시 실패: ${r.msg}`); continue; }
       if (!r.bar) { empty++; continue; }
-      ok++; buf.push({ trade_date: date, code, hour, ...r.bar, src: S.mode === 'UN' ? 'UN' : (hour >= 15 ? 'J+NX' : 'J') });
+      ok++; { const { _src, ...bar } = r.bar; buf.push({ trade_date: date, code, hour, ...bar, src: _src || (S.mode === 'UN' ? 'UN' : (hour >= 15 ? 'J+NX' : 'J')) }); }
       if (buf.length >= 200) await flush();
     }
     await flush();
