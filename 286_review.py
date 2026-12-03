@@ -352,6 +352,38 @@ def main():
                      "amt": f(r["trade_amount"]), "mc": f(r["market_cap"]), "sector": sec.get(r["code"]), "s": vs, "chk": chk,
                      "caught": any(v["k"] == "buy" for v in vs.values())})
 
+    # ④-2 A·C 가 놓친 종목의 당일 시간봉 분석(2026-12-04): 어떻게 올랐는지(갭·시가 직후 급등·특정 시간 점프·완만 상승)와 시간대별 전일 대비 경로
+    #      intraday_hourly 는 최근 5거래일만 보관 — 시간봉이 없는 날짜는 hourly 를 비워 둠(화면에서 숨김)
+    hmiss = [r for r in rows if not any(r["s"][L]["k"] == "buy" for L in ("A", "C"))]
+    hb = {}
+    if hmiss:
+        cur.execute("select code, hour, open::float o, high::float h, low::float l, close::float c, volume::float v from intraday_hourly where trade_date=%s and code = any(%s) order by code, hour",
+                    (D, [r["code"] for r in hmiss]))
+        for x in cur.fetchall(): hb.setdefault(x["code"], []).append(x)
+    nh = 0
+    for r in hmiss:
+        bars = [b for b in hb.get(r["code"], []) if (b["c"] or 0) > 0 and b["hour"] <= 19]
+        if not bars or not r.get("close") or not r.get("chg") or r["chg"] <= -99: continue
+        prev = r["close"] / (1 + r["chg"] / 100); op = bars[0]["o"] if bars[0]["hour"] == 9 and bars[0]["o"] else (r.get("open") or prev)
+        pp = lambda v: round((v / prev - 1) * 100, 2)
+        path = [{"h": b["hour"] + 1, "o": b["o"], "c": b["c"], "p": pp(b["c"]), "hi": pp(b["h"]), "lo": pp(b["l"])} for b in bars]   # h = 봉 끝 시각(9시 봉 → 10)
+        gap = round((op / prev - 1) * 100, 2); r1 = round((bars[0]["c"] / op - 1) * 100, 2) if bars[0]["hour"] == 9 and op else None
+        reg = [x for x in path if x["h"] <= 16]          # 정규장(~15:30) 봉만으로 유형 판정
+        steps, last = [], op
+        for x in reg:
+            steps.append((x["h"], round((x["c"] - last) / prev * 100, 2))); last = x["c"]   # 한 시간 봉의 전일 대비 %p 상승폭(첫 봉은 시가 기준)
+        jmp = max(steps, key=lambda t: t[1]) if steps else None
+        tot = round(r["chg"] - gap, 2)                  # 시가 이후 오른 폭(전일 대비 %p)
+        if gap >= 3: typ, ico = "갭 출발", "갭"
+        elif r1 is not None and r1 >= 5: typ, ico = "시가 직후 급등", "급등"
+        elif jmp and jmp[1] >= 5 and tot > 0 and jmp[1] / tot >= 0.5: typ, ico = f"{jmp[0]-1}~{jmp[0]}시 점프", "점프"
+        else: typ, ico = "완만 상승", "완만"
+        at = {x["h"]: x["p"] for x in path}
+        r["hourly"] = {"type": typ, "ico": ico, "gap": gap, "r1": r1, "jump": jmp[1] if jmp else None, "jumpAt": jmp[0] if jmp else None, "tot": tot,
+                       "p10": at.get(10), "p11": at.get(11), "p12": at.get(12), "p13": at.get(13), "path": path, "n": len(path)}
+        nh += 1
+    log(f"- 시간봉 분석 {nh}/{len(hmiss)}종목(A·C 모두 못 산 종목)")
+
     # ⑤ 탈락 원인 집계(못 잡은 종목 기준, 전략별)
     cnt = {}
     for row in rows:
@@ -385,7 +417,8 @@ def main():
             "caught": sum(1 for r in rows if r["caught"]), "picked": sum(1 for r in rows if any(v["k"] in ("buy", "pick") for v in r["s"].values())),
             "byL": {L: {"buy": sum(1 for r in rows if r["s"][L]["k"] == "buy"), "pick": sum(1 for r in rows if r["s"][L]["k"] == "pick"),
                         "fail": sum(1 for r in rows if r["s"][L]["k"] == "fail"), "univ": sum(1 for r in rows if r["s"][L]["k"] == "univ")} for L in LETTERS},
-            "nBuy": len(bought), "nDb": n_db, "nDiag": n_diag}
+            "nBuy": len(bought), "nDb": n_db, "nDiag": n_diag,
+            "hTypes": {t: sum(1 for r in rows if (r.get("hourly") or {}).get("ico") == t) for t in ("갭", "급등", "점프", "완만")}}
     payload = {"date": D, "summary": summ, "top": rows, "bought": bought, "fails": fails, "near": near, "outside": outside, "outsideErr": out_err,
                "strategies": {L: {"sid": runs[L][0], "name": (strat.get(runs[L][0]) or {}).get("name")} for L in runs}}
     log(f"- 상위 {len(rows)} 평균 {summ['topAvg']}% · 매수 {len(bought)}종목 평균 {summ['buyAvg']}% · 포착 {summ['caught']}/{len(rows)} · 진단행 {n_diag}")

@@ -12565,6 +12565,8 @@ async function rvLoad(d){
   const box=(l,v,c)=>`<div style="flex:1;min-width:120px;padding:8px 10px;border:1px solid var(--line,#ddd);border-radius:10px"><div class="faint" style="font-size:11.5px">${l}</div><div style="font-size:18px;font-weight:700" class="${c||""}">${v}</div></div>`;
   $("#rvSum").innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap">${box("+10%↑ 평균 등락률",pm(m.topAvg,2)+"%",sgn(m.topAvg))}${box("우리 매수 평균 수익률(종가)",m.buyAvg==null?"–":pm(m.buyAvg,2)+"%",sgn(m.buyAvg))}${box("+10%↑ 중 매수",`${N(m.caught)} / ${N(m.nTop)}`)}${box("상위 20 중 선정",`${N(m.picked)} / ${N(m.nTop)}`)}</div>
     <div class="faint" style="font-size:12px;margin-top:6px">${["A","C","D"].map(L=>{const b=bl[L]||{};return `<b>${L}</b> 매수 ${N(b.buy)} · 선정 ${N(b.pick)} · 탈락 ${N(b.fail)} · 대상 밖 ${N(b.univ)}`;}).join(" &nbsp;|&nbsp; ")}</div>`;
+  const ht=m.hTypes||{},hs=Object.entries(ht).filter(([,n])=>n>0);
+  if(hs.length)$("#rvMeta").textContent+=` · A·C 못 산 종목의 시간봉 유형: ${hs.map(([k,n])=>`${{갭:"갭 출발",급등:"시가 직후 급등",점프:"특정 시간 점프",완만:"완만 상승"}[k]} ${n}`).join(" · ")}`;
   const ord=(P.top||[]);
   $("#rvTop").innerHTML=ord.map((r,i)=>rvStock(r,i,d)).join("")||'<div class="load">자료 없음</div>';
   $$("#rvTop a.lk").forEach(a=>a.onclick=e=>{e.preventDefault();e.stopPropagation();go("detail",a.dataset.code);});
@@ -12586,12 +12588,24 @@ function rvTable(L,r){
   return `<div style="margin:8px 0 12px"><div style="font-weight:600;font-size:13px;margin-bottom:3px">${RV_NM[L]} ${rvChip({k:v.k,t:""}).split("</span>")[0]}</span> <span class="faint" style="font-size:11.5px;font-weight:400">${escH(sum)}${v.k==="pick"?" — "+escH(String(v.t||"").replace(/^선정·미매수 — /,"")):""}${nu&&nf?` · 확인 못 한 조건 ${nu}개`:""}</span></div>
     <div class="tw"><table class="rv-ct" style="font-size:11.5px;width:100%;table-layout:fixed"><colgroup><col style="width:24%"><col style="width:23%"><col style="width:24%"><col style="width:29%"></colgroup><thead><tr><th class="l">조건</th><th class="l">기준</th><th class="l">종목 현황</th><th class="l">미충족 이유</th></tr></thead><tbody>${tr||'<tr><td colspan="4" class="load">조건표 없음</td></tr>'}</tbody></table></div></div>`;
 }
+/* 복기(2026-12-04): A·C 가 못 산 종목의 당일 시간봉 — 유형(갭·시가 직후 급등·특정 시간 점프·완만 상승)과 시간대별 전일 대비 경로 */
+function rvHourly(r){
+  const h=r.hourly;if(!h||!h.path||!h.path.length)return "";
+  const col={갭:"#8e44ad",급등:"#c0392b",점프:"#d68910",완만:"#1a7f37"}[h.ico]||"#555",pts=h.path.filter(x=>x.h<=20),W=300,H=64,xs=pts.map(x=>x.h),x0=Math.min(...xs),x1=Math.max(...xs);
+  const lo=Math.min(0,...pts.map(x=>x.p)),hi=Math.max(1,...pts.map(x=>x.p)),X=v=>6+(v-x0)/Math.max(1,x1-x0)*(W-12),Y=v=>H-6-(v-lo)/(hi-lo||1)*(H-14);
+  const line=pts.map((x,i)=>(i?"L":"M")+X(x.h).toFixed(1)+","+Y(x.p).toFixed(1)).join("");
+  const svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:340px;height:${H}px;display:block"><line x1="6" x2="${W-6}" y1="${Y(0)}" y2="${Y(0)}" stroke="#bbb" stroke-dasharray="3 3"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2"/>${pts.map(x=>`<circle cx="${X(x.h).toFixed(1)}" cy="${Y(x.p).toFixed(1)}" r="2.6" fill="${col}"/>`).join("")}</svg>`;
+  const txt=[`갭 ${pm(h.gap,1)}%`,h.r1!=null?`첫 1시간 시가 대비 ${pm(h.r1,1)}%`:"",h.jump!=null?`가장 크게 오른 시간 ${h.jumpAt-1}~${h.jumpAt}시 ${pm(h.jump,1)}%p`:"",`시가 이후 ${pm(h.tot,1)}%p 상승`].filter(Boolean).join(" · ");
+  const row=pts.filter(x=>x.h<=16).map(x=>`<span style="white-space:nowrap">${x.h}시 <b class="${sgn(x.p)}">${pm(x.p,1)}%</b></span>`).join(" · ");
+  return `<div style="margin:6px 0 10px;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.035)"><div style="font-weight:600;font-size:13px;margin-bottom:3px">당일 시간봉 <span style="font-size:11px;padding:0 7px;border-radius:8px;border:1px solid ${col};color:${col};margin-left:4px">${escH(h.type)}</span> <span class="faint" style="font-size:11.5px;font-weight:400">A·C 모두 못 산 종목</span></div>
+    <div class="faint" style="font-size:11.5px;margin-bottom:2px">${txt}</div>${svg}<div class="faint" style="font-size:11px;line-height:1.7">전일 대비 종가 — ${row}</div></div>`;
+}
 function rvStock(r,i,d){
   const R=S.rv,k=d+"|"+r.code,op=R.open[k]==null?(i<3?1:0):R.open[k];
   const chips=["A","C","D"].map(L=>{const v=(r.s||{})[L]||{k:"none"},c=RV_K[v.k]||RV_K.none;return `<span style="font-size:11px;padding:0 6px;border-radius:8px;border:1px solid ${c[1]};color:${c[1]};font-weight:600;white-space:nowrap">${L} ${c[0]}</span>`;}).join(" ");
   return `<details data-c="${r.code}" ${op?"open":""} style="border:1px solid var(--line,#ddd);border-radius:10px;margin:8px 0;padding:6px 10px;${r.caught?"background:rgba(26,127,55,.06)":""}">
     <summary style="cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline"><b>${i+1}. <a class="lk" data-code="${r.code}">${escH(r.name)}</a></b> <span class="${sgn(r.chg)}" style="font-weight:700">${pm(r.chg,2)}%</span><span class="faint" style="font-size:11.5px">거래대금 ${r.amt?N(r.amt/EOK,0)+"억":"–"} · 시총 ${r.mc?fmtEokJo(r.mc/EOK):"–"} · ${escH(r.sector||"")}</span><span>${chips}</span></summary>
-    ${["A","C","D"].map(L=>rvTable(L,r)).join("")}</details>`;
+    ${rvHourly(r)}${["A","C","D"].map(L=>rvTable(L,r)).join("")}</details>`;
 }
 async function rvFailsRender(){
   const R=S.rv,n=+R.win||1,ds=(R.dates||[]).map(d=>d.trade_date).filter(d=>d<=R.cur).slice(0,n);
