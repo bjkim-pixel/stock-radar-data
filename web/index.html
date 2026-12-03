@@ -9454,6 +9454,19 @@ function detailWt(rows,isEtf){if(isEtf)return null;let k=-1,m=0;rows.forEach((r,
     return {w:m*100,close:+rows[k].close,d:rows[k].trade_date,who:cand[0][0],amt:cand[0][1]};}
 let S_detailReqId=0;
 /* 시간봉(intraday_hourly): 일반종목만, 최근 5거래일. 봉 H = H:00~(H+1):00 */
+function hourChart(el,R){
+  if(!el||!R.length)return;
+  const W=640,H=230,pl=44,pr=8,pt=8,pb=20,ph=140,vh=42,n=R.length,sw=(W-pl-pr)/n,bw=Math.min(34,sw*.6);
+  const hi=Math.max(...R.map(r=>+r.high)),lo=Math.min(...R.map(r=>+r.low)),pad=(hi-lo)*.08||hi*.01,top=hi+pad,bot=lo-pad;
+  const y=v=>pt+(top-v)/(top-bot)*ph,mv=Math.max(...R.map(r=>+r.volume))||1,vy0=pt+ph+6+vh;
+  const col=(o,c)=>c>=o?"#d6372b":"#2f6fd6";
+  let g="";
+  for(let k=0;k<=3;k++){const v=bot+(top-bot)*k/3,yy=y(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${yy}" y2="${yy}" stroke="currentColor" opacity=".12"/><text x="${pl-4}" y="${yy+3}" text-anchor="end" font-size="10" fill="currentColor" opacity=".6">${N(v,0)}</text>`;}
+  R.forEach((r,i)=>{const cx=pl+sw*i+sw/2,o=+r.open,c=+r.close,cl=col(o,c),yo=y(o),yc=y(c);
+    g+=`<line x1="${cx}" x2="${cx}" y1="${y(+r.high)}" y2="${y(+r.low)}" stroke="${cl}"/><rect x="${cx-bw/2}" y="${Math.min(yo,yc)}" width="${bw}" height="${Math.max(1.5,Math.abs(yo-yc))}" fill="${cl}"/>`;
+    const vh2=(+r.volume)/mv*vh;g+=`<rect x="${cx-bw/2}" y="${vy0-vh2}" width="${bw}" height="${vh2}" fill="${cl}" opacity=".55"/><text x="${cx}" y="${H-5}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">${String(r.hour).padStart(2,"0")}시</text>`;});
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="시간봉 차트">${g}</svg>`;
+}
 async function loadDetailHourly(code,reqId,day){
   const card=$("#dHourCard"),body=$("#dHourBody"),dayBox=$("#dHourDays");if(!card)return;
   const isEtf=!!(S.etfMap&&S.etfMap[code]);card.style.display=isEtf?"none":"";if(isEtf)return;
@@ -9471,7 +9484,9 @@ async function loadDetailHourly(code,reqId,day){
   const eok=v=>v==null?"–":(+v)>=1e8?N(+v/1e8,1)+"억":N(+v/1e4,0)+"만";
   body.innerHTML=`<div class="faint" style="font-size:12px;margin-bottom:6px"><b class="wthl">${day} ${String(R[0].hour).padStart(2,"0")}시~${String(R.at(-1).hour+1).padStart(2,"0")}시</b> · 시가 ${N(o0)} → 현재/마지막 ${N(c1)} <span class="${c1>=o0?"up":"down"}">(${pm((c1/o0-1)*100,1)}%)</span> · 고가 ${N(hi)} · 저가 ${N(lo)}</div>
     <div class="tw"><table><thead><tr><th class="l">시간</th><th>시가</th><th>고가</th><th>저가</th><th>종가</th><th>봉 등락</th><th>거래량</th><th>거래대금</th></tr></thead><tbody>${R.map(r=>{const ch=+r.open>0?(+r.close/+r.open-1)*100:0;return `<tr><td class="l">${String(r.hour).padStart(2,"0")}~${String(r.hour+1).padStart(2,"0")}시</td><td>${N(+r.open)}</td><td class="up">${N(+r.high)}</td><td class="down">${N(+r.low)}</td><td><b>${N(+r.close)}</b></td><td class="${ch>0?"up":ch<0?"down":""}">${pm(ch,2)}%</td><td>${N(+r.volume)}</td><td>${eok(r.amount)}</td></tr>`;}).join("")}</tbody></table></div>
+    <div id="dHourChart" style="margin:8px 0 6px"></div>
     <div class="note">1시간봉은 KIS 분봉을 모아 만든 값이며 거래대금은 분봉 거래량×종가 합으로 추정합니다. 최근 5거래일만 보관하고 이전 데이터는 자동 삭제됩니다.</div>`;
+  hourChart($("#dHourChart"),R);
 }
 async function loadDetail(code){
   if(!code)return;
