@@ -1718,6 +1718,8 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <div class="field"><label>대상<span class="pop"><b>일반종목 / ETF / 전체</b>
         <p>ETF는 가격·이동평균·거래량·개별RS 기준만 계산됩니다(수급·스마트머니 조건은 ETF에 적용되지 않아 통과하지 못합니다). 종목명을 누르면 ETF도 종목상세로 이동합니다.</p></span></label>
         <select id="fKind"><option value="stock">일반종목</option><option value="etf">ETF</option><option value="all" selected>전체 (일반+ETF)</option></select></div>
+      <div class="field"><label>시장</label>
+        <select id="fMkt"><option value="">전체</option><option value="KOSPI">KOSPI</option><option value="KOSDAQ">KOSDAQ</option></select></div>
       <div class="field"><label>인버스·레버리지 ETF</label>
         <select id="fInv"><option value="ex">제외</option><option value="in" selected>포함</option></select></div>
       <div class="field"><label>등락률 (%)</label>
@@ -7832,11 +7834,11 @@ async function trdMktStripLoad(){
       if(cl.length<10)return `<div><div class="lb">${nm} 10일 박스</div><div class="vl">–</div></div>`;
       const cur=cl[0],lo=Math.min(...cl),hi=Math.max(...cl),pos=hi===lo?50:(cur-lo)/(hi-lo)*100,[lb,cls]=pos<=25?["하단권","down"]:pos>=75?["상단권","up"]:["중간","dim"];
       return `<div><div class="lb">${nm} 10일 박스</div><div class="vl"><span class="${cls}">${lb}</span> ${N(pos,0)}%</div><div class="boxbar"><i style="left:${Math.min(100,Math.max(0,pos))}%"></i></div><div class="sb">${N(lo,0)}~${N(hi,0)}</div></div>`;};
-    const br=async(nm,m)=>{try{const [up,dn,tot]=await Promise.all([brCount(m,"gt.0",d),brCount(m,"lt.0",d),brCount(m,"not.is.null",d)]);
-      if(up==null||dn==null||!tot)return `<div><div class="lb">${nm} 상승·하락</div><div class="vl">–</div></div>`;
-      return `<div><div class="lb">${nm} 상승·하락</div><div class="vl"><span class="up">▲${N(up)}</span> <span class="down">▼${N(dn)}</span></div><div class="sb">보합 ${N(tot-up-dn)} · ${N(tot)}종목</div></div>`;}
-      catch(e){return `<div><div class="lb">${nm} 상승·하락</div><div class="vl">–</div></div>`;}};
-    const [b1,b2]=await Promise.all([br("KOSPI","KOSPI"),br("KOSDAQ","KOSDAQ")]);
+    const B=await getBreadth(d).catch(()=>null);
+    const br=(nm,m)=>{const x=B&&B[m];
+      if(!x||x.up==null||x.dn==null||!x.tot)return `<div><div class="lb">${nm} 상승·하락</div><div class="vl">–</div></div>`;
+      return `<div><div class="lb">${nm} 상승·하락</div><div class="vl"><span class="up">▲${brLink(m,"up",d,N(x.up))}</span> <span class="down">▼${brLink(m,"dn",d,N(x.dn))}</span></div><div class="sb">보합 ${N(x.tot-x.up-x.dn)} · ${N(x.tot)}종목</div></div>`;};
+    const b1=br("KOSPI","KOSPI"),b2=br("KOSDAQ","KOSDAQ");
     box.innerHTML=bx("KOSPI",mk)+bx("KOSDAQ",md)+b1+b2;
   }catch(e){TRD.msT=0;console.warn("자동매매 시장 띠",e);}
 }
@@ -7918,12 +7920,35 @@ async function brCount(mk,cmp,d){
   if(!r.ok)throw new Error("count "+r.status);
   const m=/\/(\d+)$/.exec(r.headers.get("content-range")||"");return m?+m[1]:null;
 }
-async function fillBreadth(d){
-  for(const [mk,id] of [["KOSPI","tdBrKospi"],["KOSDAQ","tdBrKosdaq"]]){
+// 상승·하락 종목수 — 날짜별로 한 번만 계산해 자동매매 상단 띠와 시장 탭 타일이 같은 값을 씁니다(실패하면 캐시 비움)
+function getBreadth(d){
+  S._br=S._br||{};
+  if(!S._br[d])S._br[d]=Promise.all(["KOSPI","KOSDAQ"].map(async mk=>{
     const [up,dn,tot]=await Promise.all([brCount(mk,"gt.0",d),brCount(mk,"lt.0",d),brCount(mk,"not.is.null",d)]);
+    return [mk,{up,dn,tot}];})).then(a=>Object.fromEntries(a)).catch(e=>{delete S._br[d];throw e;});
+  return S._br[d];
+}
+// 숫자(상승/하락)를 누르면 종목 후보가 그 시장·방향으로 필터링됩니다(클릭은 문서 전체 위임 처리)
+function brLink(mk,dir,d,txt){return `<a href="#" class="brlink ${dir==="up"?"up":"down"}" data-brmk="${mk}" data-brdir="${dir}" data-brd="${d}" title="${mk} ${dir==="up"?"상승":"하락"} 종목을 종목 후보에서 보기" style="color:inherit;text-decoration:underline dotted;text-underline-offset:3px">${txt}</a>`;}
+document.addEventListener("click",e=>{
+  const a=e.target.closest&&e.target.closest("a.brlink");if(!a)return;
+  e.preventDefault();
+  const mk=a.dataset.brmk,dir=a.dataset.brdir,d=a.dataset.brd;
+  $("#resetScr").onclick();
+  $("#fMkt").value=mk;$("#fKind").value="stock";$("#fLimit").value="300";$("#fSort").value="change_pct";
+  if(dir==="up"){$("#fChgMin").value="0.01";$("#fChgMax").value="";$("#fDir").value="desc";}
+  else{$("#fChgMin").value="";$("#fChgMax").value="-0.01";$("#fDir").value="asc";}
+  if(d)$("#fDate").value=d;
+  go("scr");
+  runScreener().catch(err=>status("err","조회 실패: "+err.message));
+});
+async function fillBreadth(d){
+  const B=await getBreadth(d);
+  for(const [mk,id] of [["KOSPI","tdBrKospi"],["KOSDAQ","tdBrKosdaq"]]){
+    const {up,dn,tot}=B[mk];
     if(up==null||dn==null||!tot){$("#"+id).textContent="–";continue;}
     const fl=tot-up-dn;
-    $("#"+id).innerHTML=`<span class="up">▲ ${N(up)}</span> <span class="faint">/</span> <span class="down">▼ ${N(dn)}</span>`;
+    $("#"+id).innerHTML=`<span class="up">▲ ${brLink(mk,"up",d,N(up))}</span> <span class="faint">/</span> <span class="down">▼ ${brLink(mk,"dn",d,N(dn))}</span>`;
     $("#"+id+"Sub").textContent=`보합 ${N(fl)} · 우리 DB ${N(tot)}종목 기준 · ${d}`;
   }
 }
@@ -8907,7 +8932,7 @@ function makeFilterFn(root,ids){
     const f={chgMin:num(ids.chgMin),chgMax:num(ids.chgMax),capMin:num(ids.capMin),
       capMax:num(ids.capMax),amtMin:num(ids.amtMin),volMin:num(ids.volMin),
             sec:$(ids.sector,root).value,
-      ma:ids.ma?$(ids.ma,root).value:"",ph:ids.ph?$(ids.ph,root).value:""};
+      ma:ids.ma?$(ids.ma,root).value:"",ph:ids.ph?$(ids.ph,root).value:"",mkt:ids.mkt?$(ids.mkt,root).value:""};
     const cap=+r.market_cap/JO, amt=+r.trade_amount/EOK, chg=+r.change_pct;
     const vol=r.vol_ratio20_prev==null?null:+r.vol_ratio20_prev;
     const rs=r.rs20_vs_mkt==null?null:+r.rs20_vs_mkt;
@@ -8919,6 +8944,7 @@ function makeFilterFn(root,ids){
     if(f.amtMin!=null&&amt<f.amtMin)return false;
     if(f.volMin!=null&&(vol==null||vol<f.volMin))return false;
     if(f.sec&&r.sector!==f.sec)return false;
+    if(f.mkt&&r.market!==f.mkt)return false;
     if(f.ma){const m={close:+r.close,ma5:r.ma5!=null?+r.ma5:null,ma20:r.ma20!=null?+r.ma20:null,ma60:r.ma60!=null?+r.ma60:null,ma120:r.ma120!=null?+r.ma120:null};
       if(!MA_COND[f.ma](m))return false;}
     if(f.ph&&S.dPhMap&&!f.ph.split(",").includes(S.dPhMap[r.code]||"NEUTRAL"))return false;
@@ -8957,7 +8983,7 @@ function makeFilterFn(root,ids){
   };
 }
 const SCR_IDS={chgMin:"#fChgMin",chgMax:"#fChgMax",capMin:"#fCapMin",capMax:"#fCapMax",
-  amtMin:"#fAmtMin",volMin:"#fVolMin",sector:"#fSector",ma:"#fMa",ph:"#fPh"};
+  amtMin:"#fAmtMin",volMin:"#fVolMin",sector:"#fSector",ma:"#fMa",ph:"#fPh",mkt:"#fMkt"};
 const FLOW_FILTER_IDS={chgMin:"#gChgMin",chgMax:"#gChgMax",capMin:"#gCapMin",capMax:"#gCapMax",
   amtMin:"#gAmtMin",volMin:"#gVolMin",sector:"#gSector"};
 const screenerFilterPass=makeFilterFn($("#v-scr"),SCR_IDS);
@@ -9379,7 +9405,7 @@ const SCR_DEFAULTS={"#fChgMin":"1","#fChgMax":"","#fCapMin":"","#fCapMax":"","#f
 $("#resetScr").onclick=()=>{
   Object.entries(SCR_DEFAULTS).forEach(([i,v])=>$(i).value=v);
   $("#fLimit").value="50";$("#fSort").value="weight_per_share";$("#fDir").value="desc";$("#fKw").value="";$("#fDivMin").value="";$("#fDivBasis").value="ttm";$("#fDart").value="";$("#fDartP").value="7";$("#fSmx").value="";$("#fSmxW").value=DET_PER_DEF;
-  $("#fSector").value="";$("#fMa").value="";$("#fPh").value="";$("#fKind").value="all";$("#fInv").value="in";
+  $("#fSector").value="";$("#fMa").value="";$("#fPh").value="";$("#fMkt").value="";$("#fKind").value="all";$("#fInv").value="in";
   $$(".fchip",$("#v-scr")).forEach(b=>b.setAttribute("aria-pressed","false"));};
 $("#runFlowFilter").onclick=()=>loadFlowLists().catch(e=>status("err","조회 실패: "+e.message));
 $("#resetFlowFilter").onclick=()=>{
