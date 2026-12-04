@@ -2259,8 +2259,9 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div id="gmSum"></div>
     <div style="display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;margin:4px 0 10px">
     <div class="qf seg" id="gmTabSel" style="margin:0">
+      <button class="fchip" data-v="HM" aria-pressed="true">한미 시황</button>
       <button class="fchip" data-v="US" aria-pressed="false">미국 주식</button>
-      <button class="fchip" data-v="KR" aria-pressed="true">한국 주식</button>
+      <button class="fchip" data-v="KR" aria-pressed="false">한국 주식</button>
       <button class="fchip" data-v="GL" aria-pressed="false">글로벌 주식</button>
       <button class="fchip" data-v="WK" aria-pressed="false">주봉 추세</button>
     </div>
@@ -8133,7 +8134,7 @@ function renderTodayFlow(raw){
    국면 = 1M·3M 초과수익 부호: 주도(+,+) · 개선(1M+, 3M−) · 약화(1M−, 3M+) · 소외(−,−).
    카드: 기간 시작가 점선, 기간 최고가 빨간 점, 숫자 = 당일 등락률(마이너스는 괄호).
    당일 상승 상위 3개는 붉은 배경, 하락 상위 3개는 푸른 배경. 카드를 누르면 크게 보기. */
-S.gm={tab:"KR",packs:{},big:null,bigN:126,allN:null};
+S.gm={tab:"HM",packs:{},big:null,bigN:126,allN:null};
 const GM_PER_LBL={252:"1년",126:"6개월",63:"3개월",21:"1개월",ytd:"연초 이후"};
 const GM_PH={lead:"주도",impr:"개선",weak:"약화",lag:"소외"};
 const gmF=v=>v==null?"–":(v<0?`(${Math.abs(v).toFixed(2)})`:v.toFixed(2));
@@ -8160,8 +8161,11 @@ async function gmVk(row){
     if(g&&!g.keys.includes("index:VKOSPI")){const i=g.keys.indexOf("index:KOSPI");g.keys.splice(i<0?g.keys.length:i+1,0,"index:VKOSPI");}
   }catch(e){console.warn("vkospi",e);}
 }
+/* 2026-12-04: "한미 시황"(미국 vs 한국 한눈에 보기)은 탭 맨 왼쪽의 별도 페이지, 나머지 탭은 기존 차트만 */
+function gmShow(tab){const hm=tab==="HM";$("#gmSum").style.display=hm?"":"none";$("#gmBody").style.display=hm?"none":"";}
 async function loadGlobal(tab){
-  tab=tab||S.gm.tab; S.gm.tab=tab;
+  tab=tab||S.gm.tab; S.gm.tab=tab; gmShow(tab);
+  if(tab==="HM"){await gmSummary();return;}
   if(!S.gm.packs[tab]){
     $("#gmBody").innerHTML='<div class="note">불러오는 중…</div>';
     const r=await q("global_pack",`select=as_of,updated_at,payload&tab=eq.${tab}`).catch(()=>[]);
@@ -8170,7 +8174,6 @@ async function loadGlobal(tab){
   }
   if(tab==="KR"){await gmRsKR();await gmVk(S.gm.packs.KR);}
   if(S.gm.tab===tab)renderGlobal(S.gm.packs[tab]);
-  gmSummary();
 }
 
 /* ── 글로벌시황 상단 요약: 미국(왼쪽) | 한국(오른쪽) 같은 꼭지로 비교 (2026-11-28). 새 수집 없이 global_pack(US·KR) + v_sector_rank/sector_daily 재사용.
@@ -8279,8 +8282,8 @@ $("#gmTabSel").addEventListener("seg-change",e=>{S.gm.big=null;loadGlobal(e.deta
 $("#gmPerSel").addEventListener("seg-change",e=>{
   S.gm.allN=e.detail==="def"?null:+e.detail;
   if(S.gm.allN)S.gm.bigN=S.gm.allN;
+  if(S.gm.tab==="HM"){gmSummary();return;}
   const pk=S.gm.packs[S.gm.tab]; if(pk)renderGlobal(pk);
-  gmSummary();
 });
 function gmWin(p,period){
   if(period==="ytd"){const y=p.as_of.slice(0,4);const i=p.dates.findIndex(d=>d.slice(0,4)===y);return i<0?p.dates.length:p.dates.length-i;}
@@ -12709,7 +12712,7 @@ async function aiGoGlobal(tab,name){
     const key=Object.keys(items).find(k=>items[k].n===name);
     if(!key)continue;
     aiNav(()=>go("gm"));
-    S.gm.tab=t;S.gm.big=key;S.gm.bigN=126;
+    S.gm.tab=t;S.gm.big=key;S.gm.bigN=126;gmShow(t);
     $$("#gmTabSel .fchip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===t?"true":"false"));
     renderGlobal(pk);
     setTimeout(()=>{const el=document.querySelector(`#gmBody [data-gmk="${CSS.escape(key)}"]`);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");}},150);
