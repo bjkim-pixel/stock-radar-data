@@ -1502,7 +1502,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="tw scrlike" id="tdTopWrap4"><table><thead></thead><tbody id="tdTopBody4"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
     <div class="td-top3-t">52주 신고가 (오늘 52주 최고 종가 갱신 · 거래대금 큰 순)</div>
     <div class="tw scrlike" id="tdTopWrap5"><table><thead></thead><tbody id="tdTopBody5"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
-    <div class="td-top3-t">역대 신고가 (상장 이후 최고 종가 갱신 · 거래대금 큰 순)</div>
+    <div class="td-top3-t">52주 신고가 근처 (52주 최고가 대비 −15% 이내 · 오늘 신고가 제외 · 거래대금 큰 순)</div>
     <div class="tw scrlike" id="tdTopWrap6"><table><thead></thead><tbody id="tdTopBody6"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
     <div class="td-top3-t">위쪽 매물대 없거나 적은 순 (상승률 무관 · 위쪽 매물대 금액 작은 순 · 20위)</div>
     <div class="tw scrlike" id="tdTopWrap7"><table><thead></thead><tbody id="tdTopBody7"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
@@ -8752,7 +8752,7 @@ S.tdTopMode=S.tdTopMode||"d0"; S.tdDayRows=S.tdDayRows||{};
 const TD_TOP_LISTS=[["#tdTopBody",r=>+r.market_cap||0],["#tdTopBody2",r=>+r.trade_amount||0],["#tdTopBody3",r=>(r.change_pct==null?-1e9:+r.change_pct)],["#tdTopBody4",r=>(r.weight_per_share==null?-1e9:+r.weight_per_share)],
 /* 2026-12-01: 신고가·위쪽 매물대 표 — 3번째 값 = {f:대상 조건, n:표시 개수, v:기준값 칸} */
 ["#tdTopBody5",r=>+r.trade_amount||0,{f:r=>!!r.is_new_high,n:10,v:r=>"<b>"+N((+r.trade_amount||0)/EOK,0)+"억</b>"}],
-["#tdTopBody6",r=>+r.trade_amount||0,{f:r=>!!r.is_new_high_all,n:10,v:r=>"<b>"+N((+r.trade_amount||0)/EOK,0)+"억</b>"}],
+["#tdTopBody6",r=>+r.trade_amount||0,{f:r=>!r.is_new_high&&!r.is_new_high_all&&r.pct_from_high!=null&&+r.pct_from_high>=-15&&+r.pct_from_high<0,n:10,v:r=>"<b>"+N((+r.trade_amount||0)/EOK,0)+"억</b> <small class=\"dim\">"+N(+r.pct_from_high,1)+"%</small>"}],   /* 2026-12-04: 역대 신고가 → 52주 신고가 근처(−15% 이내) */
 ["#tdTopBody7",r=>-Math.round((+r.above_high_supply_eok||0)*100)+(+r.change_pct||0)/1000,{f:r=>r.above_high_supply_eok!=null,n:20,v:r=>"<b>"+fmtEokJo(+r.above_high_supply_eok)+"</b>"}]];
 function tdTopListOf(pool,li){const [,fn,o]=TD_TOP_LISTS[li];return [...pool].filter(r=>!o||o.f(r)).sort((a,b)=>fn(b)-fn(a)).slice(0,o?o.n:10);}
 async function tdTopLoadDays(){
