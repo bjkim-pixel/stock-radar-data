@@ -16,7 +16,7 @@ def sim(rows, i, e, stop_pct=5, fail=False, H=None, tmax=0):
     for k in range(i, len(rows)):
         o, h, l, c = rows[k][1:5]
         if k > i and o <= stop: return pnl + left * (o / e - 1) * 100, k - i, "손절갭" if left == 1 else "본전갭"
-        if l <= stop: return pnl + left * (stop / e - 1) * 100, k - i, "손절" if left == 1 else "본전"
+        if (l if k > i else c) <= stop: return pnl + left * (stop / e - 1) * 100, k - i, "손절" if left == 1 else "본전"
         if left == 1 and h >= t1: pnl += 0.5 * 15; left = 0.5; stop = e
         if left == 0.5 and h >= t2: return pnl + 0.5 * 30, k - i, "익절2"
         if fail and k == i and c < H * 0.97 and k + 1 < len(rows):
@@ -42,9 +42,13 @@ def main():
             elif pc >= H and pc <= H * 1.10:
                 th = pc * 1.01
                 if h >= th and o <= pc * 1.05: cands[rows[i][0]].append((rows[i - 1][5], "추세", code, i, max(o, th), pc))
-    def run(label, **kw):
+    cur.execute("select trade_date, index_close, index_ma20 from market_daily where market='KOSPI' and index_close is not null order by trade_date")
+    km = cur.fetchall(); up = {}
+    for j in range(1, len(km)): up[km[j][0]] = km[j-1][2] is not None and float(km[j-1][1]) > float(km[j-1][2])   # 전일 코스피가 20일선 위
+    def run(label, mkt=False, **kw):
         res = []
         for d in sorted(cands):
+            if mkt and not up.get(d, True): continue
             for amt, kind, code, i, e, H in sorted(cands[d], reverse=True)[:3]:
                 r, n, why = sim(by[code], i, e, H=H, **kw); res.append((d, kind, r - COST, n, why))
         if not res: log(f"{label}: 없음"); return
@@ -61,9 +65,9 @@ def main():
         for t in res: mon[str(t[0])[:7]].append(t[2])
         log("- 월별 합: " + " · ".join(f"{m[2:]} {sum(v):+.0f}%({len(v)})" for m, v in sorted(mon.items())))
     run("기본(−5% 손절 · +15/+30 2분할 · 본전 스톱)")
-    run("+ 돌파 실패 청산(당일 종가 < H×0.97 → 다음날 시가)", fail=True)
-    run("+ 시간 청산 20거래일", tmax=20)
-    run("+ 돌파 실패 + 시간 20일", fail=True, tmax=20)
+    run("+ 손절 −7%", stop_pct=7)
+    run("+ 시장 필터(전일 코스피 20일선 위)", mkt=True)
+    run("+ 시장 필터 + 돌파 실패 청산", mkt=True, fail=True)
 
 if __name__ == "__main__":
     try: main()
