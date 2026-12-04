@@ -44,7 +44,9 @@ def main():
                 if h >= th and o <= pc * 1.05: cands[rows[i][0]].append((rows[i - 1][5], "추세", code, i, max(o, th), pc))
     cur.execute("select trade_date, index_close, index_ma20 from market_daily where market='KOSPI' and index_close is not null order by trade_date")
     km = cur.fetchall(); up = {}
-    for j in range(1, len(km)): up[km[j][0]] = km[j-1][2] is not None and float(km[j-1][1]) > float(km[j-1][2])   # 전일 코스피가 20일선 위
+    cl = [float(x[1]) for x in km]
+    for j in range(21, len(km)): up[km[j][0]] = cl[j-1] > sum(cl[j-21:j-1]) / 20   # 전일 코스피 종가 > 그 20일 평균(직접 계산)
+    log(f"- 시장 필터 통과일 {sum(up.values())}/{len(up)}")
     def run(label, mkt=False, **kw):
         res = []
         for d in sorted(cands):
