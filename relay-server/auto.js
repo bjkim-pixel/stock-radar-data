@@ -776,9 +776,9 @@ function createAuto(deps) {
   /* ── 주도주 추세(전략 G, 2026-12-04 · 333 백테스트) ──
      관찰 목록 = 전일 v_screener 의 오늘의 종목 네 목록(거래대금·상승률·무게/주식수 상위 N, 52주 신고가) ∩ 상승 추세(종가>20일선>60일선 · 52주 최고종가 −10% 이내) → 장중 시세(시가 위 · 30분 전보다 상승) → 후보에만 체결강도 · 코스피 시장 필터(전략 F와 공유) */
   const ld = { data: null, key: '', building: null, snap: {}, snapDate: '' };
-  const ldOpts = P => ({ ldTopN: P.ldTopN == null ? 20 : +P.ldTopN, ldNearHighPct: P.ldNearHighPct == null ? 10 : +P.ldNearHighPct, ldMaxRise: P.ldMaxRise == null ? 15 : +P.ldMaxRise, ldCttr: P.ldCttr == null ? 110 : +P.ldCttr });
+  const ldOpts = P => ({ ldTopN: P.ldTopN == null ? 20 : +P.ldTopN, ldMaxRise: P.ldMaxRise == null ? 15 : +P.ldMaxRise, ldCttr: P.ldCttr == null ? 110 : +P.ldCttr });
   async function loadLdWatch(P, date) {
-    const o = ldOpts(P), key = `${date}|${o.ldTopN}|${o.ldNearHighPct}`;
+    const o = ldOpts(P), key = `${date}|${o.ldTopN}`;
     if (ld.data && ld.key === key) return ld.data;
     if (ld.building && ld.building.key === key) return ld.building.p;
     const p = (async () => {

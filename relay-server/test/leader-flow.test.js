@@ -29,7 +29,7 @@ async function rig({ mktUp = true, price = 10100, cttr = 120 } = {}) {
       if (p.startsWith('market_daily')) return mk;
       if (p.startsWith('v_screener?select=code,name,sector,close,ma20')) return p.includes('offset=0') ? [
         { code: '035420', name: 'NAVER', sector: 'IT', close: 9800, ma20: 9500, ma60: 9000, pct_from_high: -2, trade_amount: 50e9, change_pct: 2, weight_per_share: 5, is_new_high: false },
-        { code: '000660', name: '추세아님', sector: 'IT', close: 8000, ma20: 8500, ma60: 9000, pct_from_high: -20, trade_amount: 60e9, change_pct: 1, weight_per_share: 1, is_new_high: false }] : [];
+        { code: '000660', name: '신고가종목', sector: 'IT', close: 8000, ma20: 8500, ma60: 9000, pct_from_high: 0, trade_amount: 60e9, change_pct: 1, weight_per_share: 1, is_new_high: true }] : [];
       if (p.startsWith('v_screener?select=trade_date')) return [{ trade_date: '2027-01-12' }];
       if (p.startsWith('v_screener')) return p.includes('offset=0') ? [{ code: '035420', close: 9800, sector: 'IT', rs20_pctl: 70 }] : [];
       if (p.startsWith('daily_price?select=trade_date')) return [{ trade_date: prevD }];
@@ -46,7 +46,7 @@ async function rig({ mktUp = true, price = 10100, cttr = 120 } = {}) {
   return { c, A, runs, sent, at, quote };
 }
 
-test('09:30 주도주(거래대금 상위·상승 추세) → 시장가 매수 · 손절 −7% · +15/+30% 2분할 · 추세 아닌 종목은 관찰 제외', async () => {
+test('09:30 주도주(거래대금 상위) → 시장가 매수 · 손절 −7% · +15/+30% 2분할 · 신고가 종목은 관찰 제외', async () => {
   const { c, A, runs, at, quote } = await rig();
   try {
     at(9, 30); quote(10100);
@@ -54,8 +54,8 @@ test('09:30 주도주(거래대금 상위·상승 추세) → 시장가 매수 �
     const P = runs.r && runs.r.payload;
     assert.ok(P, '오늘 기록');
     assert.deepEqual(P.picks.map(p => p.code), ['035420'], JSON.stringify(P.stat || P));
-    assert.equal(P.stat.base, 1, '관찰 목록: 추세 통과 1종목');
-    assert.ok(P.picks[0].reasons.some(r => /주도주: 거래대금 2위/.test(r)), P.picks[0].reasons.join('|'));
+    assert.equal(P.stat.base, 1, '관찰 목록: 신고가 제외 1종목');
+    assert.ok(P.picks[0].reasons.some(r => /주도주: 거래대금 1위/.test(r)), P.picks[0].reasons.join('|'));
     const o = P.orders && P.orders['035420'];
     if (process.env.DBG) console.log('P', JSON.stringify({ k: Object.keys(P), d: P.decision, o: P.orders, notice: P.notice, st: P.stat }).slice(0, 1800));
     assert.ok(o && o.plan, JSON.stringify(P.decision || P.stat));
