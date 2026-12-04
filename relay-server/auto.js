@@ -701,7 +701,7 @@ function createAuto(deps) {
      관찰 목록 = 전일 v_screener 에서 52주 최고종가 −15% 이내(전일 신고가 포함) 종목(하루 한 번 캐시) → 장중 시세로 돌파·임박 판정(시가 위 · 30분 전보다 상승) → 후보에만 체결강도 조회 · 코스피 시장 필터 */
   const nh = { data: null, key: '', building: null, snap: {}, snapDate: '', mkt: null, mktKey: '' };
   const nhOpts = P => ({ nhNearPct: P.nhNearPct == null ? 15 : +P.nhNearPct, nhBreakPct: P.nhBreakPct == null ? 0.5 : +P.nhBreakPct, nhImminentPct: P.nhImminentPct == null ? 3 : +P.nhImminentPct, nhExtMax: P.nhExtMax == null ? 10 : +P.nhExtMax,
-    nhCttrBreak: P.nhCttrBreak == null ? 110 : +P.nhCttrBreak, nhCttrNear: P.nhCttrNear == null ? 130 : +P.nhCttrNear, nhLiqMinEok: P.nhLiqMinEok == null ? 10 : +P.nhLiqMinEok });
+    nhCttrBreak: P.nhCttrBreak == null ? 110 : +P.nhCttrBreak, nhCttrNear: P.nhCttrNear == null ? 130 : +P.nhCttrNear, nhLiqMinEok: P.nhLiqMinEok == null ? 10 : +P.nhLiqMinEok, openRiseMax: P.openRiseMax == null ? 8 : +P.openRiseMax });
   async function loadNhWatch(P, date) {
     const o = nhOpts(P), key = `${date}|${o.nhNearPct}|${o.nhLiqMinEok}`;
     if (nh.data && nh.key === key) return nh.data;
@@ -756,14 +756,18 @@ function createAuto(deps) {
       for (let i = sn.length - 1; i >= 0; i--) if (nowMs - sn[i].t >= 25 * 60e3) { px30 = sn[i].p; break; }
       if (q.price > 0 && (!sn.length || nowMs - sn[sn.length - 1].t >= 5 * 60e3)) sn.push({ t: nowMs, p: q.price });
       if (held && held.has(w.code)) continue;
+      if ((+P.amtMinEok || 0) > 0 && !(q.amt >= P.amtMinEok * 1e8)) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: [`거래대금 ${Math.round((q.amt || 0) / 1e8)}억 (하한 ${P.amtMinEok}억)`] }); continue; }
       let ev = NH.evaluate(w, q, o, undefined, px30);
       if (!ev.pass) { if (ev.m.kind !== 'far' || (q.changePct || 0) >= 1.5) rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: ev.fails }); continue; }
       const r = await D.fetchCttr(w.code).catch(() => null), ct = r && r.cttr != null ? +r.cttr : null;
       ev = NH.evaluate(w, q, o, ct, px30);
       if (!ev.pass) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: ev.fails }); continue; }
+      const [fl, pw] = await Promise.all([D.fetchFlow(w.code).catch(e => ({ err: String(e) })), D.fetchPower(w.code).catch(e => ({ err: String(e) }))]);
+      const fv = evalFlow({ price: q.price }, fl, pw, null, { ...P, noCttr: true });
+      if (!fv.pass) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: fv.fails }); continue; }
       const s0 = scr.map[w.code], c = { code: w.code, name: q.name || w.name, price: q.price, open: q.open, high: q.high, low: q.low, changePct: q.changePct, vol: q.vol, amt: q.amt,
-        sector: w.sector || (s0 && s0.sector) || `미분류-${w.code}`, rs20: s0 ? num(s0.rs20_pctl) : null, smx: null, m: { fq: null, oq: null, pq: null, cttr: ct, fAmt: null, oAmt: null, pAmt: null, w52: null }, nh: { H: w.H, over: ev.m.over, kind: ev.m.kind, px30 } };
-      c.score = NH.score(ev.m, w); c.reasons = NH.reasons(ev.m, w);
+        sector: w.sector || (s0 && s0.sector) || `미분류-${w.code}`, rs20: s0 ? num(s0.rs20_pctl) : null, smx: null, m: { ...fv.m, cttr: ct }, nh: { H: w.H, over: ev.m.over, kind: ev.m.kind, px30 } };
+      c.score = NH.score(ev.m, w); c.reasons = NH.reasons(ev.m, w); if (fv.m.fAmt != null) c.reasons.push(`수급(잠정): 외국인 ${Math.round(fv.m.fAmt / 1e8 * 10) / 10}억 · 기관 ${Math.round(fv.m.oAmt / 1e8 * 10) / 10}억 · 프로그램 ${Math.round(fv.m.pAmt / 1e8 * 10) / 10}억 순매수 · 거래대금 ${Math.round((q.amt || 0) / 1e8)}억`);
       passed.push(c); stat.flowPass++;
     }
     const { pick, dropped } = rankAndPick(passed, P.poolTop, P.sectorMax);
@@ -776,7 +780,7 @@ function createAuto(deps) {
   /* ── 주도주 추세(전략 G, 2026-12-04 · 333 백테스트) ──
      관찰 목록 = 전일 v_screener 의 오늘의 종목 네 목록(거래대금·상승률·무게/주식수 상위 N, 52주 신고가) ∩ 상승 추세(종가>20일선>60일선 · 52주 최고종가 −10% 이내) → 장중 시세(시가 위 · 30분 전보다 상승) → 후보에만 체결강도 · 코스피 시장 필터(전략 F와 공유) */
   const ld = { data: null, key: '', building: null, snap: {}, snapDate: '' };
-  const ldOpts = P => ({ ldTopN: P.ldTopN == null ? 20 : +P.ldTopN, ldMaxRise: P.ldMaxRise == null ? 15 : +P.ldMaxRise, ldCttr: P.ldCttr == null ? 110 : +P.ldCttr });
+  const ldOpts = P => ({ ldTopN: P.ldTopN == null ? 20 : +P.ldTopN, openRiseMax: P.openRiseMax == null ? 8 : +P.openRiseMax, ldCttr: P.ldCttr == null ? 110 : +P.ldCttr });
   async function loadLdWatch(P, date) {
     const o = ldOpts(P), key = `${date}|${o.ldTopN}`;
     if (ld.data && ld.key === key) return ld.data;
@@ -821,14 +825,18 @@ function createAuto(deps) {
       for (let i = sn.length - 1; i >= 0; i--) if (nowMs - sn[i].t >= 25 * 60e3) { px30 = sn[i].p; break; }
       if (q.price > 0 && (!sn.length || nowMs - sn[sn.length - 1].t >= 5 * 60e3)) sn.push({ t: nowMs, p: q.price });
       if (held && held.has(w.code)) continue;
+      if ((+P.amtMinEok || 0) > 0 && !(q.amt >= P.amtMinEok * 1e8)) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: [`거래대금 ${Math.round((q.amt || 0) / 1e8)}억 (하한 ${P.amtMinEok}억)`] }); continue; }
       let ev = LD.evaluate(w, q, o, undefined, px30);
       if (!ev.pass) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: ev.fails }); continue; }
       const r = await D.fetchCttr(w.code).catch(() => null), ct = r && r.cttr != null ? +r.cttr : null;
       ev = LD.evaluate(w, q, o, ct, px30);
       if (!ev.pass) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: ev.fails }); continue; }
+      const [fl, pw] = await Promise.all([D.fetchFlow(w.code).catch(e => ({ err: String(e) })), D.fetchPower(w.code).catch(e => ({ err: String(e) }))]);
+      const fv = evalFlow({ price: q.price }, fl, pw, null, { ...P, noCttr: true });
+      if (!fv.pass) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: fv.fails }); continue; }
       const s0 = scr.map[w.code], c = { code: w.code, name: q.name || w.name, price: q.price, open: q.open, high: q.high, low: q.low, changePct: q.changePct, vol: q.vol, amt: q.amt,
-        sector: w.sector || (s0 && s0.sector) || `미분류-${w.code}`, rs20: s0 ? num(s0.rs20_pctl) : null, smx: null, m: { fq: null, oq: null, pq: null, cttr: ct, fAmt: null, oAmt: null, pAmt: null, w52: null }, ld: { tags: w.tags, px30 } };
-      c.score = LD.score(ev.m, w); c.reasons = LD.reasons(ev.m, w);
+        sector: w.sector || (s0 && s0.sector) || `미분류-${w.code}`, rs20: s0 ? num(s0.rs20_pctl) : null, smx: null, m: { ...fv.m, cttr: ct }, ld: { tags: w.tags, px30 } };
+      c.score = LD.score(ev.m, w); c.reasons = LD.reasons(ev.m, w); if (fv.m.fAmt != null) c.reasons.push(`수급(잠정): 외국인 ${Math.round(fv.m.fAmt / 1e8 * 10) / 10}억 · 기관 ${Math.round(fv.m.oAmt / 1e8 * 10) / 10}억 · 프로그램 ${Math.round(fv.m.pAmt / 1e8 * 10) / 10}억 순매수 · 거래대금 ${Math.round((q.amt || 0) / 1e8)}억`);
       passed.push(c); stat.flowPass++;
     }
     const { pick, dropped } = rankAndPick(passed, P.poolTop, P.sectorMax);

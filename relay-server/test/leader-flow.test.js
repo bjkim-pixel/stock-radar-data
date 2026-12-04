@@ -7,7 +7,7 @@ const { createAuto } = require('../auto');
 const { fakeDb, boot } = require('./paper-harness');
 const MIN = 60e3, DAY = 86400e3;
 
-async function rig({ mktUp = true, price = 10100, cttr = 120 } = {}) {
+async function rig({ mktUp = true, price = 10100, cttr = 120, flow = { fq: 100, oq: 100 }, amt = 2e10 } = {}) {
   const db = fakeDb(); db.t.stocks.set('035420', { code: '035420', nxt_ok: false, security_type: 'STOCK' });
   const c = await boot(db, {});
   const runs = {}, cfg = { main: { on: true, liveOn: true, perStockKrw: 1000000 } }, sent = [];
@@ -38,8 +38,8 @@ async function rig({ mktUp = true, price = 10100, cttr = 120 } = {}) {
     sbWrite: async (p, m, b) => { b.forEach(x => { if (p.startsWith('auto_runs')) runs.r = JSON.parse(JSON.stringify(x)); else if (x && x.key) cfg[x.key] = JSON.parse(JSON.stringify(x.value)); }); },
     sendTelegram: async t => sent.push(t), kstNow: kst, isTradingDay: () => true, now: () => c.st.clock, prevTradingDay: prevTD,
     paper: c.t.paper, getQuote: async code => ({ ...(await c.t.getQuote(code, true)), strength: cttr }), loadChart: async () => Array.from({ length: 30 }, (_, i) => ({ close: 9000 + i * 30, high: 9100 + i * 30, low: 8900 + i * 30, trade_amount: 5e10, individual_net: 0, trade_date: new Date(Date.parse(date0 + 'T00:00:00Z') - (30 - i) * DAY).toISOString().slice(0, 10) })),
-    pbQuotes: async codes => codes.map(code => ({ code, name: 'NAVER', price, open: price - 150, high: price, low: 9800, changePct: 3, vol: 4e5, amt: 4e9 })),
-    livePool: async () => [], fetchFlow: async () => ({ err: 'x' }), fetchPower: async () => ({ pgQty: 100 }), fetchCttr: async () => ({ cttr }), marketState: async () => null, marketIdx: async () => ({ 코스피: 0.2, 코스닥: 0.1 }),
+    pbQuotes: async codes => codes.map(code => ({ code, name: 'NAVER', price, open: price - 150, high: price, low: 9800, changePct: 3, vol: 4e5, amt })),
+    livePool: async () => [], fetchFlow: async () => flow, fetchPower: async () => ({ pgQty: 100 }), fetchCttr: async () => ({ cttr }), marketState: async () => null, marketIdx: async () => ({ 코스피: 0.2, 코스닥: 0.1 }),
   });
   const at = (hh, mm) => { c.st.clock = Date.parse(`${date0}T00:00:00+09:00`) + (hh * 60 + mm) * MIN; };
   const quote = p => { const st = c.st; st.price = p; st.asks = Array.from({ length: 10 }, (_, i) => [p + 10 * (i + 1), 100]); st.bids = Array.from({ length: 10 }, (_, i) => [p - 10 * i, 100]); st.low = Math.min(st.low, p); st.high = Math.max(st.high, p); };
@@ -77,4 +77,16 @@ test('체결강도가 기준(110) 미달이면 사지 않고 이유를 남김', 
 test('시장 필터: 전일 코스피가 20일 평균 아래면 쉼', async () => {
   const r3 = await rig({ mktUp: false });
   try { r3.at(9, 30); r3.quote(10100); await r3.A.tick(); const P = r3.runs.r.payload; assert.deepEqual((P.picks || []).map(p => p.code), []); assert.match(P.stat.scanErr || '', /시장 필터/); } finally { await r3.c.close(); }
+});
+
+test('외국인·기관 순매도 또는 거래대금 100억 미만이면 사지 않고 이유를 남김', async () => {
+  for (const o of [{ flow: { fq: 100, oq: -5 } }, { amt: 5e9 }]) {
+    const { c, A, runs, at, quote } = await rig(o);
+    try {
+      at(10, 0); quote(10100);
+      await A.tick();
+      const P = runs.r && runs.r.payload;
+      assert.ok(!(P && P.picks && P.picks.length), JSON.stringify(o));
+    } finally { await c.close(); }
+  }
 });

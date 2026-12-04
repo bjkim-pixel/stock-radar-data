@@ -1,7 +1,7 @@
 'use strict';
 /* 전략 G "주도주 추세"(2026-12-04, 333 일봉 백테스트): 오늘의 종목 네 목록 — 거래대금·상승률·무게/주식수 상위 N — 에 든 종목 중
-   (52주 신고가 종목은 전략 F 몫이라 제외, 이동평균·고점 거리 조건 없음) 종목을, 장중 시가 위·30분 전보다 오르고 체결강도가 받쳐 주면 산다. 이미 +15% 오른 종목은 추격하지 않는다. */
-const DEF = { ldTopN: 20, ldMaxRise: 15, ldCttr: 110, ldMktFilter: true };
+   (52주 신고가 종목은 전략 F 몫이라 제외, 이동평균·고점 거리 조건 없음) 종목을, 장중 시가 위·30분 전보다 오르고 체결강도가 받쳐 주면 산다. 시가 대비 +8% 넘게 오른 종목은 추격하지 않는다. */
+const DEF = { ldTopN: 20, openRiseMax: 8, ldCttr: 110, ldMktFilter: true };
 const PREF_RE = /우[A-C]?$|\d우[A-C]?\(|우선주/;
 const isPref = name => PREF_RE.test(name || '');
 const top = (rows, key, n, f = () => true) => new Map(rows.filter(r => f(r) && r[key] != null && !isNaN(+r[key])).sort((a, b) => +b[key] - +a[key]).slice(0, n).map((r, i) => [r.code, i + 1]));
@@ -27,7 +27,7 @@ function watchList(rows, o = DEF) {
 function evaluate(w, q, P = {}, cttr, px30 = null) {
   const o = { ...DEF, ...P }, fails = [], m = { chg: q && q.changePct, cttr: cttr == null ? null : cttr, px30 };
   if (!q || !(q.price > 0)) return { pass: false, fails: ['시세 없음'], m };
-  if (q.changePct >= o.ldMaxRise) fails.push(`오늘 이미 +${(+q.changePct).toFixed(1)}% (추격 한도 +${o.ldMaxRise}%)`);
+  if (q.open > 0 && Math.round((q.price / q.open - 1) * 1e4) / 100 > o.openRiseMax) fails.push(`시가 대비 +${((q.price / q.open - 1) * 100).toFixed(1)}% (추격 한도 +${o.openRiseMax}%)`);
   if (q.open > 0 && !(q.price > q.open)) fails.push(`시가 ${Math.round(q.open).toLocaleString('ko-KR')}원 이하`);
   if (px30 != null && !(q.price > px30)) fails.push(`30분 전(${Math.round(px30).toLocaleString('ko-KR')}원)보다 낮음`);
   if (!fails.length && cttr !== undefined && o.ldCttr > 0) { if (cttr == null) fails.push('체결강도 자료 없음'); else if (cttr < o.ldCttr) fails.push(`체결강도 ${Math.round(cttr)}% (기준 ${o.ldCttr}%)`); }

@@ -2,7 +2,7 @@
 /* 전략 F "52주 신고가 돌파"(2026-12-04, 331 일봉 백테스트): 오늘의 종목의 52주 신고가·신고가 −15% 이내 종목 중
    ① 52주 최고종가를 돌파했거나 ② 돌파 임박(−3% 이내)이면서 체결강도가 높고, 시가 위·30분 전보다 오르는 중이면 산다.
    이미 넘었어도 넘은 폭이 +10% 이내면(상승 추세) 대상. 매도 계획(손절 5%, +15%·+30% 2분할, 첫 익절 뒤 본전)은 전략 설정이 만든다. */
-const DEF = { nhNearPct: 15, nhBreakPct: 0.5, nhImminentPct: 3, nhExtMax: 10, nhCttrBreak: 110, nhCttrNear: 130, nhLiqMinEok: 10, maxRisePct: 29.5, nhMktFilter: true };
+const DEF = { nhNearPct: 15, nhBreakPct: 0.5, nhImminentPct: 3, nhExtMax: 10, nhCttrBreak: 110, nhCttrNear: 130, nhLiqMinEok: 10, maxRisePct: 29.5, openRiseMax: 8, nhMktFilter: true };
 const PREF_RE = /우[A-C]?$|\d우[A-C]?\(|우선주/;
 const isPref = name => PREF_RE.test(name || '');
 
@@ -32,6 +32,7 @@ function evaluate(w, q, P = {}, cttr, px30 = null) {
   if (m.kind === 'far') fails.push(`52주 최고종가 ${Math.round(w.H).toLocaleString('ko-KR')}원까지 ${(-over).toFixed(1)}% (임박 기준 ${o.nhImminentPct}% 이내)`);
   if (over > o.nhExtMax) fails.push(`신고가 위 +${over.toFixed(1)}% (추격 한도 +${o.nhExtMax}%)`);
   if (q.changePct >= o.maxRisePct) fails.push('상한가 근처');
+  if (q.open > 0 && Math.round((q.price / q.open - 1) * 1e4) / 100 > o.openRiseMax) fails.push(`시가 대비 +${((q.price / q.open - 1) * 100).toFixed(1)}% (추격 한도 +${o.openRiseMax}%)`);
   if (q.open > 0 && !(q.price > q.open)) fails.push(`시가 ${Math.round(q.open).toLocaleString('ko-KR')}원 이하`);
   if (px30 != null && !(q.price > px30)) fails.push(`30분 전(${Math.round(px30).toLocaleString('ko-KR')}원)보다 낮음`);
   if (!fails.length && cttr !== undefined && m.cttrMin > 0) { if (cttr == null) fails.push('체결강도 자료 없음'); else if (cttr < m.cttrMin) fails.push(`체결강도 ${Math.round(cttr)}% (기준 ${m.cttrMin}%)`); }
