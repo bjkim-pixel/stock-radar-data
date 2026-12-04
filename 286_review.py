@@ -89,9 +89,11 @@ def main():
     strat = {r["id"]: r for r in cur.fetchall()}
     cur.execute("select strategy_id, payload from auto_runs where trade_date=%s", (D,))
     runs = {}
+    runs_all = []   # 2026-12-04: 오늘 산 종목 표는 A·C·D 만이 아니라 가상으로 매수한 모든 전략(E·F 포함)을 대상으로
     for r in cur.fetchall():
         p = r["payload"] or {}; L = p.get("letter") or (strat.get(r["strategy_id"], {}).get("params") or {}).get("letter")
         side = ((strat.get(r["strategy_id"], {}).get("params") or {}).get("execMode") or "paper")
+        if r["strategy_id"] in strat and side == "paper": runs_all.append((L or "·", r["strategy_id"], p))
         if L in LETTERS and r["strategy_id"] in strat and side == "paper":
             if L not in runs or len(p.get("picks") or []) > len(runs[L][1].get("picks") or []): runs[L] = (r["strategy_id"], p)
     log(f"- 대상 전략: " + ", ".join(f"{L}={runs[L][0]}" for L in sorted(runs)))
@@ -121,12 +123,20 @@ def main():
     # ③ 오늘 매수한 종목(A·C·D 가상) + 종가 기준 수익률
     bought = []
     allbuy = {}
-    for L, (sid, p) in runs.items():
+    for L, sid, p in runs_all:
         names = {x["code"]: x.get("name") for x in p.get("picks") or []}
+        pkm = {x["code"]: x for x in p.get("picks") or []}
         for code, o in (p.get("orders") or {}).items():
             if not o or o.get("st") not in ("filled", "partial") and not (f(o.get("filled")) or 0) > 0: continue
             allbuy.setdefault(code, []).append(L)
-            bought.append({"letter": L, "code": code, "name": names.get(code) or code, "avg": f(o.get("avg")) or f(o.get("buy")), "qty": o.get("filled") or o.get("qty")})
+            pk = pkm.get(code) or {}; ck = (o.get("snap") or {}).get("checks") or {}
+            at = o.get("at")
+            kst = datetime.datetime.utcfromtimestamp(at / 1000 + 9 * 3600).strftime("%H:%M") if isinstance(at, (int, float)) and at > 0 else None
+            sc = pk.get("score") or {}
+            bought.append({"letter": L, "sid": sid, "sname": (strat.get(sid) or {}).get("name"), "code": code, "name": names.get(code) or code,
+                           "avg": f(o.get("avg")) or f(o.get("buy")), "qty": o.get("filled") or o.get("qty"), "at": kst,
+                           "reasons": [str(x) for x in (pk.get("reasons") or [])][:8], "score": sc.get("total") if isinstance(sc, dict) else None,
+                           "chk": {k: v for k, v in ck.items() if isinstance(v, dict)}})
     if bought:
         cur.execute("select code, close, change_pct::float chg from daily_price where trade_date=%s and code = any(%s)", (D, [b["code"] for b in bought]))
         cl = {r["code"]: r for r in cur.fetchall()}

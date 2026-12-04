@@ -2823,7 +2823,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div id="rvFails"></div>
     <div id="rvNear" style="margin-top:10px"></div>
   </div>
-  <div class="card" style="margin-top:12px"><h3>오늘 자동매매로 산 종목 <span class="r">종가 기준</span></h3>
+  <div class="card" style="margin-top:12px"><h3>오늘 자동매매로 산 종목 <span class="r">종가 기준 · 손실 종목은 매수 때 충족한 조건 표시</span></h3>
     <div class="tw"><table><thead><tr><th>전략</th><th class="l">종목</th><th>매수가</th><th>종가</th><th>수익률</th><th>+10%↑</th></tr></thead><tbody id="rvBuy"></tbody></table></div>
   </div>
   <div class="card" style="margin-top:12px"><h3>DB 밖 상승 종목 <span class="r">최대 10개 · 전략 대상 아님</span></h3>
@@ -12573,7 +12573,14 @@ async function rvLoad(d){
   $$("#rvTop details").forEach(el=>el.addEventListener("toggle",()=>{R.open[d+"|"+el.dataset.c]=el.open?1:0;}));
   $("#rvAllOpen").onclick=()=>$$("#rvTop details").forEach(el=>{el.open=true;});$("#rvAllShut").onclick=()=>$$("#rvTop details").forEach(el=>{el.open=false;});
   const B=P.bought||[];
-  $("#rvBuy").innerHTML=B.length?B.map(b=>`<tr><td>${b.letter}</td><td class="l">${escH(b.name)}</td><td>${N(b.avg,0)}</td><td>${N(b.close,0)}</td><td class="${sgn(b.ret)}">${b.ret==null?"–":pm(b.ret,2)+"%"}</td><td>${b.inTop?"✓":""}</td></tr>`).join(""):'<tr><td colspan="6" class="load">오늘 자동매매 매수가 없습니다</td></tr>';
+  const rvWhy=b=>{   // 이 종목을 어떤 전략이 어떤 조건을 충족해 샀는지(선정 사유 + 주문 직전 확인값)
+    const ck=b.chk||{},ex=[];
+    if(ck.cttr&&ck.cttr.v!=null)ex.push(`매수 직전 체결강도 ${N(ck.cttr.v,0)}%${ck.cttr.min?` (기준 ${N(ck.cttr.min,0)}%↑)`:""}`);
+    if(ck.openRise&&ck.openRise.v!=null)ex.push(`시가 대비 +${N(ck.openRise.v,1)}%${ck.openRise.max?` (상한 ${N(ck.openRise.max,0)}%)`:""}`);
+    const rs=(b.reasons||[]).map(escH).concat(ex);
+    return `<div style="font-size:12px;line-height:1.55"><b>${escH(b.sname||b.letter)}</b>${b.at?` · 주문 ${b.at}`:""}${b.score!=null?` · 점수 ${N(b.score,1)}`:""}${rs.length?`<ul style="margin:3px 0 0 16px;padding:0">${rs.map(x=>`<li>${x}</li>`).join("")}</ul>`:'<div class="faint">조건 기록이 없습니다(예전 기록)</div>'}</div>`;
+  };
+  $("#rvBuy").innerHTML=B.length?B.map(b=>{const loss=b.ret!=null&&b.ret<0;return `<tr><td title="${escH(b.sname||"")}">${b.letter}</td><td class="l">${escH(b.name)}</td><td>${N(b.avg,0)}</td><td>${N(b.close,0)}</td><td class="${sgn(b.ret)}">${b.ret==null?"–":pm(b.ret,2)+"%"}</td><td>${b.inTop?"✓":""}</td></tr><tr><td colspan="6" class="l" style="padding:2px 8px 8px"><details${loss?" open":""}><summary class="faint" style="font-size:11.5px;cursor:pointer">${loss?"손실 — 산 이유(전략·충족 조건)":"산 이유(전략·충족 조건)"}</summary>${rvWhy(b)}</details></td></tr>`;}).join(""):'<tr><td colspan="6" class="load">오늘 자동매매 매수가 없습니다</td></tr>';
   const O=P.outside||[];
   $("#rvOut").innerHTML=O.length?O.map(o=>`<tr><td class="l">${escH(o.name)}</td><td>${escH(o.kind||"")}</td><td class="${sgn(o.chg)}">${pm(o.chg,2)}%</td><td>${o.amt?N(o.amt/EOK,0):"–"}</td></tr>`).join(""):`<tr><td colspan="4" class="load">${P.outsideErr?"불러오지 못함 — "+escH(P.outsideErr):"없음"}</td></tr>`;
   $("#rvOutNote").textContent="증권사 상승률 순위 상위 30 중 우리 DB에 없는 종목입니다. 추가할지는 직접 정하세요(자동 등록하지 않음)."+(P.outsideErr&&O.length?" ※ "+P.outsideErr:"");
