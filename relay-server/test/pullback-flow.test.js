@@ -50,7 +50,7 @@ async function rig({ hourRows = [], hourPx = 10650, pExtra = {}, smx = [{ win: '
     sendTelegram: async t => sent.push(t), kstNow: kst, isTradingDay: () => true, now: () => c.st.clock,
     prevTradingDay: d => { let x = Date.parse(d + 'T00:00:00Z') - DAY; while (!isWk(new Date(x).toISOString().slice(0, 10))) x -= DAY; return new Date(x).toISOString().slice(0, 10); },
     paper: c.t.paper, getQuote: code => c.t.getQuote(code, true), loadChart: async () => Array.from({ length: 30 }, (_, i) => ({ close: 9000 + i * 30, high: 9100 + i * 30, low: 8900 + i * 30, trade_amount: 5e10, individual_net: 0, trade_date: wd(30 - i) })),
-    pbQuotes: async codes => codes.map(code => ({ code, name: 'NAVER', price: priceToday, open: 10200, high: 10700, low: 10100, changePct: -6, vol: 4e5, amt: 4.3e9 })),
+    pbQuotes: async codes => codes.map(code => ({ code, name: 'NAVER', price: priceToday, open: 10200, high: 10700, low: 10100, changePct: -6, vol: 4e5, amt: 2e10 })),
     pbMinuteClose: async (code, sec) => { const v = typeof hourPx === 'function' ? hourPx(sec) : hourPx; return v ? { px: v, mkt: 'UN', at: '15:00' } : null; },
     livePool: async () => [], fetchFlow: async () => ({ err: 'x' }), fetchPower: async () => ({ pgQty: 100 }), fetchCttr: async () => ({ cttr: 60 }), marketState: async () => null, marketIdx: async () => ({ 코스피: 0.2, 코스닥: 0.1 }),
   });

@@ -678,6 +678,7 @@ function createAuto(deps) {
       const q = qm.get(w.code);
       if (!q) { stat.errs++; continue; }
       if (held && held.has(w.code)) continue;
+      if ((+P.amtMinEok || 0) > 0 && !(q.amt >= P.amtMinEok * 1e8)) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: [`거래대금 ${Math.round((q.amt || 0) / 1e8)}억 (하한 ${P.amtMinEok}억)`] }); continue; }
       let ev = OH.evaluate(w, q, { ...o, cttrMin: 0 }, null);   // 체결강도는 나머지가 다 통과한 종목만 조회
       if (!ev.pass) { if ((q.changePct || 0) >= 1.5) rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: ev.fails }); continue; }
       let ct = null;

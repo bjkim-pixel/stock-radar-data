@@ -71,11 +71,12 @@ test('09:15 포착 → 자동 가상 매수(종목당 100만원) → 15:14 남�
   } finally { await c.close(); }
 });
 
-test('거래대금 하한: 오전(09~12시) 50억 · 12시부터 100억 — 기본값과 선정 시각별 적용', async () => {
+test('거래대금 하한: 모든 시간 100억 — 기본값과 예전 저장본 상향', async () => {
   const S = require('../auto-strategy'), b = S.BUILTIN.find(x => x.id === 'ignite-default'), P = S.validate(b.kind, b.preset).val;
-  assert.equal(P.amtMinEok, 50); assert.equal(P.amtMinEokPm, 100); assert.equal(P.amtPmFrom, '12:00');
-  // 예전 기본값(30억)이 그대로 저장된 시동 전략은 50억으로 올라가고, 직접 바꾼 값(70억)은 유지
+  assert.equal(P.amtMinEok, 100); assert.equal(P.amtMinEokPm, 100); assert.equal(P.amtPmFrom, '12:00');
+  // 2026-12-04: 모든 전략 공통 거래대금 100억 — 예전 저장본(30·70억)은 100억으로 올라가고, 100억 이상으로 올린 값은 유지
   const mk = amt => S.createStore({ sbGet: async p => p.startsWith('auto_strategies?') ? [{ id: 'x', name: 'x', kind: 'intraday', enabled: true, archived: false, version: 1, params: { ...b.preset, amtMinEok: amt } }] : [], sbWrite: async () => {} });
-  assert.equal((await mk(30).list()).find(s => s.id === 'x').params.amtMinEok, 50);
-  assert.equal((await mk(70).list()).find(s => s.id === 'x').params.amtMinEok, 70);
+  assert.equal((await mk(30).list()).find(s => s.id === 'x').params.amtMinEok, 100);
+  assert.equal((await mk(70).list()).find(s => s.id === 'x').params.amtMinEok, 100);
+  assert.equal((await mk(300).list()).find(s => s.id === 'x').params.amtMinEok, 300);
 });
