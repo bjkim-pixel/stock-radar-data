@@ -26,7 +26,7 @@ const ENUM = {
   unfilledEnd: { cancel: '취소', keep: '장 마감까지 유지' },
   execMode: { paper: '가상(가상 엔진으로 주문)', dryrun: '드라이런(실제 계좌로 금액·점검만, 주문은 가상)', live: '실전(실제 계좌로 주문)' },
   pbRef: { close: '기준봉 종가', open: '기준봉 시가', vwap: '기준봉 평균가(거래대금÷거래량)' },
-  selector: { flow: '수급 돌파(외국인·기관·프로그램 + 체결강도)', ignite: '장초 상승 포착(거래 붙으며 오르기 시작하는 종목)', pullback: '눌림목(3개월 내 기준봉 시가 아래로 빠진 뒤 스마트머니 유지 확인 → 시가 돌파 매수)', overhead: '매물대 공백 돌파(위쪽 개인 매물대가 가벼운 종목이 거래대금·상승률이 터지며 전일 고가를 돌파)', inverse: '인버스·사이드카(지수 ETF 매매: 하락 국면 보유 · 외국인 동반 순매도 · 매도 사이드카 반등)' },
+  selector: { flow: '수급 돌파(외국인·기관·프로그램 + 체결강도)', ignite: '장초 상승 포착(거래 붙으며 오르기 시작하는 종목)', pullback: '눌림목(3개월 내 기준봉 시가 아래로 빠진 뒤 스마트머니 유지 확인 → 시가 돌파 매수)', newhigh: '52주 신고가 돌파(오늘의 종목 52주 신고가·−15% 이내 종목이 신고가를 돌파하거나 돌파 임박·상승 추세일 때)', overhead: '매물대 공백 돌파(위쪽 개인 매물대가 가벼운 종목이 거래대금·상승률이 터지며 전일 고가를 돌파)', inverse: '인버스·사이드카(지수 ETF 매매: 하락 국면 보유 · 외국인 동반 순매도 · 매도 사이드카 반등)' },
   invMode: { regime: 'A 하락 국면 보유(코스피200 < 60일선이면 보유)', flow: 'B 외국인 현물·선물 동반 순매도 다음날 장중 매수', sidecar: 'C 매도 사이드카 반등 매수(이틀째 정리)' },
   invCode: { '114800': 'KODEX 인버스(1X)', '252670': 'KODEX 200선물인버스2X', '251340': 'KODEX 코스닥150선물인버스', '0197X0': 'SOL SK하이닉스단일종목인버스2X', '069500': 'KODEX 200(1X)', '122630': 'KODEX 레버리지(2X)', '494310': 'KODEX 반도체레버리지(2X)' },
   sizeMode: { fixed: '고정(종목당 금액)', balance: '계좌 잔고 기준 자동' },
@@ -101,6 +101,14 @@ const SCHEMA = {
     F('ohVolX', '매물대 공백 돌파', '매수: 등락률이 평소 일간 변동폭의 이 배 이상(아래 최소 상승률과 큰 쪽)', 'num', 1.5, { min: 0, max: 5, step: 0.1 }),
     F('ohMinRise', '매물대 공백 돌파', '매수: 최소 상승률 %', 'num', 3, { min: 1, max: 15, step: 0.5 }),
     F('ohHoldDays', '매물대 공백 돌파', '시간 청산: 매수 후 이 거래일째 15:05 에 남은 수량 전량 매도(0 = 시간 청산 없음)', 'num', 0, { min: 0, max: 120, step: 1 }),
+    F('nhNearPct', '52주 신고가', '관찰 대상: 전일 종가가 52주 최고종가보다 이 % 이내로 낮은 종목(전일 신고가 포함)', 'num', 15, { min: 5, max: 30, step: 1 }),
+    F('nhBreakPct', '52주 신고가', '돌파 판정: 현재가가 52주 최고종가보다 이 % 이상 높음', 'num', 0.5, { min: 0, max: 3, step: 0.1 }),
+    F('nhImminentPct', '52주 신고가', '돌파 임박: 52주 최고종가까지 남은 거리가 이 % 이내(체결강도 기준 더 높음)', 'num', 3, { min: 0.5, max: 8, step: 0.5 }),
+    F('nhExtMax', '52주 신고가', '추격 한도: 이미 넘은 종목은 신고가 위 이 % 이내일 때만(상승 추세 · 너무 오른 종목 제외)', 'num', 10, { min: 2, max: 30, step: 1 }),
+    F('nhCttrBreak', '52주 신고가', '돌파·추세 매수: 체결강도 이상(%)', 'num', 110, { min: 0, max: 300, step: 5 }),
+    F('nhCttrNear', '52주 신고가', '돌파 임박 매수: 체결강도 이상(%)', 'num', 130, { min: 0, max: 300, step: 5 }),
+    F('nhLiqMinEok', '52주 신고가', '관찰 조건: 전일 거래대금이 이 억원 이상(0 = 제한 없음)', 'num', 10, { min: 0, max: 500, step: 5 }),
+    F('nhMktFilter', '52주 신고가', '시장 필터: 전일 코스피(합성지수)가 그 앞 20일 평균 아래면 오늘 신규 매수 쉼', 'bool', true),
     F('invMode', '인버스·사이드카', '전략 종류(A·B·C)', 'enum', 'regime', { opts: ENUM.invMode }),
     F('invCode', '인버스·사이드카', '매매할 ETF', 'enum', '114800', { opts: ENUM.invCode }),
     F('invMaDays', '인버스·사이드카', '하락 국면 기준: 코스피200이 이 일수 이동평균선 아래(A·C)', 'num', 60, { min: 20, max: 120, step: 5, unit: '일' }),
@@ -346,6 +354,11 @@ const OVERHEAD_PRESET = { selector: 'overhead', capMinEok: 0, capMaxEok: 0, amtM
   buyType: 'market', stopPct: 5, rr: 5, minRr: 0, tpStyle: 'fixed', tp1Pct: 15, tp2Pct: 30, tp1Share: 50, runnerPct: 30, ratchet: true, trail: 2, flatOn: false, execMode: 'paper',
   ohUpPct: 50, ohMaxEok: 50, ohLiqMinEok: 10, ohAmtX: 3, ohVolX: 1.5, ohMinRise: 3, ohHoldDays: 0 };
 BUILTIN.push({ id: 'overhead-default', name: '매물대 공백 돌파', kind: 'intraday', builtin: true, preset: OVERHEAD_PRESET, desc: '위쪽 개인 매물대(전일 종가~+50%)가 50억 이하로 가볍고(업종이 지주사·금융인 종목 제외, 개인 계좌수 8월 대비 100% 이하만) 20일 평균 거래대금 10억↑인 종목(금융·지주·우선주 제외)이, 장중 거래대금이 평균의 3배↑ · 등락률이 평소 변동폭의 1.5배(최소 3%)↑ · 전일 고가 돌파 · 체결강도 110↑이면 09:20부터 10분마다 포착해 가상 매수(종목당 100만원·하루 3종목) · 매수가 −5% 손절, +15%·+30% 2분할 익절(첫 익절 뒤 손절은 본전으로), 시간 청산 없음. 289 백테스트는 표본·기간이 짧아 가상으로 검증' });
+const NEWHIGH_PRESET = { selector: 'newhigh', capMinEok: 0, capMaxEok: 0, amtMinEok: 0, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
+  selectAt: '09:30', noticeAfter: 0, approveWindow: 5, roundMin: 30, roundEnd: '14:30', cttrMin: 110, poolTop: 5, notifyTop: 5, sectorMax: 2, maxBuys: 3, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
+  buyType: 'market', stopPct: 5, rr: 5, minRr: 0, tpStyle: 'fixed', tp1Pct: 15, tp2Pct: 30, tp1Share: 50, runnerPct: 30, ratchet: true, trail: 2, flatOn: false, execMode: 'paper',
+  nhNearPct: 15, nhBreakPct: 0.5, nhImminentPct: 3, nhExtMax: 10, nhCttrBreak: 110, nhCttrNear: 130, nhLiqMinEok: 10, nhMktFilter: true };
+BUILTIN.push({ id: 'newhigh-default', name: '52주 신고가 돌파', kind: 'intraday', builtin: true, preset: NEWHIGH_PRESET, desc: '오늘의 종목의 52주 신고가·신고가 −15% 이내 종목 중, 52주 최고종가를 돌파했거나(+10% 이내 상승 추세) 돌파 임박(−3% 이내)이면서 시가 위·30분 전보다 오르고 체결강도(돌파 110↑·임박 130↑)가 받쳐 주면 09:30부터 30분마다 포착해 가상 매수(종목당 100만원·하루 3종목) · 전일 코스피가 20일 평균 아래면 쉼 · 매수가 −5% 손절, +15%·+30% 2분할 익절(첫 익절 뒤 손절은 본전으로), 시간 청산 없음. 331 일봉 백테스트는 건당 +0.8%(후반 약세)라 가상으로 검증' });
 /* 인버스·사이드카(2026-11-26): 191·192·193 연구. 지수 ETF 를 시장가로(승인 자동·종목 1개 100만원). 익절 없이 정리 규칙으로만 나온다(A 60일선 회복 · B 15:15 · C 보유일) — 모두 꺼진 가상 전략 */
 const INV_BASE = { selector: 'inverse', capMinEok: 0, capMaxEok: 0, amtMinEok: 0, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
   selectAt: '15:10', noticeAfter: 0, approveWindow: 5, roundMin: 0, poolTop: 1, notifyTop: 1, sectorMax: 1, maxBuys: 1, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
