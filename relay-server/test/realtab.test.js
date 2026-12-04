@@ -22,6 +22,7 @@ async function rig({ realOn = true, pParams = {}, rParams = {}, cParams = {}, cR
   const runs = {}, cfg = { main: { on: true, liveOn: realOn, perStockKrw: 1000000 } }, sent = [], journal = {}, versions = [];
   const strat = [
     { id: 'overhead-default', name: '매물대', kind: 'intraday', builtin: true, enabled: false, archived: false, version: 1, params: { ...D0 } },
+    { id: 'leader-default', name: '주도주', kind: 'intraday', builtin: true, enabled: false, archived: false, version: 1, params: { ...D0 } },
     { id: 'newhigh-default', name: '신고가', kind: 'intraday', builtin: true, enabled: false, archived: false, version: 1, params: { ...D0 } },
     { id: 'intraday-default', name: '기본', kind: 'intraday', builtin: true, enabled: false, archived: false, version: 1, params: { ...D0, ...dParams } },
     { id: 'intraday-p', name: '가상 원본', kind: 'intraday', builtin: false, enabled: true, archived: false, version: 1, params: { ...D0, approval: 'auto', ...pParams } },

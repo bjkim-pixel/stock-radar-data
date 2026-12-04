@@ -26,7 +26,7 @@ const ENUM = {
   unfilledEnd: { cancel: '취소', keep: '장 마감까지 유지' },
   execMode: { paper: '가상(가상 엔진으로 주문)', dryrun: '드라이런(실제 계좌로 금액·점검만, 주문은 가상)', live: '실전(실제 계좌로 주문)' },
   pbRef: { close: '기준봉 종가', open: '기준봉 시가', vwap: '기준봉 평균가(거래대금÷거래량)' },
-  selector: { flow: '수급 돌파(외국인·기관·프로그램 + 체결강도)', ignite: '장초 상승 포착(거래 붙으며 오르기 시작하는 종목)', pullback: '눌림목(3개월 내 기준봉 시가 아래로 빠진 뒤 스마트머니 유지 확인 → 시가 돌파 매수)', newhigh: '52주 신고가 돌파(오늘의 종목 52주 신고가·−15% 이내 종목이 신고가를 돌파하거나 돌파 임박·상승 추세일 때)', overhead: '매물대 공백 돌파(위쪽 개인 매물대가 가벼운 종목이 거래대금·상승률이 터지며 전일 고가를 돌파)', inverse: '인버스·사이드카(지수 ETF 매매: 하락 국면 보유 · 외국인 동반 순매도 · 매도 사이드카 반등)' },
+  selector: { flow: '수급 돌파(외국인·기관·프로그램 + 체결강도)', ignite: '장초 상승 포착(거래 붙으며 오르기 시작하는 종목)', pullback: '눌림목(3개월 내 기준봉 시가 아래로 빠진 뒤 스마트머니 유지 확인 → 시가 돌파 매수)', leader: '주도주 추세(오늘의 종목 거래대금·상승률·무게/주식수 상위·52주 신고가 중 상승 추세 종목을 장중에 매수)', newhigh: '52주 신고가 돌파(오늘의 종목 52주 신고가·−15% 이내 종목이 신고가를 돌파하거나 돌파 임박·상승 추세일 때)', overhead: '매물대 공백 돌파(위쪽 개인 매물대가 가벼운 종목이 거래대금·상승률이 터지며 전일 고가를 돌파)', inverse: '인버스·사이드카(지수 ETF 매매: 하락 국면 보유 · 외국인 동반 순매도 · 매도 사이드카 반등)' },
   invMode: { regime: 'A 하락 국면 보유(코스피200 < 60일선이면 보유)', flow: 'B 외국인 현물·선물 동반 순매도 다음날 장중 매수', sidecar: 'C 매도 사이드카 반등 매수(이틀째 정리)' },
   invCode: { '114800': 'KODEX 인버스(1X)', '252670': 'KODEX 200선물인버스2X', '251340': 'KODEX 코스닥150선물인버스', '0197X0': 'SOL SK하이닉스단일종목인버스2X', '069500': 'KODEX 200(1X)', '122630': 'KODEX 레버리지(2X)', '494310': 'KODEX 반도체레버리지(2X)' },
   sizeMode: { fixed: '고정(종목당 금액)', balance: '계좌 잔고 기준 자동' },
@@ -109,6 +109,11 @@ const SCHEMA = {
     F('nhCttrNear', '52주 신고가', '돌파 임박 매수: 체결강도 이상(%)', 'num', 130, { min: 0, max: 300, step: 5 }),
     F('nhLiqMinEok', '52주 신고가', '관찰 조건: 전일 거래대금이 이 억원 이상(0 = 제한 없음)', 'num', 10, { min: 0, max: 500, step: 5 }),
     F('nhMktFilter', '52주 신고가', '시장 필터: 전일 코스피(합성지수)가 그 앞 20일 평균 아래면 오늘 신규 매수 쉼', 'bool', true),
+    F('ldTopN', '주도주 추세', '관찰 대상: 거래대금·상승률·무게/주식수 상위 몇 위까지(52주 신고가는 거래대금 상위 이만큼)', 'num', 20, { min: 5, max: 50, step: 5 }),
+    F('ldNearHighPct', '주도주 추세', '추세 조건: 52주 최고종가 대비 이 % 이내(종가>20일선>60일선도 필수)', 'num', 10, { min: 3, max: 30, step: 1 }),
+    F('ldMaxRise', '주도주 추세', '추격 한도: 오늘 이미 이 % 이상 오른 종목은 사지 않음', 'num', 15, { min: 5, max: 29, step: 1 }),
+    F('ldCttr', '주도주 추세', '매수: 체결강도 이상(%)', 'num', 110, { min: 0, max: 300, step: 5 }),
+    F('ldMktFilter', '주도주 추세', '시장 필터: 전일 코스피(합성지수)가 그 앞 20일 평균 아래면 오늘 신규 매수 쉼', 'bool', true),
     F('invMode', '인버스·사이드카', '전략 종류(A·B·C)', 'enum', 'regime', { opts: ENUM.invMode }),
     F('invCode', '인버스·사이드카', '매매할 ETF', 'enum', '114800', { opts: ENUM.invCode }),
     F('invMaDays', '인버스·사이드카', '하락 국면 기준: 코스피200이 이 일수 이동평균선 아래(A·C)', 'num', 60, { min: 20, max: 120, step: 5, unit: '일' }),
@@ -359,6 +364,11 @@ const NEWHIGH_PRESET = { selector: 'newhigh', capMinEok: 0, capMaxEok: 0, amtMin
   buyType: 'market', stopPct: 5, rr: 5, minRr: 0, tpStyle: 'fixed', tp1Pct: 15, tp2Pct: 30, tp1Share: 50, runnerPct: 30, ratchet: true, trail: 2, flatOn: false, execMode: 'paper',
   nhNearPct: 15, nhBreakPct: 0.5, nhImminentPct: 3, nhExtMax: 10, nhCttrBreak: 110, nhCttrNear: 130, nhLiqMinEok: 10, nhMktFilter: true };
 BUILTIN.push({ id: 'newhigh-default', name: '52주 신고가 돌파', kind: 'intraday', builtin: true, preset: NEWHIGH_PRESET, desc: '오늘의 종목의 52주 신고가·신고가 −15% 이내 종목 중, 52주 최고종가를 돌파했거나(+10% 이내 상승 추세) 돌파 임박(−3% 이내)이면서 시가 위·30분 전보다 오르고 체결강도(돌파 110↑·임박 130↑)가 받쳐 주면 09:30부터 30분마다 포착해 가상 매수(종목당 100만원·하루 3종목) · 전일 코스피가 20일 평균 아래면 쉼 · 매수가 −5% 손절, +15%·+30% 2분할 익절(첫 익절 뒤 손절은 본전으로), 시간 청산 없음. 331 일봉 백테스트는 건당 +0.8%(후반 약세)라 가상으로 검증' });
+const LEADER_PRESET = { selector: 'leader', capMinEok: 0, capMaxEok: 0, amtMinEok: 0, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
+  selectAt: '09:30', noticeAfter: 0, approveWindow: 5, roundMin: 30, roundEnd: '14:30', cttrMin: 110, poolTop: 5, notifyTop: 5, sectorMax: 2, maxBuys: 3, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
+  buyType: 'market', stopPct: 7, rr: 5, minRr: 0, tpStyle: 'fixed', tp1Pct: 15, tp2Pct: 30, tp1Share: 50, runnerPct: 30, ratchet: true, trail: 2, flatOn: false, execMode: 'paper',
+  ldTopN: 20, ldNearHighPct: 10, ldMaxRise: 15, ldCttr: 110, ldMktFilter: true };
+BUILTIN.push({ id: 'leader-default', name: '주도주 추세', kind: 'intraday', builtin: true, preset: LEADER_PRESET, desc: '오늘의 종목 네 목록(거래대금·상승률·무게/주식수 상위 20, 52주 신고가) 중 상승 추세(종가>20일선>60일선, 52주 최고종가 −10% 이내)인 주도주를 09:30부터 30분마다 점검해, 시가 위·30분 전보다 오르고 체결강도 110↑이면 가상 매수(종목당 100만원·하루 3종목) · 이미 +15% 오른 종목은 추격 안 함 · 전일 코스피가 20일 평균 아래면 쉼 · 매수가 −7% 손절, +15%·+30% 2분할 익절(첫 익절 뒤 손절은 본전). 333 일봉 백테스트(상위 20·추적 매도)는 건당 +2%대라 가상으로 검증' });
 /* 인버스·사이드카(2026-11-26): 191·192·193 연구. 지수 ETF 를 시장가로(승인 자동·종목 1개 100만원). 익절 없이 정리 규칙으로만 나온다(A 60일선 회복 · B 15:15 · C 보유일) — 모두 꺼진 가상 전략 */
 const INV_BASE = { selector: 'inverse', capMinEok: 0, capMaxEok: 0, amtMinEok: 0, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
   selectAt: '15:10', noticeAfter: 0, approveWindow: 5, roundMin: 0, poolTop: 1, notifyTop: 1, sectorMax: 1, maxBuys: 1, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
