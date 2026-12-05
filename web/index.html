@@ -3483,7 +3483,10 @@ function laCrit(){
 /* 지난 날짜 = DB(daily_price, 등록 종목 기준) 거래대금 상위 50. N = 직전 거래일 상위 50에 없던 종목 */
 function laIsNew(r,has){
   const L=S.la;if(L.kind==="ETF"||L.sort==="hot")return false;
-  if(L.day==="live"){const p=L.hist[L.dates[0]];return !!(p&&has&&!p.has(r.code));}
+  if(L.day==="live"){   // 실시간이 이미 마지막 확정일 데이터(주말·휴장·장 시작 전·확정 후)면 그 전 거래일과 비교, 장중이면 마지막 확정일과 비교
+    const k=new Date(Date.now()+9*3600e3),td=k.toISOString().slice(0,10),dow=k.getUTCDay(),hm=k.getUTCHours()*60+k.getUTCMinutes();
+    const same=dow===0||dow===6||hm<9*60||td===L.dates[0];
+    const p=L.hist[L.dates[same?1:0]];return !!(p&&has&&!p.has(r.code));}
   const i=L.dates.indexOf(L.day),p=i>=0?L.hist[L.dates[i+1]]:null;return !!(p&&!p.has(r.code));
 }
 async function laDays(){
@@ -3517,7 +3520,7 @@ function laRender(){
 async function laLoad(){
   const L=S.la;if(L.busy)return;L.busy=true;$("#laGo").disabled=true;$("#laStat").textContent="불러오는 중…";laCrit();
   try{await laDays();}catch(e){}
-  $("#laDayNote").textContent=L.day==="live"?"N = 직전 거래일(DB) 상위 50에 없던 등록 종목":"등록 종목 DB 기준 거래대금 상위 50 · N = 그 전 거래일 상위 50에 없던 종목";
+  $("#laDayNote").textContent=L.day==="live"?"N = 직전 거래일 상위 50에 없던 등록 종목(주말·장 시작 전에는 마지막 거래일 기준)":"등록 종목 DB 기준 거래대금 상위 50 · N = 그 전 거래일 상위 50에 없던 종목";
   if(L.day!=="live"){L.rows=laDayRows(L.day);L.etf=false;$("#laStat").textContent=L.day+" 종가 기준 거래대금 상위";laRender();L.busy=false;$("#laGo").disabled=false;return;}
   $("#laBody").innerHTML='<tr><td colspan="7" class="load sk"></td></tr>';
   const etf=L.kind==="ETF";
