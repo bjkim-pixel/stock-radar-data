@@ -14,10 +14,10 @@ alter table public.pbr_mdd_weekly enable row level security; revoke all on publi
 drop policy if exists "read_owner" on public.pbr_mdd_weekly; create policy "read_owner" on public.pbr_mdd_weekly for select to authenticated using ((select public.is_owner()));
 drop policy if exists "owner_only" on public.pbr_mdd_weekly; create policy "owner_only" on public.pbr_mdd_weekly as restrictive for select to authenticated using ((select public.is_owner()))""")
 def api(ep, **p):
-    time.sleep(0.15)
-    for _ in range(3):
+    time.sleep(0.05)
+    for _ in range(2):
         try:
-            j = requests.get(B + ep, params={"crtfc_key": KEY, **p}, timeout=40).json()
+            j = requests.get(B + ep, params={"crtfc_key": KEY, **p}, timeout=25).json()
             if j.get("status") == "020": raise SystemExit("DART 호출 한도 초과(020)")
             return j
         except SystemExit: raise
@@ -44,35 +44,34 @@ def kis_weekly(code, adj):
         old = min(out); end = (datetime.datetime.strptime(old, "%Y%m%d") - datetime.timedelta(days=1)).strftime("%Y%m%d")
         if len(rows) < 100: break
     return out
+from concurrent.futures import ThreadPoolExecutor
+def one_report(corp, y, rc):
+    j = api("fnlttSinglAcntAll.json", corp_code=corp, bsns_year=str(y), reprt_code=rc, fs_div="CFS")
+    if j.get("status") != "000": j = api("fnlttSinglAcntAll.json", corp_code=corp, bsns_year=str(y), reprt_code=rc, fs_div="OFS")
+    rows = j.get("list") if j.get("status") == "000" else None
+    if not rows: return None, f"  - {y} {rc}: 재무제표 없음({j.get('status')} {j.get('message')})"
+    eq = None
+    for ids in (["ifrs-full_EquityAttributableToOwnersOfParent"], ["ifrs-full_Equity"]):
+        for r in rows:
+            if r.get("sj_div") == "BS" and r.get("account_id") in ids: eq = num(r.get("thstrm_amount")); break
+        if eq: break
+    rcp = str(rows[0].get("rcept_no", ""))[:8]
+    s = api("stockTotqySttus.json", corp_code=corp, bsns_year=str(y), reprt_code=rc); sh = None
+    if s.get("status") == "000":
+        lst = s.get("list") or []
+        tot = [r for r in lst if (r.get("se") or "").strip() in ("합계", "계")]
+        if tot: sh = num(tot[0].get("distb_stock_co"))
+        if not sh: sh = sum(num(r.get("distb_stock_co")) or 0 for r in lst if (r.get("se") or "").strip() in ("보통주", "우선주")) or None
+    if eq and sh and len(rcp) == 8: return (datetime.datetime.strptime(rcp, "%Y%m%d").date(), eq, sh, f"{y}-{rc}"), None
+    return None, f"  - {y} {rc}: 값 부족 eq={eq} sh={sh} rcp={rcp}"
 def reports(corp):
-    """(공시접수일, 지배주주지분, 유통주식수) 목록 — 2015~ 분기·사업보고서"""
-    R = []
-    for y in range(2015, TODAY.year + 1):
-        for rc, due in (("11013", datetime.date(y, 5, 16)), ("11012", datetime.date(y, 8, 15)), ("11014", datetime.date(y, 11, 15)), ("11011", datetime.date(y + 1, 3, 31))):
-            if due > TODAY: continue
-            j = api("fnlttSinglAcntAll.json", corp_code=corp, bsns_year=str(y), reprt_code=rc, fs_div="CFS")
-            if j.get("status") != "000": j = api("fnlttSinglAcntAll.json", corp_code=corp, bsns_year=str(y), reprt_code=rc, fs_div="OFS")
-            rows = j.get("list") if j.get("status") == "000" else None
-            if not rows: L.append(f"  - {y} {rc}: 재무제표 없음({j.get('status')} {j.get('message')})"); continue
-            eq = None
-            for ids in (["ifrs-full_EquityAttributableToOwnersOfParent"], ["ifrs-full_Equity"]):
-                for r in rows:
-                    if r.get("sj_div") == "BS" and r.get("account_id") in ids: eq = num(r.get("thstrm_amount")); break
-                if eq: break
-            rcp = str(rows[0].get("rcept_no", ""))[:8]
-            s = api("stockTotqySttus.json", corp_code=corp, bsns_year=str(y), reprt_code=rc)
-            sh = None
-            if s.get("status") == "000":
-                lst = s.get("list") or []
-                tot = [r for r in lst if (r.get("se") or "").strip() in ("합계", "계")]
-                if tot: sh = num(tot[0].get("distb_stock_co"))
-                if not sh: sh = sum(num(r.get("distb_stock_co")) or 0 for r in lst if (r.get("se") or "").strip() in ("보통주", "우선주")) or None
-            if eq and sh and len(rcp) == 8: R.append((datetime.datetime.strptime(rcp, "%Y%m%d").date(), eq, sh, f"{y}-{rc}"))
-            else: L.append(f"  - {y} {rc}: 값 부족 eq={eq} sh={sh} rcp={rcp}")
+    jobs = [(y, rc) for y in range(2015, TODAY.year + 1) for rc, due in (("11013", datetime.date(y, 5, 16)), ("11012", datetime.date(y, 8, 15)), ("11014", datetime.date(y, 11, 15)), ("11011", datetime.date(y + 1, 3, 31))) if due <= TODAY]
+    with ThreadPoolExecutor(6) as ex: res = list(ex.map(lambda t: one_report(corp, *t), jobs))
+    R = [r for r, _ in res if r]; L.extend(m for r, m in res if m)
     return sorted(R)
 for code, nm in CODES.items():
     L.append(f"\n## {nm} {code}")
-    a = kis_weekly(code, "0"); b = kis_weekly(code, "1")
+    print(code, "KIS 주봉 수집", flush=True); a = kis_weekly(code, "0"); b = kis_weekly(code, "1"); print(code, "DART 시작", len(a), len(b), flush=True)
     L.append(f"주봉 수정 {len(a)}행({min(a) if a else '-'}~) / 원 {len(b)}행")
     if not a: continue
     k0 = min(a); raw, adj = (b, a) if (b.get(k0) or 0) >= (a.get(k0) or 0) else (a, b)   # 원주가는 액면분할 전 값이 더 큼
