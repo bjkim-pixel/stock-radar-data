@@ -51,9 +51,9 @@ def one_report(corp, y, rc):
     rows = j.get("list") if j.get("status") == "000" else None
     if not rows: return None, f"  - {y} {rc}: 재무제표 없음({j.get('status')} {j.get('message')})"
     eq = None
-    for ids in (["ifrs-full_EquityAttributableToOwnersOfParent"], ["ifrs-full_Equity"]):
+    for ids, names in ((["ifrs-full_EquityAttributableToOwnersOfParent", "ifrs_EquityAttributableToOwnersOfParent"], ["지배기업 소유주지분", "지배기업의 소유주에게 귀속되는 자본", "지배기업소유주지분", "지배기업 소유지분", "지배주주지분"]), (["ifrs-full_Equity", "ifrs_Equity"], ["자본총계", "자본 총계"])):
         for r in rows:
-            if r.get("sj_div") == "BS" and r.get("account_id") in ids: eq = num(r.get("thstrm_amount")); break
+            if r.get("sj_div") == "BS" and (r.get("account_id") in ids or (r.get("account_nm") or "").replace(" ", "") in [n.replace(" ", "") for n in names]): eq = num(r.get("thstrm_amount")); break
         if eq: break
     rcp = str(rows[0].get("rcept_no", ""))[:8]
     s = api("stockTotqySttus.json", corp_code=corp, bsns_year=str(y), reprt_code=rc); sh = None
@@ -62,13 +62,20 @@ def one_report(corp, y, rc):
         tot = [r for r in lst if (r.get("se") or "").strip() in ("합계", "계")]
         if tot: sh = num(tot[0].get("distb_stock_co"))
         if not sh: sh = sum(num(r.get("distb_stock_co")) or 0 for r in lst if (r.get("se") or "").strip() in ("보통주", "우선주")) or None
-    if eq and sh and len(rcp) == 8: return (datetime.datetime.strptime(rcp, "%Y%m%d").date(), eq, sh, f"{y}-{rc}"), None
+    if eq and len(rcp) == 8: return [datetime.datetime.strptime(rcp, "%Y%m%d").date(), eq, sh, f"{y}-{rc}"], None
     return None, f"  - {y} {rc}: 값 부족 eq={eq} sh={sh} rcp={rcp}"
 def reports(corp):
     jobs = [(y, rc) for y in range(2015, TODAY.year + 1) for rc, due in (("11013", datetime.date(y, 5, 16)), ("11012", datetime.date(y, 8, 15)), ("11014", datetime.date(y, 11, 15)), ("11011", datetime.date(y + 1, 3, 31))) if due <= TODAY]
     with ThreadPoolExecutor(6) as ex: res = list(ex.map(lambda t: one_report(corp, *t), jobs))
-    R = [r for r, _ in res if r]; L.extend(m for r, m in res if m)
-    return sorted(R)
+    R = sorted([r for r, _ in res if r]); L.extend(m for r, m in res if m)
+    last = None
+    for r in R:   # 주식수가 없는 보고서는 직전 값을 이어 씀(자사주 변동은 작음), 맨 앞이 비면 뒤쪽 첫 값
+        if r[2]: last = r[2]
+        else: r[2] = last
+    nxt = next((r[2] for r in R if r[2]), None)
+    for r in R:
+        if not r[2]: r[2] = nxt
+    return [tuple(r) for r in R if r[2]]
 for code, nm in CODES.items():
     L.append(f"\n## {nm} {code}")
     print(code, "KIS 주봉 수집", flush=True); a = kis_weekly(code, "0"); b = kis_weekly(code, "1"); print(code, "DART 시작", len(a), len(b), flush=True)
