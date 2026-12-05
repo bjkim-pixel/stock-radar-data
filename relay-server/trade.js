@@ -697,6 +697,11 @@ function createTrade(deps = {}) {
       try { return json(res, 200, await autoRef.pullbackWatch()); }
       catch (e) { console.warn('[trade] 눌림목 관찰 목록 실패', e && e.message); return json(res, 502, { ok: false, error: 'pullback watch failed' }); }
     }
+    if (path === '/trade/auto/cuph-watch' && req.method === 'GET') {   // 주도주 컵앤핸들(H) 관찰 목록: 큰 기준봉 → 가짜하락 → 회복 단계 + 오늘 매수 조건
+      if (!autoRef || !autoRef.cuphWatch) return json(res, 503, { ok: false, error: 'auto unavailable' });
+      try { return json(res, 200, await autoRef.cuphWatch()); }
+      catch (e) { console.warn('[trade] 컵앤핸들 관찰 목록 실패', e && e.message); return json(res, 502, { ok: false, error: 'cuph watch failed' }); }
+    }
     if (path === '/trade/auto/daylog' && req.method === 'GET') {   // 오늘 탭 일지: 목록(가벼운 요약) 또는 하루 상세(?date)
       if (!autoRef || !autoRef.daylogList) return json(res, 503, { ok: false, error: 'auto unavailable' });
       try {

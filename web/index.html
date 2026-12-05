@@ -14879,6 +14879,7 @@ function auStratTabHtml(sid){
   let h=`<div class="card"><h3>${auTag(sid)} 오늘 흐름</h3>${auLane(`장중매매 ${auTag(sid)}`,auStepsI(sid),sid)}</div>`;
   h+=auRunHtml(sid);
   if(P.selector==="pullback")h+=auPWHtml();
+  if(P.selector==="cuph")h+=auCHHtml();
   h+=auStatusHtml(sid);
   return h;
 }
@@ -14920,6 +14921,45 @@ function auPWHtml(){
     <td>${x.minGap==null?"–":N(x.minGap,1)+"%"}</td><td>${x.age}일</td><td>${smc(x.sm&&x.sm["21"])}</td><td>${smc(x.sm&&x.sm["63"])}</td><td>${st(x)}</td></tr>`).join("");
   return `<div class="card">${hd}<div class="faint" style="font-size:11px;margin-bottom:6px">최근 ${W.maxAge}거래일(≈3개월) 안 기준봉(시가 대비 양봉 +10%↑ · 종가 상단 · 거래대금 500억↑·20일 평균 4배↑ · 무게 큰 2개)의 ${W.refKind==='vwap'?'평균가':'시가'} 아래로 종가가 내려간 채 아직 못 되찾은 ${R.length}종목 · 스마트머니(1·3개월) 통과 ${nS}종목 · 기준가 +${W.breakPct}%~+${W.chasePct}% 돌파 시 15:10 매수 후보 ${nH}종목${W.smGate?"":" (스마트머니 점검 꺼짐)"}</div>
     ${R.length?`<div class="tw"><table class="eh-t" style="font-size:11px"><thead><tr><th class="l">종목</th><th>기준봉</th><th>기준가</th><th>현재가</th><th title="기준봉 이후 가장 낮았던 종가가 기준가 대비 몇 %">최저 종가</th><th>경과</th><th>스마트머니 1개월</th><th>3개월</th><th>상태</th></tr></thead><tbody>${body}</tbody></table></div>`:'<div class="faint">관찰 중인 종목이 없어요.</div>'}</div>`;
+}
+/* ── 주도주 컵앤핸들(전략 H, 2026-12-05) 관찰: 큰 기준봉 → 가짜하락 → 기준봉 종가 회복 단계 + 미국 강세 테마 ↔ 한국 업종 ── */
+const CH_US={"보안":["BUG"],"반도체":["SMH","SOXX"],"방산":["SHLD"],"전력/에너지":["NUKZ","XLU"],"2차전지":["LIT"],"IT/플랫폼":["IGV","XLK"],"금융":["XLF"],"증권":["XLF"],"기계":["HUMN"],"화학/소재":["XLB"],"통신":["XLC"],"소비재":["XLY"],"엔터·미디어":["XLC"],"화장품":["XLP"],"조선/해운":["BOAT"]};
+async function auCHUs(){   // 미국 테마 ETF 1개월(21거래일) 수익률 − SPY — us_daily 에서 직접(가벼운 조회)
+  const codes=[...new Set(Object.values(CH_US).flat().concat("SPY"))],from=new Date(Date.now()-50*864e5).toISOString().slice(0,10);
+  const rows=await q("us_daily",`select=code,trade_date,close&code=in.(${codes.join(",")})&trade_date=gte.${from}&order=trade_date.asc&limit=3000`);
+  const by={};rows.forEach(r=>{if(+r.close>0)(by[r.code]=by[r.code]||[]).push(+r.close);});
+  const r21=c=>{const a=by[c];return a&&a.length>21?(a.at(-1)/a.at(-22)-1)*100:null;},spy=r21("SPY")||0;
+  return Object.entries(CH_US).map(([sec,ts])=>{const v=ts.map(t=>({t,r:r21(t)})).filter(x=>x.r!=null).sort((a,b)=>b.r-a.r)[0];return v?{sec,etf:v.t,r:v.r,ex:v.r-spy}:null;}).filter(Boolean).sort((a,b)=>b.ex-a.ex);
+}
+async function auCHLoad(){
+  const W=TRD.auCH=TRD.auCH||{rows:null};if(W.busy)return;W.busy=true;
+  try{const [r,us]=await Promise.all([trdApi("/trade/auto/cuph-watch"),auCHUs().catch(()=>null)]);Object.assign(W,r,{us,err:null});}
+  catch(e){W.err=trdErrTx(e);}
+  W.busy=false;if(TRD.auTab==="today")trdAutoRender();
+}
+function auCHHtml(){
+  const W=TRD.auCH;if(!W){TRD.auCH={rows:null};setTimeout(auCHLoad,0);return `<div class="card"><h3>주도주 컵앤핸들 관찰</h3><div class="load">불러오는 중…</div></div>`;}
+  const hd=`<h3>주도주 컵앤핸들 관찰 <span class="r"><button type="button" class="au-rf${W.busy?" spin":""}" data-auch="1" aria-label="새로고침" title="새로고침">↻</button></span></h3>`;
+  if(W.err)return `<div class="card">${hd}<div class="trd-halt">${trdEsc(W.err)}</div></div>`;
+  if(!W.rows&&!W.stale)return `<div class="card">${hd}<div class="load">불러오는 중…</div></div>`;
+  if(W.stale)return `<div class="card">${hd}<div class="faint">일봉이 ${trdEsc(W.lastD||"–")}까지만 있어 오늘은 계산하지 않아요(어제 ${trdEsc(W.prevD||"–")} 자료 대기 중).</div></div>`;
+  const o=W.opts||{},rg=W.regime,mrOk=!rg||!(o.chMrMin>0)||rg.score>=o.chMrMin,us=W.us||[],usOf={};us.forEach((x,i)=>usOf[x.sec]={...x,rk:i+1});
+  const N0=v=>v==null?"–":N(v,0),pc=v=>v==null?"–":(v>0?"+":"")+N(v,1)+"%";
+  const ST={hit:`<b style="color:var(--up,#d33)">매수 신호</b>`,near:"회복 근접",dip:"가짜하락 중",wait:"눌림 대기"};
+  const stg=x=>x.hit?ST.hit:ST[x.stage]||x.stage;
+  const usTag=sec=>{const u=usOf[sec];if(!u)return "";return u.ex>0?`<span class="tag-d" style="font-size:10px;padding:0 5px;margin-left:4px" title="미국 ${trdEsc(u.etf)} 1개월 ${pc(u.r)} · SPY 대비 ${pc(u.ex)}">美 ${u.rk}위</span>`:"";};
+  const body=(W.rows||[]).map(x=>`<tr${x.hit?' style="background:rgba(214,51,51,.08)"':""}><td class="l">${auNm(x.name,x.code)}<div class="faint" style="font-size:10px">${trdEsc(x.sector||"–")}${usTag(x.sector)}</div></td>
+    <td>${trdEsc(x.barDate.slice(5))}<div class="faint" style="font-size:10px">무게 ${N(x.w*100,0)}% · ${N0(x.aEok)}억 · +${N(x.body,1)}%</div></td>
+    <td>${N0(x.R)}</td><td>${x.minGap==null?"–":N(x.minGap,1)+"%"}</td>
+    <td>${x.price==null?"–":N0(x.price)}<div class="faint" style="font-size:10px">${pc(x.gap)}</div></td>
+    <td>${x.wNow==null?"–":N(x.wNow*100,0)+"%"}<div class="faint" style="font-size:10px">${N0(x.amtEok)}억</div></td><td>${x.age}일</td><td title="${trdEsc((x.fails||[]).join(" / "))}">${stg(x)}</td></tr>`).join("");
+  const usT=us.length?`<div class="tw" style="margin-top:8px"><table class="eh-t" style="font-size:11px"><thead><tr><th class="l">한국 업종</th><th>미국 ETF</th><th>1개월</th><th>SPY 대비</th><th>관찰 종목</th></tr></thead><tbody>${us.map((u,i)=>`<tr${i<3&&u.ex>0?' style="background:rgba(214,51,51,.06)"':""}><td class="l">${i+1}. ${trdEsc(u.sec)}</td><td>${trdEsc(u.etf)}</td><td class="${u.r>=0?"up":"down"}">${pc(u.r)}</td><td class="${u.ex>=0?"up":"down"}">${pc(u.ex)}</td><td>${(W.rows||[]).filter(x=>x.sector===u.sec).length||"–"}</td></tr>`).join("")}</tbody></table></div>
+    <div class="faint" style="font-size:10.5px;margin-top:4px">미국 테마가 강한 업종은 이후 20일 한국 업종 수익률도 높았지만(상위 1/3 +1.2% vs 하위 1/3 −1.7%), 매수 신호에 필터로 붙이면 오히려 성과가 나빠져 <b>참고 표시만</b> 합니다(美 n위).</div>`:"";
+  return `<div class="card">${hd}
+    <div class="faint" style="font-size:11px;margin-bottom:6px">기준봉(무게/주식수 ${N((o.chWMin||3)*100,0)}%↑ · 거래대금 ${N0(o.chAmtEok)}억↑ · 양봉 +${o.chBodyPct}%↑) 뒤 ${o.chWin}거래일 안에 기준봉 종가 −${o.chDipPct}% 아래로 가짜하락했다가, 다시 기준봉 종가를 넘으며 오늘 무게/주식수 ${N((o.chW2||0)*100,0)}%↑ · 거래대금 ${N0(o.chA2Eok)}억↑가 붙으면 15:10 매수.</div>
+    <div style="font-size:12px;margin:4px 0 8px">시장 상태 점수 <b>${rg?N(rg.score,0)+"점":"–"}</b>${rg?` (${trdEsc(String(rg.date||"").slice(5))})`:""} · 기준 ${o.chMrMin||0}점 → ${mrOk?'<b class="up">신규 매수 가능</b>':'<b class="down">신규 매수 쉼</b>'} · 관찰 ${(W.rows||[]).length}개(기준봉 종목 ${W.bars||0})</div>
+    ${(W.rows||[]).length?`<div class="tw"><table class="eh-t" style="font-size:11px"><thead><tr><th class="l">종목</th><th>기준봉</th><th>기준가</th><th title="기준봉 이후 가장 낮았던 저가가 기준가 대비 몇 %">최저</th><th>현재가</th><th title="15:10 판정은 이 시점 거래량 기준">오늘 무게·대금</th><th>경과</th><th>단계</th></tr></thead><tbody>${body}</tbody></table></div>`:'<div class="faint" style="font-size:12px">지금 관찰 중인 기준봉 종목이 없어요.</div>'}
+    ${usT}</div>`;
 }
 function auStratHtml(){
   const G=TRD.aus,R=auReal(),mine=s=>{const sd=auSideOfS(s);return sd==="both"||sd===auSide();},L=(G.strategies||[]).filter(s=>!s.archived&&mine(s));
@@ -15318,6 +15358,7 @@ function auClick(t){
   if((el=t.closest("[data-auscd]"))){auFlashTo("au-sc-"+el.dataset.auscd);return true;}
   if((el=t.closest("[data-austab]"))){TRD.auStab=el.dataset.austab||"all";TRD.auPick=null;trdAutoRender(true);const b=document.querySelector(".au-stb");if(b)b.scrollIntoView({block:"nearest"});return true;}
   if((el=t.closest("[data-austg]"))){TRD.auStg=TRD.auStg===el.dataset.austg?null:el.dataset.austg;trdAutoRender();return true;}
+  if((el=t.closest("[data-auch]"))){TRD.auCH=TRD.auCH||{rows:null};auCHLoad();trdAutoRender();return true;}
   if((el=t.closest("[data-aupw]"))){TRD.auPW=TRD.auPW||{rows:null};auPWLoad();trdAutoRender();return true;}
   if((el=t.closest("[data-aut]"))){TRD.auTab=el.dataset.aut;TRD.auMsg=null;trdAutoRender();if(TRD.auTab==="journal"&&TRD.auL.rows===null)auLLoad();if(TRD.auTab==="perf"&&TRD.auJ.rows===null)auJLoad();return true;}
   if((el=t.closest("[data-aurf]"))){if(!TRD.auBusy){TRD.auMsg=null;const pr=trdLoadAuto(true);trdAutoRender();pr.catch(()=>{});}return true;}

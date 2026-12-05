@@ -178,7 +178,7 @@ function makeOrder({ q, rows, perStockKrw, opt = {}, force = null }) {   // forc
   const steps = fx ? fx.steps : tgt.target && !o.noTp ? (o.tpStyle === 'r' ? splitPlanR(buy, tgt.target, qty, { stopPct: o.stopPct, runnerPct: o.runnerPct }) : splitPlan(buy, tgt.target, qty, o.split, o.minPct)).steps.filter(s => s.q > 0) : [];   // noTp(종가베팅 저녁 매수): 익절 없이 손절만 걸고 다음 날 아침 분할 매도
   const stopPx = o.stopAbs > 0 && o.stopAbs < buy ? floorTick(o.stopAbs) : stopPrice(buy, o.stopPct);   // 눌림목: 손절가를 평균가 기준 절대 가격으로
   const stopPctEff = o.stopAbs > 0 && o.stopAbs < buy ? Math.round((1 - stopPx / buy) * 1000) / 10 : o.stopPct;
-  const plan = { stopPct: stopPctEff, stop: stopPx, ...(o.closeStop ? { closeStop: true } : {}), ...(o.tag ? { tag: o.tag } : {}), target: tgt.target, trail: o.trail, steps: steps.map(s => ({ n: s.n, p: s.p, q: s.q, ...(s.runner ? { runner: true } : {}) })), ...(steps.length && !o.noTp ? { ratchet: { floorPct: 0.35 } } : {}) };   // 손절 올리기는 익절 단계가 있는 모든 계획에 항상 적용(2026-11-25)
+  const plan = { stopPct: stopPctEff, stop: stopPx, ...(o.closeStop ? { closeStop: true } : {}), ...(o.tag ? { tag: o.tag } : {}), target: tgt.target, trail: o.trail, steps: steps.map(s => ({ n: s.n, p: s.p, q: s.q, ...(s.runner ? { runner: true } : {}) })), ...(o.noRatchet ? { ratchet: false } : steps.length && !o.noTp ? { ratchet: { floorPct: 0.35 } } : {}) };   // noRatchet(컵앤핸들 H): 백테스트처럼 구조 손절을 그대로 두고 +10% 뒤 트레일링만   // 손절 올리기는 익절 단계가 있는 모든 계획에 항상 적용(2026-11-25)
   const tinfo = { cap: tgt.cap, cum: tgt.cum, topLo: tgt.topLo, topV: tgt.topV, rrT: tgt.rrT, clipped: tgt.clipped, prevHigh: tgt.prevHigh, upper: q.upper || null, capEok, ydEok, avg5Eok, todEok, dayEok, coef: o.coef, stopPct: o.stopPct, rr: o.rr, minRr: o.minRr, tpStyle: o.tpStyle, split: o.split, minPct: o.minPct, runnerPct: o.runnerPct, ratchet: !!(o.ratchet && !o.noTp), ref: cur, prof: prof.map(b => [Math.round(b.lo), Math.round(b.hi), Math.round(b.v * 10) / 10]) };   // prof = 개인 순매수 매물대 [하한, 상한, 억원] — 목표가 그림용
   return { buy, qty, plan, target: tgt.target, mode: tgt.mode, market: !!mkt, pick: pick ? pick.k : 'cur', smartWhy, tinfo };
 }
@@ -263,6 +263,7 @@ function createExec(deps) {
     }
     let q; try { q = await D.getQuote(code); } catch (e) { return { st: 'skipped', why: '시세 조회 실패: ' + e.message }; }
     if (notice && notice.pb && notice.pb.stopPx > 0) opt = { ...opt, stopAbs: notice.pb.stopPx };
+    if (notice && notice.ch && notice.ch.stopPx > 0) opt = { ...opt, stopAbs: notice.ch.stopPx };   // 컵앤핸들(H): 손절 = 가짜하락 저점 −2%(최대 −15%)
     { const t = new Date(now() + 9 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes(); if (opt && opt.buyType === 'market' && (m < 9 * 60 || m >= 15 * 60 + 30)) opt = { ...opt, noMarket: true }; }   // 정규장 밖(애프터마켓 등)은 시장가 불가
     if (notice && notice.inv) opt = { ...opt, tag: notice.inv.tag || '' };
     const why = recheck(q, notice, opt), snap = snapOf(q, notice, opt);

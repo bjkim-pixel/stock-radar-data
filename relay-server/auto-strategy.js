@@ -26,7 +26,7 @@ const ENUM = {
   unfilledEnd: { cancel: '취소', keep: '장 마감까지 유지' },
   execMode: { paper: '가상(가상 엔진으로 주문)', dryrun: '드라이런(실제 계좌로 금액·점검만, 주문은 가상)', live: '실전(실제 계좌로 주문)' },
   pbRef: { close: '기준봉 종가', open: '기준봉 시가', vwap: '기준봉 평균가(거래대금÷거래량)' },
-  selector: { flow: '수급 돌파(외국인·기관·프로그램 + 체결강도)', ignite: '장초 상승 포착(거래 붙으며 오르기 시작하는 종목)', pullback: '눌림목(3개월 내 기준봉 시가 아래로 빠진 뒤 스마트머니 유지 확인 → 시가 돌파 매수)', leader: '주도주 추세(오늘의 종목 거래대금·상승률·무게/주식수 상위·52주 신고가 중 상승 추세 종목을 장중에 매수)', newhigh: '52주 신고가 돌파(오늘의 종목 52주 신고가·−15% 이내 종목이 신고가를 돌파하거나 돌파 임박·상승 추세일 때)', overhead: '매물대 공백 돌파(위쪽 개인 매물대가 가벼운 종목이 거래대금·상승률이 터지며 전일 고가를 돌파)', inverse: '인버스·사이드카(지수 ETF 매매: 하락 국면 보유 · 외국인 동반 순매도 · 매도 사이드카 반등)' },
+  selector: { cuph: '주도주 컵앤핸들(무게·거래대금이 아주 큰 기준봉 → 가짜하락 → 기준봉 종가 회복 + 무게 재돌파 때 15:10 매수, 1~3개월 보유)', flow: '수급 돌파(외국인·기관·프로그램 + 체결강도)', ignite: '장초 상승 포착(거래 붙으며 오르기 시작하는 종목)', pullback: '눌림목(3개월 내 기준봉 시가 아래로 빠진 뒤 스마트머니 유지 확인 → 시가 돌파 매수)', leader: '주도주 추세(오늘의 종목 거래대금·상승률·무게/주식수 상위·52주 신고가 중 상승 추세 종목을 장중에 매수)', newhigh: '52주 신고가 돌파(오늘의 종목 52주 신고가·−15% 이내 종목이 신고가를 돌파하거나 돌파 임박·상승 추세일 때)', overhead: '매물대 공백 돌파(위쪽 개인 매물대가 가벼운 종목이 거래대금·상승률이 터지며 전일 고가를 돌파)', inverse: '인버스·사이드카(지수 ETF 매매: 하락 국면 보유 · 외국인 동반 순매도 · 매도 사이드카 반등)' },
   invMode: { regime: 'A 하락 국면 보유(코스피200 < 60일선이면 보유)', flow: 'B 외국인 현물·선물 동반 순매도 다음날 장중 매수', sidecar: 'C 매도 사이드카 반등 매수(이틀째 정리)' },
   invCode: { '114800': 'KODEX 인버스(1X)', '252670': 'KODEX 200선물인버스2X', '251340': 'KODEX 코스닥150선물인버스', '0197X0': 'SOL SK하이닉스단일종목인버스2X', '069500': 'KODEX 200(1X)', '122630': 'KODEX 레버리지(2X)', '494310': 'KODEX 반도체레버리지(2X)' },
   sizeMode: { fixed: '고정(종목당 금액)', balance: '계좌 잔고 기준 자동' },
@@ -111,6 +111,19 @@ const SCHEMA = {
     F('nhMktFilter', '52주 신고가', '시장 필터: 전일 코스피(합성지수)가 그 앞 20일 평균 아래면 오늘 신규 매수 쉼', 'bool', true),
     F('ldTopN', '주도주 추세', '관찰 대상: 거래대금·상승률·무게/주식수 상위 몇 위까지(52주 신고가 종목은 제외 — 전략 F 몫)', 'num', 20, { min: 5, max: 50, step: 5 }),
     F('ldCttr', '주도주 추세', '매수: 체결강도 이상(%)', 'num', 110, { min: 0, max: 300, step: 5 }),
+    F('chWMin', '주도주 컵앤핸들', '기준봉: 무게/주식수 하한(3 = 300% · 백테스트 3~5에서 성과, 작으면 성과 없음)', 'num', 3, { min: 0.5, max: 20, step: 0.5 }),
+    F('chAmtEok', '주도주 컵앤핸들', '기준봉: 그날 거래대금 하한(시장의 관심)', 'num', 1000, { min: 300, max: 10000, step: 100, unit: '억' }),
+    F('chBodyPct', '주도주 컵앤핸들', '기준봉: 양봉 몸통(시가 대비 종가) 하한', 'num', 5, { min: 2, max: 30, step: 1, unit: '%' }),
+    F('chAmtX', '주도주 컵앤핸들', '기준봉: 직전 20일 평균 거래대금의 몇 배 이상', 'num', 2.5, { min: 1, max: 20, step: 0.5, unit: '배' }),
+    F('chWin', '주도주 컵앤핸들', '기준봉 뒤 기다리는 최대 거래일(컵 길이, 40 ≈ 2개월)', 'num', 40, { min: 10, max: 90, step: 1, unit: '일' }),
+    F('chDipPct', '주도주 컵앤핸들', '가짜하락 인정: 종가가 기준봉 종가보다 이 % 이상 내려간 적', 'num', 8, { min: 3, max: 30, step: 1, unit: '%' }),
+    F('chDipMax', '주도주 컵앤핸들', '너무 깊은 하락: 저가가 기준봉 종가보다 이 % 넘게 빠지면 관찰 끝', 'num', 40, { min: 15, max: 60, step: 5, unit: '%' }),
+    F('chW2', '주도주 컵앤핸들', '매수일: 오늘 무게/주식수 하한(0.3 = 30%, 15:10 현재 거래량 기준)', 'num', 0.3, { min: 0, max: 5, step: 0.1 }),
+    F('chA2Eok', '주도주 컵앤핸들', '매수일: 오늘 거래대금 하한', 'num', 300, { min: 50, max: 5000, step: 50, unit: '억' }),
+    F('chChasePct', '주도주 컵앤핸들', '추격 한도: 기준봉 종가보다 이 % 넘게 이미 오르면 제외', 'num', 15, { min: 3, max: 40, step: 1, unit: '%' }),
+    F('chStopCap', '주도주 컵앤핸들', '손절 한도: 손절가(가짜하락 저점 −2%)가 매수가보다 이 % 넘게 아래면 이 % 에서 손절', 'num', 15, { min: 5, max: 25, step: 1, unit: '%' }),
+    F('chHoldDays', '주도주 컵앤핸들', '시간 청산: 매수 후 이 거래일째 15:05 에 남은 수량 전량 매도(60 ≈ 3개월, 0 = 없음)', 'num', 60, { min: 0, max: 120, step: 5, unit: '일' }),
+    F('chMrMin', '주도주 컵앤핸들', '시장 필터: 전날 시장 상태 점수가 이 점수 미만이면 신규 매수 쉼(0 = 끔 · 백테스트 40)', 'num', 40, { min: 0, max: 80, step: 5, unit: '점' }),
     F('ldMktFilter', '주도주 추세', '시장 필터: 전일 코스피(합성지수)가 그 앞 20일 평균 아래면 오늘 신규 매수 쉼', 'bool', true),
     F('invMode', '인버스·사이드카', '전략 종류(A·B·C)', 'enum', 'regime', { opts: ENUM.invMode }),
     F('invCode', '인버스·사이드카', '매매할 ETF', 'enum', '114800', { opts: ENUM.invCode }),
@@ -155,7 +168,7 @@ const SCHEMA = {
     F('ratchet', '매도', '손절 올리기(항상 적용 — 이 설정과 상관없이 1단계 체결 시 본전, 이후 단계마다 상승)', 'bool', true),
     F('split', '매도', '익절 분할 수', 'num', 5, { min: 1, max: 5, step: 1, unit: '회' }),
     F('minPct', '매도', '1단계 익절 최소', 'num', 3, { min: 1, max: 10, step: 0.5, unit: '%' }),
-    F('trail', '매도', '트레일링', 'num', 2, { min: 0.5, max: 5, step: 0.1, unit: '%' }),
+    F('trail', '매도', '트레일링(익절가 도달 뒤 고점 대비 이만큼 내리면 매도)', 'num', 2, { min: 0.5, max: 20, step: 0.5, unit: '%' }),
     F('eodWeak', '매도', '약한 종목 처리(정리는 승인 후에만, 무응답이면 유지)', 'enum', 'ask', { opts: ENUM.eodWeak }),
     /* 실거래 전환 2단계(2026-11-18): 실행 모드·금액 자동 조정·이상 동작 차단. 기본값 = 가상·고정 금액 → 지금과 같은 동작 */
     F('execMode', '실행 모드', '실행 모드(실전으로 바꿀 때 PIN 다시 확인 · 진행 중 주문·보유·이월이 없을 때만)', 'enum', 'paper', { opts: ENUM.execMode }),
@@ -282,7 +295,7 @@ function validate(kind, input, base) {
     if (val.tpStyle === 'fixed' && !(val.tp2Pct > val.tp1Pct)) errs.push({ key: 'tp2Pct', msg: '2단계 익절은 1단계보다 높아야 합니다' });
     if (val.notifyTop > val.poolTop) errs.push({ key: 'notifyTop', msg: '알림에 싣는 수는 점수 상위 후보 수보다 클 수 없습니다' });
     const dl = tmin(val.selectAt) + val.noticeAfter + val.approveWindow;
-    const dlMax = (val.selector === 'pullback' || val.selector === 'inverse') ? 15 * 60 + 15 : 14 * 60 + 30;
+    const dlMax = (val.selector === 'pullback' || val.selector === 'inverse' || val.selector === 'cuph') ? 15 * 60 + 15 : 14 * 60 + 30;
     if (dl > dlMax) errs.push({ key: 'approveWindow', msg: `승인 마감이 ${hhmm(dl)}입니다(${hhmm(dlMax)} 이전이어야 함)` });
   }
   if (!errs.length && kind === 'intraday' && val.roundMin > 0) {
@@ -367,6 +380,13 @@ const LEADER_PRESET = { selector: 'leader', capMinEok: 0, capMaxEok: 0, amtMinEo
   buyType: 'market', stopPct: 7, rr: 5, minRr: 0, tpStyle: 'fixed', tp1Pct: 15, tp2Pct: 30, tp1Share: 50, runnerPct: 30, ratchet: true, trail: 2, flatOn: false, execMode: 'paper',
   ldTopN: 20, ldCttr: 110, ldMktFilter: true };
 BUILTIN.push({ id: 'leader-default', name: '주도주 추세', kind: 'intraday', builtin: true, preset: LEADER_PRESET, desc: '오늘의 종목 세 목록(거래대금·상승률·무게/주식수 상위 20, 52주 신고가 종목은 전략 F 몫이라 제외)의 주도주를 09:30부터 30분마다 점검해, 시가 위·30분 전보다 오르고 체결강도 110↑이면 가상 매수(종목당 100만원·하루 3종목) · 시가 대비 +8% 넘게 오른 종목은 추격 안 함, 거래대금 100억↑·외국인·기관·프로그램 순매수 필수 · 전일 코스피가 20일 평균 아래면 쉼 · 매수가 −7% 손절, +15%·+30% 2분할 익절(첫 익절 뒤 손절은 본전). 333 일봉 백테스트(상위 20·추적 매도)는 건당 +2%대라 가상으로 검증' });
+/* 주도주 컵앤핸들(전략 H, 2026-12-05 · 337~340 일봉 백테스트): 15:10 한 번 점검 · 시장가 · 종목당 100만원 · 하루 3종목.
+   손절 = 가짜하락 저점 −2%(최대 −15%, 절대 가격) · 익절 = +10% 도달 뒤 고점 대비 10% 내리면 전량(tp1=tp2 근처 1단계 + 트레일 10%) · 손절 올리기 없음 · 60거래일 시간 청산 */
+const CUPH_PRESET = { selector: 'cuph', capMinEok: 0, capMaxEok: 0, amtMinEok: 100, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
+  selectAt: '15:10', noticeAfter: 0, approveWindow: 5, roundMin: 0, poolTop: 5, notifyTop: 5, sectorMax: 2, maxBuys: 3, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
+  buyType: 'market', stopPct: 10, rr: 3, minRr: 0, tpStyle: 'fixed', tp1Pct: 10, tp2Pct: 10.5, tp1Share: 90, runnerPct: 0, ratchet: false, trail: 10, flatOn: false, execMode: 'paper',
+  chWMin: 3, chAmtEok: 1000, chBodyPct: 5, chAmtX: 2.5, chWin: 40, chDipPct: 8, chDipMax: 40, chW2: 0.3, chA2Eok: 300, chChasePct: 15, chStopCap: 15, chHoldDays: 60, chMrMin: 40 };
+BUILTIN.push({ id: 'cuph-default', name: '주도주 컵앤핸들', kind: 'intraday', builtin: true, preset: CUPH_PRESET, desc: '시장의 관심이 폭발한 기준봉(무게/주식수 300%↑ · 거래대금 1,000억↑ · 20일 평균 2.5배↑ · 양봉 +5%↑)이 나온 뒤 세력이 가격을 눌러 개인을 털어내는 가짜하락(기준봉 종가 −8% 아래)을 거쳐, 40거래일 안에 다시 기준봉 종가를 넘으며 무게/주식수 30%↑·거래대금 300억↑가 붙는 날 15:10 에 가상 매수(종목당 100만원·하루 3종목) · 전날 시장 상태 점수 40점 미만이면 쉼 · 손절 = 가짜하락 저점 −2%(최대 −15%) · +10% 뒤 고점 대비 10% 내리면 전량 매도 · 60거래일 시간 청산. 337~340 일봉 백테스트(15:10 진입·점수 40↑): 36건 승률 50% 평균 +23% 손익비 4.9 — 큰 수익 몇 건이 성과를 끌고(상위 5건 제외 시 손익비 1.4) 하락장에는 손실이라 시장 점수로 쉰다.' });
 /* 인버스·사이드카(2026-11-26): 191·192·193 연구. 지수 ETF 를 시장가로(승인 자동·종목 1개 100만원). 익절 없이 정리 규칙으로만 나온다(A 60일선 회복 · B 15:15 · C 보유일) — 모두 꺼진 가상 전략 */
 const INV_BASE = { selector: 'inverse', capMinEok: 0, capMaxEok: 0, amtMinEok: 0, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
   selectAt: '15:10', noticeAfter: 0, approveWindow: 5, roundMin: 0, poolTop: 1, notifyTop: 1, sectorMax: 1, maxBuys: 1, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
@@ -402,7 +422,7 @@ function createStore({ sbGet, sbWrite, now = Date.now, cacheMs = 30000 }) {
     // 2026-11-27: 장초 상승 포착 거래대금 하한을 오전 50억·12시 이후 100억으로 — 예전 기본값(30억) 그대로인 저장본만 50억으로 올림(직접 바꾼 값은 유지)
     if (pr.selector === 'ignite' && +pr.amtMinEok === 30) pr = { ...pr, amtMinEok: 50 };
     // 2026-12-04: 모든 종목 전략 공통 거래대금 하한 100억 — 예전 기본(0·50억)인 저장본을 100억으로 올림(인버스 ETF 제외). 장초 상승 포착의 오후 하한(amtMinEokPm)도 100억 이상으로
-    if (['ignite', 'pullback', 'overhead', 'flow'].includes(pr.selector) && !(+pr.amtMinEok >= 100)) pr = { ...pr, amtMinEok: 100 };
+    if (['ignite', 'pullback', 'overhead', 'flow', 'cuph'].includes(pr.selector) && !(+pr.amtMinEok >= 100)) pr = { ...pr, amtMinEok: 100 };
     // 2026-12-04: 52주 신고가 돌파·주도주 추세 — 수급(외국인·기관·프로그램 순매수)·거래대금 100억·시가 대비 +8% 상한을 추가. 아직 수급을 안 쓰던 저장본만 한 번 올림(직접 바꾼 값은 유지)
     if ((pr.selector === 'newhigh' || pr.selector === 'leader') && pr.flowForeign === 'ignore' && pr.flowInst === 'ignore' && pr.flowProgram === 'ignore' && !(+pr.amtMinEok > 0)) pr = { ...pr, flowForeign: 'req', flowInst: 'req', flowProgram: 'req', amtMinEok: 100, openRiseMax: 8 };
     const v = validate(r.kind, pr);
