@@ -2418,7 +2418,16 @@ async function removePushSubscription(endpoint) {
 }
 
 // 등록된 모든 기기에 웹푸시 발송. 구독이 만료/취소된 경우(410/404) 자동 정리.
+let _pushLogPruned = '';
+function logPush(payload) {   // 2026-12-06: 알림 모음 페이지용 — 보낸 팝업을 push_log 에 기록(실패해도 발송에는 영향 없음), 14일 지난 기록은 하루 한 번 정리
+  try {
+    sbWrite('push_log', 'POST', [{ title: String(payload.title || '').slice(0, 200), body: String(payload.body || '').slice(0, 4000), tag: payload.tag ? String(payload.tag).slice(0, 80) : null }]).catch(() => {});
+    const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    if (_pushLogPruned !== day) { _pushLogPruned = day; sbWrite(`push_log?ts=lt.${encodeURIComponent(new Date(Date.now() - 14 * 86400e3).toISOString())}`, 'DELETE').catch(() => {}); }
+  } catch (_) {}
+}
 async function sendWebPushToAll(payload) {
+  logPush(payload);
   if (!(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY)) return;
   const body = JSON.stringify(payload);
   for (const sub of [...pushSubscriptions.values()]) {
