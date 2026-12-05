@@ -3471,17 +3471,17 @@ function liveFcPass(x){
   return true;
 }
 
-/* 노필터 종목 리스트: 릴레이 /live-all (한 번 조회, 자동 갱신 없음). 전체·일반 = KIS 순위 코스피·코스닥 합쳐 상위 50(필터 없음), ETF = 사이트가 추적하는 ETF 전 종목 실시간 시세에서 정렬 상위 50 */
+/* 노필터 종목 리스트: 릴레이 /live-all (한 번 조회, 자동 갱신 없음). 전체·일반 = KIS 순위 코스피·코스닥 합쳐 상위 70(필터 없음), ETF = 사이트가 추적하는 ETF 전 종목 실시간 시세에서 정렬 상위 70 */
 S.la=S.la||{sort:"amt",kind:"",rows:[],at:0,busy:false,etf:false,day:"live",dates:[],hist:{}};
 const LA_SORT={up:"등락률이 큰 순(전일 종가 대비)",down:"등락률이 낮은(하락이 큰) 순",amt:"오늘 누적 거래대금이 큰 순",hot:"거래대금 2000억원 이상 + 등락률 +8% 이상만 모아 등락률이 큰 순"};
 function laCrit(){
   const L=S.la;
   $("#laCrit").innerHTML=L.etf
-    ?`<b>ETF</b> — 사이트가 추적하는 ETF ${N(Object.keys(S.etfMap||{}).length)}종목(레버리지·인버스 포함)의 현재 시세를 받아 <b>${LA_SORT[L.sort]}</b>으로 상위 50개를 보여줍니다. 시총·수급 등 다른 조건은 없습니다.`
+    ?`<b>ETF</b> — 사이트가 추적하는 ETF ${N(Object.keys(S.etfMap||{}).length)}종목(레버리지·인버스 포함)의 현재 시세를 받아 <b>${LA_SORT[L.sort]}</b>으로 상위 70개를 보여줍니다. 시총·수급 등 다른 조건은 없습니다.`
     :L.sort==="hot"?`<b>대금·급등 모아보기</b> — 조건 필터 없이 증권사(KIS) 순위의 <b>거래대금 상위 30 + 상승률 상위 30</b>을 합쳐, <b>오늘 누적 거래대금 2000억원 이상 + 등락률 +8% 이상</b>인 종목만 등락률 큰 순으로 보여줍니다. 일반종목·우선주·ETF가 섞일 수 있습니다.`
-    :`<b>전체·일반</b> — 증권사(KIS) 순위 API 그대로입니다. 조건 필터 없이 일반종목·우선주·스팩·ETF·ETN이 섞여 있고, 전체 종목 중 <b>${LA_SORT[L.sort]}</b> 상위 50개입니다. (ETF만 보려면 ETF 칩을 누르세요)`;
+    :`<b>전체·일반</b> — 증권사(KIS) 순위 API 그대로입니다. 조건 필터 없이 일반종목·우선주·스팩·ETF·ETN이 섞여 있고, 전체 종목 중 <b>${LA_SORT[L.sort]}</b> 상위 70개입니다. (ETF만 보려면 ETF 칩을 누르세요)`;
 }
-/* 지난 날짜 = DB(daily_price, 등록 종목 기준) 거래대금 상위 50. N = 직전 거래일 상위 50에 없던 종목 */
+/* 지난 날짜 = DB(daily_price, 등록 종목 기준) 거래대금 상위 70. N = 직전 거래일 상위 70에 없던 종목 */
 function laBase(){
   const L=S.la;if(!L.dates.length)return -1;
   if(L.day==="live")return laLiveSame()?1:0;
@@ -3505,10 +3505,10 @@ function laIsNew(r,has){
   const i=L.dates.indexOf(L.day),p=i>=0?L.hist[laSk(L.sort,L.dates[i+1])]:null;return !!(p&&!p.has(r.code));
 }
 const laSk=(sort,d)=>(sort==="up"||sort==="down")?sort+d:d;   // 정렬별 캐시 키
-async function laList(d,sort){   // 그날 DB 상위 50 (거래대금/상승률/하락률). 등록 종목 기준
+async function laList(d,sort){   // 그날 DB 상위 70 (거래대금/상승률/하락률). 등록 종목 기준
   const L=S.la,k=laSk(sort,d);if(!d||L.hist[k])return;
   const ord=sort==="up"?"change_pct.desc.nullslast":sort==="down"?"change_pct.asc.nullslast":"trade_amount.desc";
-  const rs=await q("daily_price",`select=code,close,change_pct,trade_amount,market_cap&trade_date=eq.${d}&trade_amount=not.is.null&change_pct=not.is.null&order=${ord}&limit=50`);
+  const rs=await q("daily_price",`select=code,close,change_pct,trade_amount,market_cap&trade_date=eq.${d}&trade_amount=not.is.null&change_pct=not.is.null&order=${ord}&limit=70`);
   L.hist[k]=new Set(rs.map(x=>x.code));L.hist["r"+k]=rs;
 }
 async function laLists(){   // 현재 화면(칩·정렬)에 필요한 날짜들의 목록 준비
@@ -3520,7 +3520,7 @@ async function laDays(){
   const L=S.la;if(L.dates.length)return;
   const ds=(await q("daily_price","select=trade_date&code=eq.005930&order=trade_date.desc&limit=9")).map(x=>x.trade_date);
   L.dates=ds;
-  await Promise.all(ds.slice(0,6).map(async d=>{const rs=await q("daily_price",`select=code,close,change_pct,trade_amount,market_cap&trade_date=eq.${d}&trade_amount=not.is.null&order=trade_amount.desc&limit=50`);
+  await Promise.all(ds.slice(0,6).map(async d=>{const rs=await q("daily_price",`select=code,close,change_pct,trade_amount,market_cap&trade_date=eq.${d}&trade_amount=not.is.null&order=trade_amount.desc&limit=70`);
     L.hist[d]=new Set(rs.map(x=>x.code));L.hist["r"+d]=rs;}));
   const nm={};(S.codes||[]).forEach(c=>nm[c.code]=c.name);L.nm=nm;
   $("#laDay").innerHTML=`<button class="fchip" data-v="live" aria-pressed="true">오늘(실시간)</button>`+ds.slice(0,5).map(d=>`<button class="fchip" data-v="${d}" aria-pressed="false">${d.slice(5).replace("-","/")}</button>`).join("");
@@ -3545,7 +3545,7 @@ function laRender(){
   $$("#laHead th").forEach(t=>{t.style.cursor="pointer";t.textContent=t.textContent.replace(/ [▲▼]$/,"")+(H&&H.k===t.dataset.k?(H.dir==="asc"?" ▲":" ▼"):"");});
   const stk=new Set((S.codes||[]).map(x=>x.code));
   $("#laBody").innerHTML=rows.length?rows.map((r,i)=>{const etf=r.kind==="ETF"&&S.etfMap&&S.etfMap[r.code],has=etf||stk.has(r.code),
-    nm=(has?`<a class="lk" data-code="${r.code}" data-etf="${etf?1:0}">${escH(r.name)}</a>`:escH(r.name))+(laIsNew(r,has)?` <b title="전 거래일 거래대금 상위 50에 없던 종목" style="color:#e5484d;font-size:11px">N</b>`:""),
+    nm=(has?`<a class="lk" data-code="${r.code}" data-etf="${etf?1:0}">${escH(r.name)}</a>`:escH(r.name))+(laIsNew(r,has)?` <b title="전 거래일 거래대금 상위 70에 없던 종목" style="color:#e5484d;font-size:11px">N</b>`:""),
     rt=r.cap&&r.amt?r.amt/r.cap*100:null;
     return `<tr><td>${H?r._i:(L.kind||L.sort==="hot"?i+1:r.rank)}</td><td class="l" style="max-width:50px;overflow:hidden;text-overflow:ellipsis;color:var(--mute,#888)" title="${escH(r._sec||"")}">${escH(r._sec||"–")}</td><td class="l"><div style="width:var(--laNm,120px);max-width:var(--laNm,120px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm}</div></td><td>${r.amt?N(r.amt/EOK,0):"–"}</td><td class="${sgn(r.changePct)}">${pm(r.changePct,1)}%</td><td>${rt==null?"–":N(rt,1)+"%"}</td><td class="${sgn(r._vp)}">${r._vp==null?"–":pm(r._vp*100,0)+"%"}</td><td class="${sgn(r._v4)}">${r._v4==null?"–":pm(r._v4*100,0)+"%"}</td><td>${N(r.price,0)}</td><td>${r.cap?N(r.cap/EOK,0):"–"}</td></tr>`;}).join(""):'<tr><td colspan="10" class="load">'+(L.sort==="hot"&&!L.kind?"지금은 거래대금 2000억원 이상이면서 +8% 이상 오른 종목이 없습니다":"해당 구분의 종목이 이번 순위에 없습니다 — ETF를 보려면 ETF 칩을 누르세요")+'</td></tr>';
   $$("#laBody a.lk").forEach(a=>a.onclick=()=>{const c=a.dataset.code;if(a.dataset.etf==="1")go("etf",c);else go("detail",c);});
@@ -3553,7 +3553,7 @@ function laRender(){
 async function laLoad(){
   const L=S.la;if(L.busy)return;L.busy=true;$("#laGo").disabled=true;$("#laStat").textContent="불러오는 중…";laCrit();
   try{await laDays();}catch(e){}
-  $("#laDayNote").textContent=L.day==="live"?"N = 직전 거래일 상위 50에 없던 등록 종목(주말·장 시작 전에는 마지막 거래일 기준)":"등록 종목 DB 기준 상위 50(선택한 정렬) · N = 그 전 거래일 같은 순위 50에 없던 종목";
+  $("#laDayNote").textContent=L.day==="live"?"N = 직전 거래일 상위 70에 없던 등록 종목(주말·장 시작 전에는 마지막 거래일 기준)":"등록 종목 DB 기준 상위 70(선택한 정렬) · N = 그 전 거래일 같은 순위 50에 없던 종목";
   try{await laLists();}catch(e){}
   if(L.day!=="live"){L.rows=laDayRows(L.day);L.etf=false;await laSec();await laAmt(L.rows);$("#laStat").textContent=L.day+" 종가 기준 "+({up:"상승률",down:"하락률",amt:"거래대금",hot:"대금2000억↑·8%↑"}[L.sort])+" 상위";laRender();L.busy=false;$("#laGo").disabled=false;return;}
   $("#laBody").innerHTML='<tr><td colspan="10" class="load sk"></td></tr>';

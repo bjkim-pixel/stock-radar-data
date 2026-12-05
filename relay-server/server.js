@@ -3526,7 +3526,7 @@ async function refreshLiveAll(sort, etf) {
       const nm = new Map(list.map(u => [u.code, u.name]));
       let rows = out.map(o => ({ code: o.inter_shrn_iscd, name: nm.get(o.inter_shrn_iscd) || o.inter_kor_isnm || '', kind: 'ETF', price: safeNum(o.inter2_prpr), changePct: safeNum(o.prdy_ctrt), vol: safeNum(o.acml_vol), amt: safeNum(o.acml_tr_pbmn) })).filter(r => r.code && r.price > 0);
       rows.sort(sort === 'amt' ? (a, b) => b.amt - a.amt : sort === 'down' ? (a, b) => a.changePct - b.changePct : (a, b) => b.changePct - a.changePct);
-      rows = rows.slice(0, 50).map((r, i) => ({ ...r, rank: i + 1 }));
+      rows = rows.slice(0, 70).map((r, i) => ({ ...r, rank: i + 1 }));
       _liveAll.set(key, { at: Date.now(), rows, err: rows.length ? null : 'ETF 시세 없음' });
       return;
     }
@@ -3540,7 +3540,21 @@ async function refreshLiveAll(sort, etf) {
     const seen = new Set(); raw = raw.filter(o => { const c = o.stck_shrn_iscd || o.mksc_shrn_iscd; if (!c || seen.has(c)) return false; seen.add(c); return true; });
     const kn = (o) => sort === 'amt' ? Number(o.acml_tr_pbmn) || 0 : Number(o.prdy_ctrt) || 0;
     raw.sort(sort === 'down' ? (a, b) => kn(a) - kn(b) : (a, b) => kn(b) - kn(a));
-    raw = raw.slice(0, 50);
+    /* 거래대금 순위는 시장별 30개가 한계라 최대 60개 — 70위까지 채우려고 최근 거래일 DB 거래대금 상위 100 종목(등록 종목)의 현재 시세를 추가로 받아 합친다 */
+    if (sort === 'amt') {
+      try {
+        const dd = await sbGet('daily_price?select=trade_date&code=eq.005930&order=trade_date.desc&limit=1');
+        const top = dd[0] ? await sbGet(`daily_price?select=code&trade_date=eq.${dd[0].trade_date}&trade_amount=not.is.null&order=trade_amount.desc&limit=100`) : [];
+        const have = new Set(raw.map(o => o.stck_shrn_iscd || o.mksc_shrn_iscd));
+        const extra = top.map(x => x.code).filter(c => !have.has(c));
+        for (let i = 0; i < extra.length; i += 30) {
+          for (const o of await fetchMultiPrice(extra.slice(i, i + 30))) raw.push({ stck_shrn_iscd: o.inter_shrn_iscd, hts_kor_isnm: o.inter_kor_isnm || '', stck_prpr: o.inter2_prpr, prdy_ctrt: o.prdy_ctrt, acml_vol: o.acml_vol, acml_tr_pbmn: o.acml_tr_pbmn });
+        }
+        const seen2 = new Set(); raw = raw.filter(o => { const c = o.stck_shrn_iscd || o.mksc_shrn_iscd; if (!c || seen2.has(c)) return false; seen2.add(c); return true; });
+        raw.sort((a, b) => kn(b) - kn(a));
+      } catch (_) { /* 보강 실패해도 순위 API 결과는 그대로 */ }
+    }
+    raw = raw.slice(0, 70);
     const rows = raw.map((o, i) => { const code = o.stck_shrn_iscd || o.mksc_shrn_iscd, name = o.hts_kor_isnm || '';
       const sh = Number(o.lstn_stcn) || null; if (sh) _sharesCache.set(code, { at: Date.now(), n: sh });
       return { rank: i + 1, code, name, sec: _sectorCache.get(code) || null, kind: kindOfName(code, name), price: safeNum(o.stck_prpr), changePct: safeNum(o.prdy_ctrt), vol: safeNum(o.acml_vol), amt: safeNum(o.acml_tr_pbmn) }; }).filter(r => r.code);
