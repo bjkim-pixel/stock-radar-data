@@ -98,7 +98,7 @@ def run(mode, wMin, amt, o, filt=None, want=False):
 
 def trade2(v, e, stop, o):
     """trade + 부분익절(half: +h% 도달 시 절반 매도 후 나머지 트레일)"""
-    if not o.get("half"): return trade(v, e, stop, o)
+    if not o.get("half"): return trade_orig(v, e, stop, o)
     entry = o["_entry"] if o.get("_entry") else v[e]["o"]; hi = entry
     if stop >= entry: return None
     h = o["half"]; got = None
