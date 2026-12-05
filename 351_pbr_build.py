@@ -84,6 +84,18 @@ for code, nm in CODES.items():
     k0 = min(a); raw, adj = (b, a) if (b.get(k0) or 0) >= (a.get(k0) or 0) else (a, b)   # 원주가는 액면분할 전 값이 더 큼
     L.append(f"최초주 {k0}: 수정 {a.get(k0)} 원 {b.get(k0)}")
     R = reports(CC[code]); L.append(f"재무 보고서 {len(R)}개, 첫 공시 {R[0][0] if R else '-'}, 마지막 {R[-1][0] if R else '-'}")
+    # 분할·무상증자 보정: 보고서의 주식수는 기말 시점 기준이라, 그 시점의 (원주가÷수정주가) 비율을 곱해 현재 주식수 기준으로 맞춘 뒤 수정주가와 비교
+    ks = sorted(set(a) & set(raw))
+    def kfac(pe):
+        d = pe.strftime("%Y%m%d"); ok = [x for x in ks if x <= d]
+        x = ok[-1] if ok else ks[0]
+        return (raw[x] / adj[x]) if adj.get(x) and raw.get(x) else 1.0
+    PE = {"11013": (3, 31), "11012": (6, 30), "11014": (9, 30), "11011": (12, 31)}
+    R2 = []
+    for r in R:
+        y, rcd = r[3].split("-"); pe = datetime.date(int(y), *PE[rcd])
+        R2.append((r[0], r[1], r[2] * kfac(pe), r[3]))
+    R = R2
     rows = []; peak = 0
     for d in sorted(a):
         c = a[d]; rc = raw.get(d) or c
@@ -92,7 +104,7 @@ for code, nm in CODES.items():
         wk = datetime.datetime.strptime(d, "%Y%m%d").date(); bps = pbr = asof = None
         use = [r for r in R if r[0] <= wk]
         if use:
-            r = use[-1]; bps = r[1] / r[2]; pbr = rc / bps; asof = r[0]
+            r = use[-1]; bps = r[1] / r[2]; pbr = c / bps; asof = r[0]   # 수정주가 ÷ 현재 주식수 기준 BPS
         rows.append((code, wk, c, rc, bps, pbr, mdd, asof))
     cur.execute("delete from public.pbr_mdd_weekly where code=%s", (code,))
     execute_values(cur, "insert into public.pbr_mdd_weekly(code,wk,close,raw_close,bps,pbr,mdd,asof) values %s", rows)

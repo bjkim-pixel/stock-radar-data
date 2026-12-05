@@ -8849,7 +8849,7 @@ S.wkPbr=S.wkPbr||{};
 async function wkPbrLoad(k,code,nm,n){
   const el=$("#wkpbr-"+k);if(!el)return;
   try{
-    if(!S.wkPbr[code])S.wkPbr[code]=await q("pbr_mdd_weekly",`select=wk,close,pbr,mdd,bps&code=eq.${code}&order=wk.asc&limit=1500`);
+    if(!S.wkPbr[code])S.wkPbr[code]=(await q("pbr_mdd_weekly",`select=wk,close,pbr,mdd,bps&code=eq.${code}&order=wk.desc&limit=1040`)).reverse();   /* 서버 1회 최대 1000행 제한 때문에 최신 1040주(20년)만, 최신순으로 받아 뒤집음 */
     el.innerHTML=wkPbrSvg(S.wkPbr[code],n,nm);
   }catch(e){el.innerHTML=`<div class="note">PBR·MDD 데이터를 불러오지 못했습니다 — ${escH(String(e.message||e))}</div>`;}
 }
