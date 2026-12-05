@@ -925,8 +925,9 @@ a.gm-tl{cursor:pointer;color:var(--ink);font-weight:650;text-decoration:underlin
 #trWrap table td,#trWrap table th{white-space:nowrap}#trWrap tr.trm{cursor:pointer}#trWrap tr.trm td{height:34px;box-sizing:border-box}#trWrap tr.trm.open td{background:var(--surface-2)}
 #trWrap tr.lv2 td{padding:0 4px 6px;font-size:11px;border-top:none;white-space:nowrap}#trWrap tr.lv2 .lvl{color:var(--ink-3);font-size:10px;margin-right:2px}#trWrap tr.lv2 .lvs{margin-right:8px}#trWrap tr.lv2 .kwc{padding:0 3px;border-radius:3px}
 #trWrap tr.trc>td{white-space:normal;text-align:left;padding:6px 4px 12px;background:var(--surface-2);position:sticky;left:0}#trWrap tr.trc .chart{min-height:120px}
-#trCard.cardmode{width:auto!important;min-width:0!important}
-@media(max-width:700px){#trCard.cardmode{margin-left:-10px;margin-right:-10px;padding-left:6px;padding-right:6px;border-radius:0}}
+#trCard.cardmode,#tdWtCard.cardmode,#tdFrCard.cardmode{width:auto!important;min-width:0!important}
+@media(max-width:700px){#trCard.cardmode,#tdWtCard.cardmode,#tdFrCard.cardmode{margin-left:-10px;margin-right:-10px;padding-left:6px;padding-right:6px;border-radius:0}
+  #trCards,.trcards{grid-template-columns:1fr}}   /* 모바일: 종목별 차트 카드를 한 줄씩 세로로 */
 #trCards,.trcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:10px}
 .trk{border:1px solid var(--border);border-radius:10px;padding:8px 2px 6px 10px;background:var(--surface);min-width:0}
 .trkh{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.trkh .nm{font-size:14px;font-weight:700}.trkh .px{margin-left:auto;font-weight:650;font-size:13px}
@@ -8167,7 +8168,8 @@ async function recFetch(table,extra,per){
 /* 차트 카드 보기: 종목 추세와 같은 카드(가격 차트 + 스마트머니 + 무게/주식수). tag = 카드 맨 아래 한 줄(순위·발생일 등) */
 function recView(pre,T,rows,tag){
   const card=T.view==="card",wrap=$("#"+pre+"Wrap"),host=$("#"+pre+"Cards");
-  wrap.classList.toggle("hide",card);host.classList.toggle("hide",!card);
+  wrap.classList.toggle("hide",card);host.classList.toggle("hide",!card);$("#"+pre+"Card").classList.toggle("cardmode",card);
+  wideSet(!(S.recWt.view==="card"||S.recFr.view==="card"));setPageW();   // 카드 보기: 표 때문에 넓어진 페이지를 화면 폭에 맞춰 차트가 화면 안에서 세로로 이어지게
   $$("#"+pre+"View .fchip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===T.view)));
   if(!card)return false;
   T.io0=T.io0||{};
