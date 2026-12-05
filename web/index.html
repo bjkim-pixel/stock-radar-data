@@ -8659,11 +8659,12 @@ function renderWeekly(row){
   const n=S.gm.wkN||156;
   let h=`<div class="qf seg" id="wkNSel" style="margin:0 0 10px">${[[104,"2년"],[156,"3년"],[260,"5년"],[520,"10년"],[1040,"20년"]].map(([v,l])=>`<button class="fchip" data-v="${v}" aria-pressed="${v===n}">${l}</button>`).join("")}</div>`;
   h+=wkCorrHtml(["IXIC","KS11","TNX","WTI"].map(c=>p.items.find(x=>x.code===c)).filter(Boolean));   /* 상관관계: 나스닥·코스피·금리·유가 */
-  {const ix=c=>p.items.findIndex(x=>x.code===c);
-   [["TNX","#f59e0b"],["WTI","#2e7d32"],["GOLD","#c9a227"],["KS11","#7b1fa2"]].forEach(([c,col])=>{if(ix("IXIC")>=0&&ix(c)>=0)h+=wkOverlay(p.items[ix("IXIC")],p.items[ix(c)],col,n);});}
-  {const ix=c=>p.items.findIndex(x=>x.code===c);
-   if(ix("KS11")>=0&&ix("KR10")>=0)h+=wkOverlay(p.items[ix("KS11")],p.items[ix("KR10")],"#e53935",n);
-   [["GOLD","#c9a227"],["WTI","#2e7d32"]].forEach(([c,col])=>{if(ix("KS11")>=0&&ix(c)>=0)h+=wkOverlay(p.items[ix("KS11")],p.items[ix(c)],col,n);});}   /* 코스피 × 한국 국채 10년 금리 · 금 · WTI 유가 */
+  /* 순서: ① 나스닥 × 각 지표 → ② 코스피 × 각 지표 → ③ 지표 모음(100 기준 로그) 차트 → 종목별 캔들 */
+  {const I=c=>p.items.find(x=>x.code===c);
+   const WKC=[["TNX","#f59e0b"],["KR10","#e53935"],["WTI","#2e7d32"],["GOLD","#c9a227"],["SILVER","#8d99a6"],["COPPER","#b5651d"],["BTC","#f7931a"],["DXY","#1c5cab"],["JPY","#d81b60"],["VIX","#6a4fb3"]];
+   [...WKC,["KS11","#7b1fa2"]].forEach(([c,col])=>{if(I("IXIC")&&I(c))h+=wkOverlay(I("IXIC"),I(c),col,n);});
+   WKC.forEach(([c,col])=>{if(I("KS11")&&I(c))h+=wkOverlay(I("KS11"),I(c),col,n);});
+   h+=wkCombo(p.items,n,[["IXIC","#111"],["KS11","#7b1fa2"],...WKC]);}
   h+=p.items.map(it=>{
     const x=it.last,e20=it.e20[it.d.length-1],e50=it.e50[it.d.length-1],e100=it.e100[it.d.length-1],e200=it.e200[it.d.length-1];
     const aligned=x.c>e20&&e20>e50&&e50>e100&&e100>e200;
@@ -8681,6 +8682,7 @@ function renderWeekly(row){
   h+=`<div class="note" style="margin-top:8px">${p.note||""} · 이격 = 종가 ÷ EMA − 1. 현재 주는 마감 전 잠정봉입니다.</div>`;
   $("#gmBody").innerHTML=h;
   $$("#wkNSel .fchip").forEach(b=>b.onclick=()=>{S.gm.wkN=+b.dataset.v;renderWeekly(row);});
+  $$("#wkCombo [data-wh]").forEach(b=>b.onclick=()=>{const k=b.dataset.wh,H_=S.gm.wkHide||(S.gm.wkHide={});H_[k]=!H_[k];renderWeekly(row);});
   $$("#wkCorr [data-ci]").forEach(td=>td.onclick=()=>{S.gm.wkPair=[+td.dataset.ci,+td.dataset.cj];renderWeekly(row);});
 }
 /* 상관관계: 같은 주(월요일 기준)로 맞춘 주간 변화율의 피어슨 상관. 금리는 %p 변화, 나머지는 수익률.
@@ -8704,10 +8706,30 @@ function wkOverlay(A,B,col,n){
   const rA=[],rB=[];for(let i=1;i<m;i++){rA.push(a[i]/a[i-1]-1);rB.push(B.kind==="diff"?b[i]-b[i-1]:b[i]/b[i-1]-1);}
   const cr=wkCorr(rA,rB,0,rA.length), lv=wkCorr(a,b,0,m);
   const rd=r=>r==null?"–":`<span class="${sgn(r)}">${r>=0?"+":""}${r.toFixed(2)}</span>`;
-  const nm=x=>x.n.replace("미국 10년물 금리(%)","미국 10년물 금리").replace(/\(.*$/,"").replace("WTI 원유","WTI 유가").trim();
+  const nm=x=>x.n.replace("미국 10년물 금리(%)","미국 10년물 금리").replace(/\(.*$/,"").replace("WTI 원유","WTI 유가").replace("한국 국채 10년 금리","한국 금리").replace("나스닥 종합","나스닥").trim();
   return `<div class="card" style="margin-top:12px"><h3>${nm(A)} × ${nm(B)} <span class="r">주 변화 상관 ${rd(cr)} · 수준 상관 ${rd(lv)}</span></h3>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${g}</svg>
     <div class="note" style="margin-top:4px"><b>━</b> ${nm(A)}(왼쪽 축) <span style="color:${col}"><b>━</b> ${nm(B)}(오른쪽 축)</span> · 선택 기간 ${ds[0]} ~ ${ds[m-1]} · 주 변화 상관 = 주간 변화율끼리, 수준 상관 = 가격 수준끼리(추세만 같아도 높게 나옴)</div></div>`;
+}
+/* 지표 모음 차트: 선택 기간 시작을 100으로 맞춘 로그 축. 범례를 누르면 해당 선을 켜고 끔(어떤 지표가 같이 움직이는지 비교) */
+function wkCombo(items,n,defs){
+  const hid=S.gm.wkHide||(S.gm.wkHide={}), base=items.find(x=>x.code==="IXIC")||items[0];
+  const ds=base.d.slice(-n), m=ds.length; if(m<30)return "";
+  const S_=defs.map(([c,col])=>{const it=items.find(x=>x.code===c); if(!it)return null;
+    const mp=new Map(it.d.map((d,i)=>[d,it.c[i]])); const v=ds.map(d=>mp.get(d)); const k=v.findIndex(y=>y!=null&&y>0); if(k<0)return null;
+    const b0=v[k]; return {c,col,n:it.n.replace(/ ?\(.*$/,"").replace("나스닥 종합","나스닥").replace("미국 10년물 금리","미국 금리").replace("한국 국채 10년 금리","한국 금리").replace("WTI 원유","WTI 유가"),v:v.map(y=>y==null||y<=0?null:y/b0*100)};}).filter(Boolean);
+  const vis=S_.filter(x=>!hid[x.c]); let lo=1e9,hi=-1e9; vis.forEach(x=>x.v.forEach(y=>{if(y!=null){lo=Math.min(lo,y);hi=Math.max(hi,y);}}));
+  if(!vis.length){lo=50;hi=200;} const W=760,H=300,PL=6,PR=46,PB=18,X=i=>PL+i/(m-1)*(W-PL-PR);
+  const LL=Math.log(lo*.92),LH=Math.log(hi*1.08),Y=v=>(LH-Math.log(v))/(LH-LL)*(H-PB);
+  let g="";const tk=[10,20,50,100,200,500,1000,2000,5000,10000,20000,50000].filter(t=>t>lo*.92&&t<hi*1.08);
+  tk.forEach(t=>{g+=`<line x1="${PL}" x2="${W-PR}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="var(--axis)" stroke-width="${t===100?1:.5}" ${t===100?"":'stroke-dasharray="3 3"'}/><text x="${W-PR+4}" y="${(Y(t)+3).toFixed(1)}" font-size="10" fill="var(--ink-3)">${t}</text>`;});
+  wkTicks(ds,n).forEach(([i,l,yr])=>{g+=`<text x="${X(i).toFixed(1)}" y="${H-3}" font-size="10" fill="var(--ink-${yr?2:3})" ${yr?'font-weight="700"':''} text-anchor="middle">${l}</text><line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="0" y2="${H-PB}" stroke="var(--axis)" stroke-width="${yr?.6:.3}" opacity=".5"/>`;});
+  vis.forEach(x=>{let d="";x.v.forEach((y,i)=>{if(y!=null)d+=(d?"L":"M")+X(i).toFixed(1)+" "+Y(y).toFixed(1);});g+=`<path d="${d}" fill="none" stroke="${x.col}" stroke-width="${x.c==="IXIC"||x.c==="KS11"?2.2:1.3}"/>`;});
+  const lg=S_.map(x=>`<button class="fchip" data-wh="${x.c}" aria-pressed="${!hid[x.c]}" style="border-left:4px solid ${x.col}">${x.n}</button>`).join("");
+  return `<div class="card" id="wkCombo" style="margin-top:12px"><h3>지표 모음 <span class="r">기간 시작 = 100 · 로그 축</span></h3>
+    <div class="qf seg" style="margin:0 0 8px;flex-wrap:wrap">${lg}</div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${g}</svg>
+    <div class="note" style="margin-top:4px">선택 기간 ${ds[0]} ~ ${ds[m-1]} · 각 지표의 첫 값(비트코인·한국 금리처럼 이력이 짧으면 자료가 시작되는 주)을 100으로 맞춘 비율. 금리·VIX는 수준 비율이라 %p 변화와는 다릅니다. 이름을 누르면 선을 켜고 끕니다.</div></div>`;
 }
 function wkAlign(items){
   let common=null;

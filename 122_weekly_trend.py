@@ -13,7 +13,10 @@ SYMS = [("IXIC", "나스닥 종합", "^IXIC", 0, "ret"), ("KS11", "코스피", "
         ("TNX", "미국 10년물 금리(%)", "^TNX", 2, "diff"), ("WTI", "WTI 원유(선물, $)", "CL=F", 1, "ret"), ("GOLD", "금(선물, $)", "GC=F", 0, "ret"),
         ("SOX", "필라델피아 반도체지수", "^SOX", 0, "ret"), ("SOXX", "미국 SOXX (반도체 ETF)", "SOXX", 2, "ret"),
         ("SEC", "삼성전자", "005930.KS", 0, "ret"), ("HYX", "SK하이닉스", "000660.KS", 0, "ret"), ("MU", "마이크론", "MU", 2, "ret"),
-        ("KR10", "한국 국채 10년 금리(%)", None, 3, "diff")]   # KR10 은 Yahoo 에 없어 네이버 API 사용(아래 fetch_kr10)
+        ("KR10", "한국 국채 10년 금리(%)", None, 3, "diff"),
+        # 2026-12-05 글로벌 시황 '주봉 추세' 확장: 나스닥·코스피와 비교할 지표(비트코인은 Yahoo 이력이 2014-09부터)
+        ("BTC", "비트코인($)", "BTC-USD", 0, "ret"), ("COPPER", "구리(선물, $/lb)", "HG=F", 2, "ret"), ("SILVER", "은(선물, $)", "SI=F", 2, "ret"),
+        ("DXY", "달러 인덱스", "DX-Y.NYB", 2, "ret"), ("JPY", "엔/달러(¥)", "JPY=X", 2, "ret"), ("VIX", "VIX 변동성", "^VIX", 2, "ret")]   # KR10 은 Yahoo 에 없어 네이버 API 사용(아래 fetch_kr10)
 KEEP = 1100         # 화면에 보낼 최근 주 수(약 21년 — 20년 보기 지원)
 EMAS = (20, 50, 100, 200)
 rep = []
@@ -78,6 +81,25 @@ def fetch_kr10():
             w = wk[mon]; w[1] = max(w[1], h); w[2] = min(w[2], l); w[3] = c
     return [(k, *wk[k]) for k in sorted(wk)], None
 
+def fred_kr10_weekly():
+    """네이버 이력(약 3~4년) 앞쪽을 메우는 한국 장기금리 월간 자료(FRED IRLTLT01KRM156N, OECD) — 월 값을 그 달의 모든 주에 같게(시·고·저·종 동일) 채운다. 실패하면 빈 목록."""
+    try:
+        r = requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=IRLTLT01KRM156N&cosd=2000-01-01", headers={"User-Agent": "Mozilla/5.0"}, timeout=40)
+        if r.status_code != 200: log(f"  (FRED 한국금리 HTTP {r.status_code})"); return []
+        mon = {}
+        for ln in r.text.strip().splitlines()[1:]:
+            d, _, v = ln.partition(",")
+            try: mon[d[:7]] = float(v)
+            except ValueError: pass
+        out = []; d = datetime.date(2000, 1, 3)
+        while d <= datetime.date.today():
+            v = mon.get(d.isoformat()[:7])
+            if v is not None: out.append((d.isoformat(), v, v, v, v))
+            d += datetime.timedelta(days=7)
+        return out
+    except Exception as ex:
+        log(f"  (FRED 한국금리 실패: {str(ex)[:60]})"); return []
+
 def load_old_kr10():
     """이전에 저장한 KR10 주봉(없으면 빈 목록) — 네이버 이력보다 오래된 주를 보존."""
     try:
@@ -134,6 +156,9 @@ def build(code, name, ysym, dec=0, kind="ret"):
             for r in (rows or []):
                 mp[r[0]] = r                      # 새로 받은 값이 우선
             rows = [mp[k] for k in sorted(mp)]
+        if rows:   # 가장 오래된 네이버·저장 주보다 앞은 FRED 월간 값으로 채움(20년 차트용)
+            first = min(r[0] for r in rows)
+            rows = [r for r in fred_kr10_weekly() if r[0] < first] + rows
     else:
         rows, err = fetch(ysym)
     if not rows:
