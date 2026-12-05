@@ -5,6 +5,7 @@ name: "[상시5] 시장 상태 점수 | 장전 보완·수동 | 168_market_regim
 #  · 08:15 KST 평일: 전날 계산이 빠졌을 때를 대비한 보완 실행(같은 날짜는 덮어쓰기라 여러 번 돌아도 안전)
 #  · 수동: mode=backfill 이면 최근 2년을 채우고 단계별 검증 보고서를 market-regime-report 브랜치에 올림
 on:
+  workflow_call:   # 2026-12-05 통합 실행기(run_pipeline.yml)가 호출 — 기존 예약·수동 실행은 그대로
   schedule:
     - cron: "15 23 * * 0-4"   # 08:15 KST 월~금
   workflow_dispatch:

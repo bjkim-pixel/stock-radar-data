@@ -3,6 +3,7 @@ name: "[수집] 반도체 추종 선물(KRX) | 평일 19:40 KST + 수동"
 # 반도체 추종 페이지(2026-11-25): 코스피200 선물·삼성전자/SK하이닉스 주식선물의 종가·미결제약정(KRX OpenAPI) + 사이드카 추정일
 #  · 수동 실행에서 backfill_from(예: 20250901)을 넣으면 그 날짜부터 오늘까지 채움
 on:
+  workflow_call:   # 2026-12-05 통합 실행기(run_pipeline.yml)가 호출 — 기존 예약·수동 실행은 그대로
   schedule:
     - cron: "40 10 * * 1-5"
   workflow_dispatch:

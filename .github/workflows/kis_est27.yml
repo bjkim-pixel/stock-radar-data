@@ -1,5 +1,6 @@
 name: "[수집] KIS 추정실적(2027E, 증권사 1곳) | 평일 20:30 KST | 종목상세 실적표·27E PER"
 on:
+  workflow_call:   # 2026-12-05 통합 실행기(run_pipeline.yml)가 호출 — 기존 예약·수동 실행은 그대로
   workflow_dispatch:
     inputs:
       limit:

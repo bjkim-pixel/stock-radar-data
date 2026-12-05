@@ -1,5 +1,6 @@
 name: "[상시] 시장경보·단기과열·VI 상태 수집 | 평일 마감 후 1회 + 수동"
 on:
+  workflow_call:   # 2026-12-05 통합 실행기(run_pipeline.yml)가 호출 — 기존 예약·수동 실행은 그대로
   workflow_dispatch:
   schedule:
     - cron: "40 9 * * 1-5"   # 18:40 KST (장마감 수집 이후)

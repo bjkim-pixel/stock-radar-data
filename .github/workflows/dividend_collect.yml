@@ -1,6 +1,7 @@
 name: "[수집] 종목 배당 일정(확정) | 평일 20:20 KST | KIS 예탁원"
 # 기준일 120일 이내·예정 행만 갱신(과거 배당은 고정). KIS 호출이라 다른 KIS 배치와 같은 concurrency 그룹을 씁니다.
 on:
+  workflow_call:   # 2026-12-05 통합 실행기(run_pipeline.yml)가 호출 — 기존 예약·수동 실행은 그대로
   workflow_dispatch:
     inputs:
       limit:

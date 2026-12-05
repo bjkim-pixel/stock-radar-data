@@ -1,0 +1,133 @@
+name: "[통합] 카테고리 한 번에 실행 | 국내 장전(상시5·6)·장마감(상시1·2·4·5)·저녁수집 / 해외 새벽(상시3·7·8) / 전체"
+
+# 2026-12-05 — 상시 액션을 카테고리별로 한 번에 실행합니다(기존 개별 워크플로·예약은 그대로 유지, 여기서는 그것들을 호출만 함).
+#   kr_pre     국내 장전   : 시장 상태 점수(상시5) → 시장 이벤트(상시6) → VKOSPI
+#   kr_close   국내 장마감 : 상시1 수집 → 상시2 계산 → 상시4 후처리 → 상시5 요약 (상시1이 뒤 단계를 스스로 이어서 실행 — 여기서는 시작만 요청하고 기다리지 않음)
+#   kr_evening 국내 저녁   : 시장경보·반도체 3종·실적·배당·KIS추정·DART·지배구조 → 스마트머니 상태
+#   overseas   해외 새벽   : 글로벌시황(상시3) → 미국(상시7) → 아시아(상시8) — KIS 초당 한도 때문에 순서대로
+#   all        장마감을 뺀 나머지 전부(장전 + 저녁 + 해외). 장마감은 무거워서 따로 실행
+# 앞 단계가 실패해도 독립적인 뒷단계는 계속 진행합니다(!cancelled()).
+
+on:
+  workflow_dispatch:
+    inputs:
+      category:
+        description: '실행할 묶음'
+        type: choice
+        default: kr_evening
+        options: [kr_pre, kr_close, kr_evening, overseas, all]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: pipeline-${{ inputs.category }}
+  cancel-in-progress: false
+
+jobs:
+  # ── 국내 장전 ─────────────────────────────
+  pre_regime:
+    if: ${{ inputs.category == 'kr_pre' || inputs.category == 'all' }}
+    name: "상시5 시장 상태 점수"
+    uses: ./.github/workflows/market_regime.yml
+    secrets: inherit
+  pre_events:
+    needs: pre_regime
+    if: ${{ !cancelled() && (inputs.category == 'kr_pre' || inputs.category == 'all') }}
+    name: "상시6 시장 이벤트"
+    uses: ./.github/workflows/market_events.yml
+    secrets: inherit
+  pre_vkospi:
+    needs: pre_events
+    if: ${{ !cancelled() && (inputs.category == 'kr_pre' || inputs.category == 'all') }}
+    name: "VKOSPI"
+    uses: ./.github/workflows/vkospi_daily.yml
+    secrets: inherit
+
+  # ── 국내 장마감(상시1·2·4·5) — 시작만 요청 ──
+  close:
+    if: ${{ inputs.category == 'kr_close' }}
+    name: "상시1 장마감 수집 → 2 계산 → 4 후처리 → 5 요약 (시작 요청)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          gh workflow run daily_collect.yml --repo "$GITHUB_REPOSITORY" --ref main
+          echo "상시1(daily_collect) 실행을 요청했습니다 — 이후 계산·후처리·요약은 그 실행 안에서 이어집니다." >> "$GITHUB_STEP_SUMMARY"
+
+  # ── 국내 저녁 수집: KIS 한도 줄(순서대로)과 그 밖(동시에) 두 갈래 ──
+  ev_semi_short:
+    if: ${{ inputs.category == 'kr_evening' || inputs.category == 'all' }}
+    name: "반도체 공매도·신용(KIS)"
+    uses: ./.github/workflows/semi_short.yml
+    secrets: inherit
+  ev_dividend:
+    needs: ev_semi_short
+    if: ${{ !cancelled() && (inputs.category == 'kr_evening' || inputs.category == 'all') }}
+    name: "배당 일정"
+    uses: ./.github/workflows/dividend_collect.yml
+    secrets: inherit
+  ev_est27:
+    needs: ev_dividend
+    if: ${{ !cancelled() && (inputs.category == 'kr_evening' || inputs.category == 'all') }}
+    name: "KIS 추정실적 2027E"
+    uses: ./.github/workflows/kis_est27.yml
+    secrets: inherit
+  ev_warn:
+    if: ${{ inputs.category == 'kr_evening' || inputs.category == 'all' }}
+    name: "시장경보·단기과열·VI"
+    uses: ./.github/workflows/market_warn.yml
+    secrets: inherit
+  ev_semi_fut:
+    if: ${{ inputs.category == 'kr_evening' || inputs.category == 'all' }}
+    name: "반도체 추종 선물(KRX)"
+    uses: ./.github/workflows/semi_collect.yml
+    secrets: inherit
+  ev_semi_hold:
+    if: ${{ inputs.category == 'kr_evening' || inputs.category == 'all' }}
+    name: "반도체 외국인 보유율"
+    uses: ./.github/workflows/semi_hold.yml
+    secrets: inherit
+  ev_earn:
+    if: ${{ inputs.category == 'kr_evening' || inputs.category == 'all' }}
+    name: "실적·예상실적"
+    uses: ./.github/workflows/earnings_est.yml
+    secrets: inherit
+  ev_dart:
+    if: ${{ inputs.category == 'kr_evening' || inputs.category == 'all' }}
+    name: "DART 공시"
+    uses: ./.github/workflows/dart_collect.yml
+    secrets: inherit
+  ev_gov:
+    if: ${{ inputs.category == 'kr_evening' || inputs.category == 'all' }}
+    name: "지배구조"
+    uses: ./.github/workflows/gov_collect.yml
+    secrets: inherit
+  ev_smx:
+    needs: [ev_semi_short, ev_dividend, ev_est27, ev_warn, ev_semi_fut, ev_semi_hold, ev_earn, ev_dart]
+    if: ${{ !cancelled() && (inputs.category == 'kr_evening' || inputs.category == 'all') }}
+    name: "스마트머니 매집·이탈 상태(계산)"
+    uses: ./.github/workflows/smx_state.yml
+    secrets: inherit
+
+  # ── 해외 새벽(상시3·7·8): 같은 KIS 한도라 순서대로 ──
+  ov_global:
+    needs: ev_est27   # 'all' 일 때 국내 저녁의 KIS 줄이 끝난 뒤(같은 kis-rest-batch 줄에서 서로 밀어내지 않게). overseas 단독일 땐 건너뜀
+    if: ${{ !cancelled() && (inputs.category == 'overseas' || inputs.category == 'all') }}
+    name: "상시3 글로벌시황·ETF"
+    uses: ./.github/workflows/global_collect.yml
+    secrets: inherit
+  ov_us:
+    needs: ov_global
+    if: ${{ !cancelled() && (inputs.category == 'overseas' || inputs.category == 'all') }}
+    name: "상시7 미국 종목·ETF 일봉"
+    uses: ./.github/workflows/us_collect.yml
+    secrets: inherit
+  ov_asia:
+    needs: ov_us
+    if: ${{ !cancelled() && (inputs.category == 'overseas' || inputs.category == 'all') }}
+    name: "상시8 아시아 시총 상위"
+    uses: ./.github/workflows/asia_collect.yml
+    secrets: inherit
