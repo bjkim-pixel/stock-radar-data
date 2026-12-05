@@ -3469,7 +3469,7 @@ function liveFcPass(x){
   return true;
 }
 
-/* 노필터 종목 리스트: 릴레이 /live-all (한 번 조회, 자동 갱신 없음). 전체·일반 = KIS 순위 상위 30(필터 없음), ETF = 사이트가 추적하는 ETF 전 종목 실시간 시세에서 정렬 상위 50 */
+/* 노필터 종목 리스트: 릴레이 /live-all (한 번 조회, 자동 갱신 없음). 전체·일반 = KIS 순위 코스피·코스닥 합쳐 상위 50(필터 없음), ETF = 사이트가 추적하는 ETF 전 종목 실시간 시세에서 정렬 상위 50 */
 S.la=S.la||{sort:"amt",kind:"",rows:[],at:0,busy:false,etf:false};
 const LA_SORT={up:"등락률이 큰 순(전일 종가 대비)",down:"등락률이 낮은(하락이 큰) 순",amt:"오늘 누적 거래대금이 큰 순",hot:"거래대금 2000억원 이상 + 등락률 +8% 이상만 모아 등락률이 큰 순"};
 function laCrit(){
@@ -3477,7 +3477,7 @@ function laCrit(){
   $("#laCrit").innerHTML=L.etf
     ?`<b>ETF</b> — 사이트가 추적하는 ETF ${N(Object.keys(S.etfMap||{}).length)}종목(레버리지·인버스 포함)의 현재 시세를 받아 <b>${LA_SORT[L.sort]}</b>으로 상위 50개를 보여줍니다. 시총·수급 등 다른 조건은 없습니다.`
     :L.sort==="hot"?`<b>대금·급등 모아보기</b> — 조건 필터 없이 증권사(KIS) 순위의 <b>거래대금 상위 30 + 상승률 상위 30</b>을 합쳐, <b>오늘 누적 거래대금 2000억원 이상 + 등락률 +8% 이상</b>인 종목만 등락률 큰 순으로 보여줍니다. 일반종목·우선주·ETF가 섞일 수 있습니다.`
-    :`<b>전체·일반</b> — 증권사(KIS) 순위 API 그대로입니다. 조건 필터 없이 일반종목·우선주·스팩·ETF·ETN이 섞여 있고, 전체 종목 중 <b>${LA_SORT[L.sort]}</b> 상위 30개입니다. (ETF만 보려면 ETF 칩을 누르세요)`;
+    :`<b>전체·일반</b> — 증권사(KIS) 순위 API 그대로입니다. 조건 필터 없이 일반종목·우선주·스팩·ETF·ETN이 섞여 있고, 전체 종목 중 <b>${LA_SORT[L.sort]}</b> 상위 50개입니다. (ETF만 보려면 ETF 칩을 누르세요)`;
 }
 function laRender(){
   const L=S.la,rows=L.rows.filter(r=>!L.kind||L.kind==="ETF"||r.kind===L.kind);

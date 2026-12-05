@@ -731,9 +731,9 @@ const RANK_PARAM_PRESETS = [
 let _rankPresetIdx = 0;          // 마지막으로 성공한 프리셋(행이 왔던 조합)
 let _rankPresetProbedAt = 0;     // 프리셋 전수 탐색을 마지막으로 돌린 시각
 
-function buildRankParams(p, sort = '0') {
+function buildRankParams(p, sort = '0', iscd = '0000') {
   return new URLSearchParams({
-    FID_COND_MRKT_DIV_CODE: 'J', FID_COND_SCR_DIV_CODE: '20170', FID_INPUT_ISCD: '0000',
+    FID_COND_MRKT_DIV_CODE: 'J', FID_COND_SCR_DIV_CODE: '20170', FID_INPUT_ISCD: iscd,
     FID_RANK_SORT_CLS_CODE: sort, FID_INPUT_CNT_1: '0', FID_PRC_CLS_CODE: '0',
     FID_INPUT_PRICE_1: p.price1, FID_INPUT_PRICE_2: p.price2,
     FID_VOL_CNT: p.vol, FID_TRGT_CLS_CODE: p.trgt,
@@ -743,11 +743,11 @@ function buildRankParams(p, sort = '0') {
 }
 
 // 한 프리셋으로 1회 호출 — {rows, msg} 반환(실패 시 rows=null).
-async function callChangeRateRank(preset, sort = '0') {
+async function callChangeRateRank(preset, sort = '0', iscd = '0000') {
   await kisRestThrottle();
   try {
     const token = await getKisRestToken();
-    const res = await fetch(`${KIS_REST_BASE}/uapi/domestic-stock/v1/ranking/fluctuation?${buildRankParams(preset, sort)}`, {
+    const res = await fetch(`${KIS_REST_BASE}/uapi/domestic-stock/v1/ranking/fluctuation?${buildRankParams(preset, sort, iscd)}`, {
       headers: kisRestHeaders(token, 'FHPST01700000'),
     });
     if (!res.ok) { console.warn(`[상따후보] SCAN 등락률순위 응답코드 ${res.status} (${preset.label}) — 스킵`); return { rows: null, msg: `HTTP ${res.status}` }; }
@@ -762,17 +762,17 @@ async function callChangeRateRank(preset, sort = '0') {
 }
 
 // 하락률 순위(FID_RANK_SORT_CLS_CODE=1) — 필터 없는 프리셋 ①→③ 순으로 시도(상승률 쪽에서 검증된 조합)
-async function fetchFallRateRank(limit = 30) {
+async function fetchFallRateRank(limit = 30, iscd = '0000') {
   for (const i of [0, 2, 1]) {
-    const r = await callChangeRateRank(RANK_PARAM_PRESETS[i], '1');
+    const r = await callChangeRateRank(RANK_PARAM_PRESETS[i], '1', iscd);
     if (r.rows && r.rows.length) return r.rows.slice(0, limit);
   }
   return [];
 }
-async function fetchChangeRateRank(limit = 30) {
+async function fetchChangeRateRank(limit = 30, iscd = '0000') {
   // 먼저 "지난번에 통했던" 프리셋으로 1회 시도 — 정상 상황에선 여기서 끝난다.
   const primary = RANK_PARAM_PRESETS[_rankPresetIdx];
-  const first = await callChangeRateRank(primary);
+  const first = await callChangeRateRank(primary, '0', iscd);
   if (first.rows && first.rows.length) return first.rows.slice(0, limit);
   // 2026-09-15: rows===null은 "호출 자체가 실패"(토큰 403·HTTP 오류·네트워크)이지
   // "조건 만족 종목 0건"이 아니다. 둘을 구분하지 않으면 재배포 직후 토큰 분당
@@ -812,12 +812,12 @@ async function fetchChangeRateRank(limit = 30) {
 // 2026-09-15: 신규 종목 유입 경로가 등락률순위 하나뿐이라 그 API가 죽으면 하루
 // 종일 전날 대형주만 남는 단일 장애점이었음(오늘이 그 상태). 거래대금 순위를
 // 병행해 한쪽이 0건이어도 다른 쪽으로 후보가 들어오게 한다.
-async function fetchVolumeRank(limit = 30) {
+async function fetchVolumeRank(limit = 30, iscd = '0000') {
   await kisRestThrottle();
   try {
     const token = await getKisRestToken();
     const params = new URLSearchParams({
-      FID_COND_MRKT_DIV_CODE: 'J', FID_COND_SCR_DIV_CODE: '20171', FID_INPUT_ISCD: '0000',
+      FID_COND_MRKT_DIV_CODE: 'J', FID_COND_SCR_DIV_CODE: '20171', FID_INPUT_ISCD: iscd,
       FID_DIV_CLS_CODE: '0',
       FID_BLNG_CLS_CODE: '3',            // 3: 거래금액순
       FID_TRGT_CLS_CODE: '0', FID_TRGT_EXLS_CLS_CODE: '0',
@@ -3489,7 +3489,7 @@ function handleSubStatus(req, res) {
 }
 
 /* ── 노필터 종목 리스트(사이트 "실시간 종목" 맨 아래 카드): 일반종목 + ETF(인버스·레버리지 포함) + 우선주까지 걸러내지 않고
-   KIS 순위(등락률 상/하위·거래대금)를 그대로 돌려준다. 자동 갱신 없이 사이트에서 누를 때만 호출(5초 캐시). 순위 API 한도로 한 번에 30종목. ── */
+   KIS 순위(등락률 상/하위·거래대금)를 그대로 돌려준다. 자동 갱신 없이 사이트에서 누를 때만 호출(5초 캐시). 순위 API 한 번에 30종목 → 코스피·코스닥 따로 받아 합쳐 상위 50. ── */
 const _liveAll = new Map();
 const kindOfName = (code, name) => /인버스|곱버스|레버리지|2X|3X/i.test(name) ? 'ETF' : /ETN/.test(name) ? 'ETN'
   : /KODEX|TIGER|KBSTAR|ARIRANG|HANARO|KOSEF|SOL |ACE |RISE |PLUS |TIMEFOLIO|WON |BNK |마이티|히어로즈|KIWOOM|1Q /.test(name) ? 'ETF' : isPreferred(code, name) ? '우선주' : /스팩/.test(name) ? '스팩' : '일반';
@@ -3513,7 +3513,15 @@ async function refreshLiveAll(sort, etf) {
       _liveAll.set(key, { at: Date.now(), rows, err: rows.length ? null : 'ETF 시세 없음' });
       return;
     }
-    const raw = sort === 'amt' ? await fetchVolumeRank(30) : sort === 'down' ? await fetchFallRateRank(30) : await fetchChangeRateRank(30);
+    /* 2026-12-05: 순위 API는 한 번에 30개가 한계 → 코스피(0001)·코스닥(1001)을 따로 받아 합친 뒤 정렬해 상위 50개 */
+    const one = (iscd) => sort === 'amt' ? fetchVolumeRank(30, iscd) : sort === 'down' ? fetchFallRateRank(30, iscd) : fetchChangeRateRank(30, iscd);
+    let raw = [];
+    for (const iscd of ['0001', '1001']) raw.push(...await one(iscd));
+    if (!raw.length) raw = await one('0000');                    // 시장별 조회가 모두 빈 응답이면 예전 방식(전체 30)으로
+    const seen = new Set(); raw = raw.filter(o => { const c = o.stck_shrn_iscd || o.mksc_shrn_iscd; if (!c || seen.has(c)) return false; seen.add(c); return true; });
+    const kn = (o) => sort === 'amt' ? Number(o.acml_tr_pbmn) || 0 : Number(o.prdy_ctrt) || 0;
+    raw.sort(sort === 'down' ? (a, b) => kn(a) - kn(b) : (a, b) => kn(b) - kn(a));
+    raw = raw.slice(0, 50);
     const rows = raw.map((o, i) => { const code = o.stck_shrn_iscd || o.mksc_shrn_iscd, name = o.hts_kor_isnm || '';
       return { rank: i + 1, code, name, kind: kindOfName(code, name), price: safeNum(o.stck_prpr), changePct: safeNum(o.prdy_ctrt), vol: safeNum(o.acml_vol), amt: safeNum(o.acml_tr_pbmn) }; }).filter(r => r.code);
     _liveAll.set(key, { at: Date.now(), rows, err: rows.length ? null : '순위 응답 없음' });
