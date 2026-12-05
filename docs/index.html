@@ -1644,7 +1644,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
         <tr><th style="color:var(--up)">②매집(상승)</th><td>오르는 중에 SM이 산 경우. ⓐ SM 추정 보유가 보유 고점의 <b>80% 이상</b> · 현재가가 SM 평단보다 <b>5% 넘게 위</b> · 20일선이 5거래일 전보다 <b>상승</b>,
           또는 ⓑ SM 지분 <b>+1.0%p 이상</b>·개인 지분 <b>감소</b>인데 주가 상승률이 <b>15% 이상</b>. 매집→상승 전환은 주가 상승률 15% 이상이 필요하고, B1 신호가 뜨면 바로 ②.</td></tr>
         <tr><th style="color:var(--warn)">③분산(전가)</th><td><b>고점권</b>(평단 대비 +20% 이상 또는 종가가 60일 고가의 90% 이상)에서 SM이 개인에게 넘기는 단계. 보유가 있거나 SM 지분 변화가 마이너스이고, 다음 중 하나.
-          ⓐ 최근 20일 SM 지분 <b>감소</b> · 개인 지분 <b>증가</b> · 최근 5일 평균 거래량이 직전 20일 평균 <b>이상</b>. ⓑ <b>순유출</b>: 최근 120일 SM 지분 변화 <b>-1.0%p 이하</b>(60일 선택 시 -0.5%p)이면서 개인 지분 <b>증가</b> — 보유 추정이 없어도 적용(수집이 2025-09부터라 그 이전 보유분을 판 경우 포함).</td></tr>
+          ⓐ 최근 20일 SM 지분 <b>감소</b> · 개인 지분 <b>증가</b> · 최근 5일 평균 거래량이 직전 20일 평균 <b>이상</b>. ⓑ <b>순유출</b>: 최근 120일 SM 지분 변화 <b>-1.0%p 이하</b>(60일 선택 시 -0.5%p · 40일 -0.35%p · 20일 -0.2%p)이면서 개인 지분 <b>증가</b> — 보유 추정이 없어도 적용(수집이 2025-09부터라 그 이전 보유분을 판 경우 포함).</td></tr>
         <tr><th style="color:var(--down)">④분산(이탈)</th><td>고점권이 <b>아닌데</b>(주가가 내려왔는데) 계속 넘기는 단계. 위 순유출 조건, 또는 최근 20일 SM 지분 <b>감소</b> 이면서 (보유가 고점의 <b>절반 이하</b>로 줄었음(고점 0.5% 이상일 때) 또는 현재가가 SM 평단 <b>아래</b>).
           주가가 고점권이면 ③분산(전가)이 우선합니다.</td></tr>
         <tr><th>중립</th><td>위 조건에 모두 해당하지 않을 때, 또는 매집 중 지분 변화가 0 이하로 떨어졌을 때, 보유가 0일 때.</td></tr>
@@ -10076,7 +10076,7 @@ const SM_PH_IDX={ACC:1,MARKUP:2,DIST:3,DOWN:4,NEUTRAL:0};
 const SM_SIG_KR={B1:"매집 돌파",B2:"평단 눌림",S1:"분산 개시",S2:"평단 이탈",S3:"보유 소진",S4:"이익 실현"};
 // 1차 백테스트(2026-10-29, 20일 초과수익) 통과 신호 — 목록·점수는 이것만 씀. 나머지는 "참고"(회색) 표시. sm_core.py VALID_BUY/VALID_SELL과 같게 유지
 const SM_SIG_OK=new Set(["B1","S2","S4"]);
-function smThresholds(W){return W>=120?[1.0,0.15]:[0.5,0.10];}
+function smThresholds(W){return W>=120?[1.0,0.15]:W>=60?[0.5,0.10]:W>=40?[0.35,0.08]:[0.2,0.05];}   // 2026-12-05: 40·20일 판정 추가 — 지분 변화 기준(%p)·상승률 기준을 구간에 비례해 줄임
 function smSeries(rows,W=120){
   const [dth,rth]=smThresholds(W);
   const out=[],F=[],I=[],Q=[],QI=[],ma20=[];
@@ -10463,11 +10463,22 @@ function smCtlInit(){
   h.innerHTML=`<span class="faint" style="font-size:11px">주체</span>`+SM_SUBJ_ALL.map(([k,l])=>
     `<label class="smck"><input type="checkbox" data-k="${k}" ${S.smSubj.includes(k)?"checked":""}>${l}</label>`).join("")
     +`<span class="faint" style="font-size:11px;margin-left:10px">판정 구간</span>`
-    +[120,60].map(w=>`<label class="smck"><input type="radio" name="smW${DCTX?"K":""}" value="${w}" ${S.smW===w?"checked":""}>${w}일</label>`).join("");
+    +[120,60,40,20].map(w=>`<label class="smck"><input type="radio" name="smW${DCTX?"K":""}" value="${w}" ${S.smW===w?"checked":""}>${w}일</label>`).join("");
   const call=DCTX?(fn=>inKospi(fn)):(fn=>fn());   // KOSPI 카드의 컨트롤이면 KOSPI 상태·데이터로 실행
   h.querySelectorAll("input[type=checkbox]").forEach(c=>c.onchange=()=>call(()=>{
     S.smSubj=[...h.querySelectorAll("input[type=checkbox]:checked")].map(x=>x.dataset.k);renderSmCard();}));
   h.querySelectorAll("input[type=radio]").forEach(c=>c.onchange=()=>call(()=>{S.smW=+c.value;renderSmCard();}));
+}
+/* 월별 SM·개인 지분 변화(달력 월 끝 기준, 이번 달은 진행 중) — 판정 구간과 무관하게 달마다의 흐름을 보여 줌 */
+function smMonthHtml(ser){
+  const byM=new Map();ser.forEach(z=>byM.set(String(z.date).slice(0,7),z));
+  const ms=[...byM.keys()].slice(-7),rows=[];
+  for(let k=1;k<ms.length;k++){const a=byM.get(ms[k-1]),b=byM.get(ms[k]);rows.push({m:ms[k],d:String(b.date),sm:b.F-a.F,ind:b.I-a.I,cur:k===ms.length-1});}
+  if(!rows.length)return "";
+  const mx=Math.max(...rows.flatMap(r=>[Math.abs(r.sm),Math.abs(r.ind)]),0.01);
+  const bar=v=>{const w=Math.abs(v)/mx*50;return `<span style="flex:1;height:10px;position:relative;background:var(--surface-2);border-radius:3px"><i style="position:absolute;top:0;bottom:0;left:${v>=0?50:50-w}%;width:${w}%;background:var(${v>=0?"--up":"--down"});opacity:.8;border-radius:2px"></i></span>`;};
+  const line=(r)=>`<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin:3px 0"><span style="width:92px" class="${r.cur?"":"faint"}">${+r.m.slice(5)}월${r.cur?` <span class="faint" style="font-size:10.5px">~${r.d.slice(5).replace("-","/")} 진행 중</span>`:""}</span>${bar(r.sm)}<b class="num ${sgn(r.sm)}" style="width:62px;text-align:right">${pm(r.sm,2)}%p</b><span class="num faint ${sgn(r.ind)}" style="width:62px;text-align:right">개인 ${pm(r.ind,2)}</span></div>`;
+  return `<div style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0;background:var(--surface-2)"><div style="font-size:12.5px;font-weight:700;margin-bottom:4px">월별 SM 지분 변화 <span class="faint" style="font-weight:400;font-size:11px">· 달력 월 끝 기준(%p) · 막대 = SM, 오른쪽 = 개인</span></div>${rows.map(line).join("")}</div>`;
 }
 function renderSmCard(){
   smCtlInit();
@@ -10492,6 +10503,7 @@ function renderSmCard(){
     +tile("개인 이전율 (20일)",z.transfer==null?"–":N(z.transfer*100,0)+"%","SM이 판 물량 중 개인이 받은 비율")
     +tile("최근 신호",[bs?`${smSigHtml(bs,ba)}`:"",ss?`${smSigHtml(ss,sa)}`:""].filter(Boolean).join("<br>")||"–",
       (rs0?`참고 ${smSigHtml(rs0,ra)} · `:"")+`20일 중 SM 순매수 ${z.buy20}일`);
+  {let mh=$("#dSmMonth");if(!mh){mh=document.createElement("div");mh.id="dSmMonth";$("#dSmHead").after(mh);}mh.innerHTML=smMonthHtml(ser);}
   smPriceChart($("#dSmPrice"),rs,{h:360});
   const lb=rs.map(x=>String(x.date).slice(2).replace(/-/g,"/"));
   const F0=rs[0].F, I0=rs[0].I;
