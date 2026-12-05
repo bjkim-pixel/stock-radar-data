@@ -3493,6 +3493,21 @@ function handleSubStatus(req, res) {
 const _liveAll = new Map();
 const kindOfName = (code, name) => /인버스|곱버스|레버리지|2X|3X/i.test(name) ? 'ETF' : /ETN/.test(name) ? 'ETN'
   : /KODEX|TIGER|KBSTAR|ARIRANG|HANARO|KOSEF|SOL |ACE |RISE |PLUS |TIMEFOLIO|WON |BNK |마이티|히어로즈|KIWOOM|1Q /.test(name) ? 'ETF' : isPreferred(code, name) ? '우선주' : /스팩/.test(name) ? '스팩' : '일반';
+/* 시가총액용 상장주식수: 순위 응답(거래대금순위에만 lstn_stcn 있음) → 우리 DB 캐시 → KIS 주식현재가(lstn_stcn) 순. 한 번 받으면 하루 동안 기억 */
+const _sharesCache = new Map();   // code -> {at, n}
+async function fetchShares(code) {
+  const c = _sharesCache.get(code);
+  if (c && Date.now() - c.at < 24 * 3600e3) return c.n;
+  try {
+    await kisRestThrottle();
+    const token = await getKisRestToken();
+    const res = await fetch(`${KIS_REST_BASE}/uapi/domestic-stock/v1/quotations/inquire-price?FID_COND_MRKT_DIV_CODE=J&FID_INPUT_ISCD=${code}`, { headers: kisRestHeaders(token, 'FHKST01010100') });
+    const j = await res.json().catch(() => ({}));
+    const n = res.ok && j.rt_cd === '0' ? Number(String(j.output && j.output.lstn_stcn || '').replace(/,/g, '')) || null : null;
+    if (n) _sharesCache.set(code, { at: Date.now(), n });
+    return n;
+  } catch (_) { return null; }
+}
 let _etfList = { at: 0, rows: [] };
 async function loadEtfList() {
   if (Date.now() - _etfList.at < 3600e3 && _etfList.rows.length) return _etfList.rows;
@@ -3523,7 +3538,13 @@ async function refreshLiveAll(sort, etf) {
     raw.sort(sort === 'down' ? (a, b) => kn(a) - kn(b) : (a, b) => kn(b) - kn(a));
     raw = raw.slice(0, 50);
     const rows = raw.map((o, i) => { const code = o.stck_shrn_iscd || o.mksc_shrn_iscd, name = o.hts_kor_isnm || '';
+      const sh = Number(o.lstn_stcn) || null; if (sh) _sharesCache.set(code, { at: Date.now(), n: sh });
       return { rank: i + 1, code, name, kind: kindOfName(code, name), price: safeNum(o.stck_prpr), changePct: safeNum(o.prdy_ctrt), vol: safeNum(o.acml_vol), amt: safeNum(o.acml_tr_pbmn) }; }).filter(r => r.code);
+    for (const r of rows) {   // 시가총액(원) = 현재가 × 상장주식수 — ETF·주식수 모르는 종목은 null
+      let n = (_sharesCache.get(r.code) || {}).n || listedSharesMap.get(r.code) || null;
+      if (!n && r.kind !== 'ETF' && r.kind !== 'ETN') n = await fetchShares(r.code);
+      r.cap = n && r.price ? Math.round(r.price * n) : null;
+    }
     _liveAll.set(key, { at: Date.now(), rows, err: rows.length ? null : '순위 응답 없음' });
   });
   await pr;
