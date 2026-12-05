@@ -362,6 +362,79 @@ def main():
                      "amt": f(r["trade_amount"]), "mc": f(r["market_cap"]), "sector": sec.get(r["code"]), "s": vs, "chk": chk,
                      "caught": any(v["k"] == "buy" for v in vs.values())})
 
+    # ⑤ 오늘 산 종목의 조건표(매수 이유) · 오늘 매도 내역 (2026-12-05) — 화면: 전략별로 매수·매도 종목과 조건표
+    extra = sorted({b["code"] for b in bought if b["code"] not in codes})
+    prow = {}
+    if bought:
+        allc = sorted({b["code"] for b in bought})
+        cur.execute("""select p.code, s.name, p.open, p.high, p.close, p.change_pct::float chg, p.trade_amount, p.market_cap
+                       from daily_price p join stocks s on s.code=p.code where p.trade_date=%s and p.code = any(%s)""", (D, allc))
+        prow = {r["code"]: r for r in cur.fetchall()}
+    if extra:   # 상위 20 밖에서 산 종목도 같은 방식으로 조건표를 만들 수 있게 보조 자료를 더 불러온다
+        cur.execute("select strategy_id, code, stage, fails, v, best_at, pass_at, pass_px from auto_diag where trade_date=%s and code = any(%s)", (D, extra))
+        for r in cur.fetchall(): diag[(r["strategy_id"], r["code"])] = r
+        cur.execute("""select distinct on (code) code, close, ma60, ma120 from v_screener where code = any(%s) and trade_date < %s order by code, trade_date desc""", (extra, D))
+        for r in cur.fetchall(): scr0[r["code"]] = r
+        for w in smx:
+            cur.execute("select code, st from smx_state where win=%s and code = any(%s)", (w, extra))
+            for r in cur.fetchall(): smx[w][r["code"]] = r["st"]
+        cur.execute("""select code, trade_date::text d, open::float o, high::float h, low::float l, close::float c, volume::float v, trade_amount::float a, weight_per_share::float w
+                       from daily_price where code = any(%s) and trade_date >= (%s::date - 130) and trade_date < %s::date order by code, trade_date""", (extra, D, D))
+        for x in cur.fetchall():
+            if (x["v"] or 0) > 0 and datetime.date.fromisoformat(x["d"]).weekday() < 5: H.setdefault(x["code"], []).append(x)
+        cur.execute("select code, win, st, lead_nm, lead_trend from smx_state where win in ('21','63') and code = any(%s)", (extra,))
+        for x in cur.fetchall(): smrows.setdefault(x["code"], []).append(x)
+    def reasons_table(b):   # A·C·D 가 아닌 전략: 선정 사유 문장과 주문 직전 확인값을 조건표 모양으로
+        out = []
+        for z in b.get("reasons") or []:
+            z = str(z); head, sep, rest = z.partition(":")
+            out.append(ck(head.strip()[:24] if sep and len(head) <= 24 else "매수 근거", "", (rest if sep and len(head) <= 24 else z).strip(), True))
+        c2 = b.get("chk") or {}
+        if (c2.get("cttr") or {}).get("v") is not None: out.append(ck("체결강도(주문 직전)", f"{f(c2['cttr'].get('min')):g}% 이상" if f(c2["cttr"].get("min")) else "", f"{f(c2['cttr']['v']):.0f}%", True))
+        if (c2.get("openRise") or {}).get("v") is not None: out.append(ck("시가 대비 상승(주문 직전)", f"+{f(c2['openRise'].get('max')):g}% 이하" if f(c2["openRise"].get("max")) else "", f"{f(c2['openRise']['v']):+.1f}%", True))
+        return out
+    for b in bought:
+        r = prow.get(b["code"]); tab = None
+        try:
+            if b["letter"] in LETTERS and r:
+                P_ = (strat.get(b["sid"]) or {}).get("params") or {}; d_ = diag.get((b["sid"], b["code"]))
+                tab = chk_A(P_, r, d_) if b["letter"] == "A" else chk_C(P_, r, d_) if b["letter"] == "C" else chk_D(P_, r)
+        except Exception as ex:
+            log(f"- 매수 조건표 오류 {b['letter']} {b['code']}: {str(ex)[:120]}")
+        b["tab"] = tab or reasons_table(b)
+        b["tabKind"] = "chk" if tab else "reasons"
+    # 오늘 매도: paper_fills(side=sell) — 오늘 산 종목이면 그 전략, 아니면 가장 최근에 그 종목을 산 전략 기록으로 주인을 찾는다
+    sold = []
+    try:
+        cur.execute("""select f.code, f.price::float price, f.qty, f.realized::float realized, f.reason, to_char(f.ts at time zone 'Asia/Seoul','HH24:MI') hm, o.name
+                       from paper_fills f left join paper_orders o on o.id=f.order_id
+                       where f.side='sell' and (f.ts at time zone 'Asia/Seoul')::date = %s order by f.ts""", (D,))
+        fills = cur.fetchall()
+        own = {}
+        for b in bought: own.setdefault(b["code"], b)
+        for fl in fills:
+            code = fl["code"]; ow = own.get(code); today = bool(ow)
+            if not ow:
+                cur.execute("""select r.strategy_id, r.payload->>'letter' L, r.payload->'orders'->%s o from auto_runs r
+                               where r.trade_date < %s and r.trade_date >= %s::date - 120 and jsonb_exists(r.payload->'orders', %s) order by r.trade_date desc""", (code, D, D, code))
+                for h in cur.fetchall():
+                    o = h["o"] or {}
+                    if h["strategy_id"] in strat and (o.get("st") in ("filled", "partial") or (f(o.get("filled")) or 0) > 0):
+                        ow = {"letter": h["L"] or (strat[h["strategy_id"]].get("params") or {}).get("letter") or "·", "sid": h["strategy_id"], "sname": (strat[h["strategy_id"]] or {}).get("name"),
+                              "avg": f(o.get("avg")) or f(o.get("buy"))}; break
+                if ow: own[code] = ow
+            nm = fl.get("name") or (ow or {}).get("name") or code
+            avg = (ow or {}).get("avg")
+            sold.append({"letter": (ow or {}).get("letter") or "·", "sid": (ow or {}).get("sid"), "sname": (ow or {}).get("sname"), "code": code, "name": nm, "qty": fl["qty"], "price": fl["price"],
+                         "avg": avg, "pct": round((fl["price"] / avg - 1) * 100, 2) if avg and fl["price"] else None, "realized": fl["realized"], "reason": fl["reason"], "at": fl["hm"], "today": today})
+        nm_need = [x["code"] for x in sold if x["name"] == x["code"]]
+        if nm_need:
+            cur.execute("select code, name from stocks where code = any(%s)", (nm_need,)); nmm = {r["code"]: r["name"] for r in cur.fetchall()}
+            for x in sold: x["name"] = nmm.get(x["code"], x["name"])
+    except Exception as ex:
+        log(f"- 매도 내역 오류: {str(ex)[:160]}")
+    log(f"- 오늘 매도 {len(sold)}건 · 산 종목 조건표 {sum(1 for b in bought if b.get('tab'))}/{len(bought)}")
+
     # ④-2 A·C 가 놓친 종목의 당일 시간봉 분석(2026-12-04): 어떻게 올랐는지(갭·시가 직후 급등·특정 시간 점프·완만 상승)와 시간대별 전일 대비 경로
     #      intraday_hourly 는 최근 5거래일만 보관 — 시간봉이 없는 날짜는 hourly 를 비워 둠(화면에서 숨김)
     hmiss = [r for r in rows if not any(r["s"][L]["k"] == "buy" for L in ("A", "C"))]
@@ -429,7 +502,7 @@ def main():
                         "fail": sum(1 for r in rows if r["s"][L]["k"] == "fail"), "univ": sum(1 for r in rows if r["s"][L]["k"] == "univ")} for L in LETTERS},
             "nBuy": len(bought), "nDb": n_db, "nDiag": n_diag,
             "hTypes": {t: sum(1 for r in rows if (r.get("hourly") or {}).get("ico") == t) for t in ("갭", "급등", "점프", "완만")}}
-    payload = {"date": D, "summary": summ, "top": rows, "bought": bought, "fails": fails, "near": near, "outside": outside, "outsideErr": out_err,
+    payload = {"date": D, "summary": summ, "top": rows, "bought": bought, "sold": sold, "fails": fails, "near": near, "outside": outside, "outsideErr": out_err,
                "strategies": {L: {"sid": runs[L][0], "name": (strat.get(runs[L][0]) or {}).get("name")} for L in runs}}
     log(f"- 상위 {len(rows)} 평균 {summ['topAvg']}% · 매수 {len(bought)}종목 평균 {summ['buyAvg']}% · 포착 {summ['caught']}/{len(rows)} · 진단행 {n_diag}")
     for L in LETTERS: log(f"- {L} 탈락 원인: {fails.get(L)}")
