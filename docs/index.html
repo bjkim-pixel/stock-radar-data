@@ -8835,13 +8835,45 @@ function renderWeekly(row){
         <div class="tile"><div class="lb">20주 EMA 이격</div><div class="vl"><span class="${sgn(x.dev20)}">${pm(x.dev20,1)}%</span></div><div class="sub">${N(e20,it.dec||0)}</div></div>
         <div class="tile"><div class="lb">RSI(14)</div><div class="vl">${N(x.rsi,1)}</div><div class="sub">${rs}</div></div>
       </div>${wkSvg(it,n)}
-      <div class="note" style="margin-top:4px"><span style="color:#e53935">━</span> EMA20 <span style="color:#f59e0b">━</span> EMA50 <span style="color:#7b1fa2">━</span> EMA100 <span style="color:#555">━</span> EMA200 · 주봉 ${x.weeks}개(${x.first}~) 기준으로 계산${x.weeks<260?" · ⚠ 이력이 짧아 200주선 오차 가능":""}</div></div>`;
+      <div class="note" style="margin-top:4px"><span style="color:#e53935">━</span> EMA20 <span style="color:#f59e0b">━</span> EMA50 <span style="color:#7b1fa2">━</span> EMA100 <span style="color:#555">━</span> EMA200 · 주봉 ${x.weeks}개(${x.first}~) 기준으로 계산${x.weeks<260?" · ⚠ 이력이 짧아 200주선 오차 가능":""}</div>${(it.code==="SEC"||it.code==="HYX")?`<div id="wkpbr-${it.code}" style="margin-top:12px;border-top:1px solid var(--axis);padding-top:8px"><div class="note">PBR·MDD 불러오는 중…</div></div>`:""}</div>`;
   }).join("");
   h+=`<div class="note" style="margin-top:8px">${p.note||""} · 이격 = 종가 ÷ EMA − 1. 현재 주는 마감 전 잠정봉입니다.</div>`;
   $("#gmBody").innerHTML=h;
   $$("#wkNSel .fchip").forEach(b=>b.onclick=()=>{S.gm.wkN=+b.dataset.v;renderWeekly(row);});
+  [["SEC","005930","삼성전자"],["HYX","000660","SK하이닉스"]].forEach(([k,c,nm])=>{if($("#wkpbr-"+k))wkPbrLoad(k,c,nm,n);});
   $$("#wkCombo [data-wh]").forEach(b=>b.onclick=()=>{const k=b.dataset.wh,H_=S.gm.wkHide||(S.gm.wkHide={});H_[k]=!H_[k];renderWeekly(row);});
   $$("#wkCorr [data-ci]").forEach(td=>td.onclick=()=>{S.gm.wkPair=[+td.dataset.ci,+td.dataset.cj];renderWeekly(row);});
+}
+/* 삼성전자·SK하이닉스: PBR(왼쪽)·주가(오른쪽, 로그) 겹침 + MDD 패널. 데이터 = pbr_mdd_weekly(KIS 수정주가 주봉 · DART 지배주주지분 ÷ 유통주식수 후행 PBR, 2015~) */
+S.wkPbr=S.wkPbr||{};
+async function wkPbrLoad(k,code,nm,n){
+  const el=$("#wkpbr-"+k);if(!el)return;
+  try{
+    if(!S.wkPbr[code])S.wkPbr[code]=await q("pbr_mdd_weekly",`select=wk,close,pbr,mdd,bps&code=eq.${code}&order=wk.asc&limit=1500`);
+    el.innerHTML=wkPbrSvg(S.wkPbr[code],n,nm);
+  }catch(e){el.innerHTML=`<div class="note">PBR·MDD 데이터를 불러오지 못했습니다 — ${escH(String(e.message||e))}</div>`;}
+}
+function wkPbrSvg(rows,n,nm){
+  rows=rows.slice(-n);const m=rows.length;if(m<30)return '<div class="note">PBR·MDD 데이터가 아직 없습니다</div>';
+  const ds=rows.map(r=>r.wk),pb=rows.map(r=>r.pbr==null?null:+r.pbr),cl=rows.map(r=>+r.close),md=rows.map(r=>+r.mdd);
+  const W=760,H1=240,H2=110,PL=34,PR=56,PB=18,X=i=>PL+i/(m-1)*(W-PL-PR),pv=pb.filter(v=>v!=null);
+  const pl=pv.length?Math.max(0,Math.floor(Math.min(...pv)*10)/10-.1):0,ph=pv.length?Math.ceil(Math.max(...pv)*10)/10+.1:3;
+  const cl_=Math.log(Math.min(...cl)*.9),ch_=Math.log(Math.max(...cl)*1.1),YP=v=>(ph-v)/(ph-pl)*(H1-PB),YC=v=>(ch_-Math.log(v))/(ch_-cl_)*(H1-PB);
+  let g="";
+  for(let t=Math.ceil(pl*2)/2;t<=ph;t+=.5)g+=`<line x1="${PL}" x2="${W-PR}" y1="${YP(t).toFixed(1)}" y2="${YP(t).toFixed(1)}" stroke="var(--axis)" stroke-width=".5" stroke-dasharray="3 3"/><text x="${PL-3}" y="${(YP(t)+3).toFixed(1)}" font-size="10" fill="#4f86d6" text-anchor="end">${t.toFixed(1)}</text>`;
+  [5000,10000,20000,50000,100000,200000,500000,1000000].filter(t=>Math.log(t)>cl_&&Math.log(t)<ch_).forEach(t=>{g+=`<text x="${W-PR+4}" y="${(YC(t)+3).toFixed(1)}" font-size="10" fill="#0b2a80">${N(t,0)}</text>`;});
+  wkTicks(ds,n).forEach(([i,l,yr])=>{g+=`<text x="${X(i).toFixed(1)}" y="${H1+H2+10}" font-size="10" fill="var(--ink-${yr?2:3})" ${yr?'font-weight="700"':''} text-anchor="middle">${l}</text><line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="0" y2="${H1+H2-PB}" stroke="var(--axis)" stroke-width=".4" stroke-dasharray="2 4"/>`;});
+  let dp="";pb.forEach((v,i)=>{if(v!=null)dp+=(dp?"L":"M")+X(i).toFixed(1)+" "+YP(v).toFixed(1);});
+  const dc=cl.map((v,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+YC(v).toFixed(1)).join("");
+  g+=`<path d="${dc}" fill="none" stroke="#0b2a80" stroke-width="1.5"/><path d="${dp}" fill="none" stroke="#6fa0e8" stroke-width="1.5"/>`;
+  const y0=H1+6,hh=H2-PB-6,mn=Math.min(-10,Math.floor(Math.min(...md)/10)*10),YM=v=>y0+(0-v)/(0-mn)*hh;
+  for(let t=0;t>=mn;t-=10)g+=`<line x1="${PL}" x2="${W-PR}" y1="${YM(t).toFixed(1)}" y2="${YM(t).toFixed(1)}" stroke="var(--axis)" stroke-width=".5"/><text x="${PL-3}" y="${(YM(t)+3).toFixed(1)}" font-size="10" fill="var(--ink-3)" text-anchor="end">${t}</text>`;
+  g+=`<path d="${md.map((v,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+YM(v).toFixed(1)).join("")}" fill="none" stroke="#1a3aa0" stroke-width="1.3"/>`;
+  const lp=pv.length?pb[pb.length-1]:null,lm=md[m-1],mx=Math.min(...md);
+  return `<div style="font-weight:650;margin-bottom:4px">${nm} · PBR(후행)·주가 / MDD <span class="faint" style="font-weight:400;font-size:12px">${ds[0]} ~ ${ds[m-1]}</span></div>
+    <div class="note" style="margin:0 0 4px"><span style="color:#6fa0e8"><b>━</b> PBR(왼쪽)</span> <span style="color:#0b2a80"><b>━</b> 주가(오른쪽, 로그)</span> · 현재 PBR ${lp==null?"–":N(lp,2)+"배"} · 현재 MDD ${N(lm,1)}% · 기간 최대 MDD ${N(mx,1)}%</div>
+    <svg viewBox="0 0 ${W} ${H1+H2+14}" style="width:100%;height:auto;display:block">${g}</svg>
+    <div class="note" style="margin-top:4px">PBR = 그 주 원주가 ÷ BPS(직전 공시 분기말 지배주주지분 ÷ 유통주식수, 공시 접수일부터 반영) — DART 확정 자본 기준 후행 PBR이라 컨센서스 예상(12MF)과 값이 다릅니다. DART 제공 범위(2015년 이후)만 표시되고 그 이전은 PBR 선이 없습니다. MDD = 주봉 수정주가의 직전 최고가 대비 하락률.</div>`;
 }
 /* 상관관계: 같은 주(월요일 기준)로 맞춘 주간 변화율의 피어슨 상관. 금리는 %p 변화, 나머지는 수익률.
    표 칸을 누르면 그 두 자산의 52주 롤링 상관 추이를 아래에 그림. */
