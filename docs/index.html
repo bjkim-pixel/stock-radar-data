@@ -3953,7 +3953,7 @@ function trCards(rows,host0,T0,tagFn){   // 종목 추세·주식무게수 종�
       <div class="trkl"><span class="lvs"><span class="lvl">외+기 합계</span><span data-smx="st" data-code="${c}">–</span></span><span class="lvs"><span class="lvl">주도</span><span data-smx="lead" data-code="${c}">–</span> <span data-smx="ltr" data-code="${c}">–</span></span><span class="lvs"><span class="lvl">매집 6월</span><span class="kwc" data-kw="r6" data-kwc="${c}" style="${S.kwMap?kwStyle((S.kwMap[c]||{}).r6):""}">${S.kwMap?kwFmt((S.kwMap[c]||{}).r6):"–"}</span></span><span class="lvs"><span class="lvl">8월</span><span class="kwc" data-kw="r8" data-kwc="${c}" style="${S.kwMap?kwStyle((S.kwMap[c]||{}).r8):""}">${S.kwMap?kwFmt((S.kwMap[c]||{}).r8):"–"}</span></span></div>
       ${tagFn?tagFn(r,i):""}<div class="chart trkc" data-code="${c}"><div class="load sk"></div></div></div>`;}).join(""):'<div class="load">조건에 맞는 종목이 없습니다</div>';
   host.querySelectorAll("a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
-  const io=T.io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);trDrawTo(e.target,e.target.dataset.code,{title:false,full:!!host0});}),{rootMargin:"400px 0px"});
+  const io=T.io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);trDrawTo(e.target,e.target.dataset.code,{title:false,full:!!host0,top:!host0});}),{rootMargin:"400px 0px"});
   host.querySelectorAll(".trkc").forEach(el=>io.observe(el));
 }
 const trW=()=>Math.max(300,Math.min(760,window.innerWidth-28));
@@ -3961,7 +3961,7 @@ const trLv2=c=>`<tr class="lv2" data-code="${c}"><td colspan="30" class="l"><div
 function trToggle(code){const T=S.tr;T.open=T.open===code?null:code;trRender();if(T.open){const el=document.querySelector('#trBody tr.trc');if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"});}}
 async function trDraw(code){return trDrawTo($("#trChart"),code,{title:true});}
 /* 주식무게수 종목 카드(2026-12-05): 종목상세와 같은 "외+기 누적(캔들·스마트머니·개인 매물대) + 무게/주식수" 차트와 "시간대별 가격"을 그대로 넣는다 */
-async function trDrawFull(host,code){
+async function trDrawFull(host,code,fo={}){
   try{
     S.trChartF=S.trChartF||{};
     if(!S.trChartF[code])S.trChartF[code]=await q("v_stock_chart",`select=trade_date,close,high,low,individual_net,foreign_cum,inst_cum,weight_per_share&code=eq.${code}&order=trade_date.asc`);
@@ -3973,7 +3973,7 @@ async function trDrawFull(host,code){
     host.innerHTML=`<div class="cmbsec"><div class="qf seg cmbwin" style="margin:2px 0 4px"><button class="fchip" data-v="21">1개월</button><button class="fchip" data-v="63">3개월</button><button class="fchip" data-v="126" aria-pressed="true">6개월</button><button class="fchip" data-v="all">전체</button></div>
       <div class="faint cmbrng" style="font-size:11px"></div><div class="chart cmba"></div>
       <div class="faint" style="font-size:11.5px;margin:8px 0 0"><b>무게/주식수</b> (일별 외+기 순매수 ÷ 상장주식수)</div><div class="chart cmbw"></div></div>
-      ${isEtf?"":'<div class="hrbox" style="margin-top:14px;border-top:1px solid var(--border);padding-top:10px"></div>'}`;
+      ${(isEtf||fo.noHour)?"":'<div class="hrbox" style="margin-top:14px;border-top:1px solid var(--border);padding-top:10px"></div>'}`;
     const sec=host.querySelector(".cmbsec");
     const draw=()=>{const r=combDraw(host.querySelector(".cmba"),host.querySelector(".cmbw"),rows,code,win,draw);
       if(!r){sec.style.display="none";return;}
@@ -3996,11 +3996,13 @@ async function trDrawTo(host,code,opt={}){
     const W=opt.title?trW():Math.max(260,Math.round(host.clientWidth||320)),H=Math.round(Math.min(340,W*(opt.title?0.66:0.58)));
     const nm=((S.codes||[]).find(c=>c.code===code)||{}).name||code;
     /* 종목상세 "스마트머니(위, 빨강) · 무게/주식수(아래)" 와 같은 두 차트를 가격 차트 위에 붙임 — 값이 없는 종목(ETF 등)은 생략 */
-    const hasSm=rp.length>=10&&rp[0].foreign_cum!=null&&rp[0].inst_cum!=null,hasWt=rp.length>=10&&rp.some(r=>r.weight_per_share!=null);
+    const hasSm=!opt.top&&rp.length>=10&&rp[0].foreign_cum!=null&&rp[0].inst_cum!=null,hasWt=!opt.top&&rp.length>=10&&rp.some(r=>r.weight_per_share!=null);
     host.innerHTML=(opt.title?`<div style="font-size:12px;font-weight:650;margin-bottom:4px">${escH(nm)} · 가격 · 이동평균 <span class="faint" style="font-weight:400">${rp[0].trade_date}~${rp.at(-1).trade_date}</span></div>`:"")+
       (hasSm?`<div class="legend" style="font-size:10.5px;gap:9px;margin-bottom:2px"><span><i style="background:var(--up)"></i>스마트머니(외국인+기관 누적)</span><span><i style="background:var(--ink)"></i>종가</span></div><div class="trsm"></div>`:"")+
       (hasWt?`<div class="legend" style="font-size:10.5px;gap:9px;margin:4px 0 2px"><span><i style="background:var(--up)"></i>무게/주식수(막대 · 마이너스는 0선 아래)</span></div><div class="trwt"></div>`:"")+
       `<div class="legend" style="font-size:10.5px;gap:9px;margin:4px 0 3px"><span><i style="background:var(--ink)"></i>종가</span><span><i style="background:var(--mac2)"></i>MA20</span><span><i style="background:var(--ma3)"></i>MA60</span><span><i style="background:var(--mac3)"></i>MA120</span><span><i style="background:var(--down)"></i>매물대 1위</span><span><i style="background:var(--warn)"></i>2위</span></div><div class="trin"></div>`;
+    if(opt.top&&!(S.etfMap&&S.etfMap[code])){   /* 종목 추세 카드(2026-12-05): 맨 위에 주식무게수 종목 카드와 같은 풀 차트(캔들·스마트머니·매물대·무게). 시간대별 차트는 넣지 않음 */
+      const tp=document.createElement("div");tp.className="trtop";host.insertBefore(tp,host.firstChild);trDrawFull(tp,code,{noHour:true});}
     /* 종목상세와 같은 개인 순매수 매물대: 현재가 위에서 개인 순매수가 가장 많이 쌓인 가격대 1·2위 */
     const bands=[];try{const cur=+rp.at(-1).close;buildPriceProfile(rp,24,r=>+r.individual_net||0).filter(b=>b.lo>=cur&&b.v>0).sort((x,y)=>y.v-x.v).slice(0,2).forEach((b,k)=>bands.push({lo:b.lo,hi:b.hi,c:k?"--warn":"--down",label:`매물대 ${k+1}위 ${N(b.lo,0)}~${N(b.hi,0)} · ${N(b.v,0)}억`}));}catch(e){console.error("매물대",e);}
     const lb=rp.map(r=>r.trade_date.slice(2).replace(/-/g,"/")),pl=W<420?40:48,pr=W<420?52:62;
