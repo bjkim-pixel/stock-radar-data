@@ -1999,7 +1999,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <span class="qf seg" id="laKind" style="display:inline-flex"><button class="fchip" data-v="" aria-pressed="true">전체</button><button class="fchip" data-v="일반">일반</button><button class="fchip" data-v="ETF">ETF(레버리지·인버스 포함)</button></span>
       <button class="btn" id="laGo">불러오기</button></div>
     <div style="margin:4px 0;font-size:12px;color:var(--mute,#888)">종목명 너비 <input type="range" id="laNmW" min="40" max="360" value="120" style="vertical-align:middle;width:140px"></div>
-    <div class="tw"><table><thead><tr id="laHead"><th data-k="rank">#</th><th class="l" data-k="name">종목</th><th data-k="amt">거래대금(억)</th><th data-k="changePct">등락률</th><th data-k="price">현재가</th><th data-k="rt" title="오늘 누적 거래대금 ÷ 시가총액">대금/시총</th><th data-k="cap">시가총액(억)</th></tr></thead><tbody id="laBody"><tr><td colspan="7" class="load">‘불러오기’를 누르세요</td></tr></tbody></table></div>
+    <div class="tw"><table><thead><tr id="laHead"><th data-k="rank">#</th><th class="l" data-k="name">종목</th><th data-k="amt">거래대금(억)</th><th data-k="changePct">등락률</th><th data-k="rt" title="오늘 누적 거래대금 ÷ 시가총액">대금/시총</th><th data-k="vp" title="거래대금 ÷ 직전 거래일 거래대금 − 1">전날대비</th><th data-k="v4" title="거래대금 ÷ 직전 4거래일 평균 거래대금 − 1">4일평균대비</th><th data-k="price">현재가</th><th data-k="cap">시가총액(억)</th></tr></thead><tbody id="laBody"><tr><td colspan="7" class="load">‘불러오기’를 누르세요</td></tr></tbody></table></div>
     <div class="note">자동 갱신은 없고 버튼을 누를 때만 조회합니다. 종목명에 밑줄이 있는 종목만 상세 화면이 있어 눌러서 이동할 수 있습니다(ETF는 ETF 상세, 그 외는 종목상세).</div>
   </div>
 </section>
@@ -3481,19 +3481,29 @@ function laCrit(){
     :`<b>전체·일반</b> — 증권사(KIS) 순위 API 그대로입니다. 조건 필터 없이 일반종목·우선주·스팩·ETF·ETN이 섞여 있고, 전체 종목 중 <b>${LA_SORT[L.sort]}</b> 상위 50개입니다. (ETF만 보려면 ETF 칩을 누르세요)`;
 }
 /* 지난 날짜 = DB(daily_price, 등록 종목 기준) 거래대금 상위 50. N = 직전 거래일 상위 50에 없던 종목 */
+function laBase(){
+  const L=S.la;if(!L.dates.length)return -1;
+  if(L.day==="live")return laLiveSame()?1:0;
+  const i=L.dates.indexOf(L.day);return i<0?-1:i+1;
+}
+function laLiveSame(){const L=S.la,k=new Date(Date.now()+9*3600e3),td=k.toISOString().slice(0,10),dow=k.getUTCDay(),hm=k.getUTCHours()*60+k.getUTCMinutes();return dow===0||dow===6||hm<9*60||td===L.dates[0];}
+async function laAmt(rows){
+  const L=S.la;L.amtMap=L.amtMap||{};if(!L.dates.length||L.kind==="ETF"||L.etf)return;
+  const need=rows.map(r=>r.code).filter(c=>!L.amtMap[c]);if(!need.length)return;
+  try{const rs=await q("daily_price",`select=code,trade_date,trade_amount&code=in.(${need.join(",")})&trade_date=in.(${L.dates.join(",")})&limit=2000`);
+    need.forEach(c=>L.amtMap[c]={});rs.forEach(x=>{L.amtMap[x.code][x.trade_date]=+x.trade_amount;});}catch(e){}
+}
 function laIsNew(r,has){
   const L=S.la;if(L.kind==="ETF"||L.sort==="hot")return false;
-  if(L.day==="live"){   // 실시간이 이미 마지막 확정일 데이터(주말·휴장·장 시작 전·확정 후)면 그 전 거래일과 비교, 장중이면 마지막 확정일과 비교
-    const k=new Date(Date.now()+9*3600e3),td=k.toISOString().slice(0,10),dow=k.getUTCDay(),hm=k.getUTCHours()*60+k.getUTCMinutes();
-    const same=dow===0||dow===6||hm<9*60||td===L.dates[0];
+  if(L.day==="live"){const same=laLiveSame();
     const p=L.hist[L.dates[same?1:0]];return !!(p&&has&&!p.has(r.code));}
   const i=L.dates.indexOf(L.day),p=i>=0?L.hist[L.dates[i+1]]:null;return !!(p&&!p.has(r.code));
 }
 async function laDays(){
   const L=S.la;if(L.dates.length)return;
-  const ds=(await q("daily_price","select=trade_date&code=eq.005930&order=trade_date.desc&limit=6")).map(x=>x.trade_date);
+  const ds=(await q("daily_price","select=trade_date&code=eq.005930&order=trade_date.desc&limit=9")).map(x=>x.trade_date);
   L.dates=ds;
-  await Promise.all(ds.map(async d=>{const rs=await q("daily_price",`select=code,close,change_pct,trade_amount,market_cap&trade_date=eq.${d}&trade_amount=not.is.null&order=trade_amount.desc&limit=50`);
+  await Promise.all(ds.slice(0,6).map(async d=>{const rs=await q("daily_price",`select=code,close,change_pct,trade_amount,market_cap&trade_date=eq.${d}&trade_amount=not.is.null&order=trade_amount.desc&limit=50`);
     L.hist[d]=new Set(rs.map(x=>x.code));L.hist["r"+d]=rs;}));
   const nm={};(S.codes||[]).forEach(c=>nm[c.code]=c.name);L.nm=nm;
   $("#laDay").innerHTML=`<button class="fchip" data-v="live" aria-pressed="true">오늘(실시간)</button>`+ds.slice(0,5).map(d=>`<button class="fchip" data-v="${d}" aria-pressed="false">${d.slice(5).replace("-","/")}</button>`).join("");
@@ -3505,24 +3515,28 @@ function laDayRows(d){
 }
 function laRender(){
   const L=S.la;let rows=L.rows.filter(r=>!L.kind||L.kind==="ETF"||r.kind===L.kind);
-  rows=rows.map((r,i)=>({...r,_i:i+1}));
+  const bi=laBase(),am=L.amtMap||{};
+  rows=rows.map((r,i)=>{const o={...r,_i:i+1},m=am[r.code],d=L.dates;
+    if(m&&r.amt&&bi>=0&&d[bi]){const pv=m[d[bi]];if(pv)o._vp=r.amt/pv-1;
+      const a=[0,1,2,3].map(k=>m[d[bi+k]]).filter(x=>x>0);if(a.length>=2)o._v4=r.amt/(a.reduce((x,y)=>x+y,0)/a.length)-1;}
+    return o;});
   const H=L.hs;
-  if(H){const v=r=>H.k==="rt"?(r.cap&&r.amt?r.amt/r.cap:-Infinity):H.k==="rank"?r._i:H.k==="name"?r.name:(r[H.k]==null||r[H.k]===0&&H.k==="cap"?-Infinity:+r[H.k]);
+  if(H){const v=r=>H.k==="rt"?(r.cap&&r.amt?r.amt/r.cap:-Infinity):H.k==="vp"?(r._vp==null?-Infinity:r._vp):H.k==="v4"?(r._v4==null?-Infinity:r._v4):H.k==="rank"?r._i:H.k==="name"?r.name:(r[H.k]==null||r[H.k]===0&&H.k==="cap"?-Infinity:+r[H.k]);
     rows.sort((a,b)=>{const x=v(a),y=v(b);const c=typeof x==="string"?x.localeCompare(y,"ko"):(x-y);return H.dir==="asc"?c:-c;});}
   $$("#laHead th").forEach(t=>{t.style.cursor="pointer";t.textContent=t.textContent.replace(/ [▲▼]$/,"")+(H&&H.k===t.dataset.k?(H.dir==="asc"?" ▲":" ▼"):"");});
   const stk=new Set((S.codes||[]).map(x=>x.code));
   $("#laBody").innerHTML=rows.length?rows.map((r,i)=>{const etf=r.kind==="ETF"&&S.etfMap&&S.etfMap[r.code],has=etf||stk.has(r.code),
     nm=(has?`<a class="lk" data-code="${r.code}" data-etf="${etf?1:0}">${escH(r.name)}</a>`:escH(r.name))+(laIsNew(r,has)?` <b title="전 거래일 거래대금 상위 50에 없던 종목" style="color:#e5484d;font-size:11px">N</b>`:""),
     rt=r.cap&&r.amt?r.amt/r.cap*100:null;
-    return `<tr><td>${H?r._i:(L.kind||L.sort==="hot"?i+1:r.rank)}</td><td class="l"><div style="width:var(--laNm,120px);max-width:var(--laNm,120px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm}</div></td><td>${r.amt?N(r.amt/EOK,0):"–"}</td><td class="${sgn(r.changePct)}">${pm(r.changePct,2)}%</td><td>${N(r.price,0)}</td><td>${rt==null?"–":N(rt,1)+"%"}</td><td>${r.cap?N(r.cap/EOK,0):"–"}</td></tr>`;}).join(""):'<tr><td colspan="7" class="load">'+(L.sort==="hot"&&!L.kind?"지금은 거래대금 2000억원 이상이면서 +8% 이상 오른 종목이 없습니다":"해당 구분의 종목이 이번 순위에 없습니다 — ETF를 보려면 ETF 칩을 누르세요")+'</td></tr>';
+    return `<tr><td>${H?r._i:(L.kind||L.sort==="hot"?i+1:r.rank)}</td><td class="l"><div style="width:var(--laNm,120px);max-width:var(--laNm,120px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm}</div></td><td>${r.amt?N(r.amt/EOK,0):"–"}</td><td class="${sgn(r.changePct)}">${pm(r.changePct,2)}%</td><td>${rt==null?"–":N(rt,1)+"%"}</td><td class="${sgn(r._vp)}">${r._vp==null?"–":pm(r._vp*100,0)+"%"}</td><td class="${sgn(r._v4)}">${r._v4==null?"–":pm(r._v4*100,0)+"%"}</td><td>${N(r.price,0)}</td><td>${r.cap?N(r.cap/EOK,0):"–"}</td></tr>`;}).join(""):'<tr><td colspan="9" class="load">'+(L.sort==="hot"&&!L.kind?"지금은 거래대금 2000억원 이상이면서 +8% 이상 오른 종목이 없습니다":"해당 구분의 종목이 이번 순위에 없습니다 — ETF를 보려면 ETF 칩을 누르세요")+'</td></tr>';
   $$("#laBody a.lk").forEach(a=>a.onclick=()=>{const c=a.dataset.code;if(a.dataset.etf==="1")go("etf",c);else go("detail",c);});
 }
 async function laLoad(){
   const L=S.la;if(L.busy)return;L.busy=true;$("#laGo").disabled=true;$("#laStat").textContent="불러오는 중…";laCrit();
   try{await laDays();}catch(e){}
   $("#laDayNote").textContent=L.day==="live"?"N = 직전 거래일 상위 50에 없던 등록 종목(주말·장 시작 전에는 마지막 거래일 기준)":"등록 종목 DB 기준 거래대금 상위 50 · N = 그 전 거래일 상위 50에 없던 종목";
-  if(L.day!=="live"){L.rows=laDayRows(L.day);L.etf=false;$("#laStat").textContent=L.day+" 종가 기준 거래대금 상위";laRender();L.busy=false;$("#laGo").disabled=false;return;}
-  $("#laBody").innerHTML='<tr><td colspan="7" class="load sk"></td></tr>';
+  if(L.day!=="live"){L.rows=laDayRows(L.day);L.etf=false;await laAmt(L.rows);$("#laStat").textContent=L.day+" 종가 기준 거래대금 상위";laRender();L.busy=false;$("#laGo").disabled=false;return;}
+  $("#laBody").innerHTML='<tr><td colspan="9" class="load sk"></td></tr>';
   const etf=L.kind==="ETF";
   try{
     let j;
@@ -3536,10 +3550,10 @@ async function laLoad(){
       const r=await fetch(RELAY_HTTP_BASE+"/live-all?sort="+(L.sort==="hot"?"up":L.sort)+(etf?"&etf=1":""),{cache:"no-store"});j=await r.json();
     }
     if(!j||!j.ok)throw new Error((j&&(j.err||j.error))||"응답 없음");
-    L.rows=j.rows||[];L.at=j.ts||Date.now();L.etf=etf;
+    L.rows=j.rows||[];L.at=j.ts||Date.now();L.etf=etf;await laAmt(L.rows);
     const t=new Date(L.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
     $("#laStat").textContent=`${{up:"상승률",down:"하락률",amt:"거래대금",hot:"대금2000억↑·8%↑ "+L.rows.length+"종목"}[L.sort]} · ${etf?"ETF":"전체"} · ${t} 조회`;laCrit();laRender();
-  }catch(e){$("#laBody").innerHTML=`<tr><td colspan="7" class="load">불러오지 못했습니다 — ${escH(String(e.message||e))}. 장이 열려 있는 시간에 다시 눌러 주세요</td></tr>`;$("#laStat").textContent="조회 실패";}
+  }catch(e){$("#laBody").innerHTML=`<tr><td colspan="9" class="load">불러오지 못했습니다 — ${escH(String(e.message||e))}. 장이 열려 있는 시간에 다시 눌러 주세요</td></tr>`;$("#laStat").textContent="조회 실패";}
   L.busy=false;$("#laGo").disabled=false;
 }
 (function(){
