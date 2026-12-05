@@ -1405,19 +1405,19 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   <div class="card" id="evCard" style="margin-top:12px;display:none"><h3>시장 일정 <span class="r faint">앞으로 2주 · 표시용</span></h3><div id="evBody"></div></div></div>
 
   <div class="grid3" style="margin-top:12px">
-    <div class="card"><h3>KOSPI<span class="r">2025-09-01~오늘</span></h3>
-      <div class="chart" id="cKospi"></div></div>
-    <div class="card"><h3>KOSDAQ<span class="r">2025-09-01~오늘</span></h3>
-      <div class="chart" id="cKosdaq"></div></div>
+    <div class="card"><h3>KOSPI<span class="r" id="mkRngKospi">2025-09-01~오늘</span></h3>
+      <div class="qf seg" id="mkWinKospi" style="margin:2px 0 6px"><button class="fchip" data-v="21" aria-pressed="false">1개월</button><button class="fchip" data-v="63" aria-pressed="false">3개월</button><button class="fchip" data-v="126" aria-pressed="true">6개월</button><button class="fchip" data-v="all" aria-pressed="false">전체</button></div><div class="chart" id="cKospi"></div></div>
+    <div class="card"><h3>KOSDAQ<span class="r" id="mkRngKosdaq">2025-09-01~오늘</span></h3>
+      <div class="qf seg" id="mkWinKosdaq" style="margin:2px 0 6px"><button class="fchip" data-v="21" aria-pressed="false">1개월</button><button class="fchip" data-v="63" aria-pressed="false">3개월</button><button class="fchip" data-v="126" aria-pressed="true">6개월</button><button class="fchip" data-v="all" aria-pressed="false">전체</button></div><div class="chart" id="cKosdaq"></div></div>
     <div class="card"><h3>시장 거래대금
-      <span class="r">2025-09-01~오늘 · 조원</span></h3>
-      <div class="chart" id="cAmt"></div>
+      <span class="r" id="mkRngAmt">2025-09-01~오늘 · 조원</span></h3>
+      <div class="qf seg" id="mkWinAmt" style="margin:2px 0 6px"><button class="fchip" data-v="21" aria-pressed="false">1개월</button><button class="fchip" data-v="63" aria-pressed="false">3개월</button><button class="fchip" data-v="126" aria-pressed="true">6개월</button><button class="fchip" data-v="all" aria-pressed="false">전체</button></div><div class="chart" id="cAmt"></div>
       <div class="note" id="amtNote"></div></div>
   </div>
 
   <div class="card d-b"><h3>투자자별 누적 순매수 <span class="tag-d b">조합</span>
-    <span class="r">2025-09-01~오늘 · 기간 시작일 = 0 · 억원</span></h3>
-    <div class="legend">
+    <span class="r" id="mkRngInv">2025-09-01~오늘 · 기간 시작일 = 0 · 억원</span></h3>
+    <div class="qf seg" id="mkWinInv" style="margin:2px 0 6px"><button class="fchip" data-v="21" aria-pressed="false">1개월</button><button class="fchip" data-v="63" aria-pressed="false">3개월</button><button class="fchip" data-v="126" aria-pressed="true">6개월</button><button class="fchip" data-v="all" aria-pressed="false">전체</button></div><div class="legend">
       <span><i style="background:var(--s1)"></i>외국인</span>
       <span><i style="background:var(--s2)"></i>기관</span>
       <span><i style="background:var(--s3)"></i>개인</span>
@@ -5676,19 +5676,48 @@ $$(".qf.seg").forEach(g=>$$(".fchip",g).forEach(b=>b.onclick=()=>{
 }));
 
 /* ══ STEP1 시장 ══ */
-async function loadMarket(){
-  const rows=await q("v_market_overview","select=*&order=trade_date.asc");
-  S.market=rows;                                  // 2025-09-01 ~ 오늘 전체
-  const lb=S.market.map(r=>r.trade_date.slice(5).replace("-","/"));
-  const base=S.market[0]||{};
-  // 누적은 "기간 시작일 = 0"으로 재기준화해야 전체 기간 흐름이 읽힙니다.
-  const rebase=k=>S.market.map(r=>(+r[k]-+base[k])/EOK);
+/* 시장 탭 차트 기간 탭(종목상세 차트와 같은 1개월·3개월·6개월·전체) — 카드마다 따로 고르고, 데이터는 한 번만 불러 슬라이스만 바꿈 */
+S.mWin=S.mWin||{Kospi:"126",Kosdaq:"126",Amt:"126",Inv:"126"};
+const mkSlice=(rows,v)=>(!rows||v==="all"||!rows.length)?(rows||[]):rows.slice(-Math.min(+v||rows.length,rows.length));
+const mkRng=(id,rows,suf)=>{const e=$("#"+id);if(e&&rows.length)e.textContent=`${rows[0].trade_date}~오늘${suf||""}`;};
+function drawMktInv(){
+  if(!S.market||!S.market.length)return;
+  const rows=mkSlice(S.market,S.mWin.Inv),base=rows[0]||{};
+  const lb=rows.map(r=>r.trade_date.slice(5).replace("-","/"));
+  const rebase=k=>rows.map(r=>(+r[k]-+base[k])/EOK);
   lineChart($("#cInv"),[
     {n:"외국인",v:rebase("foreign_cum"),c:"--s1"},
     {n:"기관",v:rebase("inst_cum"),c:"--s2"},
     {n:"개인",v:rebase("individual_cum"),c:"--s3"},
     {n:"기타법인",v:rebase("corp_other_cum"),c:"--s4"}],lb,
     {h:230,w:1100,pr:70,zero:true,marks:"today-each",fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억"});
+  mkRng("mkRngInv",rows," · 기간 시작일 = 0 · 억원");
+}
+function drawMktIdx(mk){
+  const r0=S.mIdx&&S.mIdx[mk];if(!r0||!r0.length)return;
+  const host="#c"+(mk==="KOSPI"?"Kospi":"Kosdaq"),r=mkSlice(r0,S.mWin[mk==="KOSPI"?"Kospi":"Kosdaq"]);
+  lineChart($(host),[
+    {n:mk,v:r.map(x=>+x.index_close),c:"--up"},
+    {n:"MA20",v:r.map(x=>x.index_ma20?+x.index_ma20:null),c:"--ma3",o:.9}],
+    r.map(x=>x.trade_date.slice(5).replace("-","/")),
+    {h:170,pr:58,pl:46,marks:true,fy:v=>N(v,0),ft:v=>N(v,1),fm:v=>N(v,1)});
+  mkRng("mkRng"+(mk==="KOSPI"?"Kospi":"Kosdaq"),r);
+}
+function drawMktAmt(){
+  const all=S.mAmt;if(!all||!all.length)return;
+  const rows=mkSlice(all,S.mWin.Amt);
+  const lb=rows.map(r=>r.trade_date.slice(5).replace("-","/")),vals=rows.map(r=>+r.total_amount/JO);
+  const colors=rows.map(r=>+r.total_amount>= +r.amt_ma20?"--s1":"--ma4"),ma=+all.at(-1).amt_ma20/JO;
+  volumeBars($("#cAmt"),vals,lb,{h:170,pr:46,pl:46,colors,refLine:ma,refLabel:"MA20",fy:v=>N(v,1)+"조",ft:v=>N(v,1)+"조원"});
+  mkRng("mkRngAmt",rows," · 조원");
+}
+for(const [k,fn] of [["Kospi",()=>drawMktIdx("KOSPI")],["Kosdaq",()=>drawMktIdx("KOSDAQ")],["Amt",drawMktAmt],["Inv",drawMktInv]]){
+  const g=document.getElementById("mkWin"+k);if(g)g.addEventListener("seg-change",e=>{S.mWin[k]=e.detail;try{fn();}catch(err){console.error(err);}});
+}
+async function loadMarket(){
+  const rows=await q("v_market_overview","select=*&order=trade_date.asc");
+  S.market=rows;                                  // 2025-09-01 ~ 오늘 전체
+  drawMktInv();
   const last=S.market.at(-1);
   return last;
 }
@@ -5696,13 +5725,8 @@ async function loadMarketAmount(){
   try{
     const rows=await q("v_market_amount_real","select=*&order=trade_date.asc");
     if(!rows.length){$("#cAmt").innerHTML='<div class="load">데이터 없음 — 지수 백필 후 표시됩니다</div>';return;}
-    const lb=rows.map(r=>r.trade_date.slice(5).replace("-","/"));
-    const vals=rows.map(r=>+r.total_amount/JO);
-    const colors=rows.map(r=>+r.total_amount>= +r.amt_ma20?"--s1":"--ma4");
-    const last=rows.at(-1),ma=+last.amt_ma20/JO;
-    volumeBars($("#cAmt"),vals,lb,{h:170,pr:46,pl:46,colors,
-      refLine:ma,refLabel:"MA20",
-      fy:v=>N(v,1)+"조",ft:v=>N(v,1)+"조원"});
+    S.mAmt=rows;drawMktAmt();
+    const last=rows.at(-1);
     $("#amtNote").innerHTML=`${last.trade_date} 기준 <b>${N(+last.total_amount/JO,1)}조</b> · 20일평균 대비
       <b class="${+last.total_amount>=+last.amt_ma20?"up":"down"}">${N(+last.total_amount/+last.amt_ma20*100,0)}%</b>
       <br><span class="faint">KOSPI+KOSDAQ 시장 전체 거래대금(KIS) · 주황=MA20 상회 · 파랑=하회</span>`;
@@ -5761,11 +5785,7 @@ async function loadIndex(){
       // 0으로 꺾여 "최저/오늘 0.0"처럼 잘못된 최저점·오늘값이 잡힙니다.
       const r=raw.filter(x=>x.index_close!=null);
       if(!r.length){$(host).innerHTML='<div class="load">데이터 없음</div>';continue;}
-      lineChart($(host),[
-        {n:mk,v:r.map(x=>+x.index_close),c:"--up"},
-        {n:"MA20",v:r.map(x=>x.index_ma20?+x.index_ma20:null),c:"--ma3",o:.9}],
-        r.map(x=>x.trade_date.slice(5).replace("-","/")),
-        {h:170,pr:58,pl:46,marks:true,fy:v=>N(v,0),ft:v=>N(v,1),fm:v=>N(v,1)});
+      (S.mIdx=S.mIdx||{})[mk]=r;drawMktIdx(mk);
     }catch(e){$(host).innerHTML='<div class="load">데이터 없음</div>';}
   }
 }
