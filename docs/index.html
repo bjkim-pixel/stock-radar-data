@@ -1994,6 +1994,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 <section id="v-lall" class="hide">
   <div class="card" style="margin-top:12px"><h3>노필터 종목 리스트 <span class="r" id="laStat">탭을 열면 자동으로 한 번 불러옵니다</span></h3>
     <div class="note" style="margin-bottom:8px" id="laCrit"></div>
+    <div class="dfrow" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><span class="qf seg" id="laDay" style="display:inline-flex"><button class="fchip" data-v="live" aria-pressed="true">오늘(실시간)</button></span><span id="laDayNote" style="font-size:12px;color:var(--mute,#888)"></span></div>
     <div class="dfrow" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><span class="qf seg" id="laSort" style="display:inline-flex"><button class="fchip" data-v="amt" aria-pressed="true">거래대금 상위</button><button class="fchip" data-v="up">상승률 상위</button><button class="fchip" data-v="down">하락률 상위</button><button class="fchip" data-v="hot">대금 2000억↑ · 8%↑ 모아보기</button></span>
       <span class="qf seg" id="laKind" style="display:inline-flex"><button class="fchip" data-v="" aria-pressed="true">전체</button><button class="fchip" data-v="일반">일반</button><button class="fchip" data-v="ETF">ETF(레버리지·인버스 포함)</button></span>
       <button class="btn" id="laGo">불러오기</button></div>
@@ -3470,7 +3471,7 @@ function liveFcPass(x){
 }
 
 /* 노필터 종목 리스트: 릴레이 /live-all (한 번 조회, 자동 갱신 없음). 전체·일반 = KIS 순위 코스피·코스닥 합쳐 상위 50(필터 없음), ETF = 사이트가 추적하는 ETF 전 종목 실시간 시세에서 정렬 상위 50 */
-S.la=S.la||{sort:"amt",kind:"",rows:[],at:0,busy:false,etf:false};
+S.la=S.la||{sort:"amt",kind:"",rows:[],at:0,busy:false,etf:false,day:"live",dates:[],hist:{}};
 const LA_SORT={up:"등락률이 큰 순(전일 종가 대비)",down:"등락률이 낮은(하락이 큰) 순",amt:"오늘 누적 거래대금이 큰 순",hot:"거래대금 2000억원 이상 + 등락률 +8% 이상만 모아 등락률이 큰 순"};
 function laCrit(){
   const L=S.la;
@@ -3479,17 +3480,40 @@ function laCrit(){
     :L.sort==="hot"?`<b>대금·급등 모아보기</b> — 조건 필터 없이 증권사(KIS) 순위의 <b>거래대금 상위 30 + 상승률 상위 30</b>을 합쳐, <b>오늘 누적 거래대금 2000억원 이상 + 등락률 +8% 이상</b>인 종목만 등락률 큰 순으로 보여줍니다. 일반종목·우선주·ETF가 섞일 수 있습니다.`
     :`<b>전체·일반</b> — 증권사(KIS) 순위 API 그대로입니다. 조건 필터 없이 일반종목·우선주·스팩·ETF·ETN이 섞여 있고, 전체 종목 중 <b>${LA_SORT[L.sort]}</b> 상위 50개입니다. (ETF만 보려면 ETF 칩을 누르세요)`;
 }
+/* 지난 날짜 = DB(daily_price, 등록 종목 기준) 거래대금 상위 50. N = 직전 거래일 상위 50에 없던 종목 */
+function laIsNew(r,has){
+  const L=S.la;if(L.kind==="ETF"||L.sort==="hot")return false;
+  if(L.day==="live"){const p=L.hist[L.dates[0]];return !!(p&&has&&!p.has(r.code));}
+  const i=L.dates.indexOf(L.day),p=i>=0?L.hist[L.dates[i+1]]:null;return !!(p&&!p.has(r.code));
+}
+async function laDays(){
+  const L=S.la;if(L.dates.length)return;
+  const ds=(await q("daily_price","select=trade_date&code=eq.005930&order=trade_date.desc&limit=6")).map(x=>x.trade_date);
+  L.dates=ds;
+  await Promise.all(ds.map(async d=>{const rs=await q("daily_price",`select=code,close,change_pct,trade_amount,market_cap&trade_date=eq.${d}&trade_amount=not.is.null&order=trade_amount.desc&limit=50`);
+    L.hist[d]=new Set(rs.map(x=>x.code));L.hist["r"+d]=rs;}));
+  const nm={};(S.codes||[]).forEach(c=>nm[c.code]=c.name);L.nm=nm;
+  $("#laDay").innerHTML=`<button class="fchip" data-v="live" aria-pressed="true">오늘(실시간)</button>`+ds.slice(0,5).map(d=>`<button class="fchip" data-v="${d}" aria-pressed="false">${d.slice(5).replace("-","/")}</button>`).join("");
+
+  const g=$("#laDay");$$(".fchip",g).forEach(b=>b.onclick=()=>{$$(".fchip",g).forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));g.dispatchEvent(new CustomEvent("seg-change",{detail:b.dataset.v}));});
+}
+function laDayRows(d){
+  const L=S.la;return (L.hist["r"+d]||[]).map((x,i)=>({rank:i+1,code:x.code,name:L.nm[x.code]||x.code,kind:"일반",amt:+x.trade_amount,changePct:+x.change_pct,price:+x.close,cap:+x.market_cap||0}));
+}
 function laRender(){
   const L=S.la,rows=L.rows.filter(r=>!L.kind||L.kind==="ETF"||r.kind===L.kind);
   const stk=new Set((S.codes||[]).map(x=>x.code));
   $("#laBody").innerHTML=rows.length?rows.map((r,i)=>{const etf=r.kind==="ETF"&&S.etfMap&&S.etfMap[r.code],has=etf||stk.has(r.code),
-    nm=has?`<a class="lk" data-code="${r.code}" data-etf="${etf?1:0}">${escH(r.name)}</a>`:escH(r.name),
+    nm=(has?`<a class="lk" data-code="${r.code}" data-etf="${etf?1:0}">${escH(r.name)}</a>`:escH(r.name))+(laIsNew(r,has)?` <b title="전 거래일 거래대금 상위 50에 없던 종목" style="color:#e5484d;font-size:11px">N</b>`:""),
     rt=r.cap&&r.amt?r.amt/r.cap*100:null;
     return `<tr><td>${L.kind||L.sort==="hot"?i+1:r.rank}</td><td class="l"><div style="width:var(--laNm,120px);max-width:var(--laNm,120px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm}</div></td><td>${r.amt?N(r.amt/EOK,0):"–"}</td><td class="${sgn(r.changePct)}">${pm(r.changePct,2)}%</td><td>${N(r.price,0)}</td><td>${rt==null?"–":N(rt,1)+"%"}</td><td>${r.cap?N(r.cap/EOK,0):"–"}</td></tr>`;}).join(""):'<tr><td colspan="7" class="load">'+(L.sort==="hot"&&!L.kind?"지금은 거래대금 2000억원 이상이면서 +8% 이상 오른 종목이 없습니다":"해당 구분의 종목이 이번 순위에 없습니다 — ETF를 보려면 ETF 칩을 누르세요")+'</td></tr>';
   $$("#laBody a.lk").forEach(a=>a.onclick=()=>{const c=a.dataset.code;if(a.dataset.etf==="1")go("etf",c);else go("detail",c);});
 }
 async function laLoad(){
   const L=S.la;if(L.busy)return;L.busy=true;$("#laGo").disabled=true;$("#laStat").textContent="불러오는 중…";laCrit();
+  try{await laDays();}catch(e){}
+  $("#laDayNote").textContent=L.day==="live"?"N = 직전 거래일(DB) 상위 50에 없던 등록 종목":"등록 종목 DB 기준 거래대금 상위 50 · N = 그 전 거래일 상위 50에 없던 종목";
+  if(L.day!=="live"){L.rows=laDayRows(L.day);L.etf=false;$("#laStat").textContent=L.day+" 종가 기준 거래대금 상위";laRender();L.busy=false;$("#laGo").disabled=false;return;}
   $("#laBody").innerHTML='<tr><td colspan="7" class="load sk"></td></tr>';
   const etf=L.kind==="ETF";
   try{
@@ -3512,6 +3536,7 @@ async function laLoad(){
 }
 (function(){
   $("#laGo").onclick=laLoad;laCrit();
+  $("#laDay").addEventListener("seg-change",e=>{S.la.day=e.detail;laLoad();});
   try{const w=localStorage.getItem("laNmW");if(w){$("#laNmW").value=w;}}catch(e){}
   const _nw=()=>{const v=$("#laNmW").value;$("#v-lall").style.setProperty("--laNm",v+"px");try{localStorage.setItem("laNmW",v);}catch(e){}};
   $("#laNmW").oninput=_nw;_nw();
