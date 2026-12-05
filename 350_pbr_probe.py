@@ -39,4 +39,8 @@ try:
         if len(rows)<100: break
     L.append(f"주봉 합계 {n}행, 가장 오래된 {first}")
 except Exception as e: L.append("오류 "+str(e)[:150])
+L.append("\n## DB stock_earnings BPS 기간")
+for code in ["005930","000660"]:
+    cur.execute("select freq,min(period),max(period),count(*) filter (where bps is not null) from stock_earnings where code=%s group by freq",(code,))
+    L.append(f"{code}: {cur.fetchall()}")
 open("pbr350.md","w",encoding="utf-8").write("\n".join(L))
