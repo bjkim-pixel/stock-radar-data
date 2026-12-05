@@ -8663,8 +8663,8 @@ function renderWeekly(row){
   {const I=c=>p.items.find(x=>x.code===c);
    const WKC=[["TNX","#f59e0b"],["KR10","#e53935"],["WTI","#2e7d32"],["GOLD","#c9a227"],["SILVER","#8d99a6"],["COPPER","#b5651d"],["BTC","#f7931a"],["DXY","#1c5cab"],["JPY","#d81b60"],["VIX","#6a4fb3"]];
    [...WKC,["KS11","#7b1fa2"]].forEach(([c,col])=>{if(I("IXIC")&&I(c))h+=wkOverlay(I("IXIC"),I(c),col,n);});
-   WKC.forEach(([c,col])=>{if(I("KS11")&&I(c))h+=wkOverlay(I("KS11"),I(c),col,n);});
-   h+=wkCombo(p.items,n,[["IXIC","#111"],["KS11","#7b1fa2"],...WKC]);}
+   [["KQ11","#00897b"],...WKC].forEach(([c,col])=>{if(I("KS11")&&I(c))h+=wkOverlay(I("KS11"),I(c),col,n);});
+   h+=wkCombo(p.items,n,[["IXIC","#111"],["KS11","#7b1fa2"],["KQ11","#00897b"],...WKC]);}
   h+=p.items.map(it=>{
     const x=it.last,e20=it.e20[it.d.length-1],e50=it.e50[it.d.length-1],e100=it.e100[it.d.length-1],e200=it.e200[it.d.length-1];
     const aligned=x.c>e20&&e20>e50&&e50>e100&&e100>e200;
