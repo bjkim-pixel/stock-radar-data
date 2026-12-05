@@ -8875,10 +8875,14 @@ function wkPbrSvg(rows,n,nm){
   const mk=(i,col,lab,up)=>i<0?"":`<circle cx="${X(i).toFixed(1)}" cy="${YP(pb[i]).toFixed(1)}" r="3.5" fill="${col}" stroke="#fff" stroke-width="1"/><text x="${Math.min(Math.max(X(i),PL+40),W-PR-40).toFixed(1)}" y="${(YP(pb[i])+(up?-8:15)).toFixed(1)}" font-size="10.5" font-weight="700" fill="${col}" text-anchor="middle">${lab} ${pb[i].toFixed(2)}</text>`;
   g+=mk(iMx,"#d32f2f","최고",true)+mk(iMn,"#1565c0","최저",false);
   const lp=pv.length?pb[pb.length-1]:null,lm=md[m-1],mx=Math.min(...md);
+  const yl={};pb.forEach((v,i)=>{if(v!=null)yl[ds[i].slice(0,4)]=i;});   /* 연도별 마지막 주(연말) PBR */
+  const yrs=Object.keys(yl).sort(),cy=ds[m-1].slice(0,4);
+  const ye=yrs.length?`<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 8px;font-size:12px">${yrs.map(y=>{const i=yl[y],last=y===cy&&ds[m-1]<cy+"-12-25";return `<span style="padding:3px 8px;border:1px solid var(--axis);border-radius:999px;${last?"background:#eaf1ff;font-weight:700":""}" title="${ds[i]}">${last?"현재":y+" 말"} <b>${pb[i].toFixed(2)}</b></span>`;}).join("")}</div><div class="note" style="margin-top:2px">연말 PBR = 그 해 마지막 주 기준(올해는 가장 최근 주 = 현재).</div>`:"";
   const mm=iMx<0?"":` · <b style="color:#d32f2f">PBR 최고 ${pb[iMx].toFixed(2)}배</b>(${ds[iMx]}) · <b style="color:#1565c0">최저 ${pb[iMn].toFixed(2)}배</b>(${ds[iMn]})`;
   return `<div style="font-weight:650;margin-bottom:4px">${nm} · PBR(후행)·주가 / MDD <span class="faint" style="font-weight:400;font-size:12px">${ds[0]} ~ ${ds[m-1]}</span></div>
     <div class="note" style="margin:0 0 4px"><span style="color:#6fa0e8"><b>━</b> PBR(왼쪽)</span> <span style="color:#0b2a80"><b>━</b> 주가(오른쪽, 로그)</span> · 현재 PBR ${lp==null?"–":N(lp,2)+"배"}${mm} · 현재 MDD ${N(lm,1)}% · 기간 최대 MDD ${N(mx,1)}%</div>
     <svg viewBox="0 0 ${W} ${H1+H2+14}" style="width:100%;height:auto;display:block">${g}</svg>
+    ${ye}
     <div class="note" style="margin-top:4px">PBR = 그 주 원주가 ÷ BPS(직전 공시 분기말 지배주주지분 ÷ 유통주식수, 공시 접수일부터 반영) — DART 확정 자본 기준 후행 PBR이라 컨센서스 예상(12MF)과 값이 다릅니다. DART 제공 범위(2015년 이후)만 표시되고 그 이전은 PBR 선이 없습니다. MDD = 표시 기간 시작부터의 주봉 수정주가 직전 최고가 대비 하락률(기간 버튼을 바꾸면 기준 시작점도 바뀝니다).</div>`;
 }
 /* 상관관계: 같은 주(월요일 기준)로 맞춘 주간 변화율의 피어슨 상관. 금리는 %p 변화, 나머지는 수익률.
