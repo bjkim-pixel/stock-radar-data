@@ -16,7 +16,8 @@ SYMS = [("IXIC", "나스닥 종합", "^IXIC", 0, "ret"), ("KS11", "코스피", "
         ("KR10", "한국 국채 10년 금리(%)", None, 3, "diff"),
         # 2026-12-05 글로벌 시황 '주봉 추세' 확장: 나스닥·코스피와 비교할 지표(비트코인은 Yahoo 이력이 2014-09부터)
         ("BTC", "비트코인($)", "BTC-USD", 0, "ret"), ("COPPER", "구리(선물, $/lb)", "HG=F", 2, "ret"), ("SILVER", "은(선물, $)", "SI=F", 2, "ret"),
-        ("DXY", "달러 인덱스", "DX-Y.NYB", 2, "ret"), ("JPY", "엔/달러(¥)", "JPY=X", 2, "ret"), ("VIX", "VIX 변동성", "^VIX", 2, "ret")]   # KR10 은 Yahoo 에 없어 네이버 API 사용(아래 fetch_kr10)
+        ("DXY", "달러 인덱스", "DX-Y.NYB", 2, "ret"), ("JPYX", "엔화 인덱스(100엔의 달러가치×100)", "JPY=X", 2, "ret"), ("KRWX", "원화 인덱스(1000원의 달러가치×100)", "KRW=X", 2, "ret"), ("VIX", "VIX 변동성", "^VIX", 2, "ret")]   # KR10 은 Yahoo 에 없어 네이버 API 사용(아래 fetch_kr10)
+INV = {"JPYX": 10000.0, "KRWX": 100000.0}   # 엔화·원화 인덱스 = K ÷ (통화/달러 환율)
 KEEP = 1100         # 화면에 보낼 최근 주 수(약 21년 — 20년 보기 지원)
 EMAS = (20, 50, 100, 200)
 rep = []
@@ -169,6 +170,8 @@ def build(code, name, ysym, dec=0, kind="ret"):
             rows = [r for r in fred_kr10_weekly() if r[0] < first] + rows
     else:
         rows, err = fetch(ysym)
+        if rows and code in INV:   # 환율(통화/달러)을 뒤집어 '그 통화의 가치' 인덱스로: 오르면 그 통화가 강해짐. 고가·저가는 뒤바뀜
+            K = INV[code]; rows = [(r[0], K / r[1], K / r[3], K / r[2], K / r[4]) for r in rows if min(r[1:5]) > 0]
     if not rows:
         log(f"- {code}: 실패 ({err})"); return None
     # 같은 주가 중복으로 오면(현재 주 잠정봉) 마지막 값만

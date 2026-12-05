@@ -8736,7 +8736,7 @@ function renderWeekly(row){
   h+=wkCorrHtml(["IXIC","KS11","TNX","WTI"].map(c=>p.items.find(x=>x.code===c)).filter(Boolean));   /* 상관관계: 나스닥·코스피·금리·유가 */
   /* 순서: ① 나스닥 × 각 지표 → ② 코스피 × 각 지표 → ③ 지표 모음(100 기준 로그) 차트 → 종목별 캔들 */
   {const I=c=>p.items.find(x=>x.code===c);
-   const WKC=[["TNX","#f59e0b"],["KR10","#e53935"],["WTI","#2e7d32"],["GOLD","#c9a227"],["SILVER","#8d99a6"],["COPPER","#b5651d"],["BTC","#f7931a"],["DXY","#1c5cab"],["JPY","#d81b60"],["VIX","#6a4fb3"]];
+   const WKC=[["TNX","#f59e0b"],["KR10","#e53935"],["WTI","#2e7d32"],["GOLD","#c9a227"],["SILVER","#8d99a6"],["COPPER","#b5651d"],["BTC","#f7931a"],["DXY","#1c5cab"],["JPYX","#d81b60"],["KRWX","#ad1457"],["VIX","#6a4fb3"]];
    [...WKC,["KS11","#7b1fa2"]].forEach(([c,col])=>{if(I("IXIC")&&I(c))h+=wkOverlay(I("IXIC"),I(c),col,n);});
    [["KQ11","#00897b"],...WKC].forEach(([c,col])=>{if(I("KS11")&&I(c))h+=wkOverlay(I("KS11"),I(c),col,n);});
    h+=wkCombo(p.items,n,[["IXIC","#111"],["KS11","#7b1fa2"],["KQ11","#00897b"],...WKC]);}
