@@ -6,6 +6,7 @@
 import os,re,io,sys,json,time,zipfile,datetime as dt,collections,requests,psycopg2,xml.etree.ElementTree as ET
 from psycopg2.extras import execute_values,Json
 KEY=os.environ["DART_API_KEY"].strip(); DAYS=int(sys.argv[1]) if len(sys.argv)>1 and sys.argv[1].isdigit() else 4
+ONLY=sys.argv[2].strip().upper() if len(sys.argv)>2 and sys.argv[2].strip() else ""   # "HOLD5" 이면 5% 대량보유만 수집(긴 기간 백필용)
 B="https://opendart.fss.or.kr/api/"
 today=dt.date.today(); bgn=(today-dt.timedelta(days=DAYS)).strftime("%Y%m%d"); end=today.strftime("%Y%m%d")
 calls=0
@@ -72,7 +73,7 @@ for corp in sorted({d["corp_code"] for d in H}):
             r["filer_type"]=ftype(r["filer"])
         rows[r["rcept_no"]]=r
 # 2) 임원·주요주주 소유보고
-I=[d for d in listall(pblntf_detail_ty="D002") if keep(d)]
+I=[d for d in listall(pblntf_detail_ty="D002") if keep(d)] if not ONLY else []
 print("임원·주요주주 목록",len(I),flush=True)
 for corp in sorted({d["corp_code"] for d in I}):
     j=js("elestock.json",corp_code=corp)
@@ -108,7 +109,7 @@ def classify(nm):
         if k in s: return v
     return None
 M=[];seen=set()
-for ty in (dict(pblntf_ty="B"),dict(pblntf_ty="I"),dict(pblntf_detail_ty="D004")):
+for ty in (() if ONLY else (dict(pblntf_ty="B"),dict(pblntf_ty="I"),dict(pblntf_detail_ty="D004"))):
     for d in listall(**ty):
         if keep(d) and classify(d["report_nm"]) and d["rcept_no"] not in rows and d["rcept_no"] not in seen: seen.add(d["rcept_no"]);M.append(d)
 print("기타 이벤트 목록",len(M),flush=True)
@@ -159,7 +160,7 @@ if vals:
       on conflict(rcept_no) do update set report_nm=excluded.report_nm,filer=excluded.filer,filer_type=excluded.filer_type,report_tp=excluded.report_tp,rt_prev=excluded.rt_prev,rt_now=excluded.rt_now,
         shares_now=excluded.shares_now,shares_delta=excluded.shares_delta,amount=excluded.amount,reason=excluded.reason,detail=excluded.detail,updated_at=now()""",vals,page_size=500)
 # 더 이상 수집하지 않는 종류(배당·실적·기술신약)와 1개월 보관 기준을 넘은 공시 정리 — 여러 번 실행해도 안전
-cur.execute("delete from dart_filings where kind in ('DIVIDEND','EARN','TECH') or rcept_dt < current_date - 35"); print("정리 삭제",cur.rowcount,"건",flush=True)
+cur.execute("delete from dart_filings where kind in ('DIVIDEND','EARN','TECH') or (kind<>'HOLD5' and rcept_dt < current_date - 35) or (kind='HOLD5' and rcept_dt < current_date - 120)")   # 5% 대량보유만 3개월 보기를 위해 길게(120일) 보관; print("정리 삭제",cur.rowcount,"건",flush=True)
 cur.execute("select kind,count(*),min(rcept_dt),max(rcept_dt) from dart_filings group by kind order by kind"); t=cur.fetchall()
 rep=f"# DART 공시 수집 결과\n- 본문 파싱 성공 수주 {ok_o} · 증설 {ok_c}\n- 기간 {bgn}~{end} · API 호출 {calls}회 · 이번 업서트 {len(vals)}건\n\n| 종류 | 건수 | 최소일 | 최대일 |\n|---|---|---|---|\n"+"\n".join(f"| {a} | {b} | {c} | {d} |" for a,b,c,d in t)
 cur.execute("select rcept_dt,corp_name,filer,filer_type,rt_prev,rt_now from dart_filings where kind='HOLD5' and filer_type='운용사' order by rcept_dt desc,corp_name limit 12")

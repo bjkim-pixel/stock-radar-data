@@ -2117,6 +2117,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <button class="fchip" data-v="ETC" aria-pressed="false">공급 부담·합병·기타</button>
     </div></div>
     <div class="qf-group"><div class="qf-lb">기간</div><div class="qf seg" id="tdDartPeriodSel">
+      <button class="fchip" data-v="90" aria-pressed="false">3개월</button>
       <button class="fchip" data-v="30" aria-pressed="false">1개월</button>
       <button class="fchip" data-v="14" aria-pressed="false">2주</button>
       <button class="fchip" data-v="7" aria-pressed="true">1주</button>
@@ -9383,7 +9384,9 @@ async function dartInit(){
   if(!S._dartWired){
     S._dartWired=true;
     $("#tdDartKindSel").addEventListener("seg-change",e=>{K.kind=e.detail;dartRender();});
-    $("#tdDartPeriodSel").addEventListener("seg-change",e=>{K.period=e.detail;dartRender();});
+    $("#tdDartPeriodSel").addEventListener("seg-change",async e=>{K.period=e.detail;
+      if(+K.period>30){try{K.rows=await dartLoadN(95);}catch(err){console.error("공시 3개월",err);}}   /* 3개월 = 95일치를 한 번 더 불러옴(5% 대량보유만 3개월 보관) */
+      dartRender();});
     $("#tdDartSortSel").addEventListener("seg-change",e=>{K.sort=e.detail;dartRender();});
     $("#tdDartSubSel").addEventListener("seg-change",e=>{K.sub=e.detail;dartRender();});
     $("#tdDartSecBtn").addEventListener("click",e=>{K.bySector=!K.bySector;e.currentTarget.setAttribute("aria-pressed",K.bySector?"true":"false");dartRender();});
