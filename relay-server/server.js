@@ -3519,6 +3519,7 @@ async function loadEtfList() {
 }
 async function refreshLiveAll(sort, etf) {
   const key = etf ? 'etf:' + sort : sort;
+  const amtUp = sort === 'amtup'; if (amtUp) sort = 'amt';   // 거래대금 순 + 상승(등락률 0% 이상)만
   const pr = _kisPrio.run(2, async () => {
     if (etf) {   // ETF만: 순위 API 상위 30에는 ETF가 거의 안 들어와서, 사이트가 추적하는 ETF 전 종목을 멀티시세로 직접 조회
       const list = await loadEtfList(), out = [];
@@ -3526,6 +3527,7 @@ async function refreshLiveAll(sort, etf) {
       const nm = new Map(list.map(u => [u.code, u.name]));
       let rows = out.map(o => ({ code: o.inter_shrn_iscd, name: nm.get(o.inter_shrn_iscd) || o.inter_kor_isnm || '', kind: 'ETF', price: safeNum(o.inter2_prpr), changePct: safeNum(o.prdy_ctrt), vol: safeNum(o.acml_vol), amt: safeNum(o.acml_tr_pbmn) })).filter(r => r.code && r.price > 0);
       rows.sort(sort === 'amt' ? (a, b) => b.amt - a.amt : sort === 'down' ? (a, b) => a.changePct - b.changePct : (a, b) => b.changePct - a.changePct);
+      if (amtUp) rows = rows.filter(r => r.changePct >= 0);
       rows = rows.slice(0, 70).map((r, i) => ({ ...r, rank: i + 1 }));
       _liveAll.set(key, { at: Date.now(), rows, err: rows.length ? null : 'ETF 시세 없음' });
       return;
@@ -3554,6 +3556,7 @@ async function refreshLiveAll(sort, etf) {
         raw.sort((a, b) => kn(b) - kn(a));
       } catch (_) { /* 보강 실패해도 순위 API 결과는 그대로 */ }
     }
+    if (amtUp) raw = raw.filter(o => (Number(o.prdy_ctrt) || 0) >= 0);
     raw = raw.slice(0, 70);
     const rows = raw.map((o, i) => { const code = o.stck_shrn_iscd || o.mksc_shrn_iscd, name = o.hts_kor_isnm || '';
       const sh = Number(o.lstn_stcn) || null; if (sh) _sharesCache.set(code, { at: Date.now(), n: sh });
@@ -3601,7 +3604,7 @@ function handleLiveAll(req, res) {
   accessCors(req, res, 'GET, OPTIONS');
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return true; }
   const q = new URLSearchParams((req.url.split('?')[1]) || '').get('sort');
-  const sort = q === 'down' ? 'down' : q === 'amt' ? 'amt' : 'up';
+  const sort = q === 'down' ? 'down' : q === 'amt' ? 'amt' : q === 'amtup' ? 'amtup' : 'up';
   const etf = new URLSearchParams((req.url.split('?')[1]) || '').get('etf') === '1', key = etf ? 'etf:' + sort : sort;
   const send = () => { const c = _liveAll.get(key) || { at: 0, rows: [], err: '없음' }; res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: !c.err, ts: c.at, err: c.err, sort, rows: c.rows })); };
   const c = _liveAll.get(key);

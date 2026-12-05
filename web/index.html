@@ -1995,7 +1995,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   <div class="card" style="margin-top:12px"><h3>노필터 종목 리스트 <span class="r" id="laStat">탭을 열면 자동으로 한 번 불러옵니다</span></h3>
     <div class="note" style="margin-bottom:8px" id="laCrit"></div>
     <div class="dfrow" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><span class="qf seg" id="laDay" style="display:inline-flex"><button class="fchip" data-v="live" aria-pressed="true">오늘(실시간)</button></span><span id="laDayNote" style="font-size:12px;color:var(--mute,#888)"></span></div>
-    <div class="dfrow" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><span class="qf seg" id="laSort" style="display:inline-flex"><button class="fchip" data-v="amt" aria-pressed="true">거래대금 상위</button><button class="fchip" data-v="up">상승률 상위</button><button class="fchip" data-v="down">하락률 상위</button><button class="fchip" data-v="hot">대금 2000억↑ · 8%↑ 모아보기</button></span>
+    <div class="dfrow" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><span class="qf seg" id="laSort" style="display:inline-flex"><button class="fchip" data-v="amt" aria-pressed="true">거래대금 상위</button><button class="fchip" data-v="up">상승률 상위</button><button class="fchip" data-v="down">하락률 상위</button><button class="fchip" data-v="amtup">거래대금 · 상승 0%↑</button><button class="fchip" data-v="hot">대금 2000억↑ · 8%↑ 모아보기</button></span>
       <span class="qf seg" id="laKind" style="display:inline-flex"><button class="fchip" data-v="" aria-pressed="true">전체</button><button class="fchip" data-v="일반">일반</button><button class="fchip" data-v="ETF">ETF(레버리지·인버스 포함)</button></span>
       <button class="btn" id="laGo">불러오기</button></div>
     <div style="margin:4px 0;font-size:12px;color:var(--mute,#888)">종목명 너비 <input type="range" id="laNmW" min="40" max="360" value="90" style="vertical-align:middle;width:140px"></div>
@@ -3473,7 +3473,7 @@ function liveFcPass(x){
 
 /* 노필터 종목 리스트: 릴레이 /live-all (한 번 조회, 자동 갱신 없음). 전체·일반 = KIS 순위 코스피·코스닥 합쳐 상위 70(필터 없음), ETF = 사이트가 추적하는 ETF 전 종목 실시간 시세에서 정렬 상위 70 */
 S.la=S.la||{sort:"amt",kind:"",rows:[],at:0,busy:false,etf:false,day:"live",dates:[],hist:{}};
-const LA_SORT={up:"등락률이 큰 순(전일 종가 대비)",down:"등락률이 낮은(하락이 큰) 순",amt:"오늘 누적 거래대금이 큰 순",hot:"거래대금 2000억원 이상 + 등락률 +8% 이상만 모아 등락률이 큰 순"};
+const LA_SORT={up:"등락률이 큰 순(전일 종가 대비)",down:"등락률이 낮은(하락이 큰) 순",amt:"오늘 누적 거래대금이 큰 순",amtup:"오늘 누적 거래대금이 큰 순 중 등락률 0% 이상(상승·보합)만",hot:"거래대금 2000억원 이상 + 등락률 +8% 이상만 모아 등락률이 큰 순"};
 function laCrit(){
   const L=S.la;
   $("#laCrit").innerHTML=L.etf
@@ -3507,15 +3507,15 @@ function laIsNew(r,has){
   if(F[laSk(L.sort,L.day)]&&!F[pk])return !!(has&&!p.has(r.code));   // 오늘은 전체 시장 스냅샷, 전날은 등록 종목 DB → 등록 종목만 N 판정
   return !p.has(r.code);
 }
-const laSk=(sort,d)=>(sort==="up"||sort==="down")?sort+d:d;   // 정렬별 캐시 키
+const laSk=(sort,d)=>(sort==="up"||sort==="down"||sort==="amtup")?sort+d:d;   // 정렬별 캐시 키
 async function laList(d,sort){   // 그날 DB 상위 70 (거래대금/상승률/하락률). 등록 종목 기준
   const L=S.la,k=laSk(sort,d);if(!d||L.hist[k])return;
   const ss=(sort==="up"||sort==="down")?sort:"amt";
   let rs=[],snap=false;   // 12/07부터 저녁 20:05에 저장되는 전체 시장 스냅샷(live_all_snap)이 있으면 우선, 없으면 등록 종목 DB
-  try{rs=await q("live_all_snap",`select=rank,code,name,kind,sec,price,change_pct,amt,cap&trade_date=eq.${d}&sort=eq.${ss}&order=rank.asc&limit=70`);snap=rs.length>0;}catch(e){rs=[];}
+  try{rs=await q("live_all_snap",`select=rank,code,name,kind,sec,price,change_pct,amt,cap&trade_date=eq.${d}&sort=eq.${ss}&order=rank.asc&limit=70`);snap=rs.length>0;if(sort==="amtup")rs=rs.filter(x=>+x.change_pct>=0);}catch(e){rs=[];}
   if(!snap){
     const ord=sort==="up"?"change_pct.desc.nullslast":sort==="down"?"change_pct.asc.nullslast":"trade_amount.desc";
-    rs=await q("daily_price",`select=code,close,change_pct,trade_amount,market_cap&trade_date=eq.${d}&trade_amount=not.is.null&change_pct=not.is.null&order=${ord}&limit=70`);
+    rs=await q("daily_price",`select=code,close,change_pct,trade_amount,market_cap&trade_date=eq.${d}&trade_amount=not.is.null&change_pct=${sort==="amtup"?"gte.0":"not.is.null"}&order=${ord}&limit=70`);
   }
   L.snapF=L.snapF||{};L.snapF[k]=snap;
   L.hist[k]=new Set(rs.map(x=>x.code));L.hist["r"+k]=rs;
@@ -3565,7 +3565,7 @@ async function laLoad(){
   try{await laDays();}catch(e){}
   $("#laDayNote").textContent=L.day==="live"?"N = 직전 거래일 상위 70에 없던 등록 종목(주말·장 시작 전에는 마지막 거래일 기준)":"등록 종목 DB 기준 상위 70(선택한 정렬) · N = 그 전 거래일 같은 순위 50에 없던 종목";
   try{await laLists();}catch(e){}
-  if(L.day!=="live"){L.rows=laDayRows(L.day);L.etf=false;await laSec();await laAmt(L.rows);$("#laStat").textContent=L.day+" 종가 기준 "+({up:"상승률",down:"하락률",amt:"거래대금",hot:"대금2000억↑·8%↑"}[L.sort])+" 상위";laRender();L.busy=false;$("#laGo").disabled=false;return;}
+  if(L.day!=="live"){L.rows=laDayRows(L.day);L.etf=false;await laSec();await laAmt(L.rows);$("#laStat").textContent=L.day+" 종가 기준 "+({up:"상승률",down:"하락률",amt:"거래대금",amtup:"거래대금·상승",hot:"대금2000억↑·8%↑"}[L.sort])+" 상위";laRender();L.busy=false;$("#laGo").disabled=false;return;}
   $("#laBody").innerHTML='<tr><td colspan="10" class="load sk"></td></tr>';
   const etf=L.kind==="ETF";
   try{
