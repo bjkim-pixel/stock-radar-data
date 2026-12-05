@@ -171,7 +171,14 @@ def build(code, name, ysym, dec=0, kind="ret"):
     else:
         rows, err = fetch(ysym)
         if rows and code in INV:   # 환율(통화/달러)을 뒤집어 '그 통화의 가치' 인덱스로: 오르면 그 통화가 강해짐. 고가·저가는 뒤바뀜
-            K = INV[code]; rows = [(r[0], K / r[1], K / r[3], K / r[2], K / r[4]) for r in rows if min(r[1:5]) > 0]
+            K = INV[code]; ok = []
+            for i, r in enumerate(rows):   # Yahoo 환율 자료의 이상치(순간 오류값) 제거: 주변 9주 종가 중앙값의 0.7~1.4배 밖이면 버림
+                nb = sorted(x[4] for x in rows[max(0, i - 4):i + 5] if x[4] > 0)
+                if not nb or min(r[1:5]) <= 0: continue
+                med = nb[len(nb) // 2]
+                if all(0.7 * med <= v <= 1.4 * med for v in r[1:5]): ok.append(r)
+            if len(rows) - len(ok): log(f"  ({code}: 이상치 {len(rows) - len(ok)}주 제외)")
+            rows = [(r[0], K / r[1], K / r[3], K / r[2], K / r[4]) for r in ok]
     if not rows:
         log(f"- {code}: 실패 ({err})"); return None
     # 같은 주가 중복으로 오면(현재 주 잠정봉) 마지막 값만
