@@ -2539,7 +2539,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <button class="fchip" data-v="126" aria-pressed="true">6개월</button>
       <button class="fchip" data-v="all" aria-pressed="false">전체</button>
     </div>
-    <div class="faint" style="font-size:11.5px;margin:4px 0">위 = 빨간 선 외+기 누적 순매수(기간 시작=0, 억원) · 회색 선 = 종가 / 아래 = 무게/주식수 막대(외+기 순매수 ÷ 상장주식수, %, 마이너스는 0선 아래) · ①②③ = 무게 큰 날 TOP 3</div>
+    <div class="faint" style="font-size:11.5px;margin:4px 0">위 = 빨간 선 외+기 누적 순매수(기간 시작=0, 억원) · 캔들 = 일봉(빨강 상승·파랑 하락) / 아래 = 무게/주식수 막대(외+기 순매수 ÷ 상장주식수, %, 마이너스는 0선 아래) · ①②③ = 무게 큰 날 TOP 3</div>
     <div class="chart" id="dComb"></div>
     <div class="faint" style="font-size:11.5px;margin:8px 0 0"><b>무게/주식수</b> (일별 외+기 순매수 ÷ 상장주식수)</div>
     <div class="chart" id="dCombWt"></div>
@@ -5228,8 +5228,32 @@ function volumeBars(host,vals,labels,opt={}){
       tip.style.left=Math.min(rc.width-160,Math.max(0,X(i)/W*rc.width-40))+"px";tip.style.top="4px";});
     r.addEventListener("pointerleave",()=>tip.style.opacity=0);
     svg.appendChild(r);});
+  // opt.candles={o,h,l,c}: 종가 회색선 대신 일봉 캔들(상승 빨강·하락 파랑, 종가선과 같은 자기 범위). 색별로 path 하나씩 묶어 요소 수를 줄임
+  if(opt.candles){
+    const C=opt.candles,n=C.c.length;let cmin=1e18,cmax=-1e18;
+    for(let i=0;i<n;i++){const h=C.h[i],l=C.l[i];if(h>0&&h>cmax)cmax=h;if(l>0&&l<cmin)cmin=l;}
+    if(cmax>cmin){
+      const HB=H-P.b,Yc=v=>P.t+4+(cmax-v)/(cmax-cmin)*(HB-P.t-8),cw=Math.max(1,Math.min(9,(W-P.l-P.r)/n*0.68));
+      let up="",dn="",upW="",dnW="";
+      for(let i=0;i<n;i++){const c=C.c[i];if(!(c>0))continue;const o=C.o[i]>0?C.o[i]:c,h=C.h[i]>0?C.h[i]:Math.max(o,c),l=C.l[i]>0?C.l[i]:Math.min(o,c),x=X(i);
+        const yo=Yc(o),yc=Yc(c),y1=Math.min(yo,yc),bh=Math.max(1,Math.abs(yo-yc));
+        const wk=`M${x.toFixed(1)},${Yc(Math.max(h,o,c)).toFixed(1)}V${Yc(Math.min(l,o,c)).toFixed(1)}`;
+        const bd=`M${(x-cw/2).toFixed(1)},${y1.toFixed(1)}h${cw.toFixed(1)}v${bh.toFixed(1)}h${(-cw).toFixed(1)}z`;
+        if(c>=o){upW+=wk;up+=bd;}else{dnW+=wk;dn+=bd;}}
+      const cu=css("--up"),cd=css("--down");
+      svg.appendChild(el("path",{d:upW,stroke:cu,"stroke-width":1,fill:"none","pointer-events":"none"}));svg.appendChild(el("path",{d:dnW,stroke:cd,"stroke-width":1,fill:"none","pointer-events":"none"}));
+      svg.appendChild(el("path",{d:up,fill:cu,"pointer-events":"none"}));svg.appendChild(el("path",{d:dn,fill:cd,"pointer-events":"none"}));
+      [cmax,cmin].forEach(v=>{const t=el("text",{x:P.l-7,y:Yc(v)+3.5,"text-anchor":"end","font-size":9.5,fill:css("--ink-3")});t.textContent=N(v,0);svg.appendChild(t);});
+      const lc=C.c[n-1];if(lc>0){const t=el("text",{x:W-P.r+4,y:Yc(lc)+14,"text-anchor":"start","font-size":10,fill:css("--ink-2")});t.textContent="종가 "+N(lc,0);svg.appendChild(t);}
+      /* 캔들 위로 마우스를 올리면 날짜·시고저종 */
+      const tip2=tipFor(host),ov=el("rect",{x:P.l,y:P.t,width:W-P.l-P.r,height:H-P.t-P.b,fill:"transparent"});
+      ov.addEventListener("pointermove",e=>{const rc=svg.getBoundingClientRect(),px=(e.clientX-rc.left)/rc.width*W,i=Math.max(0,Math.min(n-1,Math.round((px-P.l)/((W-P.l-P.r)/Math.max(1,n-1)))));
+        tip2.innerHTML=`<b>${labels[i]}</b><div class="row">시 ${N(C.o[i],0)} · 고 ${N(C.h[i],0)} · 저 ${N(C.l[i],0)} · 종 <b>${N(C.c[i],0)}</b></div>`;tip2.style.opacity=1;tip2.style.left=Math.min(rc.width-210,Math.max(0,X(i)/W*rc.width-60))+"px";tip2.style.top="4px";});
+      ov.addEventListener("pointerleave",()=>tip2.style.opacity=0);svg.appendChild(ov);
+    }
+  }
   // opt.bg: 회색 보조선(종가) — 자기 범위로 맞춘 얇은 선
-  if(opt.bg){
+  if(opt.bg&&!opt.candles){
     const bv=opt.bg.filter(v=>v!=null&&!isNaN(v));
     if(bv.length>1){
       let bmin=Math.min(...bv),bmax=Math.max(...bv);if(bmax===bmin){bmax+=1;bmin-=1;}
@@ -11277,7 +11301,12 @@ function renderComb(){
   const off=rows.indexOf(wr[0]),flags=detWtTop(rows,wr[0].trade_date,wr.at(-1).trade_date,3).map(x=>{const l1=(x.subj||[]).filter(z=>["외국인","금융투자","투신","연기금","사모","기타기관","개인"].includes(z.nm)&&z.net>0).sort((p,q)=>q.net-p.net)[0];return {i:x.i-off,t:`${["①","②","③"][x.rank-1]} ${x.rank}위 ${x.d.slice(5).replace("-","/")} · ${x.close!=null?N(x.close,0)+"원":"–"}${l1?" · "+l1.nm:""}`,c:["--up","--warn","--s1"][x.rank-1]};});
   const fi0=off>0?rows[off-1]:wr[0],fiLine=wr.map(r=>((+r.foreign_cum+ +r.inst_cum)-(+fi0.foreign_cum+ +fi0.inst_cum))/EOK);
   // 위: 외+기 누적(빨강)·종가(회색) 선만 / 아래: 무게/주식수 막대(마이너스는 0선 아래) — 겹쳐 안 보이던 것을 분리
-  volumeBars(host,wps,lb,{h:300,w:1180,pr:96,monthTicks:true,noBars:true,line:{v:fiLine,c:"--up",n:"외+기 누적",ft:v=>pm(v,0)+"억"},bg:wr.map(r=>+r.close),ft:v=>pm(v,1)+"%"});
+  /* 2026-12-05: 종가 회색선 → 일봉 캔들, 세로 300→390(1.3배). 종목상세 뷰(v_stock_chart)에는 시가가 없어 daily_price에서 시가만 따로 한 번 받아 둠(도착 전에는 종가선) */
+  S.opnMap=S.opnMap||{};const om=S.opnMap[code];
+  if(!om){S.opnMap[code]={};q("daily_price",`select=trade_date,open&code=eq.${code}&order=trade_date.asc`).then(o=>{const m={};(o||[]).forEach(x=>{if(x.open!=null&&+x.open>0)m[x.trade_date]=+x.open;});S.opnMap[code]=m;if(S.chart&&S.chart.code===code){try{renderComb();}catch(e){}}}).catch(e=>{console.error("시가",e);});}
+  const hasO=om&&Object.keys(om).length>0;
+  const cd=hasO?{o:wr.map(r=>om[r.trade_date]??+r.close),h:wr.map(r=>+r.high),l:wr.map(r=>+r.low),c:wr.map(r=>+r.close)}:null;
+  volumeBars(host,wps,lb,{h:390,w:1180,pr:96,monthTicks:true,noBars:true,line:{v:fiLine,c:"--up",n:"외+기 누적",ft:v=>pm(v,0)+"억"},...(cd?{candles:cd}:{bg:wr.map(r=>+r.close)}),ft:v=>pm(v,1)+"%"});
   const wt=$("#dCombWt");
   if(wt)volumeBars(wt,wps,lb,{h:230,w:1180,pr:96,monthTicks:true,marks:true,flags,bipolarFit:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
   $$("#dCombWin .fchip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.cWin)));
