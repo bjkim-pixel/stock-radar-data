@@ -2833,8 +2833,9 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div id="rvFails"></div>
     <div id="rvNear" style="margin-top:10px"></div>
   </div>
-  <div class="card" style="margin-top:12px"><h3>오늘 자동매매로 산 종목 <span class="r">종가 기준 · 손실 종목은 매수 때 충족한 조건 표시</span></h3>
-    <div class="tw"><table><thead><tr><th>전략</th><th class="l">종목</th><th>매수가</th><th>종가</th><th>수익률</th><th>+10%↑</th></tr></thead><tbody id="rvBuy"></tbody></table></div>
+  <div class="card" style="margin-top:12px"><h3>오늘 자동매매로 산 종목 <span class="r">전략별 · 매수·매도 · 수익률은 종가 기준</span></h3>
+    <div class="dfrow" style="gap:6px;margin-bottom:8px"><button class="btn" id="rvBuyOpen" style="padding:4px 10px">모두 펼치기</button><button class="btn" id="rvBuyShut" style="padding:4px 10px">모두 접기</button><span class="faint" style="font-size:11.5px;align-self:center">조건표의 <b>매수 이유</b> = 그 조건을 어떤 값으로 충족해 샀는지 · 손실 종목은 처음부터 펼쳐 둡니다</span></div>
+    <div id="rvBuy"></div>
   </div>
   <div class="card" style="margin-top:12px"><h3>DB 밖 상승 종목 <span class="r">최대 10개 · 전략 대상 아님</span></h3>
     <div class="tw"><table><thead><tr><th class="l">종목</th><th>구분</th><th>등락률</th><th>거래대금(억)</th></tr></thead><tbody id="rvOut"></tbody></table></div>
@@ -12688,11 +12689,45 @@ async function rvLoad(d){
     const rs=(b.reasons||[]).map(escH).concat(ex);
     return `<div style="font-size:12px;line-height:1.55"><b>${escH(b.sname||b.letter)}</b>${b.at?` · 주문 ${b.at}`:""}${b.score!=null?` · 점수 ${N(b.score,1)}`:""}${rs.length?`<ul style="margin:3px 0 0 16px;padding:0">${rs.map(x=>`<li>${x}</li>`).join("")}</ul>`:'<div class="faint">조건 기록이 없습니다(예전 기록)</div>'}</div>`;
   };
-  $("#rvBuy").innerHTML=B.length?B.map(b=>{const loss=b.ret!=null&&b.ret<0;return `<tr><td title="${escH(b.sname||"")}">${b.letter}</td><td class="l">${escH(b.name)}</td><td>${N(b.avg,0)}</td><td>${N(b.close,0)}</td><td class="${sgn(b.ret)}">${b.ret==null?"–":pm(b.ret,2)+"%"}</td><td>${b.inTop?"✓":""}</td></tr><tr><td colspan="6" class="l" style="padding:2px 8px 8px"><details${loss?" open":""}><summary class="faint" style="font-size:11.5px;cursor:pointer">${loss?"손실 — 산 이유(전략·충족 조건)":"산 이유(전략·충족 조건)"}</summary>${rvWhy(b)}</details></td></tr>`;}).join(""):'<tr><td colspan="6" class="load">오늘 자동매매 매수가 없습니다</td></tr>';
+  rvBuyRender(P,rvWhy);
   const O=P.outside||[];
   $("#rvOut").innerHTML=O.length?O.map(o=>`<tr><td class="l">${escH(o.name)}</td><td>${escH(o.kind||"")}</td><td class="${sgn(o.chg)}">${pm(o.chg,2)}%</td><td>${o.amt?N(o.amt/EOK,0):"–"}</td></tr>`).join(""):`<tr><td colspan="4" class="load">${P.outsideErr?"불러오지 못함 — "+escH(P.outsideErr):"없음"}</td></tr>`;
   $("#rvOutNote").textContent="증권사 상승률 순위 상위 30 중 우리 DB에 없는 종목입니다. 추가할지는 직접 정하세요(자동 등록하지 않음)."+(P.outsideErr&&O.length?" ※ "+P.outsideErr:"");
   rvFailsRender();
+}
+/* 복기: 오늘 자동매매로 산 종목 — 전략별로 매수·매도 종목을 묶고, 종목마다 조건표(조건·기준·종목 현황·매수 이유)와 매도 내역 (2026-12-05) */
+const RV_SELL={stop:"손절",tp1:"익절 1단계",tp2:"익절 2단계",tp3:"익절 3단계",tp4:"익절 4단계",tp5:"익절 5단계",manual:"수동",time:"시간 청산",hold:"보유 기간 청산",eod:"장마감 청산",flat:"일괄 청산",trail:"트레일링"};
+const rvSellTx=x=>`<span style="white-space:nowrap"><b>${x.at||""}</b> 매도 ${N(x.price,0)}원 × ${N(x.qty)}주${x.pct!=null?` (<span class="${sgn(x.pct)}">${pm(x.pct,1)}%</span>)`:""} · ${escH(RV_SELL[x.reason]||x.reason||"")}${x.realized!=null?` · 실현 <span class="${sgn(x.realized)}">${x.realized>0?"+":""}${N(x.realized,0)}원</span>`:""}</span>`;
+function rvBuyTable(b){
+  const rows=b.tab||[];if(!rows.length)return '<div class="faint" style="font-size:12px">조건 기록이 없습니다(예전 기록)</div>';
+  const mark=z=>z.ok===true?'<span style="color:#1a7f37;font-weight:700">✓</span>':z.ok===false?'<span style="color:#c0392b;font-weight:700">✗</span>':'<span class="faint">–</span>';
+  const why=z=>z.ok===true?(z.rule?`${escH(z.val==null?"":String(z.val))} — 기준(${escH(z.rule)}) 충족`:"선정 근거"):z.ok===false?`<span style="color:#c0392b">종가 기준 값이라 매수 시점 값과 다를 수 있음 — ${escH(z.why||"")}</span>`:'<span class="faint">장중 진단 기록 없음</span>';
+  const tr=rows.map(z=>`<tr><td class="l">${mark(z)} ${escH(z.lab)}</td><td class="l faint" style="font-size:11.5px">${escH(z.rule||"–")}</td><td class="l">${escH(z.val==null?"":String(z.val))}${z.src?` <span class="faint" style="font-size:10px">${z.src}</span>`:""}</td><td class="l" style="font-size:11.5px;color:${z.ok===true?"#1a7f37":"var(--mute,#888)"}">${why(z)}</td></tr>`).join("");
+  return `<div class="tw"><table class="rv-ct" style="font-size:11.5px;width:100%;table-layout:fixed"><colgroup><col style="width:22%"><col style="width:22%"><col style="width:24%"><col style="width:32%"></colgroup><thead><tr><th class="l">조건</th><th class="l">기준</th><th class="l">종목 현황</th><th class="l">매수 이유</th></tr></thead><tbody>${tr}</tbody></table></div>`;
+}
+function rvBuyRender(P,rvWhy){
+  const host=$("#rvBuy"),B=P.bought||[],Sd=P.sold||[],R=S.rv,d=R.cur;
+  const Ls=[...new Set([...B.map(b=>b.letter),...Sd.map(x=>x.letter)])].sort();
+  if(!Ls.length){host.innerHTML='<div class="load">오늘 자동매매 매수·매도가 없습니다</div>';return;}
+  host.innerHTML=Ls.map(L=>{
+    const bs=B.filter(b=>b.letter===L),ss=Sd.filter(x=>x.letter===L),sn=(bs[0]||ss[0]||{}).sname||(P.strategies&&P.strategies[L]&&P.strategies[L].name)||"",
+      rets=bs.filter(b=>b.ret!=null).map(b=>b.ret),avg=rets.length?rets.reduce((a,v)=>a+v,0)/rets.length:null,nSold=new Set(ss.map(x=>x.code)).size;
+    const codes=[...new Set([...bs.map(b=>b.code),...ss.map(x=>x.code)])];
+    const cards=codes.map(code=>{
+      const bb=bs.filter(b=>b.code===code),sl=ss.filter(x=>x.code===code),b0=bb[0],loss=(b0&&b0.ret!=null&&b0.ret<0)||sl.some(x=>x.pct!=null&&x.pct<0),key=`buy|${d}|${L}|${code}`,
+        op=R.open[key]==null?(loss?1:0):R.open[key],nm=(b0||sl[0]).name,chg=b0&&b0.ret;
+      const head=b0?`매수 ${N(b0.avg,0)}원${b0.at?` · ${b0.at}`:""} → 종가 ${N(b0.close,0)}원 <b class="${sgn(b0.ret)}">${b0.ret==null?"–":pm(b0.ret,2)+"%"}</b>${b0.inTop?' <span title="오늘 +10% 이상 상승 종목">+10%↑</span>':""}`:'<span class="faint">이전에 산 종목</span>';
+      const sellHead=sl.length?` · <span style="color:#c0392b">매도 ${sl.length}건</span>`:"";
+      const sells=sl.length?`<div style="margin:4px 0 8px;font-size:12px;line-height:1.7"><b>오늘 매도</b><br>${sl.map(rvSellTx).join("<br>")}</div>`:"";
+      return `<details data-bk="${escH(key)}" ${op?"open":""} style="border:1px solid var(--line,#ddd);border-radius:10px;margin:6px 0;padding:6px 10px;${loss?"background:rgba(192,57,43,.05)":""}">
+        <summary style="cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline"><b><a class="lk" data-code="${code}">${escH(nm)}</a></b><span style="font-size:12px">${head}${sellHead}</span></summary>
+        ${sells}${b0?`<div style="margin:6px 0 2px;font-size:12px;color:var(--mute,#666)">${b0.score!=null?`점수 ${N(b0.score,1)}`:""}${bb.length>1?` · 같은 전략 ${bb.length}회 매수`:""}</div>${rvBuyTable(b0)}`:""}</details>`;
+    }).join("");
+    return `<div style="margin:10px 0 14px"><div style="font-weight:700;font-size:13.5px;margin-bottom:4px">${escH(L)} ${escH(sn)} <span class="faint" style="font-weight:400;font-size:12px">매수 ${N(bs.length)}종목 · 매도 ${N(nSold)}종목${avg!=null?` · 매수 종목 평균 <span class="${sgn(avg)}">${pm(avg,2)}%</span>`:""}</span></div>${cards}</div>`;
+  }).join("");
+  $$("#rvBuy a.lk").forEach(a=>a.onclick=e=>{e.preventDefault();e.stopPropagation();go("detail",a.dataset.code);});
+  $$("#rvBuy details").forEach(el=>el.addEventListener("toggle",()=>{R.open[el.dataset.bk]=el.open?1:0;}));
+  $("#rvBuyOpen").onclick=()=>$$("#rvBuy details").forEach(el=>{el.open=true;});$("#rvBuyShut").onclick=()=>$$("#rvBuy details").forEach(el=>{el.open=false;});
 }
 const RV_NM={A:"A 수급 돌파",C:"C 장초 상승 포착",D:"D 눌림목"};
 function rvTable(L,r){
