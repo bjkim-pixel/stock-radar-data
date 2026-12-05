@@ -136,6 +136,21 @@ jobs:
         run: |
           python 122_weekly_trend.py --report weekly_report.md || true
           [ -f weekly_report.md ] && { echo; cat weekly_report.md; } >> global_report.md || true
+      # 삼성전자·SK하이닉스 PBR·MDD 주봉 갱신(DART 자본 + KIS 수정주가) — 주 1회(토요일 KST 실행분) 또는 수동 실행 때만. 실패해도 위 수집에는 영향 없음
+      - name: 삼성전자·SK하이닉스 PBR/MDD 주봉
+        if: steps.gate.outputs.run == 'true' && github.event.inputs.pack_only != 'true'
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          SUPABASE_DB_URL:  ${{ secrets.SUPABASE_DB_URL }}
+          DART_API_KEY:     ${{ secrets.DART_API_KEY }}
+          KIS_APP_KEY:      ${{ secrets.KIS_APP_KEY }}
+          KIS_APP_SECRET:   ${{ secrets.KIS_APP_SECRET }}
+          KIS_ACCESS_TOKEN: ${{ steps.kistoken.outputs.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$(TZ=Asia/Seoul date +%u)" != "6" ] && [ "${{ github.event.inputs.etf_full }}" != "true" ]; then echo "토요일(또는 etf_full) 실행에서만 갱신"; exit 0; fi
+          [ "$(TZ=Asia/Seoul date +%u)" = "6" ] || [ "${{ github.event.inputs.etf_full }}" = "true" ] || { echo "토요일이 아니라 건너뜁니다"; exit 0; }
+          python 351_pbr_build.py && { echo; cat pbr351.md; } >> global_report.md || true
       - name: Publish report (branch global-report)
         if: always() && steps.gate.outputs.run == 'true'
         run: |
