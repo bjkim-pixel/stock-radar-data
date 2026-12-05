@@ -8,8 +8,13 @@
 const SLOTS = [
   { wf: 'daily_collect.yml', label: '상시1', at: '16:05', days: [1, 2, 3, 4, 5] },
   { wf: 'daily_collect.yml', label: '상시1', at: '18:05', days: [1, 2, 3, 4, 5] },   // 상시2·4·5는 상시1이 이어서 실행
-  { wf: 'global_collect.yml', label: '상시3', at: '06:30', days: [2, 3, 4, 5, 6] },  // 미국 마감 후(화~토)
-  { wf: 'market_regime.yml', label: '상시5', at: '08:15', days: [1, 2, 3, 4, 5] },
+  // 2026-12-05: 통합 실행기(run_pipeline.yml) — 카테고리별로 한 번에, 순서대로 실행(GitHub 예약이 수시간 늦는 문제 회피)
+  //   해외 새벽: 상시3 글로벌시황 → 상시7 미국 → 상시8 아시아. 미국 마감(겨울 06:00 KST) 뒤 다른 작업이 없는 시간
+  { wf: 'run_pipeline.yml', label: '통합 해외 새벽(상시3·7·8)', at: '06:40', days: [2, 3, 4, 5, 6], inputs: { category: 'overseas' }, title: '통합 overseas' },
+  //   국내 장전: 상시5 시장 상태 점수 → 상시6 시장 이벤트 → VKOSPI
+  { wf: 'run_pipeline.yml', label: '통합 국내 장전(상시5·6)', at: '08:15', days: [1, 2, 3, 4, 5], inputs: { category: 'kr_pre' }, title: '통합 kr_pre' },
+  //   국내 저녁 수집: 장마감 수집(상시1, 18:05 시작) 이후 — 시장경보·반도체·실적·배당·DART·지배구조 → 스마트머니 상태
+  { wf: 'run_pipeline.yml', label: '통합 국내 저녁 수집', at: '19:30', days: [1, 2, 3, 4, 5], inputs: { category: 'kr_evening' }, title: '통합 kr_evening' },
   // 2026-12-03: 시간봉 수집(GitHub 예약이 첫날 17:05·18:05 모두 안 돌아 여기서 정시 호출) — 14:05=9~13시 · 15:05=14시 · 18:05=15~17시 · 20:05=18~19시 봉
   ...['14:05', '15:05', '18:05', '20:05'].map(at => ({ wf: 'hourly_collect.yml', label: '시간봉', at, days: [1, 2, 3, 4, 5] })),
 ];
@@ -28,18 +33,18 @@ function createGhCron({ token, repo = 'bjkim-pixel/stock-radar-data', ref = 'mai
   let warned = false;
   const H = { Accept: 'application/vnd.github+json', 'User-Agent': 'stock-radar-relay', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
 
-  async function alreadyRan(wf, sinceMs) {
+  async function alreadyRan(wf, sinceMs, title) {
     try {
       const since = new Date(sinceMs).toISOString().slice(0, 19) + 'Z';
       const r = await F(`https://api.github.com/repos/${repo}/actions/workflows/${wf}/runs?created=%3E%3D${since}&per_page=10`, { headers: H });
       if (!r.ok) return false;
       const j = await r.json();
-      return (j.workflow_runs || []).some(x => x.conclusion !== 'cancelled');
+      return (j.workflow_runs || []).some(x => x.conclusion !== 'cancelled' && (!title || String(x.display_title || '').includes(title)));
     } catch (_) { return false; }
   }
 
-  async function dispatch(wf) {
-    const r = await F(`https://api.github.com/repos/${repo}/actions/workflows/${wf}/dispatches`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({ ref }) });
+  async function dispatch(wf, inputs) {
+    const r = await F(`https://api.github.com/repos/${repo}/actions/workflows/${wf}/dispatches`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify(inputs ? { ref, inputs } : { ref }) });
     if (r.status !== 204) throw new Error(`HTTP ${r.status}`);
   }
 
@@ -57,8 +62,8 @@ function createGhCron({ token, repo = 'bjkim-pixel/stock-radar-data', ref = 'mai
       if (fired.has(key) || k.min < at || k.min > at + CATCHUP_MIN) continue;
       fired.add(key);
       const slotMs = t - (k.min - at) * 60e3;
-      if (await alreadyRan(s.wf, slotMs - 120e3)) { log(`[gh-cron] ${s.label} ${s.at} 이미 실행됨 — 건너뜀`); continue; }
-      try { await dispatch(s.wf); out.push(key); log(`[gh-cron] ${s.label} ${s.wf} ${s.at} 실행 요청${k.min - at > 3 ? ` (${k.min - at}분 늦게)` : ''}`); }
+      if (await alreadyRan(s.wf, slotMs - 120e3, s.title)) { log(`[gh-cron] ${s.label} ${s.at} 이미 실행됨 — 건너뜀`); continue; }
+      try { await dispatch(s.wf, s.inputs); out.push(key); log(`[gh-cron] ${s.label} ${s.wf} ${s.at} 실행 요청${k.min - at > 3 ? ` (${k.min - at}분 늦게)` : ''}`); }
       catch (e) { fired.delete(key); log(`[gh-cron] ${s.label} ${s.wf} 실행 요청 실패: ${e.message}`); await alert(`${key}|fail`, `⚠️ GitHub 정시 실행 요청 실패(${s.label} ${s.at}): ${e.message} — 토큰 만료·권한(Actions: Read and write)을 확인하세요.`); }
     }
     return out;

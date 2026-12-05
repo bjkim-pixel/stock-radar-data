@@ -8,6 +8,8 @@ name: "[통합] 카테고리 한 번에 실행 | 국내 장전(상시5·6)·장�
 #   all        장마감을 뺀 나머지 전부(장전 + 저녁 + 해외). 장마감은 무거워서 따로 실행
 # 앞 단계가 실패해도 독립적인 뒷단계는 계속 진행합니다(!cancelled()).
 
+run-name: "통합 ${{ inputs.category }}"
+
 on:
   workflow_dispatch:
     inputs:
