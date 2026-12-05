@@ -1332,7 +1332,8 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <button data-v="real-hist">거래내역</button>
       <button data-v="real-auto">자동매매</button></div></div>
     <div class="ng" data-g="trade"><div class="ngh" role="button" tabindex="0" aria-expanded="true">실시간</div><div class="ngi">
-      <button data-v="live">실시간 종목</button></div></div>
+      <button data-v="live">실시간 종목</button>
+      <button data-v="lall">노필터 종목</button></div></div>
     <div class="ng" data-g="sum"><div class="ngh" role="button" tabindex="0" aria-expanded="true">요약</div><div class="ngi">
       <button data-v="ai">AI 브리핑</button>
       <button data-v="fav">★ 내 종목</button>
@@ -1989,9 +1990,11 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <tbody id="liveBody"><tr><td colspan="20" class="load sk"></td></tr></tbody></table></div>
   </div>
   <div class="card" style="margin-top:12px"><details id="liveLogBox"><summary style="cursor:pointer;list-style:none"><h3 style="margin:0">진입·이탈 기록 <span class="r">이 화면을 연 뒤 · 눌러서 펼치기</span></h3></summary><div id="liveLog" class="note" style="margin-top:8px">아직 변동이 없습니다</div></details></div>
-  <div class="card" style="margin-top:12px"><h3>노필터 종목 리스트 <span class="r" id="laStat">누르면 한 번 불러옵니다</span></h3>
+</section>
+<section id="v-lall" class="hide">
+  <div class="card" style="margin-top:12px"><h3>노필터 종목 리스트 <span class="r" id="laStat">탭을 열면 자동으로 한 번 불러옵니다</span></h3>
     <div class="note" style="margin-bottom:8px" id="laCrit"></div>
-    <div class="dfrow" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><span class="qf seg" id="laSort" style="display:inline-flex"><button class="fchip" data-v="up" aria-pressed="true">상승률 상위</button><button class="fchip" data-v="down">하락률 상위</button><button class="fchip" data-v="amt">거래대금 상위</button><button class="fchip" data-v="hot">대금 2000억↑ · 8%↑ 모아보기</button></span>
+    <div class="dfrow" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><span class="qf seg" id="laSort" style="display:inline-flex"><button class="fchip" data-v="amt" aria-pressed="true">거래대금 상위</button><button class="fchip" data-v="up">상승률 상위</button><button class="fchip" data-v="down">하락률 상위</button><button class="fchip" data-v="hot">대금 2000억↑ · 8%↑ 모아보기</button></span>
       <span class="qf seg" id="laKind" style="display:inline-flex"><button class="fchip" data-v="" aria-pressed="true">전체</button><button class="fchip" data-v="일반">일반</button><button class="fchip" data-v="ETF">ETF(레버리지·인버스 포함)</button></span>
       <button class="btn" id="laGo">불러오기</button></div>
     <div style="margin:4px 0;font-size:12px;color:var(--mute,#888)">종목명 너비 <input type="range" id="laNmW" min="80" max="360" value="200" style="vertical-align:middle;width:140px"></div>
@@ -3467,7 +3470,7 @@ function liveFcPass(x){
 }
 
 /* 노필터 종목 리스트: 릴레이 /live-all (한 번 조회, 자동 갱신 없음). 전체·일반 = KIS 순위 상위 30(필터 없음), ETF = 사이트가 추적하는 ETF 전 종목 실시간 시세에서 정렬 상위 50 */
-S.la=S.la||{sort:"up",kind:"",rows:[],at:0,busy:false,etf:false};
+S.la=S.la||{sort:"amt",kind:"",rows:[],at:0,busy:false,etf:false};
 const LA_SORT={up:"등락률이 큰 순(전일 종가 대비)",down:"등락률이 낮은(하락이 큰) 순",amt:"오늘 누적 거래대금이 큰 순",hot:"거래대금 2000억원 이상 + 등락률 +8% 이상만 모아 등락률이 큰 순"};
 function laCrit(){
   const L=S.la;
@@ -3510,7 +3513,7 @@ async function laLoad(){
 (function(){
   $("#laGo").onclick=laLoad;laCrit();
   try{const w=localStorage.getItem("laNmW");if(w){$("#laNmW").value=w;}}catch(e){}
-  const _nw=()=>{const v=$("#laNmW").value;$("#v-live").style.setProperty("--laNm",v+"px");try{localStorage.setItem("laNmW",v);}catch(e){}};
+  const _nw=()=>{const v=$("#laNmW").value;$("#v-lall").style.setProperty("--laNm",v+"px");try{localStorage.setItem("laNmW",v);}catch(e){}};
   $("#laNmW").oninput=_nw;_nw();
   $("#laSort").addEventListener("seg-change",e=>{S.la.sort=e.detail;laLoad();});
   $("#laKind").addEventListener("seg-change",e=>{const v=e.detail,was=S.la.kind==="ETF";S.la.kind=v;
@@ -5656,7 +5659,7 @@ function go(v,detailCode){
   {let sel=vOrig;if(v==="ovs"){const c=detailCode||S.ovs.code;sel=((S.ovs.list||[]).find(x=>x.code===c)||{}).is_etf||(!S.ovs.list&&vOrig==="ovse")?"ovse":"ovs";}
    $$("#tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.v===sel));}
   if(typeof navSync==="function")navSync();
-  ["proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","perf","perf2","ai","journal","sw","live","fw","semi","trade","trend","allinfo","wtrec","dart","etf","ovs","grk","f13","divinv","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
+  ["proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","perf","perf2","ai","journal","sw","live","lall","fw","semi","trade","trend","allinfo","wtrec","dart","etf","ovs","grk","f13","divinv","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
   wideSet(v==="scr"||v==="trend"||v==="allinfo"||v==="wtrec"||v==="dart"||v==="today"||v==="fav"||v==="sm"||v==="pe"||v==="acc"||(v==="trade"&&(TRD.pane==="plan"||TRD_ORDER_P.includes(TRD.pane))));setPageW();setTimeout(setPageW,400);   // 폭 넓은 표 화면에서만 가로 숨김 해제
   scrollTo(0,0);
   // 2026-09-19: 다른 메뉴에서 종목명을 클릭하면 예전엔 go("detail") 안에서
@@ -5717,6 +5720,7 @@ function go(v,detailCode){
   if(v==="live")liveStart();
   if(v==="trend")trendStart();
   if(v==="allinfo")aliStart();
+  if(v==="lall"&&!S.la.rows.length&&!S.la.busy)laLoad();   /* 노필터 종목 탭: 열면 거래대금 상위를 자동으로 한 번 불러옴 */
   if(v==="dart")dartInit();
   if(v==="wtrec"&&!S._recInit)loadFlowRawData().then(initRecordCards).catch(e=>{console.error("주식무게수 종목",e);$("#tdWtBody").innerHTML='<tr><td colspan="30" class="load">불러오지 못했습니다</td></tr>';});
   if(v==="trade")trdEnter();
@@ -16613,7 +16617,7 @@ document.addEventListener("change",e=>{
   if(i==="dvSort")DV.sort=e.target.value;else if(i==="dvTax")DV.tax=+e.target.value;else if(i==="dvEtf")DV.etf=e.target.checked;else if(i==="dvNext")DV.nextOnly=e.target.checked;else return;
   if(DV.rows)dvRender();
 });
-const VIEW_IDS=["review","semi","seclog","etfhub","etf","ovs","grk","f13","divinv","trend","allinfo","wtrec","dart","proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","perf","perf2","ai","journal","trade","trplan","trhold","trhist","trauto"];
+const VIEW_IDS=["lall","review","semi","seclog","etfhub","etf","ovs","grk","f13","divinv","trend","allinfo","wtrec","dart","proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","perf","perf2","ai","journal","trade","trplan","trhold","trhist","trauto"];
 function setHash(v,code){
   const h="#"+(DESK_V.test(v)?v.replace("-","/"):v)+(code?"/"+code:"");   // 매매 화면: #paper/order · #real/auto
   if(location.hash!==h)history.pushState(null,"",h);
