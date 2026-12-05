@@ -3568,6 +3568,33 @@ async function refreshLiveAll(sort, etf) {
   });
   await pr;
 }
+/* 2026-12-05: 노필터 종목 일별 스냅샷 — 2026-12-07(월)부터 거래일 20:05(KST)에 거래대금·상승률·하락률 상위 70(전체 시장)을 live_all_snap 에 저장 */
+const LIVE_SNAP_START = '2026-12-07', LIVE_SNAP_MIN = 20 * 60 + 5;
+let _liveSnapDone = null;
+async function runLiveSnapshot() {
+  const today = kstDateStr();
+  if (_liveSnapDone === today || today < LIVE_SNAP_START || kstMinutesNow() < LIVE_SNAP_MIN || kstMinutesNow() > 23 * 60 + 30) return;
+  const dow = new Date(`${today}T00:00:00Z`).getUTCDay();
+  if (dow === 0 || dow === 6 || KRX_HOLIDAYS.has(today)) { _liveSnapDone = today; return; }
+  _liveSnapDone = today;
+  try {
+    const have = await sbGet(`live_all_snap?select=sort&trade_date=eq.${today}&limit=1`);
+    if (have.length) { console.log(`[노필터스냅샷] ${today} 이미 저장됨 — 생략`); return; }
+    const out = [];
+    for (const sort of ['amt', 'up', 'down']) {
+      await refreshLiveAll(sort, false);
+      const c = _liveAll.get(sort);
+      if (!c || !c.rows || !c.rows.length) throw new Error(`${sort} 순위 비어있음: ${c && c.err}`);
+      for (const r of c.rows) out.push({ trade_date: today, sort, rank: r.rank, code: r.code, name: r.name, kind: r.kind, sec: r.sec || null, price: r.price, change_pct: r.changePct, vol: r.vol, amt: r.amt, cap: r.cap });
+    }
+    await sbWrite('live_all_snap?on_conflict=trade_date,sort,code', 'POST', out);
+    console.log(`[노필터스냅샷] ${today} ${out.length}행 저장 완료`);
+  } catch (err) {
+    console.error('[노필터스냅샷] 저장 실패(다음 점검에 재시도):', err.message);
+    _liveSnapDone = null;
+  }
+}
+setInterval(() => { runLiveSnapshot().catch(() => {}); }, 60 * 1000).unref();
 function handleLiveAll(req, res) {
   const path = (req.url || '').split('?')[0];
   if (path !== '/live-all') return false;
