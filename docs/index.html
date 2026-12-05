@@ -5165,8 +5165,10 @@ function volumeBars(host,vals,labels,opt={}){
   let lo=0;
   if(hasBipolar&&opt.baseAxis){
     // 0선을 가로축 쪽으로 내림: 플러스 막대는 위로 크게, 마이너스 막대는 0선 아래 작은 칸으로(눈금도 최저~0~최고)
+    // 0선 = 선 차트 영역의 바닥. 플러스 막대는 그 위로, 마이너스 막대는 바닥 아래 별도 띠(전체 높이의 약 16%)에 그린다
     max=Math.max(...valid)*1.08||1;lo=Math.min(...valid)*1.08;
-    Y=v=>T+(max-v)/(max-lo)*(H-T-P.b);
+    const negH=(H-T-P.b)*0.16,yz=H-P.b-negH;
+    Y=v=>v>=0?yz-(v/max)*(yz-T):yz+(v/lo)*negH;
     y0label=max;
   }else if(hasBipolar){
     const absMax=Math.max(...valid.map(v=>Math.abs(v)))*1.08||1;
@@ -5207,7 +5209,7 @@ function volumeBars(host,vals,labels,opt={}){
     const bv=opt.bg.filter(v=>v!=null&&!isNaN(v));
     if(bv.length>1){
       let bmin=Math.min(...bv),bmax=Math.max(...bv);if(bmax===bmin){bmax+=1;bmin-=1;}
-      const Yb=panel?(v=>P.t+3+(bmax-v)/(bmax-bmin)*(T-P.t-18)):(v=>P.t+4+(bmax-v)/(bmax-bmin)*(H-P.t-P.b-8));let d="",pen=false;
+      const HB=(hasBipolar&&opt.baseAxis)?Y(0):H-P.b,Yb=panel?(v=>P.t+3+(bmax-v)/(bmax-bmin)*(T-P.t-18)):(v=>P.t+4+(bmax-v)/(bmax-bmin)*(HB-P.t-(HB===H-P.b?8:4)));let d="",pen=false;
       if(panel){
         const tx=(x,y,a,str)=>{const t=el("text",{x,y,"text-anchor":a,"font-size":9.5,fill:css("--ink-3")});t.textContent=str;svg.appendChild(t);};
         svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:T-8,y2:T-8,stroke:css("--grid"),"stroke-width":1}));
@@ -5224,7 +5226,7 @@ function volumeBars(host,vals,labels,opt={}){
     const lv=opt.line.v,lvv=lv.filter(v=>v!=null&&!isNaN(v));
     if(lvv.length>1){
       let lmin=Math.min(...lvv),lmax=Math.max(...lvv);if(lmax===lmin){lmax+=1;lmin-=1;}
-      const Yl=v=>T+8+(lmax-v)/(lmax-lmin)*(H-T-P.b-16),lc=css(opt.line.c||"--up");let d="",pen=false;
+      const HL=(hasBipolar&&opt.baseAxis)?Y(0):H-P.b-8,Yl=v=>T+8+(lmax-v)/(lmax-lmin)*(HL-T-8-(HL===H-P.b-8?8:0)),lc=css(opt.line.c||"--up");let d="",pen=false;
       lv.forEach((v,i)=>{if(v==null||isNaN(v)){pen=false;return;}d+=`${pen?"L":"M"}${X(i).toFixed(1)},${Yl(v).toFixed(1)}`;pen=true;});
       if(lmin<0&&lmax>0)svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:Yl(0),y2:Yl(0),stroke:lc,"stroke-dasharray":"3 4","stroke-width":1,opacity:.45}));
       svg.appendChild(el("path",{d,fill:"none",stroke:lc,"stroke-width":2.2,opacity:.95,"stroke-linecap":"round","stroke-linejoin":"round","pointer-events":"none"}));
