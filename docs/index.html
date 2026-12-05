@@ -1677,11 +1677,11 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 
 <!-- ═══════════ 사모 추종 ═══════════ -->
 <section id="v-pe" class="hide">
-  <div class="card" style="margin-top:16px"><h3>사모 추종 — 사모 비중 TOP 10 일별 수급 <span class="r" id="peRng">불러오는 중…</span></h3>
+  <div class="card" style="margin-top:16px"><h3>사모 추종 — 사모 비중 TOP 20 일별 수급 <span class="r" id="peRng">불러오는 중…</span></h3>
     <div class="tl-tabs" id="peTabs"><button data-m="ratio" class="on">비중 변화(%p)</button><button data-m="amt">순매수(억원)</button></div>
     <div class="tl-legend"><span><i style="width:12px;height:10px;background:color-mix(in srgb,var(--up) 45%,transparent);border-radius:2px"></i>순매수</span><span><i style="width:12px;height:10px;background:color-mix(in srgb,var(--down) 45%,transparent);border-radius:2px"></i>순매도</span><span id="peUnit">단위 %p(시총 대비 그날 사모 순매수) · 색 진하기는 종목별 최대치 기준 · 좌우로 밀어서 이동</span></div>
     <div id="peBody"><div class="load sk"></div></div>
-    <div class="note" style="margin-top:8px">오늘 기준, 최근 6개월 사모 누적 순매수가 시가총액 대비 가장 큰 종목 10개(시총 1천억원 이상·우선주·리츠·스팩 제외)입니다. 사모펀드의 실제 보유 비중은 공개되지 않아 누적 순매수 ÷ 시총으로 대신 봅니다. <b>정렬 = 비중 큰 순</b>(이름 앞 숫자가 순위)이고, 종목 이름 아래 <b>비중</b>은 최근 6개월 사모 누적 순매수 ÷ 시총입니다(+연속 순매수/순매도 일수). <b>비중 변화(%p)</b> 보기는 그날 사모 순매수가 시총의 몇 %였는지(비중이 얼마나 늘고 줄었는지)이고, 오른쪽 5·20·60일 열은 그 기간 비중 증감(%p) 합계입니다. 맨 위 줄은 10종목 평균입니다. <b>순매수(억원)</b> 보기는 금액입니다. 종목명을 누르면 종목 상세로 이동합니다.</div>
+    <div class="note" style="margin-top:8px">오늘 기준, 최근 6개월 사모 누적 순매수가 시가총액 대비 가장 큰 종목 20개(시총 1천억원 이상·우선주·리츠·스팩 제외)입니다. 사모펀드의 실제 보유 비중은 공개되지 않아 누적 순매수 ÷ 시총으로 대신 봅니다. <b>정렬 = 비중 큰 순</b>(이름 앞 숫자가 순위)이고, 종목 이름 아래 <b>비중</b>은 최근 6개월 사모 누적 순매수 ÷ 시총입니다(+연속 순매수/순매도 일수). <b>비중 변화(%p)</b> 보기는 그날 사모 순매수가 시총의 몇 %였는지(비중이 얼마나 늘고 줄었는지)이고, 오른쪽 5·20·60일 열은 그 기간 비중 증감(%p) 합계입니다. 맨 위 줄은 10종목 평균입니다. <b>순매수(억원)</b> 보기는 금액입니다. 종목명을 누르면 종목 상세로 이동합니다.</div>
   </div>
 </section>
 
@@ -10266,12 +10266,12 @@ async function peLoad(){
   const raw=await loadFlowRawData();
   const cand=raw.filter(r=>+r.market_cap>=TODAY_FLOW_CAP&&!/(우[A-C]?|우\(전환\))$|리츠|스팩|기업인수목적/.test(r.name||""))
     .map(r=>({r,v:+r.pe_6m||0,ratio:(+r.pe_6m||0)/(+r.market_cap)})).filter(x=>x.v>0)
-    .sort((a,b)=>b.ratio-a.ratio).slice(0,10);
+    .sort((a,b)=>b.ratio-a.ratio).slice(0,20);
   if(!cand.length){S.peD={top:[],flow:[]};return;}
   const codes=cand.map(x=>x.r.code),inl=codes.join(",");
   const sec=Object.fromEntries((await q("v_stock_sector",`select=code,sector&code=in.(${inl})`).catch(()=>[])).map(x=>[x.code,x.sector]));
   const d0=new Date(new Date(S.date+"T00:00:00+09:00").getTime()-110*864e5).toISOString().slice(0,10);
-  const flow=await q("daily_flow",`select=code,trade_date,pe_net&code=in.(${inl})&trade_date=gte.${d0}&order=trade_date.asc,code.asc&limit=1500`);
+  const flow=(await Promise.all([0,10].map(i=>{const c=codes.slice(i,i+10).join(",");return c?q("daily_flow",`select=code,trade_date,pe_net&code=in.(${c})&trade_date=gte.${d0}&order=trade_date.asc,code.asc&limit=1500`):[];}))).flat();   // 20종목 × 약 75거래일 — 10종목씩 나눠 받아 행 수 한도에 걸리지 않게
   S.peD={flow,top:cand.map(x=>({code:x.r.code,name:x.r.name,market:x.r.market,cap:+x.r.market_cap,ratio:x.ratio*100,sector:sec[x.r.code]||"미분류"}))};
 }
 function peRender(){
@@ -10279,7 +10279,7 @@ function peRender(){
   if(!S._peTabs){S._peTabs=true;$$("#peTabs button").forEach(b=>b.onclick=()=>{S.peMode=b.dataset.m;$$("#peTabs button").forEach(x=>x.classList.toggle("on",x===b));peRender();});}
   $("#peUnit").textContent=ratio?"단위 %p(시총 대비 그날 사모 순매수) · 색 진하기는 종목별 최대치 기준 · 좌우로 밀어서 이동":"단위 억원 · 색 진하기는 종목별 최대치 기준 · 좌우로 밀어서 이동";
   const cap=Object.fromEntries(D.top.map(t=>[t.code,t.cap]));
-  const o={host:$("#peBody"),D,fn:r=>+r.pe_net||0,label:"사모",rng:$("#peRng"),key:"peScroll",flat:"사모 비중 TOP 10 (평균)"};
+  const o={host:$("#peBody"),D,fn:r=>+r.pe_net||0,label:"사모",rng:$("#peRng"),key:"peScroll",flat:"사모 비중 TOP 20 (평균)"};
   if(ratio){o.fn=r=>(+r.pe_net||0)/(cap[r.code]||1)*100;o.div=1;o.avg=true;o.label="사모 비중 변화(%p)";o.fmt=v=>(v>0?"+":v<0?"-":"")+Math.abs(v).toFixed(Math.abs(v)>=10?1:2);}
   fwRender(o);
 }
