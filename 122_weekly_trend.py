@@ -84,8 +84,16 @@ def fetch_kr10():
 def fred_kr10_weekly():
     """네이버 이력(약 3~4년) 앞쪽을 메우는 한국 장기금리 월간 자료(FRED IRLTLT01KRM156N, OECD) — 월 값을 그 달의 모든 주에 같게(시·고·저·종 동일) 채운다. 실패하면 빈 목록."""
     try:
-        r = requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=IRLTLT01KRM156N&cosd=2000-01-01", headers={"User-Agent": "Mozilla/5.0"}, timeout=40)
-        if r.status_code != 200: log(f"  (FRED 한국금리 HTTP {r.status_code})"); return []
+        r = None
+        for k in range(3):   # FRED가 느려서 시간 초과가 잦음 — 최대 3번
+            try:
+                r = requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=IRLTLT01KRM156N&cosd=2000-01-01", headers={"User-Agent": "Mozilla/5.0"}, timeout=(15, 90))
+                if r.status_code == 200: break
+                log(f"  (FRED 한국금리 HTTP {r.status_code}, 재시도 {k+1})")
+            except Exception as ex:
+                log(f"  (FRED 한국금리 시도 {k+1} 실패: {str(ex)[:50]})")
+            r = None
+        if r is None: return []
         mon = {}
         for ln in r.text.strip().splitlines()[1:]:
             d, _, v = ln.partition(",")
