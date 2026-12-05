@@ -415,12 +415,12 @@ def main():
         for fl in fills:
             code = fl["code"]; ow = own.get(code); today = bool(ow)
             if not ow:
-                cur.execute("""select r.strategy_id, r.payload->>'letter' L, r.payload->'orders'->%s o from auto_runs r
+                cur.execute("""select r.strategy_id, r.payload->>'letter' lt, r.payload->'orders'->%s o from auto_runs r
                                where r.trade_date < %s and r.trade_date >= %s::date - 120 and jsonb_exists(r.payload->'orders', %s) order by r.trade_date desc""", (code, D, D, code))
                 for h in cur.fetchall():
                     o = h["o"] or {}
                     if h["strategy_id"] in strat and (o.get("st") in ("filled", "partial") or (f(o.get("filled")) or 0) > 0):
-                        ow = {"letter": h["L"] or (strat[h["strategy_id"]].get("params") or {}).get("letter") or "·", "sid": h["strategy_id"], "sname": (strat[h["strategy_id"]] or {}).get("name"),
+                        ow = {"letter": h["lt"] or (strat[h["strategy_id"]].get("params") or {}).get("letter") or "·", "sid": h["strategy_id"], "sname": (strat[h["strategy_id"]] or {}).get("name"),
                               "avg": f(o.get("avg")) or f(o.get("buy"))}; break
                 if ow: own[code] = ow
             nm = fl.get("name") or (ow or {}).get("name") or code
