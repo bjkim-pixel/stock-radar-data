@@ -4002,7 +4002,7 @@ async function trDrawTo(host,code,opt={}){
       (hasWt?`<div class="legend" style="font-size:10.5px;gap:9px;margin:4px 0 2px"><span><i style="background:var(--up)"></i>무게/주식수(막대 · 마이너스는 0선 아래)</span></div><div class="trwt"></div>`:"")+
       `<div class="legend" style="font-size:10.5px;gap:9px;margin:4px 0 3px"><span><i style="background:var(--ink)"></i>종가</span><span><i style="background:var(--mac2)"></i>MA20</span><span><i style="background:var(--ma3)"></i>MA60</span><span><i style="background:var(--mac3)"></i>MA120</span><span><i style="background:var(--down)"></i>매물대 1위</span><span><i style="background:var(--warn)"></i>2위</span></div><div class="trin"></div>`;
     if(opt.top&&!(S.etfMap&&S.etfMap[code])){   /* 종목 추세 카드(2026-12-05): 맨 위에 주식무게수 종목 카드와 같은 풀 차트(캔들·스마트머니·매물대·무게). 시간대별 차트는 넣지 않음 */
-      const tp=document.createElement("div");tp.className="trtop";host.insertBefore(tp,host.firstChild);trDrawFull(tp,code,{noHour:true});}
+      host.innerHTML="";const tp=document.createElement("div");tp.className="trtop";host.appendChild(tp);trDrawFull(tp,code,{noHour:true});return;}   /* 기존 종가·MA 선 차트는 삭제(2026-12-05) */
     /* 종목상세와 같은 개인 순매수 매물대: 현재가 위에서 개인 순매수가 가장 많이 쌓인 가격대 1·2위 */
     const bands=[];try{const cur=+rp.at(-1).close;buildPriceProfile(rp,24,r=>+r.individual_net||0).filter(b=>b.lo>=cur&&b.v>0).sort((x,y)=>y.v-x.v).slice(0,2).forEach((b,k)=>bands.push({lo:b.lo,hi:b.hi,c:k?"--warn":"--down",label:`매물대 ${k+1}위 ${N(b.lo,0)}~${N(b.hi,0)} · ${N(b.v,0)}억`}));}catch(e){console.error("매물대",e);}
     const lb=rp.map(r=>r.trade_date.slice(2).replace(/-/g,"/")),pl=W<420?40:48,pr=W<420?52:62;
