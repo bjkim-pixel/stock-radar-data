@@ -3971,7 +3971,7 @@ async function trDrawFull(host,code){
     const isEtf=!!(S.etfMap&&S.etfMap[code]);
     let win="126";
     host.innerHTML=`<div class="cmbsec"><div class="qf seg cmbwin" style="margin:2px 0 4px"><button class="fchip" data-v="21">1개월</button><button class="fchip" data-v="63">3개월</button><button class="fchip" data-v="126" aria-pressed="true">6개월</button><button class="fchip" data-v="all">전체</button></div>
-      <div class="faint cmbrng" style="font-size:11px"></div>${COMB_LEGEND.replace(' id="dCombLg"','')}<div class="chart cmba"></div>
+      <div class="faint cmbrng" style="font-size:11px"></div><div class="chart cmba"></div>
       <div class="faint" style="font-size:11.5px;margin:8px 0 0"><b>무게/주식수</b> (일별 외+기 순매수 ÷ 상장주식수)</div><div class="chart cmbw"></div></div>
       ${isEtf?"":'<div class="hrbox" style="margin-top:14px;border-top:1px solid var(--border);padding-top:10px"></div>'}`;
     const sec=host.querySelector(".cmbsec");
