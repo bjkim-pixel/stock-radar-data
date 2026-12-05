@@ -1999,7 +1999,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <span class="qf seg" id="laKind" style="display:inline-flex"><button class="fchip" data-v="" aria-pressed="true">전체</button><button class="fchip" data-v="일반">일반</button><button class="fchip" data-v="ETF">ETF(레버리지·인버스 포함)</button></span>
       <button class="btn" id="laGo">불러오기</button></div>
     <div style="margin:4px 0;font-size:12px;color:var(--mute,#888)">종목명 너비 <input type="range" id="laNmW" min="40" max="360" value="120" style="vertical-align:middle;width:140px"></div>
-    <div class="tw"><table><thead><tr><th>#</th><th class="l">종목</th><th>거래대금(억)</th><th>등락률</th><th>현재가</th><th title="오늘 누적 거래대금 ÷ 시가총액">대금/시총</th><th>시가총액(억)</th></tr></thead><tbody id="laBody"><tr><td colspan="7" class="load">‘불러오기’를 누르세요</td></tr></tbody></table></div>
+    <div class="tw"><table><thead><tr id="laHead"><th data-k="rank">#</th><th class="l" data-k="name">종목</th><th data-k="amt">거래대금(억)</th><th data-k="changePct">등락률</th><th data-k="price">현재가</th><th data-k="rt" title="오늘 누적 거래대금 ÷ 시가총액">대금/시총</th><th data-k="cap">시가총액(억)</th></tr></thead><tbody id="laBody"><tr><td colspan="7" class="load">‘불러오기’를 누르세요</td></tr></tbody></table></div>
     <div class="note">자동 갱신은 없고 버튼을 누를 때만 조회합니다. 종목명에 밑줄이 있는 종목만 상세 화면이 있어 눌러서 이동할 수 있습니다(ETF는 ETF 상세, 그 외는 종목상세).</div>
   </div>
 </section>
@@ -3501,12 +3501,17 @@ function laDayRows(d){
   const L=S.la;return (L.hist["r"+d]||[]).map((x,i)=>({rank:i+1,code:x.code,name:L.nm[x.code]||x.code,kind:"일반",amt:+x.trade_amount,changePct:+x.change_pct,price:+x.close,cap:+x.market_cap||0}));
 }
 function laRender(){
-  const L=S.la,rows=L.rows.filter(r=>!L.kind||L.kind==="ETF"||r.kind===L.kind);
+  const L=S.la;let rows=L.rows.filter(r=>!L.kind||L.kind==="ETF"||r.kind===L.kind);
+  rows=rows.map((r,i)=>({...r,_i:i+1}));
+  const H=L.hs;
+  if(H){const v=r=>H.k==="rt"?(r.cap&&r.amt?r.amt/r.cap:-Infinity):H.k==="rank"?r._i:H.k==="name"?r.name:(r[H.k]==null||r[H.k]===0&&H.k==="cap"?-Infinity:+r[H.k]);
+    rows.sort((a,b)=>{const x=v(a),y=v(b);const c=typeof x==="string"?x.localeCompare(y,"ko"):(x-y);return H.dir==="asc"?c:-c;});}
+  $$("#laHead th").forEach(t=>{t.style.cursor="pointer";t.textContent=t.textContent.replace(/ [▲▼]$/,"")+(H&&H.k===t.dataset.k?(H.dir==="asc"?" ▲":" ▼"):"");});
   const stk=new Set((S.codes||[]).map(x=>x.code));
   $("#laBody").innerHTML=rows.length?rows.map((r,i)=>{const etf=r.kind==="ETF"&&S.etfMap&&S.etfMap[r.code],has=etf||stk.has(r.code),
     nm=(has?`<a class="lk" data-code="${r.code}" data-etf="${etf?1:0}">${escH(r.name)}</a>`:escH(r.name))+(laIsNew(r,has)?` <b title="전 거래일 거래대금 상위 50에 없던 종목" style="color:#e5484d;font-size:11px">N</b>`:""),
     rt=r.cap&&r.amt?r.amt/r.cap*100:null;
-    return `<tr><td>${L.kind||L.sort==="hot"?i+1:r.rank}</td><td class="l"><div style="width:var(--laNm,120px);max-width:var(--laNm,120px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm}</div></td><td>${r.amt?N(r.amt/EOK,0):"–"}</td><td class="${sgn(r.changePct)}">${pm(r.changePct,2)}%</td><td>${N(r.price,0)}</td><td>${rt==null?"–":N(rt,1)+"%"}</td><td>${r.cap?N(r.cap/EOK,0):"–"}</td></tr>`;}).join(""):'<tr><td colspan="7" class="load">'+(L.sort==="hot"&&!L.kind?"지금은 거래대금 2000억원 이상이면서 +8% 이상 오른 종목이 없습니다":"해당 구분의 종목이 이번 순위에 없습니다 — ETF를 보려면 ETF 칩을 누르세요")+'</td></tr>';
+    return `<tr><td>${H?r._i:(L.kind||L.sort==="hot"?i+1:r.rank)}</td><td class="l"><div style="width:var(--laNm,120px);max-width:var(--laNm,120px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm}</div></td><td>${r.amt?N(r.amt/EOK,0):"–"}</td><td class="${sgn(r.changePct)}">${pm(r.changePct,2)}%</td><td>${N(r.price,0)}</td><td>${rt==null?"–":N(rt,1)+"%"}</td><td>${r.cap?N(r.cap/EOK,0):"–"}</td></tr>`;}).join(""):'<tr><td colspan="7" class="load">'+(L.sort==="hot"&&!L.kind?"지금은 거래대금 2000억원 이상이면서 +8% 이상 오른 종목이 없습니다":"해당 구분의 종목이 이번 순위에 없습니다 — ETF를 보려면 ETF 칩을 누르세요")+'</td></tr>';
   $$("#laBody a.lk").forEach(a=>a.onclick=()=>{const c=a.dataset.code;if(a.dataset.etf==="1")go("etf",c);else go("detail",c);});
 }
 async function laLoad(){
@@ -3536,6 +3541,7 @@ async function laLoad(){
 }
 (function(){
   $("#laGo").onclick=laLoad;laCrit();
+  $$("#laHead th").forEach(t=>t.onclick=()=>{const L=S.la,k=t.dataset.k;L.hs=L.hs&&L.hs.k===k?(L.hs.dir==="desc"?{k,dir:"asc"}:null):{k,dir:k==="name"?"asc":"desc"};laRender();});
   $("#laDay").addEventListener("seg-change",e=>{S.la.day=e.detail;laLoad();});
   try{const w=localStorage.getItem("laNmW");if(w){$("#laNmW").value=w;}}catch(e){}
   const _nw=()=>{const v=$("#laNmW").value;$("#v-lall").style.setProperty("--laNm",v+"px");try{localStorage.setItem("laNmW",v);}catch(e){}};
