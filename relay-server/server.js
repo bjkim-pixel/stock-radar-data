@@ -3495,6 +3495,7 @@ const kindOfName = (code, name) => /인버스|곱버스|레버리지|2X|3X/i.tes
   : /KODEX|TIGER|KBSTAR|ARIRANG|HANARO|KOSEF|SOL |ACE |RISE |PLUS |TIMEFOLIO|WON |BNK |마이티|히어로즈|KIWOOM|1Q /.test(name) ? 'ETF' : isPreferred(code, name) ? '우선주' : /스팩/.test(name) ? '스팩' : '일반';
 /* 시가총액용 상장주식수: 순위 응답(거래대금순위에만 lstn_stcn 있음) → 우리 DB 캐시 → KIS 주식현재가(lstn_stcn) 순. 한 번 받으면 하루 동안 기억 */
 const _sharesCache = new Map();   // code -> {at, n}
+const _sectorCache = new Map();   // code -> 업종명(KIS inquire-price bstp_kor_isnm)
 async function fetchShares(code) {
   const c = _sharesCache.get(code);
   if (c && Date.now() - c.at < 24 * 3600e3) return c.n;
@@ -3505,6 +3506,7 @@ async function fetchShares(code) {
     const j = await res.json().catch(() => ({}));
     const n = res.ok && j.rt_cd === '0' ? Number(String(j.output && j.output.lstn_stcn || '').replace(/,/g, '')) || null : null;
     if (n) _sharesCache.set(code, { at: Date.now(), n });
+    if (res.ok && j.output && j.output.bstp_kor_isnm) _sectorCache.set(code, String(j.output.bstp_kor_isnm));
     return n;
   } catch (_) { return null; }
 }
@@ -3532,18 +3534,21 @@ async function refreshLiveAll(sort, etf) {
     const one = (iscd) => sort === 'amt' ? fetchVolumeRank(30, iscd) : sort === 'down' ? fetchFallRateRank(30, iscd) : fetchChangeRateRank(30, iscd);
     let raw = [];
     for (const iscd of ['0001', '1001']) raw.push(...await one(iscd));
-    if (!raw.length) raw = await one('0000');                    // 시장별 조회가 모두 빈 응답이면 예전 방식(전체 30)으로
+    const _cnt = { ks: raw.length };
+    /* 코스피·코스닥 중 한쪽이 빈 응답이어도 빠지지 않도록 전체(0000) 상위 30도 함께 받아 합집합 */
+    raw.push(...await one('0000'));
     const seen = new Set(); raw = raw.filter(o => { const c = o.stck_shrn_iscd || o.mksc_shrn_iscd; if (!c || seen.has(c)) return false; seen.add(c); return true; });
     const kn = (o) => sort === 'amt' ? Number(o.acml_tr_pbmn) || 0 : Number(o.prdy_ctrt) || 0;
     raw.sort(sort === 'down' ? (a, b) => kn(a) - kn(b) : (a, b) => kn(b) - kn(a));
     raw = raw.slice(0, 50);
     const rows = raw.map((o, i) => { const code = o.stck_shrn_iscd || o.mksc_shrn_iscd, name = o.hts_kor_isnm || '';
       const sh = Number(o.lstn_stcn) || null; if (sh) _sharesCache.set(code, { at: Date.now(), n: sh });
-      return { rank: i + 1, code, name, kind: kindOfName(code, name), price: safeNum(o.stck_prpr), changePct: safeNum(o.prdy_ctrt), vol: safeNum(o.acml_vol), amt: safeNum(o.acml_tr_pbmn) }; }).filter(r => r.code);
+      return { rank: i + 1, code, name, sec: _sectorCache.get(code) || null, kind: kindOfName(code, name), price: safeNum(o.stck_prpr), changePct: safeNum(o.prdy_ctrt), vol: safeNum(o.acml_vol), amt: safeNum(o.acml_tr_pbmn) }; }).filter(r => r.code);
     for (const r of rows) {   // 시가총액(원) = 현재가 × 상장주식수 — ETF·주식수 모르는 종목은 null
       let n = (_sharesCache.get(r.code) || {}).n || listedSharesMap.get(r.code) || null;
       if (!n && r.kind !== 'ETF' && r.kind !== 'ETN') n = await fetchShares(r.code);
       r.cap = n && r.price ? Math.round(r.price * n) : null;
+      if (!r.sec) r.sec = _sectorCache.get(r.code) || null;
     }
     _liveAll.set(key, { at: Date.now(), rows, err: rows.length ? null : '순위 응답 없음' });
   });
