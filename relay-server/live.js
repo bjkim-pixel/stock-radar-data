@@ -359,7 +359,7 @@ function createLive(deps) {
     for (const st of pl.plan.steps.slice().sort((a, b) => a.n - b.n)) {
       const w = want[st.n] || 0;
       if (w <= 0) continue;
-      const trail = st.runner ? RT.swingWidth((Math.max(st.peak || 0, q.price || 0, newHigh || 0) / p.avg - 1) * 100) : trail0;   // 러너는 고점수익에 따라 −5/−4/−3%
+      const trail = st.t === 0 ? 0 : st.runner ? RT.swingWidth((Math.max(st.peak || 0, q.price || 0, newHigh || 0) / p.avg - 1) * 100) : trail0;   // 러너는 고점수익에 따라 −5/−4/−3%
       const u = TR.trailUpdate(st, q.price, newHigh, trail);
       if (u.changed) changed = true;
       if (u.armedNow) { event('tp_arm', code, { step: st.n, price: q.price, tp: st.p, trail }); notify(`[실전] ${st.runner ? '러너' : `익절 ${st.n}단계`} 감시 시작: ${p.name || code} 익절가 ${st.p.toLocaleString('ko-KR')}원 도달 — 고점 대비 -${trail}%에서 매도`, `tparm|${code}|${st.n}`); }
@@ -383,7 +383,7 @@ function createLive(deps) {
   function cleanPlan(p) {
     if (!p || typeof p !== 'object') return null;
     const num = (v, lo, hi) => { const x = Number(v); return Number.isFinite(x) && x >= lo && x <= hi ? x : null; };
-    const steps = Array.isArray(p.steps) ? p.steps.slice(0, 5).map(s => ({ n: Math.floor(num(s && s.n, 1, 5) || 0), p: num(s && s.p, 1, 1e8), q: Math.floor(num(s && s.q, 1, 1e7) || 0), ...(s && s.runner ? { runner: true } : {}) })).filter(s => s.n && s.p && s.q && E.validTick(s.p)) : [];
+    const steps = Array.isArray(p.steps) ? p.steps.slice(0, 5).map(s => ({ n: Math.floor(num(s && s.n, 1, 5) || 0), p: num(s && s.p, 1, 1e8), q: Math.floor(num(s && s.q, 1, 1e7) || 0), ...(s && s.runner ? { runner: true } : {}), ...(s && s.t === 0 ? { t: 0 } : {}) })).filter(s => s.n && s.p && s.q && E.validTick(s.p)) : [];
     const seen = new Set(), uniq = steps.filter(s => !seen.has(s.n) && seen.add(s.n));
     const stop = num(p.stop, 1, 1e8);
     const rt = p.ratchet === false ? false : (p.ratchet && typeof p.ratchet === 'object') || uniq.length ? { floorPct: num(p.ratchet && p.ratchet.floorPct, 0, 5) == null ? 0.35 : num(p.ratchet.floorPct, 0, 5) } : null;   // 익절 단계가 있으면 손절 올리기는 항상 켬
@@ -650,7 +650,7 @@ function createLive(deps) {
     const p = posOf(code), pl = plans.get(code);
     if (!p || !pl || !pl.plan) return null;
     return { stop: stopOf(p, pl.plan), stopped: !!pl.plan.stopped, trail: pl.plan.trail > 0 ? pl.plan.trail : TRAIL_PCT,
-      steps: (pl.plan.steps || []).filter(st => !st.fired && (st.q || 0) - (st.sold || 0) > 0).map(st => ({ p: st.p, armed: !!st.armed, peak: st.peak || null })) };
+      steps: (pl.plan.steps || []).filter(st => !st.fired && (st.q || 0) - (st.sold || 0) > 0).map(st => ({ p: st.p, armed: !!st.armed, peak: st.peak || null, ...(st.t === 0 ? { t: 0 } : {}) })) };
   }
   async function kick(code) {
     const t0 = now();

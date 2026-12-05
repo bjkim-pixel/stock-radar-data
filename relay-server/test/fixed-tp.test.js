@@ -44,3 +44,12 @@ test('시동 기본 전략은 시장가 매수', () => {
   assert.equal(S.validate('intraday', b.preset).val.buyType, 'market');
   assert.equal(S.defaults('intraday').buyType, 'limit');
 });
+
+test('fixedPlan: tp2Fixed 면 2단계는 트레일 0(도달 즉시) — 전략 I', () => {
+  const r = X.fixedPlan(10000, 100, { tp1Pct: 10, tp2Pct: 20, tp1Share: 50, tp2Fixed: true });
+  assert.deepEqual(r.steps, [{ n: 1, p: 11000, q: 50 }, { n: 2, p: 12000, q: 50, t: 0 }]);
+  const TR = require('../trail'), st = { n: 2, p: 12000, q: 50, t: 0 };
+  assert.equal(TR.trailUpdate(st, 12000, 12000, 0).fire, true, '도달 즉시 발동');
+  assert.equal(TR.trailUpdate({ n: 1, p: 11000, q: 50 }, 11000, 11000, 10).fire, false, '트레일 단계는 도달만으로 팔지 않음');
+  assert.equal(TR.shouldKick({ stop: 0, trail: 10, steps: [{ p: 12000, armed: true, peak: 12100, t: 0 }] }, 12100, 12100), true);
+});

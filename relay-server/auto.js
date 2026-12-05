@@ -371,7 +371,7 @@ function createAuto(deps) {
     if (P.selector === 'pullback' && !X) return diagRec(sid, await selectPullback(P, sid));   // 눌림목(무게 1·2위일 평균가 회복)
     if (P.selector === 'overhead' && !X) return diagRec(sid, await selectOverhead(P, sid));   // 매물대 공백 돌파(전략 E)
     if (P.selector === 'newhigh' && !X) return diagRec(sid, await selectNewHigh(P, sid));
-    if (P.selector === 'cuph' && !X) return diagRec(sid, await selectCuph(P, sid));   // 주도주 컵앤핸들(전략 H)
+    if (isCH(P.selector) && !X) return diagRec(sid, await selectCuph(P, sid));   // 주도주 컵앤핸들(전략 H)
     if (P.selector === 'leader' && !X) return diagRec(sid, await selectLeader(P, sid));   // 주도주 추세(전략 G)   // 52주 신고가 돌파(전략 F)
     if (P.selector === 'ignite' && !X) return diagRec(sid, await selectIgnite(P, sid));   // 장초 상승 포착(시동) 전략은 자기 방식으로 고름
     if (!X && sid) return diagRec(sid, await selectFlow(P, X, sid));
@@ -853,6 +853,7 @@ function createAuto(deps) {
      관찰 목록은 전일까지 일봉으로 하루 한 번(캐시): 최근 chWin 거래일 안에 무게·거래대금이 아주 큰 기준봉이 있는 종목 → 가짜하락·회복 상태 계산.
      15:10 에 현재가·오늘 무게/주식수·거래대금으로 "회복 + 무게 재돌파" 확인 → 시장 상태 점수(전날) 40↑일 때만 매수 */
   const chc = { at: 0, key: '', data: null };
+  const isCH = sel => sel === 'cuph' || sel === 'cuph2', chTagOf = sel => sel === 'cuph2' ? 'CI' : 'CH';   // 전략 H(cuph, 태그 CH) · 전략 I(cuph2, 태그 CI)
   const chOpts = P => { const o = {}; for (const k of Object.keys(CH.DEF)) o[k] = P[k] == null ? CH.DEF[k] : +P[k]; return o; };
   async function loadChWatch(P, date) {
     const o = chOpts(P), key = `${date}|${JSON.stringify(o)}`;
@@ -925,10 +926,11 @@ function createAuto(deps) {
     return { picks: pick, dropped, stat, scrDate: scr.date, passedAll: passed, rejected: rejected.slice(0, 20), alt: [], diag: dg };
   }
   /* 컵앤핸들 관찰 목록(사이트 "주도주 컵앤핸들" 카드): 단계별(가짜하락 중·회복 근접·대기) + 오늘 현재가 */
-  async function cuphWatch() {
+  async function cuphWatch(sel) {
+    sel = sel === 'cuph2' ? 'cuph2' : 'cuph';
     const { date } = kstParts();
-    const A = await store.actives().catch(() => null), I = A && A.Is.find(x => x.params && x.params.selector === 'cuph');
-    const P = (I && I.params) || (ST.BUILTIN.find(b => b.id === 'cuph-default') || {}).preset || {}, o = chOpts(P);
+    const A = await store.actives().catch(() => null), I = A && A.Is.find(x => x.params && x.params.selector === sel);
+    const P = (I && I.params) || (ST.BUILTIN.find(b => b.id === (sel === 'cuph2' ? 'cuph2-default' : 'cuph-default')) || {}).preset || {}, o = chOpts(P);
     const W = await loadChWatch(P, date);
     if (W.stale) return { ok: true, stale: true, lastD: W.lastD, prevD: W.prevD, rows: [] };
     const codes = [...new Set(W.watch.map(w => w.code))];
@@ -1036,11 +1038,11 @@ function createAuto(deps) {
     f.at = Date.now(); f.tries++;
     const b = BR.of(I.id), S = await b.state();
     if (!S || !S.ok) return { ok: false, err: '매매 상태를 읽지 못했어요' };
-    const isOh = I.params.selector === 'overhead', isCh = I.params.selector === 'cuph', n = +(isCh ? (I.params.chHoldDays == null ? CH.DEF.chHoldDays : I.params.chHoldDays) : isOh ? I.params.ohHoldDays : I.params.pbHoldDays) || 0, res = [];
+    const isOh = I.params.selector === 'overhead', isCh = isCH(I.params.selector), n = +(isCh ? (I.params.chHoldDays == null ? CH.DEF.chHoldDays : I.params.chHoldDays) : isOh ? I.params.ohHoldDays : I.params.pbHoldDays) || 0, res = [];
     if (!(n > 0)) return { ok: true, skipped: true };
     for (const p of S.positions || []) {
       if (!(p.qty > 0) || !p.openedAt || !p.plan) continue;
-      if (isCh ? p.plan.tag !== 'CH' : isOh ? p.plan.tag !== 'OH' : (!p.plan.closeStop || p.plan.tag)) continue;   // 엔진은 전략이 공유하므로 눌림목이 산 종목(종가 마감 손절 계획)만
+      if (isCh ? p.plan.tag !== chTagOf(I.params.selector) : isOh ? p.plan.tag !== 'OH' : (!p.plan.closeStop || p.plan.tag)) continue;   // 엔진은 전략이 공유하므로 눌림목이 산 종목(종가 마감 손절 계획)만
       const od = new Date(p.openedAt + 9 * 3600e3).toISOString().slice(0, 10);
       if (PB.tradingDaysBetween(od, date, D.isTradingDay) < n) continue;
       const qty = p.avail > 0 ? p.avail : p.qty;
@@ -1136,7 +1138,7 @@ function createAuto(deps) {
   /* 엔진별로 쓰는 형태 */
   async function execOpt(sid) {
     const p = (await intraOf(sid)).I.params;
-    return { stopPct: p.stopPct, rr: p.rr, noSupplyPct: p.noSupplyPct == null ? 30 : +p.noSupplyPct, minRr: +p.minRr || 0, tpStyle: p.tpStyle || 'even', buyType: p.buyType === 'market' ? 'market' : 'limit', tag: p.selector === 'overhead' ? 'OH' : p.selector === 'newhigh' ? 'NH' : p.selector === 'leader' ? 'LD' : p.selector === 'cuph' ? 'CH' : '', noRatchet: p.selector === 'cuph', noTape: p.selector === 'pullback' || p.selector === 'inverse' || p.selector === 'cuph', closeStop: p.selector === 'pullback' || (p.selector === 'inverse' && p.invMode === 'regime'), noTp: p.selector === 'inverse', runnerPct: p.runnerPct == null ? 20 : +p.runnerPct, tp1Pct: +p.tp1Pct || 6, tp2Pct: +p.tp2Pct || 9, tp1Share: +p.tp1Share || 50, ratchet: !!p.ratchet, trail: p.trail, split: p.split, minPct: p.minPct, recheckPct: p.recheckPct, openRiseMax: p.openRiseMax, cttrMin: p.cttrMin, buyPick: p.buyPick, smartBuy: p.smartBuy !== false, smartCttr: +p.smartCttr || 120, smartRise: p.smartRise == null ? 2 : +p.smartRise, q1GapPct: +p.q1GapPct || 0.8, chaseAsk: p.chaseAsk !== false, chasePct: +p.chasePct || 1, chaseWaitMs: (+p.chaseWaitMin || 3) * 60e3, rrSlack: p.rrSlack == null ? 10 : +p.rrSlack, intentLostMs: (+p.intentLostSec || 60) * 1e3, fillWaitMs: p.fillWaitMin * 60e3, cancelWaitMs: (p.cancelWaitMin || p.fillWaitMin) * 60e3, repriceTo: p.repriceTo || 'bid1', unfilledEnd: p.unfilledEnd || 'cancel', totalCapKrw: +p.totalCapKrw || 0,
+    return { stopPct: p.stopPct, rr: p.rr, noSupplyPct: p.noSupplyPct == null ? 30 : +p.noSupplyPct, minRr: +p.minRr || 0, tpStyle: p.tpStyle || 'even', buyType: p.buyType === 'market' ? 'market' : 'limit', tag: p.selector === 'overhead' ? 'OH' : p.selector === 'newhigh' ? 'NH' : p.selector === 'leader' ? 'LD' : isCH(p.selector) ? chTagOf(p.selector) : '', noRatchet: isCH(p.selector), noTape: p.selector === 'pullback' || p.selector === 'inverse' || isCH(p.selector), tp2Fixed: !!p.tp2Fixed, closeStop: p.selector === 'pullback' || (p.selector === 'inverse' && p.invMode === 'regime'), noTp: p.selector === 'inverse', runnerPct: p.runnerPct == null ? 20 : +p.runnerPct, tp1Pct: +p.tp1Pct || 6, tp2Pct: +p.tp2Pct || 9, tp1Share: +p.tp1Share || 50, ratchet: !!p.ratchet, trail: p.trail, split: p.split, minPct: p.minPct, recheckPct: p.recheckPct, openRiseMax: p.openRiseMax, cttrMin: p.cttrMin, buyPick: p.buyPick, smartBuy: p.smartBuy !== false, smartCttr: +p.smartCttr || 120, smartRise: p.smartRise == null ? 2 : +p.smartRise, q1GapPct: +p.q1GapPct || 0.8, chaseAsk: p.chaseAsk !== false, chasePct: +p.chasePct || 1, chaseWaitMs: (+p.chaseWaitMin || 3) * 60e3, rrSlack: p.rrSlack == null ? 10 : +p.rrSlack, intentLostMs: (+p.intentLostSec || 60) * 1e3, fillWaitMs: p.fillWaitMin * 60e3, cancelWaitMs: (p.cancelWaitMin || p.fillWaitMin) * 60e3, repriceTo: p.repriceTo || 'bid1', unfilledEnd: p.unfilledEnd || 'cancel', totalCapKrw: +p.totalCapKrw || 0,
       sizeMode: p.sizeMode || 'fixed', maxOrdersDay: +p.maxOrdersDay || 20, rejectStop: +p.rejectStop || 3, unsureStop: +p.unsureStop || 2 };
   }
   /* 종목당 금액(2단계 C-2): 가상·고정이면 null(지금처럼 perStock). 실전·드라이런은 고정이어도 실제 계좌의 미수 없는 매수 가능 금액·1회 상한 안에서만 */
@@ -1398,7 +1400,7 @@ function createAuto(deps) {
   /* 선정 + 그림자 기록(전략별 하루 한 번 — 오늘 기록이 있으면 건너뜀). force(/자동후보)는 아직 승인·주문 전일 때만 다시 고름 */
   /* 그림자 기록(2026-12-01): 후보의 같은 테마·같은 업종 종목이 지금 얼마나 오르는지 실시간 조회해 후보에 lt 로 붙인다(점수·매수에는 영향 없음). A·C 같은 장중 전략만 */
   const LTC = { th: { at: 0, rows: [] }, sec: { at: 0, rows: [] }, q: new Map() };
-  const wantLT = I => !!(I && I.params && I.params.selector !== 'pullback' && I.params.selector !== 'inverse' && I.params.selector !== 'cuph');
+  const wantLT = I => !!(I && I.params && I.params.selector !== 'pullback' && I.params.selector !== 'inverse' && !isCH(I.params.selector));
   async function liveTheme(cands) {
     try {
       const job = (async () => {
@@ -1690,7 +1692,7 @@ function createAuto(deps) {
       (out.flat = out.flat || {})[I.id] = await flattenFor(I, date).catch(err);
     }
     for (const I of A.Is) {   // 눌림목: 매수 후 pbHoldDays 거래일째 15:05 이후 시간 청산 — 선정 창 밖에서도 돈다
-      if (!((I.params.selector === 'pullback' && +I.params.pbHoldDays > 0) || (I.params.selector === 'overhead' && +I.params.ohHoldDays > 0) || (I.params.selector === 'cuph' && +(I.params.chHoldDays == null ? CH.DEF.chHoldDays : I.params.chHoldDays) > 0)) || min < 15 * 60 + 5 || min >= 15 * 60 + 20) continue;   // pbHoldDays 0 = 시간 청산 없음
+      if (!((I.params.selector === 'pullback' && +I.params.pbHoldDays > 0) || (I.params.selector === 'overhead' && +I.params.ohHoldDays > 0) || (isCH(I.params.selector) && +(I.params.chHoldDays == null ? CH.DEF.chHoldDays : I.params.chHoldDays) > 0)) || min < 15 * 60 + 5 || min >= 15 * 60 + 20) continue;   // pbHoldDays 0 = 시간 청산 없음
       if (!(await onFor(sideOfSid(I.id)))) continue;
       (out.hold = out.hold || {})[I.id] = await holdExitFor(I, date).catch(err);
     }
@@ -2125,8 +2127,10 @@ function createAuto(deps) {
         anyOk = true;
         if (pbI) ps.positions.filter(p => p.qty > 0 && p.plan && p.plan.closeStop && !p.plan.tag && !owner[`${k}|${p.code}`]).forEach(p => { owner[`${k}|${p.code}`] = pbI.name; ownerKind[`${k}|${p.code}`] = 'intraday'; ownerSid[`${k}|${p.code}`] = pbI.id; });
         const ldI = (A.Is || []).find(i => i.params && i.params.selector === 'leader');
-        const chI = (A.Is || []).find(i => i.params && i.params.selector === 'cuph');
-        if (chI) ps.positions.filter(p => p.qty > 0 && p.plan && p.plan.tag === 'CH' && !owner[`${k}|${p.code}`]).forEach(p => { owner[`${k}|${p.code}`] = chI.name; ownerKind[`${k}|${p.code}`] = 'intraday'; ownerSid[`${k}|${p.code}`] = chI.id; });
+        for (const sel of ['cuph', 'cuph2']) {
+          const chI = (A.Is || []).find(i => i.params && i.params.selector === sel);
+          if (chI) ps.positions.filter(p => p.qty > 0 && p.plan && p.plan.tag === chTagOf(sel) && !owner[`${k}|${p.code}`]).forEach(p => { owner[`${k}|${p.code}`] = chI.name; ownerKind[`${k}|${p.code}`] = 'intraday'; ownerSid[`${k}|${p.code}`] = chI.id; });
+        }
         if (ldI) ps.positions.filter(p => p.qty > 0 && p.plan && p.plan.tag === 'LD' && !owner[`${k}|${p.code}`]).forEach(p => { owner[`${k}|${p.code}`] = ldI.name; ownerKind[`${k}|${p.code}`] = 'intraday'; ownerSid[`${k}|${p.code}`] = ldI.id; });
         const nhI = (A.Is || []).find(i => i.params && i.params.selector === 'newhigh');
         if (nhI) ps.positions.filter(p => p.qty > 0 && p.plan && p.plan.tag === 'NH' && !owner[`${k}|${p.code}`]).forEach(p => { owner[`${k}|${p.code}`] = nhI.name; ownerKind[`${k}|${p.code}`] = 'intraday'; ownerSid[`${k}|${p.code}`] = nhI.id; });

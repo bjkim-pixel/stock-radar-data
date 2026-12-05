@@ -33,7 +33,7 @@ function shouldKick(L, price, recentMax) {
     if (!(s.p > 0)) continue;
     if (!s.armed) { if (price >= s.p) return true; continue; }
     const peak = Math.max(+s.peak || 0, +recentMax || 0, s.p);
-    if (price <= peak * (1 - trail / 100)) return true;
+    if (price <= peak * (1 - (s.t === 0 ? 0 : trail) / 100)) return true;
   }
   return false;
 }

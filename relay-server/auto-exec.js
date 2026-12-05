@@ -27,7 +27,7 @@ const PROFILE_DOWN = 0.30, PROFILE_UP = 0.70;
 // 2026-11-27: 매물대·전고점은 보유 전체 기간 누적(종목상세 매물대 차트와 동일). 창 제한 없음.
 const PROFILE_DAYS = Infinity;
 const profWin = rows => rows || [];
-const DEF = Object.freeze({ noTape: false, closeStop: false, noTp: false, tag: '', stopAbs: 0, stopPct: 5, rr: 3, noSupplyPct: 30, minRr: 0, tpStyle: 'even', buyType: 'limit', runnerPct: 20, tp1Pct: 6, tp2Pct: 9, tp1Share: 50, ratchet: false, trail: 2, split: 5, minPct: 3, coef: 1, recheckPct: 1.5, openRiseMax: 8, cttrMin: 100, fillWaitMs: 180e3, cancelWaitMs: 180e3, repriceTo: 'bid1', smartBuy: false, smartCttr: 120, smartRise: 2, q1GapPct: 0.8, chaseAsk: false, chasePct: 1, chaseWaitMs: 180e3, rrSlack: 10, unfilledEnd: 'cancel', intentLostMs: 60e3 });
+const DEF = Object.freeze({ noTape: false, closeStop: false, noTp: false, tag: '', stopAbs: 0, stopPct: 5, rr: 3, noSupplyPct: 30, minRr: 0, tpStyle: 'even', buyType: 'limit', runnerPct: 20, tp1Pct: 6, tp2Pct: 9, tp1Share: 50, tp2Fixed: false, ratchet: false, trail: 2, split: 5, minPct: 3, coef: 1, recheckPct: 1.5, openRiseMax: 8, cttrMin: 100, fillWaitMs: 180e3, cancelWaitMs: 180e3, repriceTo: 'bid1', smartBuy: false, smartCttr: 120, smartRise: 2, q1GapPct: 0.8, chaseAsk: false, chasePct: 1, chaseWaitMs: 180e3, rrSlack: 10, unfilledEnd: 'cancel', intentLostMs: 60e3 });
 const REPRICE_KO = { bid1: '최우선 매수 호가', ask1: '최우선 매도 호가(바로 체결)', none: '정정하지 않음' };
 
 /* 주문 시점 스냅샷(F1): 호가·시가·재확인 수치 — 화면·일지에서 '왜 이 가격에 샀는지/못 샀는지' 복기용 */
@@ -95,12 +95,14 @@ function splitPlan(buy, target, qty, want = 5, minPct = 3) {
   return { steps };
 }
 /* 고정 % 단계 익절(2026-11-25, 시동 전략): 매물대·손익비와 상관없이 매수가 대비 +tp1Pct% · +tp2Pct% 에서 tp1Share% / 나머지를 나눠 팔기. 각 단계는 가격에 닿으면 감시를 시작하고 트레일링으로 판다 */
-function fixedPlan(buy, qty, { tp1Pct = 6, tp2Pct = 9, tp1Share = 50 } = {}) {
+function fixedPlan(buy, qty, { tp1Pct = 6, tp2Pct = 9, tp1Share = 50, tp2Fixed = false } = {}) {
   qty = Math.floor(qty);
   if (!(buy > 0) || qty < 1) return { steps: [], target: null };
   const p1 = ceilTick(buy * (1 + tp1Pct / 100)), p2 = Math.max(ceilTick(buy * (1 + tp2Pct / 100)), p1 + 0);
   if (qty < 2 || p2 <= p1) return { steps: [{ n: 1, p: p2, q: qty }], target: p2 };
   const q1 = Math.min(qty - 1, Math.max(1, Math.round(qty * Math.min(90, Math.max(10, tp1Share)) / 100)));
+  /* tp2Fixed(전략 I): 1단계는 +tp1Pct% 도달 뒤 트레일링으로, 2단계는 +tp2Pct% 에 닿는 즉시(트레일 0%) 판다 — 343 백테스트의 "절반 +20% 익절 · 나머지 트레일" */
+  if (tp2Fixed) return { steps: [{ n: 1, p: p1, q: q1 }, { n: 2, p: p2, q: qty - q1, t: 0 }], target: p2 };
   return { steps: [{ n: 1, p: p1, q: q1 }, { n: 2, p: p2, q: qty - q1 }], target: p2 };
 }
 const stopPrice = (buy, pct) => floorTick(buy * (1 - pct / 100));
@@ -134,7 +136,7 @@ function planFromAvg({ q, rows, avg, qty, opt = {} }) {
   const fx = o.tpStyle === 'fixed' ? fixedPlan(avg, qty, o) : null;
   if (fx) return { stopPct: o.stopPct, target: fx.target, steps: fx.steps, ratchet: { floorPct: 0.35 } };
   const steps = tgt.target ? (o.tpStyle === 'r' ? splitPlanR(avg, tgt.target, qty, { stopPct: o.stopPct, runnerPct: o.runnerPct }) : splitPlan(avg, tgt.target, qty, o.split, o.minPct)).steps.filter(s => s.q > 0) : [];
-  return { stopPct: o.stopPct, target: tgt.target || null, steps: steps.map(s => ({ n: s.n, p: s.p, q: s.q, ...(s.runner ? { runner: true } : {}) })), ratchet: steps.length ? { floorPct: 0.35 } : null };
+  return { stopPct: o.stopPct, target: tgt.target || null, steps: steps.map(s => ({ n: s.n, p: s.p, q: s.q, ...(s.runner ? { runner: true } : {}), ...(s.t === 0 ? { t: 0 } : {}) })), ratchet: steps.length ? { floorPct: 0.35 } : null };
 }
 
 /* 매수 주문 내용 계산: 시세(q) + 일봉(rows) → 가격·수량·계획 */
@@ -178,7 +180,7 @@ function makeOrder({ q, rows, perStockKrw, opt = {}, force = null }) {   // forc
   const steps = fx ? fx.steps : tgt.target && !o.noTp ? (o.tpStyle === 'r' ? splitPlanR(buy, tgt.target, qty, { stopPct: o.stopPct, runnerPct: o.runnerPct }) : splitPlan(buy, tgt.target, qty, o.split, o.minPct)).steps.filter(s => s.q > 0) : [];   // noTp(종가베팅 저녁 매수): 익절 없이 손절만 걸고 다음 날 아침 분할 매도
   const stopPx = o.stopAbs > 0 && o.stopAbs < buy ? floorTick(o.stopAbs) : stopPrice(buy, o.stopPct);   // 눌림목: 손절가를 평균가 기준 절대 가격으로
   const stopPctEff = o.stopAbs > 0 && o.stopAbs < buy ? Math.round((1 - stopPx / buy) * 1000) / 10 : o.stopPct;
-  const plan = { stopPct: stopPctEff, stop: stopPx, ...(o.closeStop ? { closeStop: true } : {}), ...(o.tag ? { tag: o.tag } : {}), target: tgt.target, trail: o.trail, steps: steps.map(s => ({ n: s.n, p: s.p, q: s.q, ...(s.runner ? { runner: true } : {}) })), ...(o.noRatchet ? { ratchet: false } : steps.length && !o.noTp ? { ratchet: { floorPct: 0.35 } } : {}) };   // noRatchet(컵앤핸들 H): 백테스트처럼 구조 손절을 그대로 두고 +10% 뒤 트레일링만   // 손절 올리기는 익절 단계가 있는 모든 계획에 항상 적용(2026-11-25)
+  const plan = { stopPct: stopPctEff, stop: stopPx, ...(o.closeStop ? { closeStop: true } : {}), ...(o.tag ? { tag: o.tag } : {}), target: tgt.target, trail: o.trail, steps: steps.map(s => ({ n: s.n, p: s.p, q: s.q, ...(s.runner ? { runner: true } : {}), ...(s.t === 0 ? { t: 0 } : {}) })), ...(o.noRatchet ? { ratchet: false } : steps.length && !o.noTp ? { ratchet: { floorPct: 0.35 } } : {}) };   // noRatchet(컵앤핸들 H): 백테스트처럼 구조 손절을 그대로 두고 +10% 뒤 트레일링만   // 손절 올리기는 익절 단계가 있는 모든 계획에 항상 적용(2026-11-25)
   const tinfo = { cap: tgt.cap, cum: tgt.cum, topLo: tgt.topLo, topV: tgt.topV, rrT: tgt.rrT, clipped: tgt.clipped, prevHigh: tgt.prevHigh, upper: q.upper || null, capEok, ydEok, avg5Eok, todEok, dayEok, coef: o.coef, stopPct: o.stopPct, rr: o.rr, minRr: o.minRr, tpStyle: o.tpStyle, split: o.split, minPct: o.minPct, runnerPct: o.runnerPct, ratchet: !!(o.ratchet && !o.noTp), ref: cur, prof: prof.map(b => [Math.round(b.lo), Math.round(b.hi), Math.round(b.v * 10) / 10]) };   // prof = 개인 순매수 매물대 [하한, 상한, 억원] — 목표가 그림용
   return { buy, qty, plan, target: tgt.target, mode: tgt.mode, market: !!mkt, pick: pick ? pick.k : 'cur', smartWhy, tinfo };
 }

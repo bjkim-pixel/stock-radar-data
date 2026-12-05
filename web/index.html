@@ -14879,7 +14879,7 @@ function auStratTabHtml(sid){
   let h=`<div class="card"><h3>${auTag(sid)} 오늘 흐름</h3>${auLane(`장중매매 ${auTag(sid)}`,auStepsI(sid),sid)}</div>`;
   h+=auRunHtml(sid);
   if(P.selector==="pullback")h+=auPWHtml();
-  if(P.selector==="cuph")h+=auCHHtml();
+  if(P.selector==="cuph"||P.selector==="cuph2")h+=auCHHtml(P.selector);
   h+=auStatusHtml(sid);
   return h;
 }
@@ -14931,15 +14931,16 @@ async function auCHUs(){   // 미국 테마 ETF 1개월(21거래일) 수익률 �
   const r21=c=>{const a=by[c];return a&&a.length>21?(a.at(-1)/a.at(-22)-1)*100:null;},spy=r21("SPY")||0;
   return Object.entries(CH_US).map(([sec,ts])=>{const v=ts.map(t=>({t,r:r21(t)})).filter(x=>x.r!=null).sort((a,b)=>b.r-a.r)[0];return v?{sec,etf:v.t,r:v.r,ex:v.r-spy}:null;}).filter(Boolean).sort((a,b)=>b.ex-a.ex);
 }
-async function auCHLoad(){
-  const W=TRD.auCH=TRD.auCH||{rows:null};if(W.busy)return;W.busy=true;
-  try{const [r,us]=await Promise.all([trdApi("/trade/auto/cuph-watch"),auCHUs().catch(()=>null)]);Object.assign(W,r,{us,err:null});}
+async function auCHLoad(sel){
+  const W=TRD.auCH=TRD.auCH||{rows:null,sel:sel||"cuph"};if(W.busy)return;W.busy=true;sel=W.sel||sel||"cuph";
+  try{const [r,us]=await Promise.all([trdApi("/trade/auto/cuph-watch?sel="+sel),auCHUs().catch(()=>null)]);Object.assign(W,r,{us,err:null});}
   catch(e){W.err=trdErrTx(e);}
   W.busy=false;if(TRD.auTab==="today")trdAutoRender();
 }
-function auCHHtml(){
-  const W=TRD.auCH;if(!W){TRD.auCH={rows:null};setTimeout(auCHLoad,0);return `<div class="card"><h3>주도주 컵앤핸들 관찰</h3><div class="load">불러오는 중…</div></div>`;}
-  const hd=`<h3>주도주 컵앤핸들 관찰 <span class="r"><button type="button" class="au-rf${W.busy?" spin":""}" data-auch="1" aria-label="새로고침" title="새로고침">↻</button></span></h3>`;
+function auCHHtml(sel){
+  sel=sel||"cuph";if(TRD.auCH&&TRD.auCH.sel!==sel)TRD.auCH=null;   // H(cuph)·I(cuph2)는 조건이 달라 관찰 목록도 따로
+  const W=TRD.auCH,ttl=sel==="cuph2"?"주도주 컵앤핸들 2 관찰":"주도주 컵앤핸들 관찰";if(!W){TRD.auCH={rows:null,sel};setTimeout(()=>auCHLoad(sel),0);return `<div class="card"><h3>${ttl}</h3><div class="load">불러오는 중…</div></div>`;}
+  const hd=`<h3>${ttl} <span class="r"><button type="button" class="au-rf${W.busy?" spin":""}" data-auch="1" aria-label="새로고침" title="새로고침">↻</button></span></h3>`;
   if(W.err)return `<div class="card">${hd}<div class="trd-halt">${trdEsc(W.err)}</div></div>`;
   if(!W.rows&&!W.stale)return `<div class="card">${hd}<div class="load">불러오는 중…</div></div>`;
   if(W.stale)return `<div class="card">${hd}<div class="faint">일봉이 ${trdEsc(W.lastD||"–")}까지만 있어 오늘은 계산하지 않아요(어제 ${trdEsc(W.prevD||"–")} 자료 대기 중).</div></div>`;

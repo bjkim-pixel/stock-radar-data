@@ -38,7 +38,7 @@ test('장중 전략은 여러 개 켜지고(쪽마다 최대 12) 글자 A·B·C�
   assert.equal((await st.save(ids[1], { enabled: true })).ok, true);
   assert.equal((await st.save(ids[2], { enabled: true })).ok, true);
   const A2 = await st.actives();
-  assert.deepEqual(A2.Is.map(i => i.letter), ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']);   // E·F = 켜진 채로 들어 있는 매물대 공백 돌파·52주 신고가 돌파
+  assert.deepEqual(A2.Is.map(i => i.letter), ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']);   // E·F = 켜진 채로 들어 있는 매물대 공백 돌파·52주 신고가 돌파
   assert.equal(A2.Is[0].id, 'intraday-default');
   assert.equal(A2.Is[0].T.sel, 605);
 });
@@ -66,7 +66,7 @@ test('복제는 조건값을 그대로 가져오고, 보관은 기본·켜진 �
   assert.equal((await st.archive(c.strategy.id)).ok, true);
   const L = await st.list(true);
   assert.equal(L.find(r => r.id === c.strategy.id).archived, true);
-  assert.equal((await st.actives()).Is.length, 5);   // 기본 수급 돌파 + 매물대 공백 돌파 + 52주 신고가 돌파
+  assert.equal((await st.actives()).Is.length, 6);   // 기본 수급 돌파 + 매물대 공백 돌파 + 52주 신고가 돌파
   assert.match((await st.save(c.strategy.id, { enabled: true })).error, /보관된 전략/);
 });
 

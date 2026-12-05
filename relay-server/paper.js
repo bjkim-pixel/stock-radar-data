@@ -284,7 +284,7 @@ function createPaper(deps) {
   function cleanPlan(p) {
     if (!p || typeof p !== 'object') return null;
     const num = (v, lo, hi) => { const x = Number(v); return Number.isFinite(x) && x >= lo && x <= hi ? x : null; };
-    const steps = Array.isArray(p.steps) ? p.steps.slice(0, 5).map(s => ({ n: Math.floor(num(s && s.n, 1, 5) || 0), p: num(s && s.p, 1, 1e8), q: Math.floor(num(s && s.q, 1, 1e7) || 0), ...(s && s.runner ? { runner: true } : {}) }))
+    const steps = Array.isArray(p.steps) ? p.steps.slice(0, 5).map(s => ({ n: Math.floor(num(s && s.n, 1, 5) || 0), p: num(s && s.p, 1, 1e8), q: Math.floor(num(s && s.q, 1, 1e7) || 0), ...(s && s.runner ? { runner: true } : {}), ...(s && s.t === 0 ? { t: 0 } : {}) }))
       .filter(s => s.n && s.p && s.q && E.validTick(s.p)) : [];
     const seen = new Set(), uniq = steps.filter(s => !seen.has(s.n) && seen.add(s.n));
     const stop = num(p.stop, 1, 1e8);
@@ -456,7 +456,7 @@ function createPaper(deps) {
     for (const st of pos.plan.steps.slice().sort((a, b) => a.n - b.n)) {
       const w = want[st.n] || 0;
       if (w <= 0) continue;
-      const trail = st.runner ? RT.swingWidth((Math.max(st.peak || 0, q.price || 0, newHigh || 0) / pos.avg - 1) * 100) : trail0;   // 러너는 고점수익에 따라 −5/−4/−3%
+      const trail = st.t === 0 ? 0 : st.runner ? RT.swingWidth((Math.max(st.peak || 0, q.price || 0, newHigh || 0) / pos.avg - 1) * 100) : trail0;   // 러너는 고점수익에 따라 −5/−4/−3%
       const u = TR.trailUpdate(st, q.price, newHigh, trail);
       if (u.changed) changed = true;
       if (u.armedNow) { event('tp_arm', code, { step: st.n, price: q.price, tp: st.p, trail }); notify(`${st.runner ? '러너' : `익절 ${st.n}단계`} 감시 시작: ${pos.name || code} ${st.p.toLocaleString('ko-KR')}원 도달 — 고점 대비 -${trail}%에서 매도`, `tparm|${code}|${st.n}`); }
@@ -585,7 +585,7 @@ function createPaper(deps) {
     const pos = positions.get(code);
     if (!pos || !pos.plan) return null;
     return { stop: stopOf(pos), stopped: !!pos.plan.stopped, trail: pos.plan.trail > 0 ? pos.plan.trail : TRAIL_PCT,
-      steps: (pos.plan.steps || []).filter(st => !st.fired && (st.q || 0) - (st.sold || 0) > 0).map(st => ({ p: st.p, armed: !!st.armed, peak: st.peak || null })) };
+      steps: (pos.plan.steps || []).filter(st => !st.fired && (st.q || 0) - (st.sold || 0) > 0).map(st => ({ p: st.p, armed: !!st.armed, peak: st.peak || null, ...(st.t === 0 ? { t: 0 } : {}) })) };
   }
   async function kick(code) {
     const t0 = now();
