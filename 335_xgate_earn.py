@@ -4,7 +4,7 @@ L = []
 cur.execute("select code,name,market,is_active,security_type from stocks where name like '%%엑스게이트%%' or name ilike '%%xgate%%'")
 rows = cur.fetchall(); L.append(f"stocks {[dict(r) for r in rows]}")
 for r in rows:
-    cur.execute("select fq,period,is_est,src,revenue,op_income,net_income,eps from stock_earnings where code=%s order by fq,period", (r['code'],))
+    cur.execute("select freq,period,is_est,src,sales,op_profit,net_income,eps from stock_earnings where code=%s order by freq,period", (r['code'],))
     ee = cur.fetchall(); L.append(f"{r['code']} earnings rows={len(ee)}")
     for e in ee: L.append("  " + str(dict(e)))
 cur.execute("select count(*) n from stocks s where is_active and security_type='STOCK' and not exists(select 1 from stock_earnings e where e.code=s.code)")
