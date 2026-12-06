@@ -2222,9 +2222,9 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="qf-group"><div class="qf-lb">신호</div><div class="qf seg" id="tdWgSig"><button class="fchip" data-v="any" aria-pressed="true">전체</button><button class="fchip" data-v="wt">무게수만</button><button class="fchip" data-v="gap">갭만</button><button class="fchip" data-v="both">둘 다</button></div></div>
     <div class="qf-group"><div class="qf-lb">보기</div><div class="qf seg" id="tdWgView"><button class="fchip" data-v="table" aria-pressed="true">시계열 표</button><button class="fchip" data-v="card" aria-pressed="false">차트 카드</button></div></div>
     <div class="qf-group"><button type="button" class="btn" id="tdWgGo" style="padding:4px 18px">조회</button></div>
-    <div class="tw scrlike" id="tdWgWrap" style="margin-top:10px"><table><thead id="tdWgHead"></thead><tbody id="tdWgBody"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="tw scrlike" id="tdWgWrap" style="margin-top:10px"><table><thead></thead><tbody id="tdWgBody"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
     <div id="tdWgCards" class="trcards hide" style="margin-top:10px"></div>
-    <div class="note">행 = 종목, 열 = 신호가 난 거래일(왼쪽이 과거). <b>W1·W2</b> = 무게/주식수(등락률×거래량÷상장주식수) 역대 1·2위일 중 선택 기간 안에 있는 날(주식무게수 종목 페이지와 같은 기준), <b>G1·G2</b> = 선택 기간 안에서 전 거래일 종가 대비 시가 상승률이 기준 이상이었던 날 중 1·2위(종가베팅 종목 페이지와 같은 기준). 같은 종목에 두 신호가 모두 있으면 <b>겹침</b>으로 표시하고 먼저 보여줍니다. 차트 카드 보기는 종목 추세 카드 아래 한 줄에 신호 날짜를 적습니다. 투자 권유가 아니며 참고용입니다.</div>
+    <div class="note">한 종목이 위에서 아래로 <b>날짜순</b>(과거 → 최근)으로 이어집니다. <b>주식무게수</b> = 무게/주식수(등락률×거래량÷상장주식수)가 그 종목 전체 이력(2025-09~) 중 가장 컸던 날(1위)·두 번째(2위) 중 선택 기간 안에 있는 날, <b>종가베팅(시가갭)</b> = 전 거래일 종가 대비 다음 거래일 시가가 기준 이상 오른 날 중 선택 기간 안에서 1위·2위인 날입니다. <b>첫 신호 후</b> = 그 종목의 첫 신호일로부터 며칠 뒤인지(달력일). 두 신호가 모두 있는 종목(<b>두 신호 겹침</b>)을 먼저 보여줍니다. 어떤 신호가 먼저 나오고 며칠 뒤 다른 신호가 따라오는지 비교해 보세요. 차트 카드 보기는 종목 추세 카드 아래 한 줄에 같은 흐름을 적습니다. 투자 권유가 아니며 참고용입니다.</div>
   </div>
 </section>
 <section id="v-allinfo" class="hide">
@@ -8453,6 +8453,7 @@ function wgInit(){
     const by={};raw.forEach(r=>by[r.code]=r);S._wgRaw=by;
     [["tdWgPer","per"],["tdWgMin","min"],["tdWgRk","rk"],["tdWgSig","sig"],["tdWgView","view"]].forEach(([id,k])=>$("#"+id).querySelectorAll(".fchip").forEach(b=>b.onclick=()=>{
       $$("#"+id+" .fchip").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));S.wg[k]=b.dataset.v;}));
+    $("#tdWgBody").closest("table").querySelector("thead").innerHTML=scrThead('<th>구분</th><th>신호</th><th>발생일</th><th>첫 신호 후</th><th>핵심 값</th><th>전일종가→시가</th><th>그날 등락</th><th>시가→종가</th><th>거래대금(억)</th>',null,1);
     $("#tdWgGo").onclick=wgRender;$("#tdWgBody").innerHTML=REC_HINT;
   }).catch(e=>{console.error("무게수·종가베팅 종합",e);$("#tdWgBody").innerHTML='<tr><td colspan="30" class="load">불러오지 못했습니다</td></tr>';});
 }
@@ -8465,34 +8466,36 @@ async function wgRender(){
   if(my!==S._wgGen)return;
   const raw=S._wgRaw,by={};
   const ent=c=>by[c]||(by[c]={code:c,r:raw[c],ev:[]});
+  const WN="주식무게수",GN="종가베팅(시가갭)";
   w.forEach(x=>{const r=raw[x.code];if(!r||!(+r.market_cap>=TODAY_FLOW_CAP))return;if(T.rk!=="all"&&String(x.rk)!==T.rk)return;
-    ent(x.code).ev.push({d:x.trade_date,k:"W"+x.rk,rk:x.rk,t:"W",v:`${N(+x.w*100,1)}%`,c:"up",tip:`무게 ${N(+x.w*100,1)}% · 그날 ${pm(+x.change_pct,1)}%`});});
+    ent(x.code).ev.push({d:x.trade_date,t:"W",rk:x.rk,lb:`${WN} ${x.rk}위`,val:`무게 ${N(+x.w*100,1)}%`,chg:+x.change_pct,amt:x.trade_amount==null?null:+x.trade_amount/EOK});});
   const gb={};g.forEach(x=>(gb[x.code]=gb[x.code]||[]).push(x));
   Object.keys(gb).forEach(c=>{if(!raw[c])return;const l=gb[c].sort((p,q2)=>(+q2.gap_pct)-(+p.gap_pct)||(q2.trade_date>p.trade_date?1:-1));
     l.slice(0,2).forEach((x,i)=>{if(T.rk!=="all"&&String(i+1)!==T.rk)return;
-      ent(c).ev.push({d:x.trade_date,k:"G"+(i+1),rk:i+1,t:"G",v:`+${N(+x.gap_pct,1)}%`,c:"up",tip:`시가갭 +${N(+x.gap_pct,1)}% (${N(+x.prev_close,0)}→${N(+x.open,0)}) · 시가→종가 ${pm(+x.oc_pct,1)}%`});});});
+      ent(c).ev.push({d:x.trade_date,t:"G",rk:i+1,lb:`${GN} ${i+1}위`,val:`시가갭 +${N(+x.gap_pct,1)}%`,pc:+x.prev_close,op:+x.open,chg:(+x.close/+x.prev_close-1)*100,oc:+x.oc_pct});});});
   let rows=Object.values(by).filter(x=>x.r&&x.ev.length);
-  rows.forEach(x=>{x.hw=x.ev.some(e=>e.t==="W");x.hg=x.ev.some(e=>e.t==="G");x.last=x.ev.reduce((m,e)=>e.d>m?e.d:m,"");});
+  rows.forEach(x=>{x.ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);x.hw=x.ev.some(e=>e.t==="W");x.hg=x.ev.some(e=>e.t==="G");x.last=x.ev[x.ev.length-1].d;});
   rows=rows.filter(x=>T.sig==="any"||(T.sig==="wt"&&x.hw&&!x.hg)||(T.sig==="gap"&&x.hg&&!x.hw)||(T.sig==="both"&&x.hw&&x.hg));
-  rows.sort((a,b)=>((b.hw&&b.hg)-(a.hw&&a.hg))||(b.last>a.last?1:b.last<a.last?-1:0)).splice(80);
-  $("#tdWgSub").textContent=`${recStart(T.per).slice(5)} ~ ${(S.date||"").slice(5)} · 갭 ${T.min}%↑ · ${rows.length}종목 · 겹침 ${rows.filter(x=>x.hw&&x.hg).length}`;
-  const tagTxt=x=>x.ev.slice().sort((a,b)=>a.d<b.d?-1:1).map(e=>`<b${e.rk==1?' style="color:#f26a00"':""}>${e.k}</b> ${e.d.slice(5)} <span class="up">${e.v}</span>`).join(" · ");
-  if(recView("tdWg",T,rows.map(x=>({...x,r:x.r})),x=>(x.hw&&x.hg?"<b>겹침</b> · ":"")+tagTxt(x)))return;
-  const dates=[...new Set(rows.flatMap(x=>x.ev.map(e=>e.d)))].sort();
-  $("#tdWgHead").innerHTML=`<tr><th class="l">#</th><th class="l">업종</th><th class="l">종목</th><th>겹침</th>${dates.map(d=>`<th>${d.slice(5)}</th>`).join("")}</tr>`;
-  $("#tdWgBody").innerHTML=rows.length?rows.map((x,i)=>{
-    const m={};x.ev.forEach(e=>(m[e.d]=m[e.d]||[]).push(e));
-    return `<tr><td class="l rank">${i+1}</td>${scrSecCell(x.r)}${scrNameCell(x.r,1)}<td>${x.hw&&x.hg?"<b>●</b>":""}</td>${dates.map(d=>`<td>${(m[d]||[]).map(e=>`<span title="${e.tip}" style="white-space:nowrap"><b${e.rk==1?' style="color:#f26a00"':""}>${e.k}</b> <span class="up">${e.v}</span></span>`).join("<br>")}</td>`).join("")}</tr>`;
-  }).join(""):'<tr><td colspan="30" class="load">조건에 맞는 종목이 없습니다</td></tr>';
+  rows.sort((a,b)=>((b.hw&&b.hg)-(a.hw&&a.hg))||(b.last>a.last?1:b.last<a.last?-1:0)).splice(60);
+  $("#tdWgSub").textContent=`${recStart(T.per).slice(5)} ~ ${(S.date||"").slice(5)} · 갭 ${T.min}%↑ · ${rows.length}종목 · 두 신호 겹침 ${rows.filter(x=>x.hw&&x.hg).length}`;
+  const kind=x=>x.hw&&x.hg?"두 신호 겹침":x.hw?`${WN}만`:`${GN}만`;
+  const tagTxt=x=>x.ev.map(e=>`<b${e.rk==1?' style="color:#f26a00"':""}>${e.lb}</b> ${e.d.slice(5)} <span class="up">${e.val.replace(/^(무게|시가갭) /,"")}</span>`).join(" → ");
+  if(recView("tdWg",T,rows.map(x=>({...x,r:x.r})),x=>`<b>${kind(x)}</b> · `+tagTxt(x)))return;
+  const px=v=>N(+v,0),dd=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+  let h="";
+  rows.forEach((x,gi)=>{
+    x.ev.forEach((e,i)=>{
+      const first=i===0;
+      h+=`<tr${first?' style="border-top:2px solid var(--line-2,#bbb)"':""}><td class="l rank">${first?gi+1:""}</td>${scrSecCell(x.r)}${scrNameCell(x.r,1)}
+        <td class="l" style="white-space:nowrap">${first?`<b>${kind(x)}</b>`:""}</td>
+        <td class="l" style="white-space:nowrap"><b${e.rk==1?' style="color:#f26a00"':""}>${e.lb}</b></td><td>${e.d.slice(5)}</td>
+        <td>${first?"첫 신호":"+"+dd(x.ev[0].d,e.d)+"일"}</td><td class="up">${e.val}</td>
+        <td>${e.t==="G"?px(e.pc)+"→"+px(e.op):"–"}</td><td class="${sgn(e.chg)}">${e.chg==null||isNaN(e.chg)?"–":pm(e.chg,1)+"%"}</td>
+        <td class="${e.oc==null?"":sgn(e.oc)}">${e.oc==null||isNaN(e.oc)?"–":pm(e.oc,1)+"%"}</td><td>${e.amt==null?"–":N(e.amt,0)}</td>${scrCells(x.r)}</tr>`;
+    });
+  });
+  $("#tdWgBody").innerHTML=h||'<tr><td colspan="30" class="load">조건에 맞는 종목이 없습니다</td></tr>';
   $$("#tdWgBody a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
-}
-/* 조회 방식: 칩은 조건만 바꾸고, [조회] 버튼을 눌러야 로딩 안내 → 결과 */
-const REC_HINT='<tr><td colspan="30" class="load">조건을 고른 뒤 <b>조회</b> 버튼을 누르세요</td></tr>';
-const REC_LOADING='<tr><td colspan="30" class="load" style="padding:28px 0">⏳ 조회 중입니다… 잠시만 기다려 주세요</td></tr>';
-function recLoading(pre,T){
-  $("#"+pre+"Body").innerHTML=REC_LOADING;
-  const wrap=$("#"+pre+"Wrap"),host=$("#"+pre+"Cards");
-  wrap.classList.remove("hide");host.classList.add("hide");$("#"+pre+"Card").classList.remove("cardmode");
 }
 async function recFetch(table,extra,per){
   const st=recStart(per),f=`&trade_date=gte.${st}`+(per==="0"?`&trade_date=lte.${S.date||"9999"}`:"");
