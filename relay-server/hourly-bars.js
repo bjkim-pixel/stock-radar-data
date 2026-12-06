@@ -100,6 +100,7 @@ function createCollector(deps) {
     return { fail, todo: todo.length };
   }
   async function retention(date) {
+    return;   // 2026-12-06: 시간대별 가격은 계속 저장(삭제 안 함) — 예전에는 최근 5거래일(keep 제외)만 남기고 지웠음
     const rows = await sbGet('intraday_hourly?select=trade_date&hour=eq.9&order=trade_date.desc&limit=3000');
     const cut = retentionCutoff(rows.map(x => x.trade_date));
     if (cut) { await sbWrite(`intraday_hourly?trade_date=lt.${cut}&keep=eq.false`, 'DELETE'); note(`보관 정리: ${cut} 이전(keep 제외) 삭제`); }

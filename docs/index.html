@@ -9912,7 +9912,7 @@ async function hourlyCore(code,day,o){
   body.innerHTML=`<div class="faint" style="font-size:12px;margin-bottom:6px"><b class="wthl">${day} ${String(R[0].hour).padStart(2,"0")}시~${String(R.at(-1).hour+1).padStart(2,"0")}시</b> · 시가 ${N(o0)} → 현재/마지막 ${N(c1)} <span class="${c1>=o0?"up":"down"}">(${pm((c1/o0-1)*100,1)}%)</span> · 고가 ${N(hi)} · 저가 ${N(lo)}</div>
     <div class="hrchart" style="margin:4px 0 8px"></div>
     ${o.noTable?"":`<div class="tw"><table><thead><tr><th class="l">시간</th><th>시가</th><th>종가</th></tr></thead><tbody>${R.map(r=>`<tr><td class="l">${String(r.hour).padStart(2,"0")}~${String(r.hour+1).padStart(2,"0")}시</td><td>${N(+r.open)}</td><td><b>${N(+r.close)}</b></td></tr>`).join("")}</tbody></table></div>`}
-    <div class="note">1시간봉은 KIS 분봉을 모아 만든 값이며 거래대금은 분봉 거래량×종가 합으로 추정합니다. 최근 5거래일만 보관하고 이전 데이터는 자동 삭제됩니다.</div>`;
+    <div class="note">1시간봉은 KIS 분봉을 모아 만든 값이며 거래대금은 분봉 거래량×종가 합으로 추정합니다. 2026-12-06부터 시간대별 가격은 삭제하지 않고 계속 저장합니다(화면에는 최근 5거래일을 보여줍니다).</div>`;
   hourChart(body.querySelector(".hrchart"),R);
 }
 async function loadDetailHourly(code,reqId,day){

@@ -92,7 +92,7 @@ def main():
     if pri:
         cu.execute("update intraday_hourly set keep=true where trade_date=%s and code = any(%s)", (date, list(pri)))
     cu.execute("select distinct trade_date from intraday_hourly order by 1 desc"); ds = [r[0] for r in cu.fetchall()]
-    if len(ds) >= KEEP_DAYS:
+    if False and len(ds) >= KEEP_DAYS:   # 2026-12-06: 시간대별 가격은 계속 저장(삭제 안 함)
         cu.execute("delete from intraday_hourly where trade_date < %s and keep=false", (ds[KEEP_DAYS - 1],)); log("보관 정리", ds[KEEP_DAYS - 1], "이전 삭제", cu.rowcount)
     db.commit()
 
