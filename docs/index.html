@@ -1351,6 +1351,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <button data-v="allinfo">전 종목 정보</button>
       <button data-v="wtrec">주식무게수 종목(세력 종목)</button>
       <button data-v="gapbet">종가베팅 종목</button>
+      <button data-v="wtgap">무게수·종가베팅 종합</button>
       <button data-v="etfhub">ETF</button>
       <button data-v="divinv">배당 투자</button>
       <button data-v="pair">짝꿍매매</button>
@@ -2206,6 +2207,20 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="tw scrlike" id="tdGbWrap" style="margin-top:10px"><table><thead></thead><tbody id="tdGbBody"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
     <div id="tdGbCards" class="trcards hide" style="margin-top:10px"></div>
     <div class="note">우리 DB 종목 중 <b>전 거래일 종가 대비 다음 거래일 시가</b>가 선택한 기준(3·5·7%) 이상 오른 날(시가갭)을 찾아, <b>선택한 기간 안에서</b> 갭이 가장 컸던 날 = 1위일, 두 번째로 컸던 날 = 2위일로 종목별로 보여줍니다. <b>시가→종가</b>는 그날 시가에 팔지 않고 종가까지 들고 갔을 때의 등락률, <b>횟수</b>는 그 기간에 기준 이상 갭이 난 날 수입니다. 갭 +30% 초과(액면분할 등 기업 이벤트)·시가 없는 날은 제외하며, DB 이력(2025-09~) 안에서 최대 6개월까지 볼 수 있습니다. 과거 갭 상승일을 모아 보는 기록이며 매수 추천이 아닙니다.</div>
+  </div>
+</section>
+<section id="v-wtgap" class="hide">
+  <div style="margin-top:16px"></div>
+  <div class="card" id="tdWgCard" style="margin-top:12px"><h3>무게수 · 종가베팅 종합 <span class="r" id="tdWgSub"></span></h3>
+    <div class="qf-group"><div class="qf-lb">기간</div><div class="qf seg" id="tdWgPer">
+      <button class="fchip" data-v="183">6개월</button><button class="fchip" data-v="92">3개월</button><button class="fchip" data-v="62">2개월</button><button class="fchip" data-v="31" aria-pressed="true">1개월</button><button class="fchip" data-v="14">2주</button><button class="fchip" data-v="7">1주</button></div></div>
+    <div class="qf-group"><div class="qf-lb">갭 기준</div><div class="qf seg" id="tdWgMin"><button class="fchip" data-v="3">3%↑</button><button class="fchip" data-v="5" aria-pressed="true">5%↑</button><button class="fchip" data-v="7">7%↑</button><button class="fchip" data-v="10">10%↑</button></div></div>
+    <div class="qf-group"><div class="qf-lb">순위</div><div class="qf seg" id="tdWgRk"><button class="fchip" data-v="all" aria-pressed="true">1·2위</button><button class="fchip" data-v="1">1위일만</button><button class="fchip" data-v="2">2위일만</button></div></div>
+    <div class="qf-group"><div class="qf-lb">신호</div><div class="qf seg" id="tdWgSig"><button class="fchip" data-v="any" aria-pressed="true">전체</button><button class="fchip" data-v="wt">무게수만</button><button class="fchip" data-v="gap">갭만</button><button class="fchip" data-v="both">둘 다</button></div></div>
+    <div class="qf-group"><div class="qf-lb">보기</div><div class="qf seg" id="tdWgView"><button class="fchip" data-v="table" aria-pressed="true">시계열 표</button><button class="fchip" data-v="card" aria-pressed="false">차트 카드</button></div></div>
+    <div class="tw scrlike" id="tdWgWrap" style="margin-top:10px"><table><thead id="tdWgHead"></thead><tbody id="tdWgBody"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div id="tdWgCards" class="trcards hide" style="margin-top:10px"></div>
+    <div class="note">행 = 종목, 열 = 신호가 난 거래일(왼쪽이 과거). <b>W1·W2</b> = 무게/주식수(등락률×거래량÷상장주식수) 역대 1·2위일 중 선택 기간 안에 있는 날(주식무게수 종목 페이지와 같은 기준), <b>G1·G2</b> = 선택 기간 안에서 전 거래일 종가 대비 시가 상승률이 기준 이상이었던 날 중 1·2위(종가베팅 종목 페이지와 같은 기준). 같은 종목에 두 신호가 모두 있으면 <b>겹침</b>으로 표시하고 먼저 보여줍니다. 차트 카드 보기는 종목 추세 카드 아래 한 줄에 신호 날짜를 적습니다. 투자 권유가 아니며 참고용입니다.</div>
   </div>
 </section>
 <section id="v-allinfo" class="hide">
@@ -5784,7 +5799,7 @@ function go(v,detailCode){
   {let sel=vOrig;if(v==="ovs"){const c=detailCode||S.ovs.code;sel=((S.ovs.list||[]).find(x=>x.code===c)||{}).is_etf||(!S.ovs.list&&vOrig==="ovse")?"ovse":"ovs";}
    $$("#tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.v===sel));}
   if(typeof navSync==="function")navSync();
-  ["proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","perf","perf2","ai","journal","sw","live","lall","pushlog","fw","semi","trade","trend","allinfo","wtrec","gapbet","dart","etf","ovs","grk","f13","divinv","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
+  ["proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","perf","perf2","ai","journal","sw","live","lall","pushlog","fw","semi","trade","trend","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","f13","divinv","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
   wideSet(v==="scr"||v==="trend"||v==="allinfo"||v==="wtrec"||v==="dart"||v==="today"||v==="fav"||v==="sm"||v==="pe"||v==="acc"||(v==="trade"&&(TRD.pane==="plan"||TRD_ORDER_P.includes(TRD.pane))));setPageW();setTimeout(setPageW,400);   // 폭 넓은 표 화면에서만 가로 숨김 해제
   scrollTo(0,0);
   // 2026-09-19: 다른 메뉴에서 종목명을 클릭하면 예전엔 go("detail") 안에서
@@ -5849,6 +5864,7 @@ function go(v,detailCode){
   if(v==="lall"&&!S.la.rows.length&&!S.la.busy)laLoad();   /* 노필터 종목 탭: 열면 거래대금 상위를 자동으로 한 번 불러옴 */
   if(v==="dart")dartInit();
   if(v==="gapbet")gbInit();
+  if(v==="wtgap")wgInit();
   if(v==="wtrec"&&!S._recInit)loadFlowRawData().then(initRecordCards).catch(e=>{console.error("주식무게수 종목",e);$("#tdWtBody").innerHTML='<tr><td colspan="30" class="load">불러오지 못했습니다</td></tr>';});
   if(v==="trade")trdEnter();
   if(typeof tcBar==="function")tcBar();
@@ -8422,6 +8438,49 @@ async function gbRender(){
   if(recView("tdGb",T,rows,x=>`<b${x.rk==1?' style="color:#f26a00"':""}>${x.rk}위</b> · ${x.trade_date.slice(5)} 시가갭 <span class="up">+${N(+x.gap_pct,1)}%</span> (${px(x.prev_close)}→${px(x.open)}) · 시가→종가 <span class="${sgn(+x.oc_pct)}">${pm(+x.oc_pct,1)}%</span> · 기간 내 ${x.n}회`))return;
   recBody("#tdGbBody",rows,x=>`${recRkTag(x.rk)}<td>${x.trade_date.slice(5)}</td><td class="up">+${N(+x.gap_pct,1)}%</td><td>${px(x.prev_close)}→${px(x.open)}</td><td class="${sgn(+x.oc_pct)}">${pm(+x.oc_pct,1)}%</td><td>${x.n}회</td>`,"이 기간에 기준 이상 시가갭이 난 종목이 없습니다");
 }
+
+/* ══ 무게수·종가베팅 종합 (2026-12-06): 주식무게수 1·2위(record_wt) + 시가갭 1·2위(v_gap_open)를 종목×날짜로 ══ */
+S.wg=S.wg||{per:"31",min:"5",rk:"all",sig:"any",view:"table"};
+function wgInit(){
+  if(S._wgInit){wgRender();return;}
+  loadFlowRawData().then(raw=>{
+    if(S._wgInit)return;S._wgInit=true;
+    const by={};raw.forEach(r=>by[r.code]=r);S._wgRaw=by;
+    [["tdWgPer","per"],["tdWgMin","min"],["tdWgRk","rk"],["tdWgSig","sig"],["tdWgView","view"]].forEach(([id,k])=>$("#"+id).querySelectorAll(".fchip").forEach(b=>b.onclick=()=>{
+      $$("#"+id+" .fchip").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));S.wg[k]=b.dataset.v;wgRender();}));
+    wgRender();
+  }).catch(e=>{console.error("무게수·종가베팅 종합",e);$("#tdWgBody").innerHTML='<tr><td colspan="30" class="load">불러오지 못했습니다</td></tr>';});
+}
+async function wgRender(){
+  const T=S.wg,my=(S._wgGen=(S._wgGen||0)+1);
+  $("#tdWgBody").innerHTML='<tr><td colspan="30" class="load sk"></td></tr>';
+  let w,g;
+  try{[w,g]=await Promise.all([recFetch("record_wt","",T.per),gbFetch(T.per,T.min)]);}
+  catch(e){$("#tdWgBody").innerHTML=`<tr><td colspan="30" class="load">불러오지 못했습니다 — ${escH(String(e.message||e))}</td></tr>`;return;}
+  if(my!==S._wgGen)return;
+  const raw=S._wgRaw,by={};
+  const ent=c=>by[c]||(by[c]={code:c,r:raw[c],ev:[]});
+  w.forEach(x=>{const r=raw[x.code];if(!r||!(+r.market_cap>=TODAY_FLOW_CAP))return;if(T.rk!=="all"&&String(x.rk)!==T.rk)return;
+    ent(x.code).ev.push({d:x.trade_date,k:"W"+x.rk,rk:x.rk,t:"W",v:`${N(+x.w*100,1)}%`,c:"up",tip:`무게 ${N(+x.w*100,1)}% · 그날 ${pm(+x.change_pct,1)}%`});});
+  const gb={};g.forEach(x=>(gb[x.code]=gb[x.code]||[]).push(x));
+  Object.keys(gb).forEach(c=>{if(!raw[c])return;const l=gb[c].sort((p,q2)=>(+q2.gap_pct)-(+p.gap_pct)||(q2.trade_date>p.trade_date?1:-1));
+    l.slice(0,2).forEach((x,i)=>{if(T.rk!=="all"&&String(i+1)!==T.rk)return;
+      ent(c).ev.push({d:x.trade_date,k:"G"+(i+1),rk:i+1,t:"G",v:`+${N(+x.gap_pct,1)}%`,c:"up",tip:`시가갭 +${N(+x.gap_pct,1)}% (${N(+x.prev_close,0)}→${N(+x.open,0)}) · 시가→종가 ${pm(+x.oc_pct,1)}%`});});});
+  let rows=Object.values(by).filter(x=>x.r&&x.ev.length);
+  rows.forEach(x=>{x.hw=x.ev.some(e=>e.t==="W");x.hg=x.ev.some(e=>e.t==="G");x.last=x.ev.reduce((m,e)=>e.d>m?e.d:m,"");});
+  rows=rows.filter(x=>T.sig==="any"||(T.sig==="wt"&&x.hw&&!x.hg)||(T.sig==="gap"&&x.hg&&!x.hw)||(T.sig==="both"&&x.hw&&x.hg));
+  rows.sort((a,b)=>((b.hw&&b.hg)-(a.hw&&a.hg))||(b.last>a.last?1:b.last<a.last?-1:0)).splice(80);
+  $("#tdWgSub").textContent=`${recStart(T.per).slice(5)} ~ ${(S.date||"").slice(5)} · 갭 ${T.min}%↑ · ${rows.length}종목 · 겹침 ${rows.filter(x=>x.hw&&x.hg).length}`;
+  const tagTxt=x=>x.ev.slice().sort((a,b)=>a.d<b.d?-1:1).map(e=>`<b${e.rk==1?' style="color:#f26a00"':""}>${e.k}</b> ${e.d.slice(5)} <span class="up">${e.v}</span>`).join(" · ");
+  if(recView("tdWg",T,rows.map(x=>({...x,r:x.r})),x=>(x.hw&&x.hg?"<b>겹침</b> · ":"")+tagTxt(x)))return;
+  const dates=[...new Set(rows.flatMap(x=>x.ev.map(e=>e.d)))].sort();
+  $("#tdWgHead").innerHTML=`<tr><th class="l">#</th><th class="l">업종</th><th class="l">종목</th><th>겹침</th>${dates.map(d=>`<th>${d.slice(5)}</th>`).join("")}</tr>`;
+  $("#tdWgBody").innerHTML=rows.length?rows.map((x,i)=>{
+    const m={};x.ev.forEach(e=>(m[e.d]=m[e.d]||[]).push(e));
+    return `<tr><td class="l rank">${i+1}</td>${scrSecCell(x.r)}${scrNameCell(x.r,1)}<td>${x.hw&&x.hg?"<b>●</b>":""}</td>${dates.map(d=>`<td>${(m[d]||[]).map(e=>`<span title="${e.tip}" style="white-space:nowrap"><b${e.rk==1?' style="color:#f26a00"':""}>${e.k}</b> <span class="up">${e.v}</span></span>`).join("<br>")}</td>`).join("")}</tr>`;
+  }).join(""):'<tr><td colspan="30" class="load">조건에 맞는 종목이 없습니다</td></tr>';
+  $$("#tdWgBody a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
+}
 async function recFetch(table,extra,per){
   const st=recStart(per),f=`&trade_date=gte.${st}`+(per==="0"?`&trade_date=lte.${S.date||"9999"}`:"");
   const res=await Promise.all([1,2].map(k=>q(table,`select=*&rk=eq.${k}${extra}${f}&limit=1000`).catch(()=>[])));
@@ -8431,7 +8490,7 @@ async function recFetch(table,extra,per){
 function recView(pre,T,rows,tag){
   const card=T.view==="card",wrap=$("#"+pre+"Wrap"),host=$("#"+pre+"Cards");
   wrap.classList.toggle("hide",card);host.classList.toggle("hide",!card);$("#"+pre+"Card").classList.toggle("cardmode",card);
-  wideSet(!(S.recWt.view==="card"||S.recFr.view==="card"||(S.gb&&S.gb.view==="card")));setPageW();   // 카드 보기: 표 때문에 넓어진 페이지를 화면 폭에 맞춰 차트가 화면 안에서 세로로 이어지게
+  wideSet(!(S.recWt.view==="card"||S.recFr.view==="card"||(S.gb&&S.gb.view==="card")||(S.wg&&S.wg.view==="card")));setPageW();   // 카드 보기: 표 때문에 넓어진 페이지를 화면 폭에 맞춰 차트가 화면 안에서 세로로 이어지게
   $$("#"+pre+"View .fchip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===T.view)));
   if(!card)return false;
   T.io0=T.io0||{};
@@ -16841,7 +16900,7 @@ document.addEventListener("change",e=>{
   if(i==="dvSort")DV.sort=e.target.value;else if(i==="dvTax")DV.tax=+e.target.value;else if(i==="dvEtf")DV.etf=e.target.checked;else if(i==="dvNext")DV.nextOnly=e.target.checked;else return;
   if(DV.rows)dvRender();
 });
-const VIEW_IDS=["lall","pushlog","review","semi","seclog","etfhub","etf","ovs","grk","f13","divinv","trend","allinfo","wtrec","gapbet","dart","proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","perf","perf2","ai","journal","trade","trplan","trhold","trhist","trauto"];
+const VIEW_IDS=["lall","pushlog","review","semi","seclog","etfhub","etf","ovs","grk","f13","divinv","trend","allinfo","wtrec","gapbet","wtgap","dart","proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","perf","perf2","ai","journal","trade","trplan","trhold","trhist","trauto"];
 function setHash(v,code){
   const h="#"+(DESK_V.test(v)?v.replace("-","/"):v)+(code?"/"+code:"");   // 매매 화면: #paper/order · #real/auto
   if(location.hash!==h)history.pushState(null,"",h);
