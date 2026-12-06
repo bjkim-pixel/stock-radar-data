@@ -8497,6 +8497,14 @@ async function wgRender(){
   $("#tdWgBody").innerHTML=h||'<tr><td colspan="30" class="load">조건에 맞는 종목이 없습니다</td></tr>';
   $$("#tdWgBody a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
 }
+/* 조회 방식: 칩은 조건만 바꾸고, [조회] 버튼을 눌러야 로딩 안내 → 결과 */
+const REC_HINT='<tr><td colspan="30" class="load">조건을 고른 뒤 <b>조회</b> 버튼을 누르세요</td></tr>';
+const REC_LOADING='<tr><td colspan="30" class="load" style="padding:28px 0">⏳ 조회 중입니다… 잠시만 기다려 주세요</td></tr>';
+function recLoading(pre,T){
+  $("#"+pre+"Body").innerHTML=REC_LOADING;
+  const wrap=$("#"+pre+"Wrap"),host=$("#"+pre+"Cards");
+  wrap.classList.remove("hide");host.classList.add("hide");$("#"+pre+"Card").classList.remove("cardmode");
+}
 async function recFetch(table,extra,per){
   const st=recStart(per),f=`&trade_date=gte.${st}`+(per==="0"?`&trade_date=lte.${S.date||"9999"}`:"");
   const res=await Promise.all([1,2].map(k=>q(table,`select=*&rk=eq.${k}${extra}${f}&limit=1000`).catch(()=>[])));
