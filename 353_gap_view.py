@@ -5,8 +5,8 @@ con = psycopg2.connect(os.environ["SUPABASE_DB_URL"]); con.autocommit = True; cu
 cur.execute("""
 create or replace view public.v_gap_open with (security_invoker=true) as
 select code, trade_date, prev_close, open, high, close, trade_amount, change_pct,
-       round(((open/prev_close-1)*100)::numeric, 2) as gap_pct,
-       round(((close/open-1)*100)::numeric, 2) as oc_pct
+       round(((open::numeric/prev_close-1)*100), 2) as gap_pct,
+       round(((close::numeric/open-1)*100), 2) as oc_pct
 from (select code, trade_date, open, high, close, trade_amount, change_pct,
              lag(close) over (partition by code order by trade_date) as prev_close
       from public.daily_price) t
