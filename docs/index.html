@@ -8423,7 +8423,7 @@ async function gbFetch(per,min){
   const key=per+"|"+min,C=S.gb.cache;if(C[key])return C[key];
   const st=recStart(per),out=[];
   for(let off=0;off<5000;off+=1000){
-    const r=await q("gap_open",`select=code,trade_date,prev_close,open,close,gap_pct,oc_pct&gap_pct=gte.${min}&gap_pct=lte.30&trade_date=gte.${st}&trade_date=lte.${S.date||"9999"}&order=gap_pct.desc,trade_date.desc&limit=1000&offset=${off}`);
+    const r=await q("gap_open",`select=code,trade_date,prev_close,open,close,gap_pct,oc_pct,trade_amount&gap_pct=gte.${min}&gap_pct=lte.30&trade_date=gte.${st}&trade_date=lte.${S.date||"9999"}&order=gap_pct.desc,trade_date.desc&limit=1000&offset=${off}`);
     out.push(...r);if(r.length<1000)break;
   }
   return C[key]=out;
@@ -8472,7 +8472,7 @@ async function wgRender(){
   const gb={};g.forEach(x=>(gb[x.code]=gb[x.code]||[]).push(x));
   Object.keys(gb).forEach(c=>{if(!raw[c])return;const l=gb[c].sort((p,q2)=>(+q2.gap_pct)-(+p.gap_pct)||(q2.trade_date>p.trade_date?1:-1));
     l.slice(0,2).forEach((x,i)=>{if(T.rk!=="all"&&String(i+1)!==T.rk)return;
-      ent(c).ev.push({d:x.trade_date,t:"G",rk:i+1,lb:`${GN} ${i+1}위`,val:`시가갭 +${N(+x.gap_pct,1)}%`,pc:+x.prev_close,op:+x.open,chg:(+x.close/+x.prev_close-1)*100,oc:+x.oc_pct});});});
+      ent(c).ev.push({d:x.trade_date,t:"G",rk:i+1,lb:`${GN} ${i+1}위`,val:`시가갭 +${N(+x.gap_pct,1)}%`,pc:+x.prev_close,op:+x.open,chg:(+x.close/+x.prev_close-1)*100,oc:+x.oc_pct,amt:x.trade_amount==null?null:+x.trade_amount/EOK});});});
   let rows=Object.values(by).filter(x=>x.r&&x.ev.length);
   rows.forEach(x=>{x.ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);x.hw=x.ev.some(e=>e.t==="W");x.hg=x.ev.some(e=>e.t==="G");x.last=x.ev[x.ev.length-1].d;});
   rows=rows.filter(x=>T.sig==="any"||(T.sig==="wt"&&x.hw&&!x.hg)||(T.sig==="gap"&&x.hg&&!x.hw)||(T.sig==="both"&&x.hw&&x.hg));

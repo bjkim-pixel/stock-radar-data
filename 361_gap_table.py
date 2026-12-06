@@ -7,6 +7,7 @@ cur.execute("""
 create table if not exists public.gap_open(
   code text not null, trade_date date not null, prev_close numeric, open numeric, close numeric,
   gap_pct numeric, oc_pct numeric, primary key(code, trade_date));
+alter table public.gap_open add column if not exists trade_amount numeric;
 create index if not exists gap_open_d_g on public.gap_open(trade_date, gap_pct);
 alter table public.gap_open enable row level security;
 revoke all on public.gap_open from anon; grant select on public.gap_open to authenticated;
@@ -16,9 +17,9 @@ drop policy if exists "owner_only" on public.gap_open; create policy "owner_only
 recent = "--recent" in sys.argv
 where = "and trade_date >= (select max(trade_date) from public.daily_price) - 14" if recent else ""
 cur.execute(f"""
-insert into public.gap_open(code,trade_date,prev_close,open,close,gap_pct,oc_pct)
-select code,trade_date,prev_close,open,close,gap_pct,oc_pct from public.v_gap_open where true {where}
-on conflict(code,trade_date) do update set prev_close=excluded.prev_close, open=excluded.open, close=excluded.close, gap_pct=excluded.gap_pct, oc_pct=excluded.oc_pct
+insert into public.gap_open(code,trade_date,prev_close,open,close,gap_pct,oc_pct,trade_amount)
+select code,trade_date,prev_close,open,close,gap_pct,oc_pct,trade_amount from public.v_gap_open where true {where}
+on conflict(code,trade_date) do update set prev_close=excluded.prev_close, open=excluded.open, close=excluded.close, gap_pct=excluded.gap_pct, oc_pct=excluded.oc_pct, trade_amount=excluded.trade_amount
 """)
 cur.execute("select count(*), min(trade_date)::text, max(trade_date)::text from public.gap_open")
 open("gap361.md", "w", encoding="utf-8").write(f"# gap_open {'갱신' if recent else '생성'}\n{cur.fetchone()}\n")
