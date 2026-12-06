@@ -3420,6 +3420,12 @@ function igniteScan(P) {
   _ign.busy = pr;
   return pr;
 }
+/* 장초 상승 포착 대상(2026-12-07): 노필터 종목 '거래대금 상위 70 중 상승(0%↑)' 목록 — 서버 캐시(45초)를 쓰고 오래되면 새로 받는다 */
+async function liveAmtUpCodes() {
+  let c = _liveAll.get('amtup');
+  if (!c || !c.rows || Date.now() - c.at > 45000) { await refreshLiveAll('amtup', false); c = _liveAll.get('amtup'); }
+  return { codes: new Set(((c && c.rows) || []).map(r => r.code)), at: c ? c.at : 0, err: c ? c.err : '목록 없음' };
+}
 async function ignitePool(P) {
   if (!_ign.at || Date.now() - _ign.at > 45000) await igniteScan(P);
   return { rows: [..._ign.rows.values()], get: c => _ign.tr.get(c), scanAt: _ign.at ? new Date(_ign.at).toISOString() : null, scanErr: _ign.err, size: _ign.tr.size() };
@@ -4097,6 +4103,7 @@ const autoTrade = require('./auto').createAuto({
     return (x && (x.all || x.rows)) || [];
   },
   ignitePool,
+  liveAmtUpCodes,
   pbQuotes: codes => _kisPrio.run(1, async () => {   // 눌림목: 관찰 종목의 현재가·저가·거래대금(멀티시세 30개씩)
     const out = [];
     for (let i = 0; i < codes.length; i += 30) {

@@ -453,11 +453,17 @@ function createAuto(deps) {
     const [held, scr, pool] = await Promise.all([loadHeld(sid), loadScreener(P).catch(() => ({ date: null, map: {} })), D.ignitePool ? D.ignitePool(P) : Promise.resolve({ rows: [], get: () => [] })]);
     const stat = { pool: pool.rows.length, base: 0, flowPass: 0, errs: 0, ignite: true, scanAt: pool.scanAt || null, scanErr: pool.scanErr || null, hist: pool.size || 0 };
     const rejected = [], cand = [], dg = [];
-    /* 거래대금 하한: 오전은 amtMinEok, amtPmFrom(기본 12:00) 이후는 amtMinEokPm(0이면 오전과 같음) */
-    const amtFloor = (+P.amtMinEokPm > 0 && min >= ST.tmin(P.amtPmFrom || '12:00')) ? +P.amtMinEokPm : (+P.amtMinEok || 0);
+    /* 대상(2026-12-07): 노필터 종목 "거래대금 상위 70 중 상승(0%↑)" ∩ 우리 DB 종목(추적기 유니버스). 예전 거래대금 하한(amtMinEok·오후 하한)은 쓰지 않는다 —
+       거래대금 상위 70이라는 목록 자체가 거래대금 조건이다. 목록을 못 받으면 전체로 넓히지 않고 이번 선정은 건너뛴다. */
+    let top = null;
+    if (D.liveAmtUpCodes) {
+      top = await D.liveAmtUpCodes().catch(e => ({ codes: new Set(), err: e.message }));
+      stat.liveTop = top.codes.size; stat.liveTopErr = top.err || null;
+      if (!top.codes.size) { stat.scanErr = `노필터 상승 상위 목록을 못 받음(${top.err || '비어 있음'}) — 이번 선정 건너뜀`; return { picks: [], dropped: [], stat, scrDate: scr.date, passedAll: [], rejected: [], alt: [], diag: [] }; }
+    }
     for (const r of pool.rows) {
       if (!r || !r.code || EXCL_NAME.test(r.name || '') || (held && held.has(r.code)) || !(r.price > 0)) continue;
-      if (amtFloor > 0 && !(r.amt >= amtFloor * 1e8)) { if (r.changePct > 0) dg.push({ code: r.code, name: r.name, stage: 'base', fails: [`거래대금 ${Math.round((r.amt || 0) / 1e8)}억 (하한 ${amtFloor}억)`], v: dv(r) }); continue; }
+      if (top && !top.codes.has(r.code)) continue;   // 노필터 상승 상위 70 밖
       const ev = IG.evaluate(r, pool.get(r.code), { ...P, optMin: 0 }, min);
       if (!ev.pass && r.changePct > 0) dg.push({ code: r.code, name: r.name, stage: 'eval', fails: ev.fails.length ? ev.fails : ev.unknown, v: { ...dv(r), riseWin: ev.m.riseWin, amtRatio: ev.m.amtRatio, minAmt: ev.m.minAmt, gap: ev.m.gapPct } });
       if (ev.pass) cand.push({ r, ev }); else if (ev.fails.length && rejected.length < 400) rejected.push({ code: r.code, name: r.name, changePct: r.changePct, fails: ev.fails, amt: r.amt });
