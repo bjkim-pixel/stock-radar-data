@@ -4101,7 +4101,7 @@ function trCards(rows,host0,T0,tagFn){   // 종목 추세·주식무게수 종�
       <div class="trkl"><span class="lvs"><span class="lvl">외+기 합계</span><span data-smx="st" data-code="${c}">–</span></span><span class="lvs"><span class="lvl">주도</span><span data-smx="lead" data-code="${c}">–</span> <span data-smx="ltr" data-code="${c}">–</span></span><span class="lvs"><span class="lvl">매집 6월</span><span class="kwc" data-kw="r6" data-kwc="${c}" style="${S.kwMap?kwStyle((S.kwMap[c]||{}).r6):""}">${S.kwMap?kwFmt((S.kwMap[c]||{}).r6):"–"}</span></span><span class="lvs"><span class="lvl">8월</span><span class="kwc" data-kw="r8" data-kwc="${c}" style="${S.kwMap?kwStyle((S.kwMap[c]||{}).r8):""}">${S.kwMap?kwFmt((S.kwMap[c]||{}).r8):"–"}</span></span></div>
       ${tagFn?tagFn(r,i):""}<div class="chart trkc" data-code="${c}"><div class="load sk"></div></div></div>`;}).join(""):'<div class="load">조건에 맞는 종목이 없습니다</div>';
   host.querySelectorAll("a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
-  const io=T.io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);trDrawTo(e.target,e.target.dataset.code,{title:false,full:!!host0,top:!host0});}),{rootMargin:"400px 0px"});
+  const io=T.io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);trDrawTo(e.target,e.target.dataset.code,{title:false,full:!!host0,top:!host0,marks:T.marks&&T.marks[e.target.dataset.code]});}),{rootMargin:"400px 0px"});
   host.querySelectorAll(".trkc").forEach(el=>io.observe(el));
 }
 const trW=()=>Math.max(300,Math.min(760,window.innerWidth-28));
@@ -4123,7 +4123,7 @@ async function trDrawFull(host,code,fo={}){
       <div class="faint" style="font-size:11.5px;margin:8px 0 0"><b>무게/주식수</b> (일별 외+기 순매수 ÷ 상장주식수)</div><div class="chart cmbw"></div></div>
       ${(isEtf||fo.noHour)?"":'<div class="hrbox" style="margin-top:14px;border-top:1px solid var(--border);padding-top:10px"></div>'}`;
     const sec=host.querySelector(".cmbsec");
-    const draw=()=>{const r=combDraw(host.querySelector(".cmba"),host.querySelector(".cmbw"),rows,code,win,draw);
+    const draw=()=>{const r=combDraw(host.querySelector(".cmba"),host.querySelector(".cmbw"),rows,code,win,draw,fo.marks);
       if(!r){sec.style.display="none";return;}
       host.querySelectorAll(".cmbwin .fchip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===win)));
       host.querySelector(".cmbrng").textContent=`${r.first}~${r.last} · ${N(r.n)}거래일`;};
@@ -4134,7 +4134,7 @@ async function trDrawFull(host,code,fo={}){
 }
 async function trDrawTo(host,code,opt={}){
   if(!host)return;
-  if(opt.full)return trDrawFull(host,code);
+  if(opt.full)return trDrawFull(host,code,{marks:opt.marks});
   try{
     S.trChart=S.trChart||{};
     if(!S.trChart[code])S.trChart[code]=await q("v_stock_chart",`select=trade_date,close,individual_net,foreign_cum,inst_cum,weight_per_share&code=eq.${code}&order=trade_date.asc`);
@@ -5514,6 +5514,13 @@ function volumeBars(host,vals,labels,opt={}){
     svg.appendChild(el("circle",{cx,cy,r:5,fill:"none",stroke:c,"stroke-width":2.2}));
     const t=el("text",{x:cx+(ta==="end"?-9:9),y:cy+14,"text-anchor":ta,"font-size":10.5,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3.5,"paint-order":"stroke"});
     t.textContent=f.t;svg.appendChild(t);});
+  // opt.evMarks=[{i,t,col}]: 신호일 세로 점선 + 위쪽 라벨(겹치지 않게 3단으로 엇갈림)
+  if(opt.evMarks)opt.evMarks.forEach((m,k)=>{
+    const x=X(m.i);if(x==null||isNaN(x))return;
+    svg.appendChild(el("line",{x1:x,x2:x,y1:P.t,y2:H-P.b,stroke:m.col,"stroke-width":1.6,"stroke-dasharray":"5 3",opacity:.9}));
+    if(m.t){const ta=m.i>labels.length*0.7?"end":"start";
+      const t=el("text",{x:x+(ta==="end"?-4:4),y:P.t+12+(k%3)*13,"text-anchor":ta,"font-size":11,"font-weight":800,fill:m.col,stroke:css("--surface"),"stroke-width":3.5,"paint-order":"stroke"});
+      t.textContent=m.t;svg.appendChild(t);}});
   // opt.refLine: 기준선 (MA20 등) — 점선으로 표시
   if(opt.refLine!=null){const ry=Y(opt.refLine);
     svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:ry,y2:ry,
@@ -8480,8 +8487,19 @@ function wgBuild(T,w,g){
   rows.sort((a,b)=>((b.hw&&b.hg)-(a.hw&&a.hg))||(b.last>a.last?1:b.last<a.last?-1:0)).splice(60);
   $("#tdWgSub").textContent=`${recStart(T.per).slice(5)} ~ ${(S.date||"").slice(5)} · 갭 ${T.min}%↑ · ${rows.length}종목 · 두 신호 겹침 ${rows.filter(x=>x.hw&&x.hg).length}`;
   const kind=x=>x.hw&&x.hg?"두 신호 겹침":x.hw?`${WN}만`:`${GN}만`;
-  const tagTxt=x=>x.ev.map(e=>`<b${e.rk==1?' style="color:#f26a00"':""}>${e.lb}</b> ${e.d.slice(5)} <span class="up">${e.val.replace(/^(무게|시가갭) /,"")}</span>`).join(" → ");
-  if(recView("tdWg",T,rows.map(x=>({...x,r:x.r})),x=>`<b>${kind(x)}</b> · `+tagTxt(x)))return;
+  const CIR="①②③④⑤⑥⑦⑧⑨⑩",COLW="#f26a00",COLG="#7b3fe4";
+  const ddays=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+  T.io0=T.io0||{};T.io0.marks={};
+  rows.forEach(x=>{T.io0.marks[x.code]=x.ev.map((e,i)=>({d:e.d,t:`${CIR[i]||i+1} ${e.t==="W"?"주식무게수":"시가갭"} ${e.rk}위`,col:e.t==="W"?COLW:COLG}));});
+  const evLine=(e,i,x)=>{const n=CIR[i]||i+1,c=e.t==="W"?COLW:COLG;
+    const base=`<b style="color:${c}">${n} ${e.d.slice(5)} ${e.lb}</b>${i?` <span class="faint">(첫 신호 +${ddays(x.ev[0].d,e.d)}일)</span>`:` <span class="faint">(첫 신호)</span>`}`;
+    const det=e.t==="W"
+      ?`무게/주식수 <b class="up">${e.val.replace("무게 ","")}</b>(등락률×거래량÷상장주식수, 이 종목 2025-09 이후 ${e.rk}번째로 큰 날) · 그날 등락 <span class="${sgn(e.chg)}">${pm(e.chg,1)}%</span>${e.amt!=null?` · 거래대금 ${N(e.amt,0)}억`:""}`
+      :`전일 종가 ${N(e.pc,0)} → 시가 ${N(e.op,0)} <b class="up">${e.val.replace("시가갭 ","")}</b>(선택 기간 시가갭 ${e.rk}위) · 시가→종가 <span class="${sgn(e.oc)}">${pm(e.oc,1)}%</span> · 그날 등락 <span class="${sgn(e.chg)}">${pm(e.chg,1)}%</span>${e.amt!=null?` · 거래대금 ${N(e.amt,0)}억`:""}`;
+    return `<div style="margin:2px 0">${base}<br><span style="padding-left:14px;display:inline-block">${det}</span></div>`;};
+  const flow=x=>{const seq=x.ev.map(e=>e.t==="W"?"주식무게수":"시가갭").join(" → "),span=ddays(x.ev[0].d,x.last);
+    return `<div style="margin:2px 0 4px"><b>${kind(x)}</b> · 신호 순서: ${seq}${x.ev.length>1?` · 첫 신호~마지막 신호 ${span}일`:""}</div>`;};
+  if(recView("tdWg",T,rows.map(x=>({...x,r:x.r})),x=>`<div style="font-size:12px;line-height:1.55">${flow(x)}${x.ev.map((e,i)=>evLine(e,i,x)).join("")}<div class="faint" style="font-size:11px;margin-top:3px">차트의 세로 점선 = 신호일 (<span style="color:${COLW}">주황 = 주식무게수</span> · <span style="color:${COLG}">보라 = 종가베팅 시가갭</span>), 번호는 위 목록과 같음</div></div>`))return;
   const px=v=>N(+v,0),dd=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
   let h="";
   rows.forEach((x,gi)=>{
@@ -11670,7 +11688,7 @@ function renderLead(full,el){
 S.cWin=S.cWin||"126";
 /* 외+기 누적(캔들·스마트머니·개인 매물대) + 무게/주식수 차트를 host·wt 에 그린다 — 종목상세와 주식무게수 종목 카드가 같이 씀(2026-12-05)
    rows=v_stock_chart 전체 이력(high·low 포함), win=21/63/126/all, again=시가가 도착하면 다시 그리는 함수. 그릴 수 없으면 false */
-function combDraw(host,wt,rows,code,win,again){
+function combDraw(host,wt,rows,code,win,again,marks){
   if(!host||!rows||rows.length<10||rows[0].foreign_cum==null||!rows.some(r=>r.weight_per_share!=null))return false;
   const st=win==="all"?rows[0].trade_date:detPeriodStart(rows,win);
   let wr=rows.filter(r=>r.trade_date>=st);if(!wr.length)wr=rows;
@@ -11683,8 +11701,9 @@ function combDraw(host,wt,rows,code,win,again){
   const hasO=om&&Object.keys(om).length>0;
   const cd=hasO?{o:wr.map(r=>om[r.trade_date]??+r.close),h:wr.map(r=>+r.high),l:wr.map(r=>+r.low),c:wr.map(r=>+r.close)}:null;
   const cbands=[];try{const cur=+rows.at(-1).close;buildPriceProfile(rows,24,r=>+r.individual_net||0).filter(b=>b.lo>=cur&&b.v>0).sort((x,y)=>y.v-x.v).slice(0,2).forEach((b,k)=>cbands.push({lo:b.lo,hi:b.hi,c:k?"--warn":"--down",label:`개인 매물대 ${k+1}위 ${N(b.lo,0)}~${N(b.hi,0)}원 · ${N(b.v,0)}억`}));}catch(e){console.error("개인 매물대",e);}
-  volumeBars(host,wps,lb,{h:468,w:1180,pr:96,cbands,monthTicks:true,noBars:true,line:{v:fiLine,c:"--good",n:"외+기 누적",ft:v=>pm(v,0)+"억"},...(cd?{candles:cd}:{bg:wr.map(r=>+r.close)}),ft:v=>pm(v,1)+"%"});
-  if(wt)volumeBars(wt,wps,lb,{h:230,w:1180,pr:96,monthTicks:true,marks:true,flags,bipolarFit:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
+  const evMarks=(marks||[]).map(m=>({i:wr.findIndex(r=>r.trade_date===m.d),t:m.t,col:m.col})).filter(m=>m.i>=0);
+  volumeBars(host,wps,lb,{h:468,w:1180,pr:96,cbands,evMarks,monthTicks:true,noBars:true,line:{v:fiLine,c:"--good",n:"외+기 누적",ft:v=>pm(v,0)+"억"},...(cd?{candles:cd}:{bg:wr.map(r=>+r.close)}),ft:v=>pm(v,1)+"%"});
+  if(wt)volumeBars(wt,wps,lb,{h:230,w:1180,pr:96,monthTicks:true,marks:true,flags,evMarks:evMarks.map(m=>({...m,t:""})),bipolarFit:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
   return {first:wr[0].trade_date,last:wr.at(-1).trade_date,n:wr.length};
 }
 const COMB_LEGEND=`<div id="dCombLg" style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;margin:2px 0 4px;color:var(--ink-2)">
