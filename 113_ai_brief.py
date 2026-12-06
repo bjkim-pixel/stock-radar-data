@@ -577,6 +577,7 @@ def sector_trust(secs):
             trust, why = "낮음", "한국 단독 상승(미국 약세와 괴리)"
         else:
             trust, why = "보통", "미국 혼조"
+        if (s.get("오늘평균등락%") or 0) <= 0.5: why += " (오늘은 약세 — 최근 5일 RS 상위 업종)"
         out.append({"업종": s["업종"], "한국_오늘등락%": s.get("오늘평균등락%"), "RS5순위": s.get("RS5순위"), "외기합5일억": s.get("외기합5일억"),
                     "미국판정": tag, "미국5일중앙%": us.get("5d중앙"), "미국20일중앙%": us.get("20d중앙"), "신뢰도": trust, "사유": why})
     return out[:14]
