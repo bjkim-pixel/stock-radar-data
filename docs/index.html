@@ -8445,23 +8445,26 @@ async function gbRender(){
 /* ══ 무게수·종가베팅 종합 (2026-12-06): 주식무게수 1·2위(record_wt) + 시가갭 1·2위(v_gap_open)를 종목×날짜로 ══ */
 S.wg=S.wg||{per:"31",min:"5",rk:"all",sig:"any",view:"table"};
 function wgInit(){
-  if(S._wgInit)return;
-  loadFlowRawData().then(raw=>{
-    if(S._wgInit)return;S._wgInit=true;
-    const by={};raw.forEach(r=>by[r.code]=r);S._wgRaw=by;
-    [["tdWgPer","per"],["tdWgMin","min"],["tdWgRk","rk"],["tdWgSig","sig"],["tdWgView","view"]].forEach(([id,k])=>$("#"+id).querySelectorAll(".fchip").forEach(b=>b.onclick=()=>{
-      $$("#"+id+" .fchip").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));S.wg[k]=b.dataset.v;}));
-    $("#tdWgBody").closest("table").querySelector("thead").innerHTML=scrThead('<th>구분</th><th>신호</th><th>발생일</th><th>첫 신호 후</th><th>핵심 값</th><th>전일종가→시가</th><th>그날 등락</th><th>시가→종가</th><th>거래대금(억)</th>',null,1);
-    $("#tdWgGo").onclick=wgRender;$("#tdWgBody").innerHTML=REC_HINT;
-  }).catch(e=>{console.error("무게수·종가베팅 종합",e);$("#tdWgBody").innerHTML='<tr><td colspan="30" class="load">불러오지 못했습니다</td></tr>';});
+  if(S._wgInit)return;S._wgInit=true;
+  [["tdWgPer","per"],["tdWgMin","min"],["tdWgRk","rk"],["tdWgSig","sig"],["tdWgView","view"]].forEach(([id,k])=>$("#"+id).querySelectorAll(".fchip").forEach(b=>b.onclick=()=>{
+    $$("#"+id+" .fchip").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));S.wg[k]=b.dataset.v;}));
+  $("#tdWgBody").closest("table").querySelector("thead").innerHTML=scrThead('<th>구분</th><th>신호</th><th>발생일</th><th>첫 신호 후</th><th>핵심 값</th><th>전일종가→시가</th><th>그날 등락</th><th>시가→종가</th><th>거래대금(억)</th>',null,1);
+  $("#tdWgGo").onclick=wgRender;$("#tdWgBody").innerHTML=REC_HINT;
+  S._wgRawP=loadFlowRawData().then(raw=>{const by={};raw.forEach(r=>by[r.code]=r);return S._wgRaw=by;});
+  S._wgRawP.catch(e=>{console.error("무게수·종가베팅 종합",e);S._wgRawP=null;});
 }
 async function wgRender(){
   const T=S.wg,my=(S._wgGen=(S._wgGen||0)+1);
   recLoading("tdWg",T);
   let w,g;
-  try{[w,g]=await Promise.all([recFetch("record_wt","",T.per),gbFetch(T.per,T.min)]);}
-  catch(e){$("#tdWgBody").innerHTML=`<tr><td colspan="30" class="load">불러오지 못했습니다 — ${escH(String(e.message||e))}</td></tr>`;return;}
-  if(my!==S._wgGen)return;
+  try{
+    if(!S._wgRawP)S._wgRawP=loadFlowRawData().then(raw=>{const by={};raw.forEach(r=>by[r.code]=r);return S._wgRaw=by;});
+    [w,g]=await Promise.all([recFetch("record_wt","",T.per),gbFetch(T.per,T.min),S._wgRawP]);
+    if(my!==S._wgGen)return;
+    wgBuild(T,w,g);
+  }catch(e){console.error("무게수·종가베팅 종합",e);$("#tdWgBody").innerHTML=`<tr><td colspan="30" class="load">불러오지 못했습니다 — ${escH(String(e.message||e))}</td></tr>`;}
+}
+function wgBuild(T,w,g){
   const raw=S._wgRaw,by={};
   const ent=c=>by[c]||(by[c]={code:c,r:raw[c],ev:[]});
   const WN="주식무게수",GN="종가베팅(시가갭)";
@@ -8516,7 +8519,7 @@ async function recFetch(table,extra,per){
 function recView(pre,T,rows,tag){
   const card=T.view==="card",wrap=$("#"+pre+"Wrap"),host=$("#"+pre+"Cards");
   wrap.classList.toggle("hide",card);host.classList.toggle("hide",!card);$("#"+pre+"Card").classList.toggle("cardmode",card);
-  wideSet(!(S.recWt.view==="card"||S.recFr.view==="card"||(S.gb&&S.gb.view==="card")||(S.wg&&S.wg.view==="card")));setPageW();   // 카드 보기: 표 때문에 넓어진 페이지를 화면 폭에 맞춰 차트가 화면 안에서 세로로 이어지게
+  wideSet(!((S.recWt&&S.recWt.view==="card")||(S.recFr&&S.recFr.view==="card")||(S.gb&&S.gb.view==="card")||(S.wg&&S.wg.view==="card")));setPageW();   // 카드 보기: 표 때문에 넓어진 페이지를 화면 폭에 맞춰 차트가 화면 안에서 세로로 이어지게
   $$("#"+pre+"View .fchip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===T.view)));
   if(!card)return false;
   T.io0=T.io0||{};
