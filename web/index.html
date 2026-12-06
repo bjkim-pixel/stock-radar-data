@@ -2224,7 +2224,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="qf-group"><button type="button" class="btn" id="tdWgGo" style="padding:4px 18px">조회</button></div>
     <div class="tw scrlike" id="tdWgWrap" style="margin-top:10px"><table><thead></thead><tbody id="tdWgBody"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
     <div id="tdWgCards" class="trcards hide" style="margin-top:10px"></div>
-    <div class="note">한 종목이 위에서 아래로 <b>날짜순</b>(과거 → 최근)으로 이어집니다. <b>주식무게수</b> = 무게/주식수(등락률×거래량÷상장주식수)가 그 종목 전체 이력(2025-09~) 중 가장 컸던 날(1위)·두 번째(2위) 중 선택 기간 안에 있는 날, <b>종가베팅(시가갭)</b> = 전 거래일 종가 대비 다음 거래일 시가가 기준 이상 오른 날 중 선택 기간 안에서 1위·2위인 날입니다. <b>첫 신호 후</b> = 그 종목의 첫 신호일로부터 며칠 뒤인지(달력일). 두 신호가 모두 있는 종목(<b>두 신호 겹침</b>)을 먼저 보여줍니다. 어떤 신호가 먼저 나오고 며칠 뒤 다른 신호가 따라오는지 비교해 보세요. 차트 카드 보기는 종목 추세 카드 아래 한 줄에 같은 흐름을 적습니다. 투자 권유가 아니며 참고용입니다.</div>
+    <div class="note">한 종목이 위에서 아래로 <b>날짜순</b>(과거 → 최근)으로 이어집니다. <b>주식무게수</b> = 무게/주식수(그날 외국인+기관 순매수 ÷ 상장주식수)가 그 종목 전체 이력(2025-09~)에서 가장 컸던 날(1위)·두 번째로 컸던 날(2위) 중 선택 기간 안에 있는 날(종목 차트의 ①·② 표시와 같은 기준 — 주식무게수 종목 페이지의 2위는 "1위일 이후" 날짜만 보므로 다를 수 있음), <b>종가베팅(시가갭)</b> = 전 거래일 종가 대비 다음 거래일 시가가 기준 이상 오른 날 중 선택 기간 안에서 1위·2위인 날입니다. <b>첫 신호 후</b> = 그 종목의 첫 신호일로부터 며칠 뒤인지(달력일). 두 신호가 모두 있는 종목(<b>두 신호 겹침</b>)을 먼저 보여줍니다. 어떤 신호가 먼저 나오고 며칠 뒤 다른 신호가 따라오는지 비교해 보세요. 차트 카드 보기는 종목 추세 카드 아래 한 줄에 같은 흐름을 적습니다. 투자 권유가 아니며 참고용입니다.</div>
   </div>
 </section>
 <section id="v-allinfo" class="hide">
@@ -8466,7 +8466,7 @@ async function wgRender(){
   let w,g;
   try{
     if(!S._wgRawP)S._wgRawP=loadFlowRawData().then(raw=>{const by={};raw.forEach(r=>by[r.code]=r);return S._wgRaw=by;});
-    [w,g]=await Promise.all([recFetch("record_wt","",T.per),gbFetch(T.per,T.min),S._wgRawP]);
+    [w,g]=await Promise.all([recFetch("record_wt_top","",T.per),gbFetch(T.per,T.min),S._wgRawP]);
     if(my!==S._wgGen)return;
     wgBuild(T,w,g);
   }catch(e){console.error("무게수·종가베팅 종합",e);$("#tdWgBody").innerHTML=`<tr><td colspan="30" class="load">불러오지 못했습니다 — ${escH(String(e.message||e))}</td></tr>`;}
@@ -8494,7 +8494,7 @@ function wgBuild(T,w,g){
   const evLine=(e,i,x)=>{const n=CIR[i]||i+1,c=e.t==="W"?COLW:COLG;
     const base=`<b style="color:${c}">${n} ${e.d.slice(5)} ${e.lb}</b>${i?` <span class="faint">(첫 신호 +${ddays(x.ev[0].d,e.d)}일)</span>`:` <span class="faint">(첫 신호)</span>`}`;
     const det=e.t==="W"
-      ?`무게/주식수 <b class="up">${e.val.replace("무게 ","")}</b>(등락률×거래량÷상장주식수, 이 종목 2025-09 이후 ${e.rk}번째로 큰 날) · 그날 등락 <span class="${sgn(e.chg)}">${pm(e.chg,1)}%</span>${e.amt!=null?` · 거래대금 ${N(e.amt,0)}억`:""}`
+      ?`무게/주식수 <b class="up">${e.val.replace("무게 ","")}</b>(그날 외국인+기관 순매수 ÷ 상장주식수 · 이 종목 2025-09 이후 전체 기간 ${e.rk}번째로 큰 날 — 종목 차트의 ①②와 같은 기준) · 그날 등락 <span class="${sgn(e.chg)}">${pm(e.chg,1)}%</span>${e.amt!=null?` · 거래대금 ${N(e.amt,0)}억`:""}`
       :`전일 종가 ${N(e.pc,0)} → 시가 ${N(e.op,0)} <b class="up">${e.val.replace("시가갭 ","")}</b>(선택 기간 시가갭 ${e.rk}위) · 시가→종가 <span class="${sgn(e.oc)}">${pm(e.oc,1)}%</span> · 그날 등락 <span class="${sgn(e.chg)}">${pm(e.chg,1)}%</span>${e.amt!=null?` · 거래대금 ${N(e.amt,0)}억`:""}`;
     return `<div style="margin:2px 0">${base}<br><span style="padding-left:14px;display:inline-block">${det}</span></div>`;};
   const flow=x=>{const seq=x.ev.map(e=>e.t==="W"?"주식무게수":"시가갭").join(" → "),span=ddays(x.ev[0].d,x.last);
