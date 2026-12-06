@@ -8423,7 +8423,7 @@ async function gbFetch(per,min){
   const key=per+"|"+min,C=S.gb.cache;if(C[key])return C[key];
   const st=recStart(per),out=[];
   for(let off=0;off<5000;off+=1000){
-    const r=await q("v_gap_open",`select=code,trade_date,prev_close,open,close,gap_pct,oc_pct&gap_pct=gte.${min}&gap_pct=lte.30&trade_date=gte.${st}&trade_date=lte.${S.date||"9999"}&order=gap_pct.desc,trade_date.desc&limit=1000&offset=${off}`);
+    const r=await q("gap_open",`select=code,trade_date,prev_close,open,close,gap_pct,oc_pct&gap_pct=gte.${min}&gap_pct=lte.30&trade_date=gte.${st}&trade_date=lte.${S.date||"9999"}&order=gap_pct.desc,trade_date.desc&limit=1000&offset=${off}`);
     out.push(...r);if(r.length<1000)break;
   }
   return C[key]=out;
