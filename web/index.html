@@ -9928,7 +9928,7 @@ async function hourlyCore(code,day,o){
   const hi=Math.max(...R.map(r=>+r.high)),lo=Math.min(...R.map(r=>+r.low)),o0=+R[0].open,c1=+R.at(-1).close;
   body.innerHTML=`<div class="faint" style="font-size:12px;margin-bottom:6px"><b class="wthl">${day} ${String(R[0].hour).padStart(2,"0")}시~${String(R.at(-1).hour+1).padStart(2,"0")}시</b> · 시가 ${N(o0)} → 현재/마지막 ${N(c1)} <span class="${c1>=o0?"up":"down"}">(${pm((c1/o0-1)*100,1)}%)</span> · 고가 ${N(hi)} · 저가 ${N(lo)}</div>
     <div class="hrchart" style="margin:4px 0 8px"></div>
-    ${o.noTable?"":`<div class="tw"><table><thead><tr><th class="l">시간</th><th>시가</th><th>종가</th></tr></thead><tbody>${R.map(r=>`<tr><td class="l">${String(r.hour).padStart(2,"0")}~${String(r.hour+1).padStart(2,"0")}시</td><td>${N(+r.open)}</td><td><b>${N(+r.close)}</b></td></tr>`).join("")}</tbody></table></div>`}
+    ${o.noTable?"":`<details class="hrtbl"><summary class="faint" style="cursor:pointer;font-size:12px;margin:2px 0 6px">시간대별 표 보기</summary><div class="tw"><table><thead><tr><th class="l">시간</th><th>시가</th><th>종가</th></tr></thead><tbody>${R.map(r=>`<tr><td class="l">${String(r.hour).padStart(2,"0")}~${String(r.hour+1).padStart(2,"0")}시</td><td>${N(+r.open)}</td><td><b>${N(+r.close)}</b></td></tr>`).join("")}</tbody></table></div></details>`}
     <div class="note">1시간봉은 KIS 분봉을 모아 만든 값이며 거래대금은 분봉 거래량×종가 합으로 추정합니다. 2026-12-06부터 시간대별 가격은 삭제하지 않고 계속 저장합니다(화면에는 최근 5거래일을 보여줍니다).</div>`;
   hourChart(body.querySelector(".hrchart"),R);
 }
@@ -11755,7 +11755,7 @@ function smxDraw(all,win,E){
 {const vc=$("#dVolCard"),ec=$("#dEarnCard"),hc=$("#dHourCard");if(vc&&ec)ec.before(vc);if(vc&&hc)vc.after(hc);{const fc=$("#dFlowCard"),pc=$("#dFlowPerCard");if(hc&&fc&&pc){hc.after(fc);fc.after(pc);}}{const cc=$("#dCombCard");if(cc&&vc)vc.before(cc);}}
 {const wc=$("#dWeightCard"),mg=$("#dMinis");if(wc&&mg){wc.style.cssText="border:none;box-shadow:none;padding:0;margin:0 0 12px;background:none";mg.before(wc);}}
 /* 실적·배당·이사회·주요주주 카드는 기본 접힘 — 제목을 누르면 펼침(종목을 바꿔도 펼침 상태 유지) */
-["#dEarnCard","#dDivCard","#dBoardCard","#dOwnCard","#dHourCard"].forEach(id=>{const c=$(id);if(!c)return;c.classList.add("fold","collapsed");
+["#dEarnCard","#dDivCard","#dBoardCard","#dOwnCard"].forEach(id=>{const c=$(id);if(!c)return;c.classList.add("fold","collapsed");
   const h=c.querySelector(":scope>h3");if(h){h.setAttribute("role","button");h.tabIndex=0;
     const tg=()=>c.classList.toggle("collapsed");h.addEventListener("click",tg);h.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tg();}});}});
 $("#dSmxWin").addEventListener("seg-change",e=>{S.smxWin=e.detail;try{renderSmx();}catch(err){console.error(err);}});
