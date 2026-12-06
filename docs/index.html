@@ -2634,7 +2634,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="chart" id="dFlow"></div>
   </div>
 
-  <div class="card"><h3>이 종목의 수급주체별 순매수 거래대금
+  <div class="card" id="dFlowPerCard"><h3>이 종목의 수급주체별 순매수 거래대금
     <span class="r">억원 · 헤더 클릭 = 그 주체 기준 정렬(다시 클릭하면 오름차순↔내림차순 전환)</span></h3>
     <div class="tw tw-scroll" id="dFlowPeriodWrap"><table><thead id="dFlowPeriodHead"></thead>
       <tbody id="dFlowPeriodBody"><tr><td colspan="11" class="load sk"></td></tr></tbody></table></div>
@@ -7774,7 +7774,7 @@ const STOCK_FLOW_SUBJ_SHORT={foreign:"외국인",inst:"기관",fin_inv:"금투",
   inv_trust:"투신",pension:"연금",pe:"사모",corp_other:"기타",individual:"개인",program:"프로그램"};
 const STOCK_FLOW_SUBJ_COLS=["foreign","inst","fin_inv","inv_trust","pension","pe","corp_other","individual","program"];
 const STOCK_FLOW_PERIOD={"6m":"6개월","3m":"3개월","2m":"2개월","1m":"1개월","2w":"2주","1w":"1주","1d":"오늘"};
-const STOCK_FLOW_PERIOD_ROWS=["6m","3m","2m","1m","2w","1w","1d"];
+const STOCK_FLOW_PERIOD_ROWS=["6m","3m","2m","1m","2w","1w"];
 S.dFlowPeriodDir=S.dFlowPeriodDir||"desc";
 /* 외+기 = "수급 주체별 누적" 차트의 외국인+기관합계 값을 기간별 시점(오늘 · 1주 전 · 2주 전 · 1개월 전 …)에서 그대로 읽은 것.
    순매수/시총 = 일별 (외+기 순매수 주식수 ÷ 그날 상장주식수)의 누적합. 순매수 주식수 = 순매수대금 × 거래량 ÷ 거래대금(당일 평균가 환산),
@@ -7806,6 +7806,22 @@ function stockFlowComboCells(p,cum){
   return `<td class="${sgn(c.amt)}" title="${c.date} 기준 누적">${pm(c.amt/EOK,0)}</td>`
     +(c.ratio==null?'<td class="dim">–</td>':`<td class="${sgn(c.ratio)}" title="${c.date}까지 일별 순매수 주식수÷상장주식수 누적">${pm(c.ratio,2)}%</td>`);
 }
+/* 기간 표 맨 아래: 최근 5거래일 일별 거래현황 (v_stock_chart 누적값의 일별 차분, 최신 날짜가 위) */
+function flowDailyAppend(code){
+  const body=$("#dFlowPeriodBody");if(!body)return;
+  body.querySelectorAll("tr.fd").forEach(t=>t.remove());
+  const rows=S.chart&&S.chart.code===code?S.chart.rows:null;if(!rows||rows.length<2)return;
+  const dv=(i,k)=>k==="pgtr_net_amt"?(rows[i][k]==null?null:+rows[i][k]):((+rows[i][k]||0)-(i?(+rows[i-1][k]||0):0));
+  const kk=k=>k==="program"?"pgtr_net_amt":k+"_cum";
+  let h='<tr class="fd"><td class="l faint" colspan="'+(3+STOCK_FLOW_SUBJ_COLS.length)+'" style="font-size:11px;text-align:left">최근 5거래일 일별 거래현황 (억원)</td></tr>';
+  for(let i=rows.length-1;i>=Math.max(1,rows.length-5);i--){
+    const r=rows[i],a=dv(i,"foreign_cum")+dv(i,"inst_cum"),ta=+r.trade_amount,v=+r.volume,mc=+r.market_cap,cl=+r.close;
+    const ratio=(ta>0&&v>0&&mc>0&&cl>0)?a*v/ta/(mc/cl)*100:null;
+    const c=x=>x==null?'<td class="dim">–</td>':(Math.round(x/EOK)===0?'<td class="dim">0</td>':`<td class="${sgn(x)}">${pm(x/EOK,0)}</td>`);
+    h+=`<tr class="fd"><td class="l">${r.trade_date.slice(5).replace("-","/")}</td>${c(a)}${ratio==null?'<td class="dim">–</td>':`<td class="${sgn(ratio)}">${pm(ratio,2)}%</td>`}${STOCK_FLOW_SUBJ_COLS.map(k=>c(dv(i,kk(k)))).join("")}</tr>`;
+  }
+  body.insertAdjacentHTML("beforeend",h);
+}
 async function loadStockFlowPeriods(code){
   const r=(await q("v_stock_flow_periods",`select=*&code=eq.${code}`))[0];
   if(!r){$("#dFlowPeriodBody").innerHTML='<tr><td colspan="10" class="load">데이터 없음</td></tr>';return;}
@@ -7834,6 +7850,7 @@ async function loadStockFlowPeriods(code){
     }).join("");
     return `<tr><td class="l">${STOCK_FLOW_PERIOD[p]}</td>${stockFlowComboCells(p,cum)}${cells}</tr>`;
   }).join("");
+  try{flowDailyAppend(code);}catch(e){console.error("flow daily rows",e);}
   $$("#dFlowPeriodHead th.sortable").forEach(th=>th.onclick=()=>{
     if(S.dFlowPeriodSort===th.dataset.key){S.dFlowPeriodDir=S.dFlowPeriodDir==="asc"?"desc":"asc";}
     else{S.dFlowPeriodSort=th.dataset.key;S.dFlowPeriodDir="desc";}
@@ -10160,6 +10177,7 @@ function renderRangeCharts(){
   try{renderGovCards();}catch(e){console.error("gov card",e);}
   try{renderDartCard();}catch(e){console.error("dart card",e);}
   try{renderDailyFlow();}catch(e){console.error("daily flow table",e);}
+  try{if(S.chart)flowDailyAppend(S.chart.code);}catch(e){console.error("flow daily rows",e);}
 }
 /* 기간 버튼(1개월·3개월·6개월·전체) ↔ 시작·종료일 입력 동기화. 직접 날짜를 바꾸면 버튼 선택은 해제 */
 function detPerSync(){
@@ -11734,10 +11752,10 @@ function smxDraw(all,win,E){
 {const pc2=$("#dPrice2Card"),dc2=$("#dDartCard");if(pc2&&dc2)dc2.before(pc2);}   /* 공시(DART) 카드 바로 위: 위 블록이 공시 카드를 옮기므로 그 뒤에 맞춘다 */
 // 무게/주식수 차트를 수급 주체별 누적 카드 안, 외국인+기관합계 미니차트 위로(카드 테두리 없이 블록으로)
 {const pc=$("#dPgtrCard"),mg=$("#dMinis");if(pc&&mg){pc.style.cssText="border:none;box-shadow:none;padding:0;margin:12px 0 0;background:none";mg.after(pc);}}
-{const vc=$("#dVolCard"),ec=$("#dEarnCard"),hc=$("#dHourCard");if(vc&&ec)ec.before(vc);if(vc&&hc)vc.after(hc);{const cc=$("#dCombCard");if(cc&&vc)vc.before(cc);}}
+{const vc=$("#dVolCard"),ec=$("#dEarnCard"),hc=$("#dHourCard");if(vc&&ec)ec.before(vc);if(vc&&hc)vc.after(hc);{const fc=$("#dFlowCard"),pc=$("#dFlowPerCard");if(hc&&fc&&pc){hc.after(fc);fc.after(pc);}}{const cc=$("#dCombCard");if(cc&&vc)vc.before(cc);}}
 {const wc=$("#dWeightCard"),mg=$("#dMinis");if(wc&&mg){wc.style.cssText="border:none;box-shadow:none;padding:0;margin:0 0 12px;background:none";mg.before(wc);}}
 /* 실적·배당·이사회·주요주주 카드는 기본 접힘 — 제목을 누르면 펼침(종목을 바꿔도 펼침 상태 유지) */
-["#dEarnCard","#dDivCard","#dBoardCard","#dOwnCard"].forEach(id=>{const c=$(id);if(!c)return;c.classList.add("fold","collapsed");
+["#dEarnCard","#dDivCard","#dBoardCard","#dOwnCard","#dHourCard"].forEach(id=>{const c=$(id);if(!c)return;c.classList.add("fold","collapsed");
   const h=c.querySelector(":scope>h3");if(h){h.setAttribute("role","button");h.tabIndex=0;
     const tg=()=>c.classList.toggle("collapsed");h.addEventListener("click",tg);h.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tg();}});}});
 $("#dSmxWin").addEventListener("seg-change",e=>{S.smxWin=e.detail;try{renderSmx();}catch(err){console.error(err);}});
