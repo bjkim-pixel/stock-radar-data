@@ -249,8 +249,29 @@ def build_digest(conn):
                   "신고가": [x["name"] for x in (feat(u) for u in U) if x["신고가"]][:15]}
     D["유동성통과종목수"] = len(U)
 
-    # 3-2) 내 종목(관심·투자) — 후보 필터와 무관하게 watchlist 전체를 평가
-    D["내종목"] = build_mine(cur.connection, cur, sc, per, sm, sec_rank, len(secs), mk)
+    # 3-2) (2026-12-06) 내종목 분석은 브리핑에서 뺐다 — 대신 오늘의 종목 5개 기준·주도주 후보·반도체 외국인 수급 지속성
+    lists = build_today_lists(U, feat)
+    D["오늘의종목"] = lists["lists"]
+    lead = lists["lead"]
+    have = {c["code"] for c in cands}
+    for x in reversed(lead):
+        if x["code"] not in have:
+            u = next((u for u in U if u["r"]["code"] == x["code"]), None)
+            if u is None:
+                continue
+            try:
+                sc_, act_, _e, _s, _r, _p = score_mine(u["r"], per.get(u["r"]["code"], {}), u["sm"], sec_rank, len(secs), False, None, None)
+            except Exception:
+                sc_, act_ = 0, "관망"
+            y = feat(u); y["진입점수"] = sc_; y["진입판정"] = act_
+            cands.insert(0, y)
+    leadmap = {x["code"]: x for x in lead}
+    for c in cands:
+        if c["code"] in leadmap:
+            c["주도주"] = True; c["오늘의종목_등장"] = leadmap[c["code"]]["등장"]
+    cands.sort(key=lambda c: (0 if c.get("주도주") else 1))
+    D["후보종목"] = cands[:36]
+    D["주도주후보"] = lead
 
     # 4~6) 미국·글로벌·매크로 — global_pack(이미 계산된 지표)
     packs = {x["tab"]: x["payload"] for x in rows(cur, "select tab, payload from global_pack")}
@@ -277,6 +298,21 @@ def build_digest(conn):
     D["미국_강약요약"] = {"강한_상위5(20일)": [{"n": x["n"], "5d": x["5d"], "20d": x["20d"]} for x in ust[:5]],
                       "약한_하위5(20일)": [{"n": x["n"], "5d": x["5d"], "20d": x["20d"]} for x in ust[-5:]]} if ust else None
     D["_us_link_txt"] = {sx["업종"]: us_link_for(sx["업종"], usmap)[1] for sx in D["업종"] if sx.get("미국연계")}
+    # 업종 신뢰도 — 한국에서 오르는 업종이 미국(·일본)에서도 오르는가 (코드 판정, AI는 해석만)
+    D["업종신뢰도"] = sector_trust(D["업종"])
+    jp = [x for x in pack_items(gl, "country") if "일본" in (x.get("n") or "") or "니케이" in (x.get("n") or "") or "TOPIX" in (x.get("n") or "")]
+    D["일본"] = jp
+    semi_us = [x for g in ("index", "theme") for x in pack_items(us, g) if (x.get("n") or "") in ("반도체", "메모리", "AI 슈퍼사이클", "AI 커패시터·MLCC", "나스닥 100", "매그니피센트 7")]
+    D["미국_반도체·대형기술"] = semi_us
+    try:
+        D["반도체_외국인수급"] = build_semi_flow(cur, d0)
+    except Exception as ex:
+        cur.connection.rollback()
+        log(f"- ⚠ 반도체 수급 분석 실패: {ex}")
+        D["반도체_외국인수급"] = None
+    order = ["기준일", "데이터상태", "미국", "미국_강약요약", "미국_반도체·대형기술", "글로벌_국가지수", "일본", "매크로", "한국테마ETF", "국내시장", "업종", "업종신뢰도",
+             "클러스터_같은업종_동반매수", "오늘의종목", "주도주후보", "반도체_외국인수급", "후보종목"]
+    D = {**{k: D[k] for k in order if k in D}, **{k: v for k, v in D.items() if k not in order}}
     return D
 
 
@@ -471,32 +507,196 @@ def finalize_mine(D, res):
 SCHEMA_HINT = """{
  "headline": "오늘 시장을 한 문장으로(40자 내외)",
  "stance": "공격 | 중립 | 방어 중 하나",
- "stance_reason": "왜 그 스탠스인지 2~3문장 (지수·수급·매크로 근거)",
+ "stance_reason": "왜 그 스탠스인지 2~3문장 (미국·글로벌·매크로 → 국내 수급 순으로 근거)",
+ "global_view": "미국(지수·반도체·대형기술)·일본·매크로(금리·달러/원·VIX·유가 등)를 합쳐 오늘 한국 시장에 주는 시사점 3~4문장 — 가장 먼저 읽는 시황",
  "market": "국내 시장 요약 3~4문장 (KOSPI/KOSDAQ 등락, 거래대금, 외국인·기관·개인 수급 방향)",
+ "sector_trust": [{"name": "업종명(업종신뢰도 목록의 업종 그대로)", "trust": "높음 | 보통 | 낮음 | 확인불가 (코드가 준 신뢰도를 따르되 바꾸면 이유 명시)", "reason": "한국 수치(등락·RS·외기합5일) + 미국 동조 여부(미국 5일·20일 수치)를 함께 인용한 1~2문장"}],
  "sectors": {"summary": "업종 흐름 2~3문장(국내 업종 + 미국 섹터·테마 동조/괴리 포함)"},
- "stocks_today": "오늘 강했던 종목들의 공통점 2~3문장 (종목명 언급 가능)",
+ "leaders": [{"code": "주도주후보의 code 그대로", "name": "종목명", "why_hot": "왜 오늘 뜨거웠나 — 어느 기준(거래대금·상승률·무게주식수·시총·윗매물대)에 걸렸고 수급·업종은 어땠나 2문장",
+              "sustain": "지속될 조건/약해질 조건 1~2문장", "risk": "주의점 1문장"}],
+ "stocks_today": "오늘 주도주들의 공통 흐름(테마·업종·수급) 2~3문장",
+ "semi_flow": {"verdict": "지속 | 이탈 주의 | 판단 유보 중 하나 (코드판정을 참고하되 근거로 조정 가능)",
+               "summary": "반도체 외국인 수급 2~3문장: 현물·선물·프로그램·공매도·신용을 함께 보고 오늘의 순매수/순매도가 지속형인지 단발 후 이탈형인지 — 과거패턴 통계(표본·비율)를 인용",
+               "signals": ["근거 수치 한 줄씩 (3~5개)"], "exit_triggers": ["이 조건이 나오면 외국인이 이탈하는 신호(구체적 수치·조건) 2~3개"],
+               "tomorrow": "내일 확인할 것(예측이 아니라 조건) 1~2문장"},
  "us": "미국 지수·섹터·테마 요약 2~3문장과 국내 업종에 주는 시사점",
- "global": "국가별 지수 강약 1~2문장",
+ "global": "일본·국가별 지수 강약 1~2문장",
  "macro": {"summary": "금리·달러/원화·금·구리·원유·VIX 등의 방향이 주는 투자 방향 2~3문장",
            "items": [{"name": "지표명", "dir": "↑ | ↓ | →", "comment": "해석 1문장"}]},
  "focus_sectors": [{"name": "업종명(업종 목록의 이름 그대로)", "reason": "단기 스윙 관점 근거 — 국내 수치 + 미국연계 수치 인용"}],
- "picks": [{"code": "후보종목의 code 그대로", "name": "종목명", "reason": "선정 근거 1~2문장(수급·가격·업종)",
+ "picks": [{"code": "후보종목의 code 그대로(주도주 우선)", "name": "종목명", "reason": "선정 근거 1~2문장(수급·가격·업종)",
             "risk": "주의할 점 1문장", "invalidation": "이 조건이 나오면 관심 제외(구체적으로)"}],
- "mine": [{"code": "내종목의 code 그대로", "action": "내종목의 규칙판정과 같거나 한 단계 차이(매수|보유|관망|매도)", "opinion": "의견 2문장 — 근거 항목의 수치를 인용", "risk": "주의점 1문장"}],
  "avoid": [{"name": "업종 또는 유형", "reason": "국내 수치 + 미국연계 수치를 함께 인용한 근거 1~2문장"}],
  "checkpoints": ["내일 장에서 확인할 것 (3개)"]
 }"""
 
+
+def build_today_lists(U, feat):
+    """오늘의 종목 5개 기준(거래대금·상승률·무게/주식수·시가총액·위쪽매물대 가벼운) 상위 + 2개 이상에 걸린 주도주 후보."""
+    def mk(u, extra=None):
+        r = u["r"]
+        d = {"code": r["code"], "name": r.get("name"), "업종": r.get("sector"), "등락%": r1(r.get("change_pct"), 2), "거래대금억": round(u["amt"] / EOK),
+             "시총조": round(u["cap"] / 1e12, 2), "외기합오늘억": round(u["combo1"] / EOK)}
+        if extra:
+            d.update(extra)
+        return d
+    wps = lambda u: f(u["r"].get("weight_per_share"))
+    L = {}
+    L["거래대금상위"] = [mk(u) for u in sorted(U, key=lambda u: -u["amt"])[:12]]
+    L["상승률상위"] = [mk(u) for u in sorted(U, key=lambda u: -(f(u["r"].get("change_pct")) or -99))[:12]]
+    L["무게주식수상위"] = [mk(u, {"무게%": r1((wps(u) or 0) * 100, 2)}) for u in sorted([u for u in U if wps(u) is not None], key=lambda u: -wps(u))[:12]]
+    L["시가총액상위"] = [mk(u) for u in sorted(U, key=lambda u: -u["cap"])[:12]]
+    ov = [u for u in U if (f(u["r"].get("change_pct")) or 0) >= 2 and f(u["r"].get("above_high_supply_eok")) is not None]
+    ov.sort(key=lambda u: (f(u["r"].get("above_high_supply_eok")), -(f(u["r"].get("change_pct")) or 0)))
+    L["윗매물대가벼운상위"] = [mk(u, {"위쪽매물대억": r1(u["r"].get("above_high_supply_eok"), 0)}) for u in ov[:12]]
+    cnt = {}
+    for k, v in L.items():
+        for i, x in enumerate(v):
+            e = cnt.setdefault(x["code"], {"code": x["code"], "name": x["name"], "업종": x["업종"], "등락%": x["등락%"], "거래대금억": x["거래대금억"], "시총조": x["시총조"],
+                                           "외기합오늘억": x["외기합오늘억"], "등장": []})
+            e["등장"].append(f"{k.replace('상위', '')}{i + 1}위")
+    lead = sorted([e for e in cnt.values() if len(e["등장"]) >= 2], key=lambda e: (-len(e["등장"]), -e["거래대금억"]))[:14]
+    for e in lead:
+        e["등장수"] = len(e["등장"])
+    return {"lists": L, "lead": lead}
+
+def sector_trust(secs):
+    """한국 상승 업종의 신뢰도: 미국 연계 판정(강세/혼조/약세)과 결합. 미국도 오르면 신뢰도 있는 상승."""
+    out = []
+    for s in secs:
+        up = (s.get("오늘평균등락%") or 0) > 0.5 or (s.get("RS5순위") or 99) <= 8
+        if not up:
+            continue
+        us = s.get("미국연계") or {}
+        tag = us.get("판정")
+        if not tag:
+            trust, why = "확인불가", "연결된 미국 섹터·테마 없음"
+        elif tag == "미국 강세":
+            trust, why = "높음", "미국 동조 상승"
+        elif tag == "미국 약세":
+            trust, why = "낮음", "한국 단독 상승(미국 약세와 괴리)"
+        else:
+            trust, why = "보통", "미국 혼조"
+        out.append({"업종": s["업종"], "한국_오늘등락%": s.get("오늘평균등락%"), "RS5순위": s.get("RS5순위"), "외기합5일억": s.get("외기합5일억"),
+                    "미국판정": tag, "미국5일중앙%": us.get("5d중앙"), "미국20일중앙%": us.get("20d중앙"), "신뢰도": trust, "사유": why})
+    return out[:14]
+
+def build_semi_flow(cur, d0):
+    """반도체(삼성전자·SK하이닉스) 외국인 수급: 현물·선물·프로그램·공매도·신용 + 과거 지속성 통계(코드 계산)."""
+    O = {}
+    ch = rows(cur, """select trade_date, code, foreign_cum, close from v_stock_chart where code in ('005930','000660') and trade_date <= %s
+                      order by trade_date desc limit 600""", (d0,))
+    by = {}
+    for r in ch:
+        by.setdefault(r["trade_date"], {})[r["code"]] = r
+    days = sorted(by)
+    ser, per_code = [], {"005930": [], "000660": []}
+    for i in range(1, len(days)):
+        a, b = by[days[i - 1]], by[days[i]]
+        tot, ok = 0.0, True
+        for c in ("005930", "000660"):
+            if c in a and c in b and f(a[c]["foreign_cum"]) is not None and f(b[c]["foreign_cum"]) is not None:
+                v = (f(b[c]["foreign_cum"]) - f(a[c]["foreign_cum"])) / EOK
+                tot += v; per_code[c].append(round(v))
+            else:
+                ok = False; per_code[c].append(None)
+        ser.append((days[i], tot if ok else None))
+    ser = [(d, v) for d, v in ser if v is not None]
+    if len(ser) < 40:
+        return None
+    vals = [v for _, v in ser]
+    n = len(vals)
+    streak = 0
+    for v in reversed(vals):
+        if v > 0: streak += 1
+        else: break
+    sell_streak = 0
+    for v in reversed(vals):
+        if v < 0: sell_streak += 1
+        else: break
+    last5, last20 = vals[-5:], vals[-20:]
+    avg_abs20 = sum(abs(x) for x in last20) / len(last20)
+    O["현물_외국인_삼성+하이닉스"] = {"기준일": ser[-1][0].isoformat(), "오늘억": round(vals[-1]), "최근5일억": [round(x) for x in last5], "5일합억": round(sum(last5)), "20일합억": round(sum(last20)),
+                                  "연속순매수일": streak, "연속순매도일": sell_streak, "오늘규모_20일평균절대값대비배": round(abs(vals[-1]) / avg_abs20, 2) if avg_abs20 else None,
+                                  "삼성전자_최근5일억": per_code["005930"][-5:], "SK하이닉스_최근5일억": per_code["000660"][-5:]}
+    # 과거 지속성 통계 — 같은 상황(연속일수 구간 / 큰 순매수 다음날)에서 다음날·3일 뒤가 어땠나
+    def nxt(i, k): return sum(vals[i + 1:i + 1 + k]) if i + k < n else None
+    def stat(idx):
+        rr = [(vals[i + 1], nxt(i, 3)) for i in idx if i + 1 < n]
+        if len(rr) < 5: return {"표본": len(rr)}
+        r3 = [b for _, b in rr if b is not None]
+        return {"표본": len(rr), "다음날_순매수비율%": round(100 * sum(1 for a, _ in rr if a > 0) / len(rr)), "다음날_평균억": round(sum(a for a, _ in rr) / len(rr)),
+                "3일합_순매수비율%": round(100 * sum(1 for b in r3 if b > 0) / len(r3)) if r3 else None}
+    def sk(i):
+        k = 0
+        while i - k >= 0 and vals[i - k] > 0: k += 1
+        return k
+    bucket = min(streak, 4) if streak else 0
+    idx_same = [i for i in range(20, n - 1) if vals[i] > 0 and min(sk(i), 4) == bucket] if streak else []
+    avg20 = lambda i: sum(abs(x) for x in vals[max(0, i - 20):i]) / max(1, min(20, i))
+    idx_big = [i for i in range(21, n - 1) if vals[i] > 1.5 * avg20(i)]
+    O["과거패턴"] = {"기간": f"{ser[0][0]}~{ser[-1][0]} ({n}거래일)",
+                  "오늘과_같은_연속매수구간": {"연속일수": bucket, **stat(idx_same)} if streak else "오늘은 순매수 아님",
+                  "큰순매수일(20일평균×1.5↑)_이후": stat(idx_big),
+                  "연속순매수_중_큰순매도로_끊긴비율%": round(100 * sum(1 for i in range(20, n - 1) if vals[i] > 0 and vals[i + 1] < -1.5 * avg20(i + 1)) / max(1, sum(1 for i in range(20, n - 1) if vals[i] > 0)))}
+    # 선물·시장 전체
+    mi = rows(cur, "select trade_date, market, foreign_net from market_investor_daily where market in ('FUT','KOSPI') and trade_date <= %s order by trade_date desc limit 40", (d0,))
+    fut = [x for x in mi if x["market"] == "FUT"]; kp = [x for x in mi if x["market"] == "KOSPI"]
+    if fut:
+        fv = [round(f(x["foreign_net"]) or 0) for x in fut]
+        O["선물_외국인_코스피200"] = {"오늘억": fv[0], "최근5일억": fv[:5], "5일합억": sum(fv[:5]), "20일합억": sum(fv[:20])}
+    if kp:
+        kv = [round(f(x["foreign_net"]) or 0) for x in kp]
+        O["코스피_외국인_전체현물"] = {"오늘억": kv[0], "5일합억": sum(kv[:5]), "20일합억": sum(kv[:20])}
+    fu = rows(cur, "select trade_date, sym, close, oi, vol from krx_fut_daily where trade_date <= %s and trade_date >= %s::date - 15 order by trade_date desc", (d0, d0))
+    fsym = {}
+    for x in fu: fsym.setdefault(x["sym"], []).append(x)
+    O["선물_미결제약정"] = {sy: {"기준일": v[0]["trade_date"].isoformat(), "OI": v[0]["oi"], "OI_5일전대비": (v[0]["oi"] - v[min(5, len(v) - 1)]["oi"]) if len(v) > 1 and v[0]["oi"] is not None and v[min(5, len(v) - 1)]["oi"] is not None else None}
+                      for sy, v in fsym.items()}
+    pg = rows(cur, "select trade_date, arb_net_amount, nonarb_net_amount from program_trade_daily where market='KOSPI' and trade_date <= %s order by trade_date desc limit 5", (d0,))
+    if pg:
+        O["프로그램_코스피"] = {"차익5일억": round(sum((f(x["arb_net_amount"]) or 0) for x in pg) / EOK), "비차익5일억": round(sum((f(x["nonarb_net_amount"]) or 0) for x in pg) / EOK),
+                           "비차익오늘억": round((f(pg[0]["nonarb_net_amount"]) or 0) / EOK)}
+    sh = rows(cur, "select trade_date, code, short_amt_ratio from kis_short_daily where code in ('005930','000660') and trade_date <= %s order by trade_date desc limit 50", (d0,))
+    shd = {}
+    for x in sh: shd.setdefault(x["code"], []).append(f(x["short_amt_ratio"]))
+    O["공매도비중%"] = {("삼성전자" if c == "005930" else "SK하이닉스"): {"오늘": r1(v[0], 2), "최근5일평균": r1(sum(y for y in v[:5] if y is not None) / max(1, sum(1 for y in v[:5] if y is not None)), 2),
+                                                               "20일평균": r1(sum(y for y in v[:20] if y is not None) / max(1, sum(1 for y in v[:20] if y is not None)), 2)} for c, v in shd.items() if v and v[0] is not None}
+    cr = rows(cur, "select trade_date, code, loan_rate from kis_credit_daily where code in ('005930','000660') and trade_date <= %s order by trade_date desc limit 12", (d0,))
+    crd = {}
+    for x in cr: crd.setdefault(x["code"], []).append(f(x["loan_rate"]))
+    O["신용융자잔고율%"] = {("삼성전자" if c == "005930" else "SK하이닉스"): {"최근": r1(v[0], 3), "5일전대비p": (r1(v[0] - v[5], 3) if len(v) > 5 and v[0] is not None and v[5] is not None else None)} for c, v in crd.items() if v and v[0] is not None}
+    # 코드 판정(참고용 점수) — AI는 이 근거를 해석
+    pro, con = [], []
+    S0 = O["현물_외국인_삼성+하이닉스"]
+    if S0["연속순매수일"] >= 3: pro.append(f"현물 {S0['연속순매수일']}일 연속 순매수")
+    if S0["5일합억"] > 0 and S0["20일합억"] > 0: pro.append("5일·20일 누적 모두 순매수")
+    if S0["5일합억"] < 0: con.append("5일 누적 순매도")
+    if S0["연속순매도일"] >= 2: con.append(f"현물 {S0['연속순매도일']}일 연속 순매도")
+    if (S0.get("오늘규모_20일평균절대값대비배") or 0) >= 2 and S0["오늘억"] > 0: con.append("오늘 순매수가 평소의 2배 이상 — 단발성 쏠림 가능")
+    F0 = O.get("선물_외국인_코스피200")
+    if F0:
+        if F0["5일합억"] > 0: pro.append("외국인 선물 5일 순매수")
+        if F0["5일합억"] < 0 and S0["5일합억"] > 0: con.append("현물은 사는데 선물은 순매도(헤지·차익 이탈 가능)")
+    for nm, v in (O.get("공매도비중%") or {}).items():
+        if v.get("오늘") is not None and v.get("20일평균") and v["오늘"] > v["20일평균"] * 1.4: con.append(f"{nm} 공매도 비중 20일평균 대비 급증")
+    sc_ = len(pro) - len(con)
+    O["코드판정"] = {"판정": "지속 가능" if sc_ >= 2 else "이탈 주의" if sc_ <= -1 else "판단 유보", "지속근거": pro, "이탈근거": con}
+    return O
+
 def prompt_of(D, err=None):
     p = f"""너는 한국 주식 단기 스윙(보유 3~10거래일) 전문 애널리스트다. 아래 JSON은 오늘 장마감 후 우리 시스템이 계산한 데이터 전부다.
 규칙:
-1) 이 데이터에 있는 숫자·이름만 사용한다. 데이터에 없는 뉴스·실적·수치를 지어내지 않는다.
-2) picks는 반드시 "후보종목" 목록의 code에서만 정확히 5개 고른다. 규칙점수는 참고용이며 그대로 상위 5개를 고르지 말고, 업종 흐름·수급 지속성·매크로와의 정합성·리스크를 종합해 판단한다. 같은 업종에 3개 이상 몰지 않는다. 진입판정이 "매수"인 후보를 우선 고르고, "관망"·"매도" 후보는 다른 후보가 부족할 때만 고르며 그 경우 reason에 진입점수와 관망권임을 밝힌다.
-3) focus_sectors는 3개, 업종 목록의 이름 그대로 쓴다. 업종 판단(focus_sectors, avoid)의 reason에는 반드시 ①국내 수치(RS순위·오늘등락·외기합5일억·거래대금 변화)와 ②해당 업종의 "미국연계"(미국 섹터·테마의 5일·20일 수익률과 판정)를 함께 인용한다. 국내 강세+미국 강세는 '미국 동조로 지속성 근거', 국내 강세+미국 약세는 '미국과 괴리 — 지속성 주의', 국내 약세+미국 강세는 '반등 후보', 국내 약세+미국 약세는 '회피 근거'처럼 두 쪽의 관계를 한 문장에 밝힌다. 미국연계 필드가 없는 업종은 국내 근거만 쓴다. "미국_강약요약"은 us 항목과 업종 판단의 배경으로 활용한다.
-4) 금액 단위는 억원, 등락은 %. 문장은 한국어 존댓말 없이 간결한 보고서체(~임, ~함 아님, 평서문 '~다').
-5) 투자 권유가 아니라 분석 보조임을 전제로, 단정 대신 조건·근거를 분명히 쓴다.
-6) "내종목"이 비어 있지 않으면 mine에 내종목 전부를 code별로 한 번씩 쓴다. 각 종목(주식·ETF·인버스 ETF·레버리지 ETF 모두 포함, 유형 필드 참고)은 코드가 계산한 정량점수·규칙판정·근거(항목별 점수)를 따르며 — ETF는 수급 데이터가 없어 가격·RS·시장 환경으로만 판단했음을 의견에 반영하고, 인버스·레버리지는 단기용이라는 점과 지수 방향과의 관계를 언급하며, action은 규칙판정과 같거나 인접한 값만 가능(바꾸면 opinion에 이유). 근거에 없는 수치·뉴스를 쓰지 않는다. 투자 구분은 보유 중(매수=추가매수, 보유, 매도=청산·비중축소), 관심 구분은 미보유(매수=신규진입, 관망, 매도=진입 회피).
-7) 출력은 아래 형식의 JSON 하나만. 마크다운 금지.
+1) 이 데이터에 있는 숫자·이름만 사용한다. 데이터에 없는 뉴스·실적·수치를 지어내지 않는다. 미국·일본은 개별 종목이 아니라 지수·ETF·섹터·테마 데이터만 있다.
+2) 분석 순서: 글로벌(미국·일본·매크로) → 국내 시황 → 업종 신뢰도 → 오늘의 주도주 → 반도체 외국인 수급 지속성. global_view와 stance_reason은 글로벌을 근거로 먼저 쓴다.
+3) sector_trust: "업종신뢰도" 목록의 업종을 이름 그대로 사용한다. 한국 업종이 오를 때 미국의 같은 섹터·테마도 오르면 신뢰도 있는 상승, 한국만 오르면 단독 상승으로 구분해 쓰고, reason에 한국 수치와 미국 5일·20일 수치를 함께 인용한다.
+4) leaders: "주도주후보" 목록의 code에서만 최대 8개. 오늘의종목 5개 기준(거래대금·상승률·무게주식수·시총·윗매물대 가벼운) 중 어디에 걸렸는지(등장)와 수급·업종을 근거로 왜 뜨거웠는지, 지속·약화 조건을 쓴다.
+5) semi_flow: "반도체_외국인수급"의 현물·선물·프로그램·공매도·신용 수치와 "과거패턴" 통계(표본 수와 비율)를 인용해 오늘의 외국인 매매가 지속형인지 바로 팔고 이탈하는 단발형인지 판단한다. 내일 수급을 점으로 예측하지 말고 지속/이탈을 가르는 조건을 제시한다. 표본이 작으면 그렇다고 밝힌다. 데이터가 없으면 verdict는 "판단 유보".
+6) picks는 반드시 "후보종목"의 code에서만 정확히 5개 고른다. 주도주 표시(주도주=true) 종목을 우선하되 규칙점수·진입판정·업종 신뢰도·리스크를 종합한다. 같은 업종에 3개 이상 몰지 않는다. 진입판정이 "관망"·"매도"인 후보는 다른 후보가 부족할 때만 고르고 reason에 밝힌다.
+7) focus_sectors는 3개, 업종 목록의 이름 그대로. reason에는 국내 수치와 "미국연계" 수치를 함께 인용한다.
+8) 금액 단위는 억원, 등락은 %. 문장은 한국어 존댓말 없이 간결한 보고서체(평서문 '~다').
+9) 투자 권유가 아니라 분석 보조임을 전제로, 단정 대신 조건·근거를 분명히 쓴다.
+10) 출력은 아래 형식의 JSON 하나만. 마크다운 금지.
 형식:
 {SCHEMA_HINT}
 
@@ -545,6 +745,27 @@ def validate(res, D):
         return None, f"picks 중 후보 목록에 있는 code가 {len(picks)}개뿐 — 후보종목의 code만 정확히 5개"
     res["picks"] = picks[:5]
     finalize_mine(D, res)
+    leadc = {c["code"]: c for c in (D.get("주도주후보") or [])}
+    ld = []
+    for x in res.get("leaders") or []:
+        c = str(x.get("code", "")).strip() if isinstance(x, dict) else ""
+        if c in leadc and c not in [y["code"] for y in ld]:
+            x["code"] = c; x["name"] = leadc[c]["name"]; x["sector"] = leadc[c]["업종"]; x["chg"] = leadc[c]["등락%"]; x["appear"] = leadc[c]["등장"]
+            ld.append(x)
+    res["leaders"] = ld[:8]
+    tn = {t["업종"]: t for t in (D.get("업종신뢰도") or [])}
+    st = []
+    for x in res.get("sector_trust") or []:
+        if isinstance(x, dict) and x.get("name") in tn:
+            t = tn[x["name"]]; x["kr_chg"] = t.get("한국_오늘등락%"); x["us_tag"] = t.get("미국판정"); x["rule_trust"] = t.get("신뢰도")
+            if x.get("trust") not in ("높음", "보통", "낮음", "확인불가"): x["trust"] = t.get("신뢰도")
+            st.append(x)
+    res["sector_trust"] = st
+    sf = res.get("semi_flow")
+    if isinstance(sf, dict):
+        if sf.get("verdict") not in ("지속", "이탈 주의", "판단 유보"): sf["verdict"] = "판단 유보"
+        sf["rule"] = (D.get("반도체_외국인수급") or {}).get("코드판정")
+    res.setdefault("global_view", "")
     res["focus_sectors"] = [s for s in (res.get("focus_sectors") or []) if s.get("name") in secnames][:3]
     ut = D.get("_us_link_txt") or {}
     for grp in (res["focus_sectors"], (res.get("sectors") or {}).get("strong") or [], (res.get("sectors") or {}).get("weak") or [], res.get("avoid") or []):
