@@ -464,6 +464,7 @@ function createAuto(deps) {
     for (const r of pool.rows) {
       if (!r || !r.code || EXCL_NAME.test(r.name || '') || (held && held.has(r.code)) || !(r.price > 0)) continue;
       if (top && !top.codes.has(r.code)) continue;   // 노필터 상승 상위 70 밖
+      if (!/^\d{5}0$/.test(r.code) || /(우|우B|우\(전환\)|[0-9]우)$|리츠|REIT|맥쿼리인프라|ETF/i.test(r.name || '')) continue;   // 일반종목(보통주)만 — 우선주·리츠·ETF류 제외
       const ev = IG.evaluate(r, pool.get(r.code), { ...P, optMin: 0 }, min);
       if (!ev.pass && r.changePct > 0) dg.push({ code: r.code, name: r.name, stage: 'eval', fails: ev.fails.length ? ev.fails : ev.unknown, v: { ...dv(r), riseWin: ev.m.riseWin, amtRatio: ev.m.amtRatio, minAmt: ev.m.minAmt, gap: ev.m.gapPct } });
       if (ev.pass) cand.push({ r, ev }); else if (ev.fails.length && rejected.length < 400) rejected.push({ code: r.code, name: r.name, changePct: r.changePct, fails: ev.fails, amt: r.amt });
