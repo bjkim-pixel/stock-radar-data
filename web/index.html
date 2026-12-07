@@ -1999,7 +1999,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="note" style="margin-bottom:8px" id="laCrit"></div>
     <div class="dfrow" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><span class="qf seg" id="laDay" style="display:inline-flex"><button class="fchip" data-v="live" aria-pressed="true">오늘(실시간)</button></span><span id="laDayNote" style="font-size:12px;color:var(--mute,#888)"></span></div>
     <div class="dfrow" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><span class="qf seg" id="laSort" style="display:inline-flex"><button class="fchip" data-v="amt" aria-pressed="true">거래대금 상위</button><button class="fchip" data-v="up">상승률 상위</button><button class="fchip" data-v="down">하락률 상위</button><button class="fchip" data-v="amtup">거래대금 · 상승 0%↑</button><button class="fchip" data-v="hot">대금 2000억↑ · 8%↑ 모아보기</button></span>
-      <span class="qf seg" id="laKind" style="display:inline-flex"><button class="fchip" data-v="" aria-pressed="true">전체</button><button class="fchip" data-v="일반">일반</button><button class="fchip" data-v="ETF">ETF(레버리지·인버스 포함)</button></span>
+      <span class="qf seg" id="laKind" style="display:inline-flex"><button class="fchip" data-v="">전체</button><button class="fchip" data-v="일반" aria-pressed="true">일반</button><button class="fchip" data-v="ETF">ETF(레버리지·인버스 포함)</button></span>
       <button class="btn" id="laGo">불러오기</button></div>
     <div style="margin:4px 0;font-size:12px;color:var(--mute,#888)">종목명 너비 <input type="range" id="laNmW" min="40" max="360" value="90" style="vertical-align:middle;width:140px"></div>
     <style>#v-lall table{width:100%;min-width:0!important;table-layout:auto}#v-lall th,#v-lall td{padding:5px 3px!important;font-size:11px;white-space:nowrap}#v-lall th:first-child,#v-lall td:first-child{width:24px}</style>
@@ -3513,7 +3513,7 @@ function liveFcPass(x){
 }
 
 /* 노필터 종목 리스트: 릴레이 /live-all (한 번 조회, 자동 갱신 없음). 전체·일반 = KIS 순위 코스피·코스닥 합쳐 상위 70(필터 없음), ETF = 사이트가 추적하는 ETF 전 종목 실시간 시세에서 정렬 상위 70 */
-S.la=S.la||{sort:"amt",kind:"",rows:[],at:0,busy:false,etf:false,day:"live",dates:[],hist:{}};
+S.la=S.la||{sort:"amt",kind:"일반",rows:[],at:0,busy:false,etf:false,day:"live",dates:[],hist:{}};
 const LA_SORT={up:"등락률이 큰 순(전일 종가 대비)",down:"등락률이 낮은(하락이 큰) 순",amt:"오늘 누적 거래대금이 큰 순",amtup:"오늘 누적 거래대금이 큰 순 중 등락률 0% 이상(상승·보합)만",hot:"거래대금 2000억원 이상 + 등락률 +8% 이상만 모아 등락률이 큰 순"};
 function laCrit(){
   const L=S.la;
