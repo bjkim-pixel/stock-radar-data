@@ -15,12 +15,13 @@ drop policy if exists "read_owner" on public.gap_open; create policy "read_owner
 drop policy if exists "owner_only" on public.gap_open; create policy "owner_only" on public.gap_open as restrictive for select to authenticated using ((select public.is_owner()));
 """)
 recent = "--recent" in sys.argv
-where = "and trade_date >= (select max(trade_date) from public.daily_price) - 14" if recent else ""
+where = "and trade_date >= (select max(trade_date) from public.daily_price) - " + ("14" if recent else "92")   # 2026-12-09: Supabase 무료(500MB) 용량 때문에 최근 3개월만 보관
 cur.execute(f"""
 insert into public.gap_open(code,trade_date,prev_close,open,close,gap_pct,oc_pct,trade_amount)
 select code,trade_date,prev_close,open,close,gap_pct,oc_pct,trade_amount from public.v_gap_open where true {where}
 on conflict(code,trade_date) do update set prev_close=excluded.prev_close, open=excluded.open, close=excluded.close, gap_pct=excluded.gap_pct, oc_pct=excluded.oc_pct, trade_amount=excluded.trade_amount
 """)
-cur.execute("delete from public.gap_open where extract(dow from trade_date) in (0,6)")  # 휴장·주말 행 제외
+cur.execute("delete from public.gap_open where extract(dow from trade_date) in (0,6)")
+cur.execute("delete from public.gap_open where trade_date < (select max(trade_date) from public.daily_price) - 92")  # 3개월보다 오래된 행 삭제  # 휴장·주말 행 제외
 cur.execute("select count(*), min(trade_date)::text, max(trade_date)::text from public.gap_open")
 open("gap361.md", "w", encoding="utf-8").write(f"# gap_open {'갱신' if recent else '생성'}\n{cur.fetchone()}\n")
