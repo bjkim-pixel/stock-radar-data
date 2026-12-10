@@ -5193,7 +5193,17 @@ function lineChart(host,series,labels,opt={}){
       if(op.length>1)svg.appendChild(el("path",{d:op.map((o,k)=>`${k?"L":"M"}${X(o.i).toFixed(1)},${Yo(o.v).toFixed(1)}`).join(""),fill:"none",stroke:oc,"stroke-width":1.8,"stroke-linecap":"round","stroke-linejoin":"round"}));
       op.forEach(o=>svg.appendChild(el("circle",{cx:X(o.i),cy:Yo(o.v),r:2.6,fill:oc,stroke:css("--surface"),"stroke-width":1})));
       const lo=op.at(-1),t=el("text",{x:Math.min(W-P.r-4,X(lo.i)+6),y:Yo(lo.v)-8,"text-anchor":X(lo.i)>W-P.r-90?"end":"start","font-size":9.5,"font-weight":700,fill:oc,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});
-      t.textContent=`${opt.ov.n||""} ${opt.ov.ft?opt.ov.ft(lo.v):N(lo.v,0)}`;svg.appendChild(t);
+      t.textContent=opt.ov.lastT||`${opt.ov.n||""} ${opt.ov.ft?opt.ov.ft(lo.v):N(lo.v,0)}`;svg.appendChild(t);
+      /* 통장수 최고·최저 점에 날짜와 값 표시(마지막 점이 최고·최저면 따로 그리지 않고 오늘 라벨에 붙임) */
+      if(op.length>1&&opt.ov.d){
+        const mx=op.reduce((a,b)=>b.v>a.v?b:a),mn=op.reduce((a,b)=>b.v<a.v?b:a),ft=opt.ov.ft||(x=>N(x,0)),fd=d=>d?`${+d.slice(5,7)}/${+d.slice(8,10)}`:"";
+        [[mx,"최고",-1],[mn,"최저",1]].forEach(([o,tag,dir])=>{
+          if(mx.v===mn.v)return;
+          if(o.i===lo.i){t.textContent+=` · ${tag}`;return;}
+          const tx=el("text",{x:X(o.i)+(X(o.i)>W-P.r-110?-7:7),y:Yo(o.v)+(dir<0?4:12),"text-anchor":X(o.i)>W-P.r-110?"end":"start","font-size":9.5,"font-weight":700,fill:oc,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});
+          tx.textContent=`${tag} ${fd(opt.ov.d[o.i])} ${ft(o.v)}`;svg.appendChild(tx);
+          svg.appendChild(el("circle",{cx:X(o.i),cy:Yo(o.v),r:4.2,fill:"none",stroke:oc,"stroke-width":1.6}));});
+      }
     }
   }
   /* opt.bands = [{lo,hi,c,label}]: 가격대 띠(예: 개인 매물대) — 차트 범위 밖은 잘라 그림 */
@@ -11977,9 +11987,13 @@ function smxDraw(all,win,E){
   /* 키움 보유 계좌수(통장수, 주 단위 스냅샷): 스냅샷 날짜 이전의 마지막 거래일에 점을 찍음 */
   let ov=null;
   {const acc=E.kwCode&&kwAccGet(E.kwCode);
-   if(acc&&acc.length){const v=new Array(rows.length).fill(null);
-     acc.forEach(a=>{let j=-1;for(let i=0;i<rows.length;i++){if(rows[i].trade_date<=a.snap_date)j=i;else break;}if(j>=0)v[j]=a.accounts;});
-     if(v.some(x=>x!=null))ov={v,n:"통장수",c:"--down",ft:x=>N(x,0)};}}
+   if(acc&&acc.length){const v=new Array(rows.length).fill(null),dd=new Array(rows.length).fill(null);
+     acc.forEach(a=>{let j=-1;for(let i=0;i<rows.length;i++){if(rows[i].trade_date<=a.snap_date)j=i;else break;}if(j>=0){v[j]=a.accounts;dd[j]=String(a.snap_date).slice(0,10);}});
+     if(v.some(x=>x!=null)){
+       /* 오늘자(마지막 스냅샷) 라벨: 날짜 통장수 값(8월 대비 %) — 8월 기준일은 종목 표와 같은 값(kwBaseOf) */
+       const md2=d=>d?`${+d.slice(5,7)}/${+d.slice(8,10)}`:"",last=acc[acc.length-1],b8=kwBaseOf(acc.map(a=>String(a.snap_date).slice(0,10)),8),base=b8?acc.find(a=>String(a.snap_date).slice(0,10)===b8):null;
+       ov={v,d:dd,n:"통장수",c:"--down",ft:x=>N(x,0),
+         lastT:`${md2(String(last.snap_date).slice(0,10))} 통장수 ${N(last.accounts,0)}${base&&base.accounts>0?`(8월 ${N(last.accounts/base.accounts*100,0)}%)`:""}`};}}}
   lineChart(E.a,[{n:"외+기 누적",v:m.combo,c:"--up"}],labels,
     {...CW,ov,h:cp?190:230,zero:true,monthTicks:true,labelEnds:false,pts,shadeFrom:m.build>0&&m.since>0?m.pk:null,ft:v=>pm(v,0)+"억",bg:bgx});
   E.legend.innerHTML=m.subj.map(x=>`<span><i style="display:inline-block;width:10px;height:3px;background:var(${x.c});vertical-align:middle;margin-right:3px"></i>${x.nm} <b class="${sgn(x.v[m.L])}">${f0(x.v[m.L])}</b><span class="faint">(고점 이후 <span class="${sgn(x.after)}">${f0(x.after)}</span>)</span></span>`).join("");
