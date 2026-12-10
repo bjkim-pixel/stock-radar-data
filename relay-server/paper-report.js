@@ -92,7 +92,7 @@ function computeReport({ fills = [], orders = [], positions = [], kospi = [], re
   const row = c => { if (!byCode.has(c)) byCode.set(c, { code: c, name: nameOf(c), buyAmt: 0, sellAmt: 0, realized: 0, costSold: 0, trades: 0, unrealized: 0, qty: 0 }); return byCode.get(c); };
   for (const f of F) { const r = row(f.code); if (f.side === 'buy') r.buyAmt += f.amount; else { r.sellAmt += f.amount; r.realized += f.realized || 0; r.costSold += f.amount - (f.realized || 0); } }
   for (const t of trips) row(t.code).trades++;
-  for (const p of positions) { const r = row(p.code); r.qty = p.qty; r.unrealized = p.last ? (p.last - p.avg) * p.qty : 0; }
+  for (const p of positions) { const r = row(p.code); r.qty = p.qty; r.unrealized = p.last ? (p.last - p.avg) * p.qty : 0; r.sid = lastBuy.get(p.code) || null; }   // sid: 지금 보유분을 마지막으로 산 전략(전략별 평가손익 집계용)
   const codes = [...byCode.values()].map(r => ({ ...r, buyAmt: Math.round(r.buyAmt), sellAmt: Math.round(r.sellAmt), realized: Math.round(r.realized), unrealized: Math.round(r.unrealized),
     realizedPct: r.costSold > 0 ? r2(r.realized / r.costSold * 100) : null, costSold: undefined }))
     .sort((a, b) => (b.realized + b.unrealized) - (a.realized + a.unrealized));
