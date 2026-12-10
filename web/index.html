@@ -12026,7 +12026,10 @@ function smxDraw(all,win,E){
   lineChart(E.a,[{n:"외+기 누적",v:m.combo,c:"--up"},...(indA?[{n:"개인 누적",v:indA,c:"--s3"}]:[])],labels,
     {...CW,ov,...(cp?{h:240,pl:58,pr:100}:{w:1180,h:468,pl:58,pr:110}),zero:true,monthTicks:true,labelEnds:false,pts,ft:v=>pm(v,0)+"억",bg:bgx});
   E.legend.innerHTML=m.subj.map(x=>`<span><i style="display:inline-block;width:10px;height:3px;background:var(${x.c});vertical-align:middle;margin-right:3px"></i>${x.nm} <b class="${sgn(x.v[m.L])}">${f0(x.v[m.L])}</b><span class="faint">(고점 이후 <span class="${sgn(x.after)}">${f0(x.after)}</span>)</span></span>`).join("");
-  lineChart(E.b,m.subj.map(x=>({n:x.nm,v:x.v,c:x.c})),labels,
+  /* 2026-12-10: 기타법인(자사주 직접 매수·계열사 등) 누적도 함께 — 하이닉스 자사주 수십조가 빠져 있었음. 진단 로직(m.subj)에는 넣지 않고 차트에만 표시 */
+  const _cb=rows[0]&&rows[0].corp_other_cum!=null&&rows.every(r=>r.corp_other_cum!=null)?rows.map(r=>(+r.corp_other_cum-+rows[0].corp_other_cum)/EOK):null;
+  if(_cb)E.legend.innerHTML+=`<span><i style="display:inline-block;width:10px;height:3px;background:var(--ma4);vertical-align:middle;margin-right:3px"></i>기타법인(자사주 등) <b class="${sgn(_cb.at(-1))}">${f0(_cb.at(-1))}</b></span>`;
+  lineChart(E.b,[...m.subj.map(x=>({n:x.nm,v:x.v,c:x.c})),...(_cb?[{n:"기타법인",v:_cb,c:"--ma4"}]:[])],labels,
     {...CW,...(cp?{h:200}:{w:1180,h:468,pl:58,pr:110}),zero:true,monthTicks:true,ft:v=>pm(v,0)+"억",
      pts:m.subj.filter(x=>!x.flat).map(x=>({i:x.own,s:m.subj.indexOf(x),c:x.c,r:4,t:x.rank?CM[x.rank]:""}))});
 }
