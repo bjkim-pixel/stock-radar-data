@@ -7870,7 +7870,7 @@ function stockFlowCum(rows){
 function stockFlowComboCells(p,cum){
   const c=cum[p];
   if(!c)return '<td class="dim">–</td><td class="dim">–</td>';
-  return `<td class="${sgn(c.amt)}" title="${c.date} 기준 누적">${pm(c.amt/EOK,0)}</td>`
+  return `<td class="${sgn(c.amt)}" title="${c.date} 기준 누적">${pm(c.amt/EOK,0)}억</td>`
     +(c.ratio==null?'<td class="dim">–</td>':`<td class="${sgn(c.ratio)}" title="${c.date}까지 일별 순매수 주식수÷상장주식수 누적">${pm(c.ratio,2)}%</td>`);
 }
 /* 기간 표 맨 아래: 최근 5거래일 일별 거래현황 (v_stock_chart 누적값의 일별 차분, 최신 날짜가 위) */
@@ -7880,11 +7880,11 @@ function flowDailyAppend(code){
   const rows=S.chart&&S.chart.code===code?S.chart.rows:null;if(!rows||rows.length<2)return;
   const dv=(i,k)=>k==="pgtr_net_amt"?(rows[i][k]==null?null:+rows[i][k]):((+rows[i][k]||0)-(i?(+rows[i-1][k]||0):0));
   const kk=k=>k==="program"?"pgtr_net_amt":k+"_cum";
-  let h='<tr class="fd"><td class="l faint" colspan="'+(3+STOCK_FLOW_SUBJ_COLS.length)+'" style="font-size:11px;text-align:left">최근 5거래일 일별 거래현황 (억원)</td></tr>';
+  let h='<tr class="fd"><td class="l" colspan="'+(3+STOCK_FLOW_SUBJ_COLS.length)+'" style="font-size:11px;font-weight:650;color:var(--ink-3);letter-spacing:.06em;text-align:left">최근 5거래일 일별 거래현황 (억원)</td></tr>';
   for(let i=rows.length-1;i>=Math.max(1,rows.length-5);i--){
     const r=rows[i],a=dv(i,"foreign_cum")+dv(i,"inst_cum"),ta=+r.trade_amount,v=+r.volume,mc=+r.market_cap,cl=+r.close;
     const ratio=(ta>0&&v>0&&mc>0&&cl>0)?a*v/ta/(mc/cl)*100:null;
-    const c=x=>x==null?'<td class="dim">–</td>':(Math.round(x/EOK)===0?'<td class="dim">0</td>':`<td class="${sgn(x)}">${pm(x/EOK,0)}</td>`);
+    const c=x=>x==null?'<td class="dim">–</td>':(Math.round(x/EOK)===0?'<td class="dim">0억</td>':`<td class="${sgn(x)}">${pm(x/EOK,0)}억</td>`);
     h+=`<tr class="fd"><td class="l">${r.trade_date.slice(5).replace("-","/")}</td>${c(a)}${ratio==null?'<td class="dim">–</td>':`<td class="${sgn(ratio)}">${pm(ratio,2)}%</td>`}${STOCK_FLOW_SUBJ_COLS.map(k=>c(dv(i,kk(k)))).join("")}</tr>`;
   }
   body.insertAdjacentHTML("beforeend",h);
@@ -7913,7 +7913,7 @@ async function loadStockFlowPeriods(code){
       const raw=r[k+"_"+p];
       if(raw==null)return `<td class="dim">–</td>`;
       const v=+raw/EOK;
-      return `<td class="${sgn(v)}">${pm(v,0)}</td>`;
+      return `<td class="${sgn(v)}">${pm(v,0)}억</td>`;
     }).join("");
     return `<tr><td class="l">${STOCK_FLOW_PERIOD[p]}</td>${stockFlowComboCells(p,cum)}${cells}</tr>`;
   }).join("");
