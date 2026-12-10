@@ -431,8 +431,6 @@ select,input[type=date],input[type=number],input[type=text]{width:100%;backgroun
 }
 
 .chart{position:relative}
-/* 2026-12-03: 종목상세의 거래량 차트 카드는 감춤 — 시장(KOSPI) 화면은 이 카드를 복제해 id 가 kdVolCard 라 영향 없음 */
-#dVolCard{display:none!important}
 .sv-h{margin:10px 0 4px;font-size:13px}
 .sv-tm{position:relative;width:100%;background:var(--surface-2);border-radius:8px;overflow:hidden;margin-bottom:6px}
 .sv-tm .hs{position:absolute;box-sizing:border-box;border:1.5px solid var(--surface);overflow:hidden}
@@ -2616,19 +2614,9 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="chart" id="dCombWt"></div>
   </div>
 
-  <div class="card" id="dVolCard"><h3>거래량<span class="r" id="dVolRange">2025-09-01~오늘</span></h3>
-    <div class="chart" id="dVolume"></div>
-  </div>
-
   <div class="card" id="dHourCard"><h3>시간대별 가격 <span class="r" style="font-weight:400;font-size:11px">1시간봉 · 최근 5거래일 · 14·15·18·20시 5분 수집 <a class="lk" id="dHourRf" style="margin-left:6px">새로고침</a></span></h3>
     <div class="qf seg" id="dHourDays" style="margin:6px 0 4px"></div>
     <div id="dHourBody"><div class="faint" style="font-size:12px">불러오는 중…</div></div>
-  </div>
-
-  <div class="card" id="dPgtrCard"><h3>프로그램 누적 순매수<span class="r" id="dPgtrRange">2025-09-01~오늘 · 억원</span></h3>
-    <div class="legend">
-      <span><i style="background:var(--ma3)"></i>프로그램</span></div>
-    <div class="chart" id="dPgtr"></div>
   </div>
 
   <div class="card"><h3>개인 매물대<span class="r" id="dProfileRange">2025-09-01~오늘 · 억원</span></h3>
@@ -10431,12 +10419,11 @@ function renderMinis(rp){
 }
 // ETF 상세: 수급 기반 카드는 숨기고 가격·이평선·거래량 카드만 보여줌
 function setDetailEtfMode(on){
-  const keep=new Set([$("#dPriceCard"),$("#dMaCard"),$("#dVolCard"),$("#dSel").closest(".card")]);
+  const keep=new Set([$("#dPriceCard"),$("#dMaCard"),$("#dSel").closest(".card")]);
   $$("#v-detail .card,#trdDetail .card").forEach(c=>{
     if(c.parentElement&&c.parentElement.closest(".card"))return;   // 카드 안의 작은 타일은 제외
     if(!keep.has(c))c.style.display=on?"none":"";
   });
-  const t=$("#dVolCard h3");if(t&&on)t.firstChild.textContent="거래량";
 }
 // 가격·거래량·투자자별 누적 순매수 — #dStart~#dEnd로 고른 기간만 다시 그립니다
 // (전체 데이터는 이미 S.chart.rows에 있으니 네트워크 재조회 없이 즉시 갱신됩니다).
@@ -10451,8 +10438,6 @@ function renderRangeCharts(){
   $("#dPriceRange").textContent=rangeTxt;
   $("#dProfileRange").textContent=`${rangeTxt} · 억원`;
   $("#dProfileInstRange").textContent=`${rangeTxt} · 억원`;
-  $("#dVolRange").textContent=rangeTxt;
-  $("#dPgtrRange").textContent=`${rangeTxt} · 억원`;
   $("#dFlowRange").textContent=`${rangeTxt} · 억원`;
   const maxClose=Math.max(...rp.map(r=>+r.close));
   /* 가격 차트 덧그림: 현재가 위 개인 순매수 매물대 상위 2곳(띠) + 외+기 매집 저점·고점(점) */
@@ -10497,9 +10482,6 @@ function renderRangeCharts(){
   };
   S._drawPrice=drawPrice;S._drawPrice2=drawPrice2;drawPrice();
   if(S.chart.etf){
-    {const vc_=$("#dVolProfCard");if(vc_)vc_.style.display="none";}
-    volumeBars($("#dVolume"),rp.map(r=>+r.volume),rlb,
-      {bg:rp.map(r=>+r.close),bgPanel:true,h:468,w:1180,pr:96,monthTicks:true,marks:true,c:"--ma3",fy:v=>N(v/10000,0)+"만",ft:v=>N(v)+"주"});
     try{renderMaCard();}catch(e){console.error("ma card",e);}
     $("#dEarnCard").style.display="none";$("#dDivCard").style.display="none";$("#dDartCard").style.display="none";$("#dOpgLg").innerHTML="";
     return;
@@ -10514,28 +10496,10 @@ function renderRangeCharts(){
   profileChart($("#dProfileInst"),profInst,
     {h:480,w:1180,pr:150,pl:84,fx:v=>N(v,0)+"억",hideNeg:true,subj:"외국인+기관 순매수",aboveSum:aboveSupply(rows,r=>(+r.foreign_net||0)+(+r.inst_net||0))});
   $("#dProfileInstTop").innerHTML=topBucketsHtml(profInst,5,"외국인+기관");
-  if($("#dVolProf"))try{   /* 2026-12-10: 전체 매물대(거래량) 카드 삭제 — 카드가 없으면 건너뜀 */
-    const vp=buildVolProfile(rows,30),vr=$("#dVolProfRange");
-    if(vr)vr.textContent=`${fullTxt} · 전체 누적 · 거래량 비중`;
-    if(vp){
-      profileChart($("#dVolProf"),vp.buckets,{h:520,w:1180,pr:130,pl:84,fx:v=>N(v,0)+"%",fv:(v,b)=>N(v,1)+"% · "+fmtEokJo(b.amt),subj:"거래량 비중·금액",noSum:true,
-        colorFn:b=>b.cur?"--ink-3":(b.lo>=vp.cur?"--up":"--down")});
-      $("#dVolProfSum").innerHTML=`현재가 위 ${N(vp.above,1)}% (${fmtEokJo(vp.aboveAmt)}) · 현재가 아래 ${N(vp.below,1)}% (${fmtEokJo(vp.belowAmt)}) · 현재가 구간 ${N(100-vp.above-vp.below,1)}%`;
-    }else{$("#dVolProf").innerHTML='<div class="load">데이터 없음</div>';$("#dVolProfSum").textContent="";}
-  }catch(e){console.error("volprof",e);}
   {const k=`${S.chart.code||""}|${rp[0].trade_date}|${rp.at(-1).trade_date}`;if(S.wtKey!==k){S.wtKey=k;S.wtWin=null;}   // 종목·전체 기간이 바뀌면 무게/주식수 자체 기간 선택은 풀고 위 기간을 따름
   S.rangeRp=rp;}
   renderWeight(rp);
-  volumeBars($("#dVolume"),rp.map(r=>+r.volume),rlb,
-    {bg:rp.map(r=>+r.close),bgPanel:true,h:468,w:1180,pr:96,monthTicks:true,marks:true,c:"--ma3",fy:v=>N(v/10000,0)+"만",ft:v=>N(v)+"주"});
   const rb=rp[0];
-  // 프로그램도 다른 수급주체와 동일하게 "선택 구간 시작 대비 누적"으로 표시
-  // (rcum과 같은 방식 — v_stock_chart.pgtr_cum은 상장 이후 전체 누적이라
-  //  구간 시작값을 빼서 리베이스합니다).
-  const rpgtr=rp.map(r=>r.pgtr_cum!=null&&rb.pgtr_cum!=null?(+r.pgtr_cum-+rb.pgtr_cum)/EOK:null);
-  lineChart($("#dPgtr"),[{n:"프로그램",v:rpgtr,c:"--ma3"}],rlb,
-    {h:468,w:1180,pr:96,zero:true,marks:true,monthTicks:true,
-      fy:v=>N(v,0),fm:v=>pm(v,0)+"억",ft:v=>pm(v,0)+"억"});
   const rcum=k=>rp.map(r=>(+r[k]-+rb[k])/EOK);
   lineChart($("#dFlow"),[
     {n:"외국인",v:rcum("foreign_cum"),c:"--s1"},
@@ -12144,11 +12108,10 @@ function smxDrawB(rows,E,cp,CW){
 // 스마트머니 매집·이탈 진단 → 수급 주체별 누적 순서로 주요주주 카드 바로 아래로
 // 최종 순서: 주요주주(5% 대량보유자 포함) → 공시 → 스마트머니 매집·이탈 진단 → 수급 주체별 누적 → 개인 매물대 → 외국인+기관 매물대
 {const oc=$("#dOwnCard"),dc=$("#dDartCard"),sc=$("#dSmxCard"),mc=$("#dMinisCard"),p1=$("#dProfile")&&$("#dProfile").closest(".card"),p2=$("#dProfileInst")&&$("#dProfileInst").closest(".card");
- if(oc&&dc&&sc&&mc&&p1&&p2){oc.after(dc);const mjc=$("#dMajorCard");if(mjc)oc.after(mjc);dc.after(sc);sc.after(mc);mc.after(p1);p1.after(p2);const vpc=$("#dVolProfCard");if(vpc)p2.after(vpc);}}
+ if(oc&&dc&&sc&&mc&&p1&&p2){oc.after(dc);const mjc=$("#dMajorCard");if(mjc)oc.after(mjc);dc.after(sc);sc.after(mc);mc.after(p1);p1.after(p2);}}
 {const pc2=$("#dPrice2Card"),dc2=$("#dDartCard");if(pc2&&dc2)dc2.before(pc2);}   /* 공시(DART) 카드 바로 위: 위 블록이 공시 카드를 옮기므로 그 뒤에 맞춘다 */
 // 무게/주식수 차트를 수급 주체별 누적 카드 안, 외국인+기관합계 미니차트 위로(카드 테두리 없이 블록으로)
-{const pc=$("#dPgtrCard"),mg=$("#dMinis");if(pc&&mg){pc.style.cssText="display:none";mg.after(pc);}}
-{const vc=$("#dVolCard"),ec=$("#dEarnCard"),hc=$("#dHourCard");if(vc&&ec)ec.before(vc);if(vc&&hc)vc.after(hc);{const fc=$("#dFlowCard"),pc=$("#dFlowPerCard");if(hc&&fc&&pc){hc.after(fc);fc.after(pc);}}{const cc=$("#dCombCard");if(cc&&vc)vc.before(cc);}}
+{const ec=$("#dEarnCard"),hc=$("#dHourCard");if(hc&&ec)ec.before(hc);{const fc=$("#dFlowCard"),pc=$("#dFlowPerCard");if(hc&&fc&&pc){hc.after(fc);fc.after(pc);}}{const cc=$("#dCombCard");if(cc&&hc)hc.before(cc);}}   /* 2026-12-10: 숨겨 두던 거래량 카드(dVolCard) 삭제 — 시간대별 가격 카드를 기준으로 순서 유지 */
 {const wc=$("#dWeightCard"),mg=$("#dMinis");if(wc&&mg){wc.style.cssText="border:none;box-shadow:none;padding:0;margin:0 0 12px;background:none";mg.before(wc);}}
 /* 실적·배당·이사회·주요주주 카드는 기본 접힘 — 제목을 누르면 펼침(종목을 바꿔도 펼침 상태 유지) */
 ["#dEarnCard","#dDivCard","#dBoardCard","#dOwnCard"].forEach(id=>{const c=$(id);if(!c)return;c.classList.add("fold","collapsed");
@@ -12276,13 +12239,6 @@ function renderMaCard(){
     rects+=`<rect x="${(k*bw).toFixed(2)}" y="0" width="${(bw+.4).toFixed(2)}" height="${H}" fill="${col[x.st]}" opacity="${x.st==="mix"?.25:.85}"><title>${rows[i].trade_date} ${lab[x.st]}</title></rect>`;});
   $("#dMaStrip").innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:${H}px;display:block;border-radius:4px;background:var(--surface)" role="img" aria-label="이평선 정렬 이력">${rects}</svg>
     ${maMonthAxis(rows,idx)}`;
-  // 이평선 값 표 (종가 → 5·10·20·60·120·200 기간 순)
-  const close=+rows[lastI].close;
-  const tr=avail.map(p=>{
-    const v=ma[p][lastI],v5=lastI>=5?ma[p][lastI-5]:null;
-    const gap=(close/v-1)*100,sl=v5!=null?(v/v5-1)*100:null;
-    return `<tr><td class="l">MA${p}</td><td>${N(v)}</td><td class="${gap>=0?"up":"down"}">${pm(gap,1)}%</td><td class="${sl==null?"":(sl>=0?"up":"down")}">${sl==null?"–":pm(sl,2)+"%"}</td></tr>`;}).join("");
-  /* 이평선 값 표 삭제 */
 }
 $$("#dMaSet button").forEach(b=>b.onclick=()=>{S.dMaMin=+b.dataset.v;try{renderMaCard();}catch(e){console.error(e);}});
 
