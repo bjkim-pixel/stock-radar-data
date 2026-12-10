@@ -2538,10 +2538,9 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="legend" style="margin:2px 0 0"><span><i style="background:var(--ink)"></i>종가</span><span><i style="background:var(--s3)"></i>SM 평단(보라 점선)</span></div>
     <div id="dSmSigLeg"></div>
     <details class="smlogic"><summary>국면·신호 읽는 법 (B1·S2 등이 무슨 뜻인가)</summary><div id="dSmGuide"></div></details>
-    <div class="grid2" style="margin-top:12px">
+    <div style="margin-top:12px">
       <div><div class="faint" style="font-size:11.5px;margin-bottom:4px"><b>매집/분산</b> — 구간 시작 대비 누적 순매수 주식수 ÷ 상장주식수(%) · 두 선이 벌어지면 매집, 좁혀지면 분산 · 회색 = 종가(최고·최저·종가 가격 표시) · 주황 점선 = 2026-08 이후 박스권 상·하단</div><div class="chart" id="dSmFlow"></div>
         <div class="legend" style="margin:6px 0 0"><span><i style="background:var(--good)"></i>스마트머니(외국인+투신+사모+연기금)</span><span><i style="background:var(--down)"></i>개인</span><span><i style="background:var(--axis)"></i>종가</span><span><i class="bx" style="border:1.5px dashed var(--warn)"></i>박스권(2026-08~) 상·하단</span></div></div>
-      <div><div class="faint" style="font-size:11.5px;margin-bottom:4px"><b>SM 매물대</b> — 가격대별 스마트머니 순매수 합(억원) · 현재가 아래 물량이 많을수록 지지</div><div class="chart" id="dSmProfile"></div></div>
     </div>
     <div class="note">위 기간 입력을 따릅니다. 주체·판정 구간을 바꾸면 이 카드만 다시 계산합니다(스마트머니 탭 목록은 기본값 외국인+투신+사모+연기금·120일 고정).
       보유·평단은 순매수 금액 ÷ 당일 평균가로 추정한 수량 기준이라 실제 보유와 차이가 있을 수 있습니다.</div>
@@ -11173,11 +11172,6 @@ function renderSmCard(){
     {h:468,w:1180,pr:110,pl:58,zero:true,labelEnds:false,monthTicks:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,2)+"%",fm:v=>pm(v,2)+"%",
      bg:{v:rs.map(x=>x.close),n:"종가",ft:v=>N(v)+"원",marks:true,
          boxFrom:(i=>i<0?null:i)(rs.findIndex(x=>x.date>=SM_BOX_FROM))}});
-  const chartRows=rows.slice(i0,i1+1).map((r,k)=>({...r,_sm:rrows[k].sm}));
-  const allRows=rows.map((r,k)=>({...r,_sm:sr[k].sm}));
-  const prof=buildPriceProfile(chartRows,24,r=>r._sm);
-  profileChart($("#dSmProfile"),prof,{h:300,w:580,pr:110,pl:70,fx:v=>N(v,0)+"억",hideNeg:true,subj:"스마트머니 순매수",
-    aboveSum:aboveSupply(allRows,r=>r._sm)});
 }
 
 
