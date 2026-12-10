@@ -2592,11 +2592,11 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <button class="fchip" data-v="126" aria-pressed="true">6개월</button>
       <button class="fchip" data-v="all" aria-pressed="false">전체</button>
     </div>
-    <div class="faint" style="font-size:11.5px;margin:4px 0">위 = 녹색 선 외+기 누적(스마트머니) 순매수(기간 시작=0, 억원, 캔들 뒤) · 캔들 = 일봉(빨강 상승·파랑 하락) / 아래 = 무게/주식수 막대(외+기 순매수 ÷ 상장주식수, %, 마이너스는 0선 아래) · ①②③ = 무게 큰 날 TOP 3</div>
+    <div class="faint" style="font-size:11.5px;margin:4px 0">위 = 빨간 선 외+기 누적(스마트머니) 순매수(기간 시작=0, 억원, 캔들 뒤) · 캔들 = 일봉(빨강 상승·파랑 하락) / 아래 = 무게/주식수 막대(외+기 순매수 ÷ 상장주식수, %, 마이너스는 0선 아래) · ①②③ = 무게 큰 날 TOP 3</div>
     <div id="dCombLg" style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;margin:2px 0 4px;color:var(--ink-2)">
       <span><i style="display:inline-block;width:8px;height:12px;background:var(--up);vertical-align:-2px;margin-right:4px"></i>상승 캔들(종가≥시가)</span>
       <span><i style="display:inline-block;width:8px;height:12px;background:var(--down);vertical-align:-2px;margin-right:4px"></i>하락 캔들</span>
-      <span><i style="display:inline-block;width:18px;height:0;border-top:2.5px solid var(--good);vertical-align:3px;margin-right:4px"></i>외+기 누적(스마트머니, 억원 · 오른쪽 값)</span>
+      <span><i style="display:inline-block;width:18px;height:0;border-top:2.5px solid var(--up);vertical-align:3px;margin-right:4px"></i>외+기 누적(스마트머니, 억원 · 오른쪽 값)</span>
       <span><i style="display:inline-block;width:14px;height:10px;background:var(--down);opacity:.35;vertical-align:-1px;margin-right:4px"></i><i style="display:inline-block;width:14px;height:10px;background:var(--warn);opacity:.35;vertical-align:-1px;margin-right:4px"></i>개인 매물대 1·2위(현재가 위 개인 순매수 최다 가격대)</span>
       <span><i style="display:inline-block;width:18px;height:0;border-top:1.5px dotted var(--ink-2);vertical-align:3px;margin-right:4px"></i>가격 눈금(10분할, 왼쪽 원)</span>
     </div>
@@ -11849,14 +11849,14 @@ function combDraw(host,wt,rows,code,win,again,marks){
   const cd=hasO?{o:wr.map(r=>om[r.trade_date]??+r.close),h:wr.map(r=>+r.high),l:wr.map(r=>+r.low),c:wr.map(r=>+r.close)}:null;
   const cbands=[];try{const cur=+rows.at(-1).close;buildPriceProfile(rows,24,r=>+r.individual_net||0).filter(b=>b.lo>=cur&&b.v>0).sort((x,y)=>y.v-x.v).slice(0,2).forEach((b,k)=>cbands.push({lo:b.lo,hi:b.hi,c:k?"--warn":"--down",label:`개인 매물대 ${k+1}위 ${N(b.lo,0)}~${N(b.hi,0)}원 · ${N(b.v,0)}억`}));}catch(e){console.error("개인 매물대",e);}
   const evMarks=(marks||[]).map(m=>({i:wr.findIndex(r=>r.trade_date===m.d),t:m.t,col:m.col})).filter(m=>m.i>=0);
-  volumeBars(host,wps,lb,{h:468,w:1180,pr:96,cbands,evMarks,monthTicks:true,noBars:true,line:{v:fiLine,c:"--good",n:"외+기 누적",ft:v=>pm(v,0)+"억"},...(cd?{candles:cd}:{bg:wr.map(r=>+r.close)}),ft:v=>pm(v,1)+"%"});
+  volumeBars(host,wps,lb,{h:468,w:1180,pr:96,cbands,evMarks,monthTicks:true,noBars:true,line:{v:fiLine,c:"--up",n:"외+기 누적",ft:v=>pm(v,0)+"억"},...(cd?{candles:cd}:{bg:wr.map(r=>+r.close)}),ft:v=>pm(v,1)+"%"});
   if(wt)volumeBars(wt,wps,lb,{h:230,w:1180,pr:96,monthTicks:true,marks:true,flags,evMarks:evMarks.map(m=>({...m,t:""})),bipolarFit:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
   return {first:wr[0].trade_date,last:wr.at(-1).trade_date,n:wr.length};
 }
 const COMB_LEGEND=`<div id="dCombLg" style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;margin:2px 0 4px;color:var(--ink-2)">
       <span><i style="display:inline-block;width:8px;height:12px;background:var(--up);vertical-align:-2px;margin-right:4px"></i>상승 캔들(종가≥시가)</span>
       <span><i style="display:inline-block;width:8px;height:12px;background:var(--down);vertical-align:-2px;margin-right:4px"></i>하락 캔들</span>
-      <span><i style="display:inline-block;width:18px;height:0;border-top:2.5px solid var(--good);vertical-align:3px;margin-right:4px"></i>외+기 누적(스마트머니, 억원 · 오른쪽 값)</span>
+      <span><i style="display:inline-block;width:18px;height:0;border-top:2.5px solid var(--up);vertical-align:3px;margin-right:4px"></i>외+기 누적(스마트머니, 억원 · 오른쪽 값)</span>
       <span><i style="display:inline-block;width:14px;height:10px;background:var(--down);opacity:.35;vertical-align:-1px;margin-right:4px"></i><i style="display:inline-block;width:14px;height:10px;background:var(--warn);opacity:.35;vertical-align:-1px;margin-right:4px"></i>개인 매물대 1·2위(현재가 위 개인 순매수 최다 가격대)</span>
       <span><i style="display:inline-block;width:18px;height:0;border-top:1.5px dotted var(--ink-2);vertical-align:3px;margin-right:4px"></i>가격 눈금(10분할, 왼쪽 원)</span>
     </div>`;
