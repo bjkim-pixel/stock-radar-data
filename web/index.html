@@ -16331,11 +16331,15 @@ function trdCodeDaily(R,c){
     else{a.sn++;a.sq+=f.qty||0;a.sa+=f.amount||0;const z=f.realized||0;a.rz+=z;a.cost+=(f.amount||0)-z;}
     g.set(f.day,a);}
   const L=[...g.values()].sort((a,b)=>a.day<b.day?1:-1);
-  const head=`<div class="trd-hh"><div class="c0"><span>날짜</span><div class="q"><span>매수·매도(건)</span></div></div><div class="c"><span>실현손익</span><span>수익률(%)</span></div><div class="c"><span>매수금액</span><span>매도금액</span></div><div class="c"><span>매수수량</span><span>매도수량</span></div></div>`;
+  /* 잔여 주식수: 기간 끝이 오늘이면 지금 보유수량에서 거꾸로 되짚고, 지난 기간이면 기간 시작 0주에서 더해 감 */
+  const P=TRD.repP||{},today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),anch=!P.from||(P.to||"")>=today;
+  if(anch){let bal=c.qty||0;for(const a of L){a.bal=bal;bal-=a.bq-a.sq;}}
+  else{let bal=0;for(let i=L.length-1;i>=0;i--){bal+=L[i].bq-L[i].sq;L[i].bal=bal;}}
+  const head=`<div class="trd-hh"><div class="c0"><span>날짜</span><div class="q"><span>매수·매도(건)</span></div></div><div class="c"><span>실현손익</span><span>수익률(%)</span></div><div class="c"><span>매수금액</span><span>매도금액</span></div><div class="c"><span>매수수량</span><span>매도수량</span></div><div class="c"><span>잔여</span><span>주식수</span></div></div>`;
   const rows=L.map(a=>{const pct=a.sn&&a.cost>0?a.rz/a.cost*100:null;
-    return `<div class="r trd-fr"><div class="c0"><div class="nm">${trdEsc(trdPeriodLabel(a.day,"day"))}</div><div class="q"><span>${N(a.bn)} · ${N(a.sn)}</span></div></div><div class="c ${a.sn?trdCls(a.rz):""}"><b>${a.sn?trdSgn(a.rz):"–"}</b><b>${pct==null?"–":trdPct(pct)}</b></div><div class="c"><b class="${a.ba?"up":""}">${a.ba?trdFmtAmt(a.ba):"–"}</b><span class="${a.sa?"down":""}">${a.sa?trdFmtAmt(a.sa):"–"}</span></div><div class="c"><b>${a.bq?N(a.bq)+"주":"–"}</b><span>${a.sq?N(a.sq)+"주":"–"}</span></div></div>`;}).join("");
+    return `<div class="r trd-fr"><div class="c0"><div class="nm">${trdEsc(trdPeriodLabel(a.day,"day"))}</div><div class="q"><span>${N(a.bn)} · ${N(a.sn)}</span></div></div><div class="c ${a.sn?trdCls(a.rz):""}"><b>${a.sn?trdSgn(a.rz):"–"}</b><b>${pct==null?"–":trdPct(pct)}</b></div><div class="c"><b class="${a.ba?"up":""}">${a.ba?trdFmtAmt(a.ba):"–"}</b><span class="${a.sa?"down":""}">${a.sa?trdFmtAmt(a.sa):"–"}</span></div><div class="c"><b>${a.bq?N(a.bq)+"주":"–"}</b><span>${a.sq?N(a.sq)+"주":"–"}</span></div><div class="c"><b>${N(a.bal)}주</b></div></div>`;}).join("");
   const note=(R.fills||[]).length>=1500?'<div class="faint" style="font-size:11px;padding:6px">체결은 최근 1,500건까지만 집계돼요. 기간을 좁혀 보세요.</div>':"";
-  return `<div class="x trd-fx"><div class="faint" style="font-size:11.5px;padding:2px 6px 6px">${trdEsc(c.name||trdNm(c.code))} · 일별 매수·매도 현황 <a class="lk au-nm" data-code="${trdEsc(c.code)}" style="margin-left:6px">종목상세 ↗</a></div>${L.length?head+rows:'<div class="faint" style="padding:8px 6px;font-size:12px">이 기간 체결 내역이 없습니다</div>'}${note}</div>`;
+  return `<div class="x trd-fx"><div class="faint" style="font-size:11.5px;padding:2px 6px 6px">${trdEsc(c.name||trdNm(c.code))} · 일별 매수·매도 현황 <a class="lk au-nm" data-code="${trdEsc(c.code)}" style="margin-left:6px">종목상세 ↗</a></div>${L.length?head+rows:'<div class="faint" style="padding:8px 6px;font-size:12px">이 기간 체결 내역이 없습니다</div>'}${anch?'':'<div class="faint" style="font-size:11px;padding:6px">잔여 주식수는 이 기간 시작 시점을 0주로 보고 더한 값이에요.</div>'}${note}</div>`;
 }
 function trdPerHtml(R){
   TRD.per=TRD.per||{mode:"day",open:null};
