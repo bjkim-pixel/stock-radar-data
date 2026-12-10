@@ -9129,7 +9129,7 @@ function wkMcapFairHtml(D,n){
   const pmx=Math.max(...all),pmn=Math.min(...all),rMx=rows[all.indexOf(pmx)],rMn=rows[all.indexOf(pmn)];
   rows.forEach(r=>{r.fair=r.idx*mean/r.pct;r.hi=r.idx*(mean+sd)/r.pct;r.lo=r.idx*(mean-sd)/r.pct;r.fmx=r.idx*pmx/r.pct;r.fmn=r.idx*pmn/r.pct;r.gap=(r.idx/r.fair-1)*100;});
   const R=rows.slice(-n),m=R.length,ds=R.map(r=>r.wk);
-  const W=760,H1=250,H2=110,GAP=12,PL=6,PR=64,PB=18,X=i=>PL+i/Math.max(1,m-1)*(W-PL-PR);
+  const W=760,H1=250,H2=110,GAP=12,PL=6,PR=74,PB=18,X=i=>PL+i/Math.max(1,m-1)*(W-PL-PR);
   const top=Math.max(...R.map(r=>Math.max(r.idx,r.fmx))),bot=Math.min(...R.map(r=>Math.min(r.idx,r.fmn)));
   const lg=v=>Math.log(v),l0=lg(bot*.95),l1=lg(top*1.05),Y1=v=>(l1-lg(v))/(l1-l0)*(H1-PB);
   let g="";
@@ -9137,12 +9137,12 @@ function wkMcapFairHtml(D,n){
   wkTicks(ds,n).forEach(([i,l,yr])=>{g+=`<text x="${X(i).toFixed(1)}" y="${H1+GAP+H2+14}" font-size="10" fill="var(--ink-${yr?2:3})" ${yr?'font-weight="700"':''} text-anchor="middle">${l}</text><line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="0" y2="${H1+GAP+H2-PB+4}" stroke="var(--axis)" stroke-width="${yr?.6:.3}" opacity=".5"/>`;});
   const pth=k=>R.map((r,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y1(r[k]).toFixed(1)).join("");
   const band=R.map((r,i)=>X(i).toFixed(1)+" "+Y1(r.hi).toFixed(1)).join("L")+"L"+R.map((r,i)=>X(m-1-i).toFixed(1)+" "+Y1(R[m-1-i].lo).toFixed(1)).join("L");
-  g+=`<path d="${pth("fmx")}" fill="none" stroke="#d32f2f" stroke-width="1.2" stroke-dasharray="2 3"/><path d="${pth("fmn")}" fill="none" stroke="#1565c0" stroke-width="1.2" stroke-dasharray="2 3"/><path d="M${band}Z" fill="#1c5cab" opacity=".1"/><path d="${pth("fair")}" fill="none" stroke="#1c5cab" stroke-width="1.8" stroke-dasharray="6 3"/><path d="${pth("idx")}" fill="none" stroke="var(--ink)" stroke-width="1.6"/>`;
+  g+=`<path d="${pth("fmx")}" fill="none" stroke="#d32f2f" stroke-width="1.2" stroke-dasharray="2 3"/><path d="${pth("fmn")}" fill="none" stroke="#1565c0" stroke-width="1.2" stroke-dasharray="2 3"/><path d="M${band}Z" fill="#1c5cab" opacity=".1"/><path d="${pth("hi")}" fill="none" stroke="#1c5cab" stroke-width=".7" opacity=".5"/><path d="${pth("lo")}" fill="none" stroke="#1c5cab" stroke-width=".7" opacity=".5"/><path d="${pth("fair")}" fill="none" stroke="#1c5cab" stroke-width="1.8" stroke-dasharray="6 3"/><path d="${pth("idx")}" fill="none" stroke="var(--ink)" stroke-width="1.6"/>`;
   const L=R[m-1];
-  g+=`<rect x="${W-PR+2}" y="${(Y1(L.idx)-7).toFixed(1)}" width="46" height="14" rx="2" fill="#222"/><text x="${W-PR+5}" y="${(Y1(L.idx)+3.5).toFixed(1)}" font-size="10" fill="#fff" font-weight="700">${N(L.idx,0)}</text>`;
-  const fy=Y1(L.fair),ay=Y1(L.idx);const fyy=Math.abs(fy-ay)<14?(fy>=ay?ay+14:ay-14):fy;
-  g+=`<rect x="${W-PR+2}" y="${(fyy-7).toFixed(1)}" width="46" height="14" rx="2" fill="#1c5cab"/><text x="${W-PR+5}" y="${(fyy+3.5).toFixed(1)}" font-size="10" fill="#fff" font-weight="700">${N(L.fair,0)}</text>`;
-  [["fmx","#d32f2f","최고"],["fmn","#1565c0","최저"]].forEach(([k,c,l])=>{const yy=Y1(L[k]);g+=`<text x="${W-PR+4}" y="${(yy+3).toFixed(1)}" font-size="10" font-weight="700" fill="${c}">${l} ${N(L[k],0)}</text>`;});
+  /* 오른쪽 끝 라벨(겹치지 않게 위아래로 밀어 배치): 실제·적정·±1σ 경계·최고/최저 비율 기준 */
+  {const lb=[[L.idx,"실제","#222",1],[L.fair,"적정","#1c5cab",1],[L.hi,"+1σ","#1c5cab",0],[L.lo,"−1σ","#1c5cab",0],[L.fmx,"최고","#d32f2f",0],[L.fmn,"최저","#1565c0",0]].map(([v,t,c,f])=>({y:Y1(v),v,t,c,f})).sort((a,b)=>a.y-b.y);
+   for(let i=1;i<lb.length;i++)if(lb[i].y-lb[i-1].y<12)lb[i].y=lb[i-1].y+12;
+   lb.forEach(o=>{g+=o.f?`<rect x="${W-PR+2}" y="${(o.y-7).toFixed(1)}" width="${PR-4}" height="14" rx="2" fill="${o.c}"/><text x="${W-PR+4}" y="${(o.y+3.5).toFixed(1)}" font-size="9.5" fill="#fff" font-weight="700">${o.t} ${N(o.v,0)}</text>`:`<text x="${W-PR+4}" y="${(o.y+3.5).toFixed(1)}" font-size="9.5" font-weight="700" fill="${o.c}">${o.t} ${N(o.v,0)}</text>`;});}
   const y0=H1+GAP,hh=H2-PB;const gm=Math.max(10,Math.ceil(Math.max(...R.map(r=>Math.abs(r.gap)))/10)*10),Y2=v=>y0+(gm-v)/(2*gm)*hh;
   [-gm,0,gm].forEach(t=>{g+=`<line x1="${PL}" x2="${W-PR}" y1="${Y2(t).toFixed(1)}" y2="${Y2(t).toFixed(1)}" stroke="var(--axis)" stroke-width="${t?.5:1}"/><text x="${W-PR+4}" y="${(Y2(t)+3).toFixed(1)}" font-size="10" fill="var(--ink-3)">${t>0?"+":""}${t}%</text>`;});
   const bw=Math.max(.6,(W-PL-PR)/m*.8);
@@ -9161,7 +9161,7 @@ function wkMcapFairHtml(D,n){
       <div class="tile"><div class="lb">최저 비율 기준</div><div class="vl">${N(L.fmn,0)}</div><div class="sub">${pmn.toFixed(0)}% (${rMn.wk})</div></div>
     </div>
     <svg viewBox="0 0 ${W} ${H1+GAP+H2+16}" style="width:100%;height:auto;display:block">${g}</svg>
-    <div class="note" style="margin-top:4px"><b>━</b> 실제 코스피(로그) <span style="color:#1c5cab"><b>┅</b> 적정 지수</span>(음영 = ±1σ) <span style="color:#d32f2f"><b>┈</b> 최고 비율 기준</span> <span style="color:#1565c0"><b>┈</b> 최저 비율 기준</span> · 아래 = 갭(막대) · 적정 지수 = 실제 지수 × (2010~ 평균 시총÷GDP ÷ 그 주의 시총÷GDP) — 시가총액이 평균 비율일 때의 지수 수준으로 환산한 값입니다. 최고·최저 선은 같은 식에 2010년 이후 시총÷GDP의 최고·최저 비율을 넣은 값(그 비율까지 갔을 때의 지수)입니다.</div>
+    <div class="note" style="margin-top:4px"><b>━</b> 실제 코스피(로그) <span style="color:#1c5cab"><b>┅</b> 적정 지수</span>(음영 = ±1σ 범위, 오른쪽 끝에 현재 기준 상단 +1σ·하단 −1σ 지수) <span style="color:#d32f2f"><b>┈</b> 최고 비율 기준</span> <span style="color:#1565c0"><b>┈</b> 최저 비율 기준</span> · 아래 = 갭(막대) · 적정 지수 = 실제 지수 × (2010~ 평균 시총÷GDP ÷ 그 주의 시총÷GDP) — 시가총액이 평균 비율일 때의 지수 수준으로 환산한 값입니다. 최고·최저 선은 같은 식에 2010년 이후 시총÷GDP의 최고·최저 비율을 넣은 값(그 비율까지 갔을 때의 지수)입니다.</div>
     <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 8px;font-size:12px">${chips}</div>
     <div class="note" style="margin-top:4px">연도별 적정 지수(연말 기준) · 오른쪽 % = 그 해 말 실제 지수의 갭. 평균은 2010년 이후 전체 기간(사후 평균)이라 과거 구간의 갭은 사후 관점이며, 신규 상장·증자로 시가총액이 늘면 지수와 시총 비율이 어긋날 수 있는 단순 환산입니다. 투자 판단의 근거가 아닌 참고 지표입니다.</div></div>`;
 }
