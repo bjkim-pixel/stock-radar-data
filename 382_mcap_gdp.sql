@@ -20,3 +20,10 @@ drop policy if exists gdp_quarterly_read on gdp_quarterly;
 create policy market_cap_daily_read on market_cap_daily for select using (true);
 create policy gdp_quarterly_read on gdp_quarterly for select using (true);
 grant select on public.market_cap_daily, public.gdp_quarterly to anon, authenticated;
+-- 주봉용: 매주 마지막 거래일 값(주 시작 = 월요일). PostgREST 1회 1,000행 제한 때문에 시장별 868주(17년)로 줄임
+create or replace view market_cap_weekly with (security_invoker=true) as
+  select distinct on (date_trunc('week', trade_date), market)
+    (date_trunc('week', trade_date))::date as wk, market, trade_date, mktcap, idx_close
+  from market_cap_daily
+  order by date_trunc('week', trade_date), market, trade_date desc;
+grant select on public.market_cap_weekly to anon, authenticated;
