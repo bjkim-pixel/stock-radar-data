@@ -59,5 +59,7 @@ if any(r[4] is None for r in rows):
     cur.execute("select distinct on (code) code, market from kiwoom_accounts where market is not null"); mk.update(dict(cur.fetchall()))
     rows = [(c, d, a, n, m if m is not None else mk.get(c)) for c, d, a, n, m in rows]
 execute_values(cur, """insert into kiwoom_accounts(code,snap_date,accounts,name,market) values %s
-  on conflict (code,snap_date) do update set accounts=excluded.accounts, name=excluded.name, market=coalesce(excluded.market, kiwoom_accounts.market)""", rows, page_size=1000)
+  on conflict (code,snap_date) do update set accounts=excluded.accounts, name=excluded.name, market=coalesce(excluded.market, kiwoom_accounts.market)
+  where kiwoom_accounts.accounts is distinct from excluded.accounts or kiwoom_accounts.name is distinct from excluded.name
+     or (excluded.market is not null and kiwoom_accounts.market is distinct from excluded.market)""", rows, page_size=1000)   # 값이 같은 기존 행은 다시 쓰지 않음(죽은 행·용량 증가 방지)
 cur.execute("select count(*), count(distinct code), max(snap_date) from kiwoom_accounts"); print("DB:", cur.fetchone())
