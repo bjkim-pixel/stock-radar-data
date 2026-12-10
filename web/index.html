@@ -2640,13 +2640,6 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div id="dProfileInstTop"></div>
   </div>
 
-  <div class="card" id="dVolProfCard"><h3>전체 매물대 (거래량)<span class="r" id="dVolProfRange">2025-09-01~오늘 · 거래량 비중</span></h3>
-    <div class="legend">
-      <span><i style="background:var(--up)"></i>현재가 위(저항)</span><span><i style="background:var(--down)"></i>현재가 아래(지지)</span></div>
-    <div class="chart" id="dVolProf"></div>
-    <div class="note">상용 주식 앱의 매물대와 같은 방식입니다. 선택한 기간의 <b>하루 거래량을 그날 저가~고가에 걸쳐 가격대별로 나눠</b> 쌓은 것으로, 매수·매도 구분 없이 <b>그 가격대에서 얼마나 거래됐는지</b>를 보여줍니다(막대=전체 거래량 대비 %, 금액=가격대 거래량×가격대 중간가로 계산한 거래대금 근사치). 굵게 표시된 가격대가 <b>현재가</b> 구간입니다. 위 개인·외국인+기관 매물대는 순매수 금액만 보는 별개 지표입니다.</div>
-    <div id="dVolProfSum" class="note" style="font-weight:650"></div>
-  </div>
 
   <div class="card" id="dFlowCard"><h3>투자자별 누적 순매수<span class="r" id="dFlowRange">2025-09-01~오늘 · 억원</span></h3>
     <div class="legend">
@@ -10429,7 +10422,7 @@ function renderRangeCharts(){
   profileChart($("#dProfileInst"),profInst,
     {h:480,w:1180,pr:150,pl:84,fx:v=>N(v,0)+"억",hideNeg:true,subj:"외국인+기관 순매수",aboveSum:aboveSupply(rows,r=>(+r.foreign_net||0)+(+r.inst_net||0))});
   $("#dProfileInstTop").innerHTML=topBucketsHtml(profInst,5,"외국인+기관");
-  try{
+  if($("#dVolProf"))try{   /* 2026-12-10: 전체 매물대(거래량) 카드 삭제 — 카드가 없으면 건너뜀 */
     const vp=buildVolProfile(rows,30),vr=$("#dVolProfRange");
     if(vr)vr.textContent=`${fullTxt} · 전체 누적 · 거래량 비중`;
     if(vp){
