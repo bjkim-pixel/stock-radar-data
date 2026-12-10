@@ -10456,6 +10456,7 @@ function renderRangeCharts(){
     {n:"개인",v:rcum("individual_cum"),c:"--s3"},
     {n:"기타법인",v:rcum("corp_other_cum"),c:"--s4"}],rlb,
     {h:468,w:1180,pr:96,zero:true,marks:"each",monthTicks:true,fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억"});
+  try{const hb=$("#dSmxB");if(hb&&rp.length>=10&&rp[0].foreign_cum!=null&&!S.chart.etf)smxDrawB(rp,{b:hb,legend:$("#dSmxLegend")},false,{});}catch(e){console.error("B 겹쳐 보기",e);}
   try{renderMinis(rp);}catch(e){console.error("주체별 누적 미니",e);}
   try{renderSmCard();}catch(e){console.error("smart money card",e);}
   try{renderMaCard();}catch(e){console.error("ma card",e);}
@@ -11914,7 +11915,7 @@ function renderSmx(){
   const all=S.chart&&S.chart.rows,card=$("#dSmxCard");
   if(!all||all.length<10||all[0].foreign_cum==null){card.style.display="none";return;}
   card.style.display="";
-  smxDraw(all,S.smxWin,{kwCode:S.chart&&S.chart.code,status:$("#dSmxStatus"),table:$("#dSmxTable"),sub:$("#dSmxSub"),a:$("#dSmxA"),legend:$("#dSmxLegend"),b:$("#dSmxB")});
+  smxDraw(all,S.smxWin,{kwCode:S.chart&&S.chart.code,status:$("#dSmxStatus"),table:$("#dSmxTable"),sub:$("#dSmxSub"),a:$("#dSmxA")});
 }
 /* 종목별 키움 보유 계좌수 스냅샷(kiwoom_accounts) — 처음 요청 시 불러와 두고, 도착하면 매집 진단 카드를 다시 그림 */
 S.kwAcc=S.kwAcc||{};
@@ -12041,6 +12042,11 @@ function smxDraw(all,win,E){
   let _ia=0;const indA=rows.every(r=>r.individual_net!=null)?rows.map(r=>(_ia+=(+r.individual_net||0)/EOK)):null;   /* 개인 누적(기간 시작=0, 억원) */
   lineChart(E.a,[{n:"외+기 누적",v:m.combo,c:"--up"},...(indA?[{n:"개인 누적",v:indA,c:"--s3"}]:[])],labels,
     {...CW,ov,...(cp?{h:240,pl:58,pr:100}:{w:1180,h:468,pl:58,pr:110}),zero:true,monthTicks:true,labelEnds:false,pts,ft:v=>pm(v,0)+"억",bg:bgx});
+  if(E.b&&E.legend)smxDrawB(E.bRows&&E.bRows.length>=10?E.bRows:rows,E,cp,CW);
+}
+/* B. 주체별 누적 겹쳐 보기 — 자기 기간(rows)으로 따로 그림. 종목상세에서는 투자자별 누적 순매수 카드의 기간을 따라감 */
+function smxDrawB(rows,E,cp,CW){
+  const m=smxModel(rows),f0=v=>pm(v,0),CM=["","①","②","③","④","⑤","⑥"],labels=rows.map(r=>r.trade_date.slice(2).replace(/-/g,"/"));
   E.legend.innerHTML=m.subj.map(x=>`<span><i style="display:inline-block;width:10px;height:3px;background:var(${x.c});vertical-align:middle;margin-right:3px"></i>${x.nm} <b class="${sgn(x.v[m.L])}">${f0(x.v[m.L])}</b><span class="faint">(고점 이후 <span class="${sgn(x.after)}">${f0(x.after)}</span>)</span></span>`).join("");
   /* 2026-12-10: 기타법인(자사주 직접 매수·계열사 등) 누적도 함께 — 하이닉스 자사주 수십조가 빠져 있었음. 진단 로직(m.subj)에는 넣지 않고 차트에만 표시 */
   const _cb=rows[0]&&rows[0].corp_other_cum!=null&&rows.every(r=>r.corp_other_cum!=null)?rows.map(r=>(+r.corp_other_cum-+rows[0].corp_other_cum)/EOK):null;
