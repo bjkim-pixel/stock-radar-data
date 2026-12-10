@@ -13904,8 +13904,6 @@ function kRangeCharts(){
   lineChart($("#dFlow"),[{n:"외국인",v:rcum("foreign_cum"),c:"--s1"},{n:"기관",v:rcum("inst_cum"),c:"--s2"},
     {n:"개인",v:rcum("individual_cum"),c:"--s3"},{n:"기타법인",v:rcum("corp_other_cum"),c:"--s4"}],rlb,
     {h:468,w:1180,pr:96,zero:true,marks:"each",monthTicks:true,fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억"});
-  try{renderSmCard();}catch(e){console.error("kospi sm",e);}
-  $("#dSmHead").innerHTML=$("#dSmHead").innerHTML.replace(/(\d)원/g,"$1");   // 지수는 "원"이 아니라 포인트
   try{renderMaCard();}catch(e){console.error("kospi ma",e);}
   $("#dEarnCard").style.display="none";$("#dDivCard").style.display="none";$("#dDartCard").style.display="none";
   try{renderDailyFlow();}catch(e){console.error("kospi daily",e);}
@@ -13914,9 +13912,9 @@ function kMount(){
   const w=$("#tdKWrap");if(w._m)return;w._m=true;
   w.innerHTML=`<div class="card"><h3>KOSPI <span class="faint" style="font-weight:400;font-size:11.5px">지수를 한 종목처럼 · 종목상세와 같은 구성</span><span class="r" id="tdKNote">불러오는 중…</span></h3>
     <div class="smhead" id="tdKHead"></div>
-    <div class="note">종가 = KOSPI 지수, 수급 = KOSPI 개별 종목(ETF·우선주 제외) 합산, 시가총액 = 같은 종목들의 합. 스마트머니 국면은 "스마트머니가 KOSPI 시총의 몇 %를 순매수했나"로 종목과 같은 기준을 그대로 적용합니다.</div>
+    <div class="note">종가 = KOSPI 지수, 수급 = KOSPI 개별 종목(ETF·우선주 제외) 합산, 시가총액 = 같은 종목들의 합.</div>
     <input type="hidden" id="kdStart"><input type="hidden" id="kdEnd"></div>`;
-  [["dSmCard","스마트머니 국면"],["dPriceCard"],["dMaCard"],["dWeightCard"],["dVolCard","거래대금 (시장 전체)"],["dFlowCard"],["dDailyCard"]].forEach(([id,t])=>{
+  [["dPriceCard"],["dMaCard"],["dWeightCard"],["dVolCard","거래대금 (시장 전체)"],["dFlowCard"],["dDailyCard"]].forEach(([id,t])=>{
     const c=document.getElementById(id).cloneNode(true);
     [c,...c.querySelectorAll("[id]")].forEach(e=>{if(e.id)e.id="k"+e.id;});
     c.style.marginTop="12px";
