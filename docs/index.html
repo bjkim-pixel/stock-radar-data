@@ -5391,7 +5391,7 @@ function rr(x,y,w,h,r,up){r=Math.min(r,w/2,h);
 function volumeBars(host,vals,labels,opt={}){
   host.innerHTML="";
   if(!labels.length){host.innerHTML='<div class="load">데이터 없음</div>';return;}
-  const W=opt.w||1180,H=opt.h||130,P={t:10,r:opt.pr??66,b:22,l:opt.pl??48};
+  const W=opt.w||1180,H=opt.h||130,P={t:opt.barMarks?26:10,r:opt.pr??66,b:22,l:opt.pl??48};
   const valid=vals.filter(v=>v!=null&&!isNaN(v));
   if(!valid.length){host.innerHTML='<div class="load">데이터 없음</div>';return;}
   const hasBipolar=valid.some(v=>v<0);
@@ -5445,6 +5445,24 @@ function volumeBars(host,vals,labels,opt={}){
       tip.style.left=Math.min(rc.width-160,Math.max(0,X(i)/W*rc.width-40))+"px";tip.style.top="4px";});
     r.addEventListener("pointerleave",()=>tip.style.opacity=0);
     svg.appendChild(r);});
+  /* opt.barMarks: 오늘·최고·최저 막대 위에 날짜와 값 표시 (2026-12-10) */
+  if(opt.barMarks&&!opt.noBars&&!hasBipolar){
+    let iMax=-1,iMin=-1;vals.forEach((v,i)=>{if(v==null||isNaN(v)||!(v>0))return;if(iMax<0||v>vals[iMax])iMax=i;if(iMin<0||v<vals[iMin])iMin=i;});
+    const iLast=vals.length-1,mk=[];
+    if(iMax>=0)mk.push([iMax,"최고","--up"]);
+    if(iMin>=0&&iMin!==iMax)mk.push([iMin,"최저","--down"]);
+    if(vals[iLast]!=null&&iLast!==iMax&&iLast!==iMin)mk.push([iLast,"오늘","--ink"]);
+    else if(iLast===iMax||iLast===iMin){const m=mk.find(z=>z[0]===iLast);if(m)m[1]="오늘·"+m[1];}
+    const used=[];
+    mk.forEach(([i,nm,c])=>{const v=vals[i],tx=opt.ft?opt.ft(v):N(v,0),str=`${nm} ${labels[i]} ${tx}`;
+      const half=str.length*3.4+4,cx=Math.max(P.l+half,Math.min(W-P.r-half,X(i)));
+      let ty=Y(v)-6;
+      used.forEach(u=>{if(Math.abs(u.cx-cx)<half+u.half&&Math.abs(u.ty-ty)<12)ty=u.ty-13;});
+      used.push({cx,half,ty});
+      svg.appendChild(el("circle",{cx:X(i),cy:Y(v),r:2.6,fill:css(c),stroke:css("--surface"),"stroke-width":1,"pointer-events":"none"}));
+      const t=el("text",{x:cx,y:Math.max(11,ty),"text-anchor":"middle","font-size":10.5,"font-weight":700,fill:css(c),stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke","pointer-events":"none"});
+      t.textContent=str;svg.appendChild(t);});
+  }
   // opt.candles={o,h,l,c}: 종가 회색선 대신 일봉 캔들(상승 빨강·하락 파랑, 종가선과 같은 자기 범위). 색별로 path 하나씩 묶어 요소 수를 줄임
   let candleAnchor=null;
   if(opt.candles){
@@ -6062,7 +6080,7 @@ function drawMktAmt(){
   const rows=mkSlice(all,S.mWin.Amt);
   const lb=rows.map(r=>r.trade_date.slice(5).replace("-","/")),vals=rows.map(r=>+r.total_amount/JO);
   const colors=rows.map(r=>+r.total_amount>= +r.amt_ma20?"--s1":"--ma4"),ma=+all.at(-1).amt_ma20/JO;
-  volumeBars($("#cAmt"),vals,lb,{h:230,w:1100,pr:70,colors,refLine:ma,refLabel:"MA20",fy:v=>N(v,1)+"조",ft:v=>N(v,1)+"조원"});
+  volumeBars($("#cAmt"),vals,lb,{h:230,w:1100,pr:70,barMarks:true,colors,refLine:ma,refLabel:"MA20",fy:v=>N(v,1)+"조",ft:v=>N(v,1)+"조원"});
   mkRng("mkRngAmt",rows," · 조원");
 }
 for(const [k,fn] of [["Kospi",()=>drawMktIdx("KOSPI")],["Kosdaq",()=>drawMktIdx("KOSDAQ")],["Amt",drawMktAmt],["Inv",drawMktInv]]){
