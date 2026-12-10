@@ -18,6 +18,7 @@ jobs:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       DART_API_KEY: ${{ secrets.DART_API_KEY }}
       SEC_UA: ${{ secrets.SEC_UA }}
+      KRX_API_KEY: ${{ secrets.KRX_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
