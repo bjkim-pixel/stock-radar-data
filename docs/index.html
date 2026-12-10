@@ -16269,13 +16269,25 @@ async function trdLoadKospi(){
   TRD.kpBusy=false;
 }
 function trdKpTag(day){const v=TRD.kp&&TRD.kp[day];return v==null?"":`<div class="${v>0?"up":v<0?"down":"dim"}" style="font-size:12px;font-weight:600;line-height:1.1" title="그날 KOSPI 전일 대비">KP ${v>0?"+":""}${N(v,1)}%</div>`;}
-async function trdLoadReport(){
+/* 2026-12-10: 리포트 캐시 — 지난 달·지난 해(끝난 기간)는 브라우저에 저장해 두고 바로 보여 줌(하루 유효),
+   이번 달·올해·전체는 저장본을 먼저 보여 주고 1분이 지났을 때만 뒤에서 새로 받음. 새로고침 버튼은 항상 새로 받음 */
+const TRD_RC=new Map();
+const trdRcKey=q=>"trdRep:"+trdBase()+"|"+q;
+function trdRcGet(k){const m=TRD_RC.get(k);if(m)return m;try{const v=JSON.parse(localStorage.getItem(k)||"null");if(v&&Date.now()-v.t<864e5){TRD_RC.set(k,v);return v;}}catch(_){}return null;}
+function trdRcPut(k,data,past){const v={t:Date.now(),data};TRD_RC.set(k,v);
+  if(past)try{localStorage.setItem(k,JSON.stringify(v));}catch(_){try{Object.keys(localStorage).filter(x=>x.startsWith("trdRep:")).forEach(x=>localStorage.removeItem(x));localStorage.setItem(k,JSON.stringify(v));}catch(__){}}}
+async function trdLoadReport(force){
   const box=p=>$(p==="rep"?"#trdPaneRep":"#trdPaneHist");
   const P=trdPeriod(),q=(P.from?`from=${P.from}&to=${P.to}`:"");
-  box(TRD.pane).innerHTML=trdPerBar(P)+'<div class="card"><div class="load">불러오는 중…</div></div>';
+  const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),past=!!(P.to&&P.to<today),key=trdRcKey(q);
   trdLoadKospi();   /* 2026-12-04: 일별 거래내역 날짜 옆에 그날 KOSPI 등락률(KP) 표시 */
-  try{TRD.rep=await trdApi(trdBase()+"/report"+(q?"?"+q:""));TRD.repP=P;}
-  catch(e){if(e.status===401&&e.message==="pin required"){trdStop();trdShowPin("세션이 만료되었습니다. PIN을 다시 입력하세요.");return;}box(TRD.pane).innerHTML=trdPerBar(P)+`<div class="card"><div class="load">${trdEsc(trdErrTx(e))}</div></div>`;return;}
+  const hit=force?null:trdRcGet(key);
+  if(hit){TRD.rep=hit.data;TRD.repP=P;trdRenderReport();if(past||Date.now()-hit.t<60e3)return;}
+  else box(TRD.pane).innerHTML=trdPerBar(P)+'<div class="card"><div class="load">불러오는 중…</div></div>';
+  try{const d=await trdApi(trdBase()+"/report"+(q?"?"+q:""));trdRcPut(key,d,past);
+    if(trdRcKey(trdPeriod().from?`from=${trdPeriod().from}&to=${trdPeriod().to}`:"")!==key)return;   // 그새 다른 기간으로 바꿨으면 그리지 않음
+    TRD.rep=d;TRD.repP=P;}
+  catch(e){if(hit)return;if(e.status===401&&e.message==="pin required"){trdStop();trdShowPin("세션이 만료되었습니다. PIN을 다시 입력하세요.");return;}box(TRD.pane).innerHTML=trdPerBar(P)+`<div class="card"><div class="load">${trdEsc(trdErrTx(e))}</div></div>`;return;}
   trdRenderReport();
 }
 function trdPerBar(P){
@@ -16639,7 +16651,7 @@ document.addEventListener("click",e=>{
   if((el=t.closest("[data-plgo]"))){const c=el.dataset.plgo;trdQAdd([c]);TRD.cur=c;trdRenderQ();trdTab("order");trdSelect(c);window.scrollTo(0,0);return;}
   if((el=t.closest("[data-rpm]"))){TRD.rp={mode:el.dataset.rpm,off:0};return trdLoadReport();}
   if((el=t.closest("[data-rpo]"))){if(el.disabled)return;TRD.rp.off=Math.min(0,TRD.rp.off+ +el.dataset.rpo);return trdLoadReport();}
-  if(t.closest("[data-rpr]"))return trdLoadReport();
+  if(t.closest("[data-rpr]"))return trdLoadReport(true);
   if((el=t.closest("[data-perm]"))){TRD.per={mode:el.dataset.perm,open:null};return trdRenderReport();}
   if(t.closest("[data-cdhold]")){TRD.cd.hold=!TRD.cd.hold;return trdRenderReport();}
   if((el=t.closest("[data-cds]"))){const k=el.dataset.cds,C=TRD.cd;if(C.sort===k)C.dir=-C.dir;else{C.sort=k;C.dir=k==="nm"?1:-1;}return trdRenderReport();}
