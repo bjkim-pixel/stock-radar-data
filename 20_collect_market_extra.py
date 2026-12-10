@@ -382,7 +382,9 @@ def build_index_rows(market, raw_rows):
         ma20 = (sum(window) / len(window)) if len(window) == 20 else None
         amount_raw = safe_int(x.get("acml_tr_pbmn"), default=None)
         amount = amount_raw * 1_000_000 if amount_raw is not None else None
-        out.append((date_iso, market, close, change, change_pct, ma20, amount))
+        out.append((date_iso, market, close, change, change_pct, ma20, amount,
+                    safe_float(x.get("bstp_nmix_oprc")), safe_float(x.get("bstp_nmix_hgpr")),
+                    safe_float(x.get("bstp_nmix_lwpr"))))
     return out
 
 
@@ -406,14 +408,18 @@ ON CONFLICT (trade_date, symbol) DO UPDATE SET
 # index_close~index_amount만 갱신합니다 — daily_price 합계(total_amount)/외국인수급/regime 등
 # 다른 컬럼은 건드리지 않습니다 (그 컬럼들은 이 스크립트의 수집 대상이 아니라 다른 소스에서 채워집니다).
 INDEX_SQL = """
-INSERT INTO market_daily (trade_date, market, index_close, index_change, index_change_pct, index_ma20, index_amount)
+INSERT INTO market_daily (trade_date, market, index_close, index_change, index_change_pct, index_ma20, index_amount,
+                          index_open, index_high, index_low)
 VALUES %s
 ON CONFLICT (trade_date, market) DO UPDATE SET
   index_close=EXCLUDED.index_close,
   index_change=EXCLUDED.index_change,
   index_change_pct=EXCLUDED.index_change_pct,
   index_ma20=EXCLUDED.index_ma20,
-  index_amount=EXCLUDED.index_amount
+  index_amount=EXCLUDED.index_amount,
+  index_open=COALESCE(EXCLUDED.index_open, market_daily.index_open),
+  index_high=COALESCE(EXCLUDED.index_high, market_daily.index_high),
+  index_low=COALESCE(EXCLUDED.index_low, market_daily.index_low)
 """
 # quarantine_outliers()가 걸러낸(과거 잘못 적재된) 날짜의 지수 컬럼만 비웁니다.
 # 다른 컬럼(거래대금/외국인수급/regime 등, 04_backfill.py 등 다른 스크립트가 채움)은 건드리지 않습니다.
@@ -439,6 +445,9 @@ def upsert(sql, rows):
         return
     from psycopg2.extras import execute_values
     with psycopg2.connect(DB_URL) as c, c.cursor() as cur:
+        if "index_open" in sql:  # 2026-12-10: 지수 캔들용 시·고·저 컬럼(없으면 만든다)
+            cur.execute("ALTER TABLE market_daily ADD COLUMN IF NOT EXISTS index_open numeric, "
+                        "ADD COLUMN IF NOT EXISTS index_high numeric, ADD COLUMN IF NOT EXISTS index_low numeric")
         execute_values(cur, sql, rows, page_size=100)
         c.commit()
 
