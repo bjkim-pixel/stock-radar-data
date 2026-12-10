@@ -2672,7 +2672,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     </div>
     <div id="dSmxStatus" style="margin-bottom:8px"></div>
     <div class="tw tw-scroll" style="margin-bottom:10px"><table class="earn-t" id="dSmxTable"></table></div>
-    <div class="faint" style="font-size:11.5px;margin:4px 0"><b>A. 외+기 누적</b> — 파란 선·점 = 통장수(키움 보유계좌, 주 단위, 자체 축) · ▲ 매집 시작 저점 · ▼ 고점 · 파란 음영 = 고점 이후 · 회색 = 종가 · 굵은 가로 점선 = 세력 평단 1·2위(기간 안 무게/주식수 1·2위일의 평균 매수단가)</div>
+    <div class="faint" style="font-size:11.5px;margin:4px 0"><b>A. 외+기 누적</b> — 파란 선·점 = 통장수(키움 보유계좌, 주 단위, 자체 축) · ▲ 매집 시작 저점 · ▼ 고점 · 왼쪽 눈금·회색 선 = 종가 · 굵은 가로 점선 = 세력 평단 1·2위(기간 안 무게/주식수 1·2위일의 평균 매수단가)</div>
     <div class="chart" id="dSmxA"></div>
     <div class="faint" style="font-size:11.5px;margin:10px 0 4px"><b>B. 주체별 누적 겹쳐 보기</b> — 기간 시작 = 0 · 점 = 각 주체의 누적 고점(먼저 꺾인 주체가 먼저 이탈)</div>
     <div id="dSmxLegend" style="font-size:11.5px;display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:4px"></div>
@@ -2818,7 +2818,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
               <div class="legend"><span><i style="background:var(--ink)"></i>종가</span><span><i style="background:var(--mac1)"></i>MA5</span><span><i style="background:var(--mac2)"></i>MA20</span><span><i style="background:var(--mac3)"></i>MA120</span></div>
               <div class="chart" id="trdPrice"></div>
               <div class="faint" style="font-size:11px;margin:2px 0 8px">● 최고가·최저가·오늘 종가(2025-09-01~) · 색 띠 = 현재가 위 개인 순매수 매물대 1·2위 · 큰 점 = 외+기 매집 시작·고점</div>
-              <div class="faint" style="font-size:11.5px;margin:4px 0"><b>A. 외+기 누적</b> — ▲ 매집 시작 저점 · ▼ 고점 · 파란 음영 = 고점 이후 · 회색 = 종가</div>
+              <div class="faint" style="font-size:11.5px;margin:4px 0"><b>A. 외+기 누적</b> — ▲ 매집 시작 저점 · ▼ 고점 · 왼쪽 눈금·회색 선 = 종가</div>
               <div class="chart" id="trdSmxA"></div>
               <div class="faint" style="font-size:11.5px;margin:10px 0 4px"><b>B. 주체별 누적 겹쳐 보기</b> — 기간 시작 = 0 · 점 = 각 주체의 누적 고점</div>
               <div id="trdSmxLegend" style="font-size:11.5px;display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:4px"></div>
@@ -5104,6 +5104,9 @@ function lineChart(host,series,labels,opt={}){
   const Y=v=>P.t+(max-v)/(max-min)*(H-P.t-P.b);
   const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"});
   niceTicks(min,max,4).forEach(v=>{if(v<min||v>max)return;const y=Y(v);
+    if(opt.bg&&opt.bg.axis){   /* 가격축 서식(무게/주식수 차트와 같게): 왼쪽 눈금은 종가(원)이라 외+기 누적은 0선만 옅은 점선으로 */
+      if(v===0)svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:y,y2:y,stroke:css(series[0].c||"--up"),"stroke-width":1,"stroke-dasharray":"4 4",opacity:.45}));
+      return;}
     svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:y,y2:y,
       stroke:v===0?css("--axis"):css("--grid"),"stroke-width":1}));
     const t=el("text",{x:P.l-7,y:y+3.5,"text-anchor":"end","font-size":10,fill:css("--ink-3")});
@@ -5127,11 +5130,25 @@ function lineChart(host,series,labels,opt={}){
       if(opt.bg.lines)opt.bg.lines.forEach(o=>{if(o.v>0){bmin=Math.min(bmin,o.v);bmax=Math.max(bmax,o.v);}});   // 평단선이 종가 범위 밖이어도 보이게
       if(bmax===bmin){bmax+=1;bmin-=1;}
       const Yb=v=>P.t+4+(bmax-v)/(bmax-bmin)*(H-P.t-P.b-8);
+      if(opt.bg.axis){   /* 종가 가격 눈금(10분할 점선) + 좌·우 세로 축선 */
+        niceTicks(bmin,bmax,10).forEach(v=>{if(v<bmin||v>bmax)return;const y=Yb(v);
+          svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:y,y2:y,stroke:css("--ink-3"),"stroke-width":.9,"stroke-dasharray":"1.5 3.5",opacity:.85}));
+          const t=el("text",{x:P.l-7,y:y+3.5,"text-anchor":"end","font-size":10,fill:css("--ink-3")});t.textContent=N(v,0);svg.appendChild(t);});
+        [P.l,W-P.r].forEach(x=>svg.appendChild(el("line",{x1:x,x2:x,y1:P.t,y2:H-P.b,stroke:css("--axis"),"stroke-width":1})));
+      }
       let d="",pen=false;
       opt.bg.v.forEach((v,i)=>{if(v==null||isNaN(v)){pen=false;return;}
         d+=`${pen?"L":"M"}${X(i).toFixed(1)},${Yb(v).toFixed(1)}`;pen=true;});
-      svg.appendChild(el("path",{d,fill:"none",stroke:css("--ink-3"),"stroke-width":1,opacity:.55,
+      svg.appendChild(el("path",{d,fill:"none",stroke:css(opt.bg.axis?"--ink-2":"--ink-3"),"stroke-width":opt.bg.axis?1.5:1,opacity:opt.bg.axis?.8:.55,
         "stroke-linecap":"round","stroke-linejoin":"round"}));
+      if(opt.bg.axis){   /* 오른쪽 끝 값: 종가 · 외+기 누적(겹치면 위아래로 벌림) */
+        const lp=opt.bg.v.map((v,i)=>({v,i})).filter(o=>o.v!=null&&!isNaN(o.v)).at(-1),s0=series[0],sv=s0.v.map((v,i)=>({v,i})).filter(o=>o.v!=null&&!isNaN(o.v)).at(-1);
+        let y1=lp?Yb(lp.v)+3.5:null,y2=sv?Y(sv.v)+3.5:null;
+        if(y1!=null&&y2!=null&&Math.abs(y1-y2)<13){if(y2>=y1){y2=y1+13;}else{y2=y1-13;}}
+        const lab=(y,str,c)=>{const t=el("text",{x:W-P.r+6,y,"text-anchor":"start","font-size":10.5,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});t.textContent=str;svg.appendChild(t);};
+        if(lp)lab(y1,`${opt.bg.n||"종가"} ${opt.bg.ft?opt.bg.ft(lp.v):N(lp.v,0)}`,css("--ink-2"));
+        if(sv)lab(y2,`${s0.n} ${opt.ft?opt.ft(sv.v):N(sv.v,0)}`,css(s0.c||"--up"));
+      }
       /* 2026-10-30: bg.marks — 종가선에 최고·최저·오늘 점과 가격, bg.boxFrom(인덱스) — 그 이후 최고·최저 종가를 가로 점선(박스권)으로 */
       const pts=opt.bg.v.map((v,i)=>({v,i})).filter(o=>o.v!=null&&!isNaN(o.v));
       const txt=(x,y,anc,str,c,sz=10)=>{const t=el("text",{x,y,"text-anchor":anc,"font-size":sz,"font-weight":700,fill:c,
@@ -5201,7 +5218,7 @@ function lineChart(host,series,labels,opt={}){
           if(mx.v===mn.v)return;
           if(o.i===lo.i){t.textContent+=` · ${tag}`;return;}
           const tx=el("text",{x:X(o.i)+(X(o.i)>W-P.r-110?-7:7),y:Yo(o.v)+(dir<0?4:12),"text-anchor":X(o.i)>W-P.r-110?"end":"start","font-size":9.5,"font-weight":700,fill:oc,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});
-          tx.textContent=`${tag} ${fd(opt.ov.d[o.i])} ${ft(o.v)}`;svg.appendChild(tx);
+          tx.textContent=`${tag} ${fd(opt.ov.d[o.i])} · ${ft(o.v)}`;svg.appendChild(tx);
           svg.appendChild(el("circle",{cx:X(o.i),cy:Yo(o.v),r:4.2,fill:"none",stroke:oc,"stroke-width":1.6}));});
       }
     }
@@ -11994,8 +12011,9 @@ function smxDraw(all,win,E){
        const md2=d=>d?`${+d.slice(5,7)}/${+d.slice(8,10)}`:"",last=acc[acc.length-1],b8=kwBaseOf(acc.map(a=>String(a.snap_date).slice(0,10)),8),base=b8?acc.find(a=>String(a.snap_date).slice(0,10)===b8):null;
        ov={v,d:dd,n:"통장수",c:"--down",ft:x=>N(x,0),
          lastT:`${md2(String(last.snap_date).slice(0,10))} 통장수 ${N(last.accounts,0)}${base&&base.accounts>0?`(8월 ${N(last.accounts/base.accounts*100,0)}%)`:""}`};}}}
+  bgx.axis=true;   /* 2026-12-10: 무게/주식수 차트와 같은 서식(왼쪽 종가 눈금·점선, 오른쪽 끝 값) — 종가는 캔들 대신 선, 파란 음영 없음 */
   lineChart(E.a,[{n:"외+기 누적",v:m.combo,c:"--up"}],labels,
-    {...CW,ov,h:cp?190:230,zero:true,monthTicks:true,labelEnds:false,pts,shadeFrom:m.build>0&&m.since>0?m.pk:null,ft:v=>pm(v,0)+"억",bg:bgx});
+    {...CW,ov,h:cp?240:330,pl:cp?58:66,pr:cp?100:130,zero:true,monthTicks:true,labelEnds:false,pts,ft:v=>pm(v,0)+"억",bg:bgx});
   E.legend.innerHTML=m.subj.map(x=>`<span><i style="display:inline-block;width:10px;height:3px;background:var(${x.c});vertical-align:middle;margin-right:3px"></i>${x.nm} <b class="${sgn(x.v[m.L])}">${f0(x.v[m.L])}</b><span class="faint">(고점 이후 <span class="${sgn(x.after)}">${f0(x.after)}</span>)</span></span>`).join("");
   lineChart(E.b,m.subj.map(x=>({n:x.nm,v:x.v,c:x.c})),labels,
     {...CW,h:cp?200:250,zero:true,monthTicks:true,ft:v=>pm(v,0)+"억",shadeFrom:m.build>0&&m.since>0?m.pk:null,
