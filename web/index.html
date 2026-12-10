@@ -6016,7 +6016,7 @@ function idxCandle(host,r,fullN){
   const lo=r.map(x=>Math.min(...[x.l,x.o,x.c].filter(v=>v>0))),hi=r.map(x=>Math.max(x.h,x.o,x.c));
   const MAS=[["MA20","ma20","--mac2"],["MA60","ma60","--mac1"],["MA120","ma120","--mac3"]];
   const vals=[...lo,...hi];MAS.forEach(([,k])=>r.forEach(x=>{if(x[k]>0)vals.push(x[k]);}));
-  let mn=Math.min(...vals),mx=Math.max(...vals);const pad=(mx-mn)*.06||1;mn-=pad;mx+=pad;
+  let mn=Math.min(...vals),mx=Math.max(...vals);const pad=(mx-mn)*.06||1;mn-=pad*2;mx+=pad*1.5;
   const X=i=>P.l+i*(W-P.l-P.r)/Math.max(1,n-1),Y=v=>P.t+(mx-v)/(mx-mn)*(H-P.t-P.b);
   const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"});
   niceTicks(mn,mx,4).forEach(v=>{if(v<mn||v>mx)return;const y=Y(v);
@@ -6040,13 +6040,21 @@ function idxCandle(host,r,fullN){
   svg.appendChild(el("path",{d:upW,stroke:cu,"stroke-width":1,fill:"none","pointer-events":"none"}));
   svg.appendChild(el("path",{d:dnW,stroke:cd,"stroke-width":1,fill:"none","pointer-events":"none"}));
   svg.appendChild(el("path",{d:up,fill:cu,"pointer-events":"none"}));svg.appendChild(el("path",{d:dn,fill:cd,"pointer-events":"none"}));
-  /* 최고가·오늘 표시 */
-  let mi=0;r.forEach((x,i)=>{if(hi[i]>hi[mi])mi=i;});
-  if(mi<n-1-Math.round(n*.1)){svg.appendChild(el("circle",{cx:X(mi),cy:Y(hi[mi]),r:3,fill:cu}));
-    const t=el("text",{x:Math.max(P.l+30,Math.min(W-P.r-30,X(mi))),y:Y(hi[mi])-6,"text-anchor":"middle","font-size":9.5,"font-weight":700,fill:cu});
-    t.textContent=`최고 ${N(hi[mi],1)} (${lbl[mi]})`;svg.appendChild(t);}
-  const lc=r[n-1].c,tt=el("text",{x:X(n-1),y:Y(Math.max(r[n-1].h,lc))-6,"text-anchor":"end","font-size":9.5,"font-weight":700,fill:css("--ink")});
-  tt.textContent=`오늘 ${N(lc,1)}`;svg.appendChild(tt);
+  /* 기간 내 최고·최저·오늘 표시 (기간 버튼을 바꾸면 그 구간 기준으로 다시 계산) */
+  let mi=0,li=0;r.forEach((x,i)=>{if(hi[i]>hi[mi])mi=i;if(lo[i]<lo[li])li=i;});
+  const lastI=n-1,lc=r[lastI].c,cu2=css("--up"),cd2=css("--down"),ci=css("--ink");
+  const mk=[[mi,"최고",hi[mi],cu2,-1],[li,"최저",lo[li],cd2,1]];
+  const lab=[];
+  mk.forEach(([i,nm,v,c,dir])=>{
+    const merge=i===lastI;
+    svg.appendChild(el("circle",{cx:X(i),cy:Y(v),r:3,fill:c,stroke:css("--surface"),"stroke-width":1}));
+    lab.push({i,y:Y(v)+(dir<0?-7:14),c,str:`${merge?"오늘·":""}${nm} ${N(v,1)} (${lbl[i]})`});});
+  if(lastI!==mi&&lastI!==li){const yy=Y(Math.max(r[lastI].h,lc))-7;lab.push({i:lastI,y:yy,c:ci,str:`오늘 ${N(lc,1)}`});}
+  lab.forEach((o,k)=>{const half=o.str.length*3.3+4,cx=Math.max(P.l+half,Math.min(W-P.r-half,X(o.i)));let y=o.y;
+    for(let j=0;j<k;j++){const u=lab[j];if(Math.abs(u.cx-cx)<half+u.half&&Math.abs(u.y-y)<12)y=y>u.y?u.y+13:u.y-13;}
+    o.cx=cx;o.half=half;o.y=y;
+    const t=el("text",{x:cx,y:Math.max(11,Math.min(H-P.b-2,y)),"text-anchor":"middle","font-size":10,"font-weight":700,fill:o.c,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke","pointer-events":"none"});
+    t.textContent=o.str;svg.appendChild(t);});
   /* 마우스 툴팁 */
   const tip=tipFor(host),ov=el("rect",{x:P.l,y:P.t,width:W-P.l-P.r,height:H-P.t-P.b,fill:"transparent"});
   ov.addEventListener("pointermove",e=>{const rc=svg.getBoundingClientRect(),px=(e.clientX-rc.left)/rc.width*W,i=Math.max(0,Math.min(n-1,Math.round((px-P.l)/((W-P.l-P.r)/Math.max(1,n-1))))),x=r[i];
