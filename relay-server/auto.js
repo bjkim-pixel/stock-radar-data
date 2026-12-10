@@ -26,6 +26,12 @@ const RULES = Object.freeze({
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const num = v => (v == null || v === '' || !isFinite(+v) ? null : +v);
 
+/* 정배열 조건(2026-12-10): 종가 > 60일선 > 120일선 — 인버스를 뺀 모든 전략이 같은 기준을 쓴다. 켜져 있는데 값이 없으면 통과시키지 않는다(자료 없는 종목은 사지 않음) */
+function maFail(P, scr, code) {
+  if (!P || !P.maTrend) return null;
+  const s = scr && scr.map && scr.map[code], c = num(s && s.close), a = num(s && s.ma60), b = num(s && s.ma120);
+  return a > 0 && b > 0 && c > a && a > b ? null : '추세(종가>60일>120일선) 아님';
+}
 /* 1차: 이름·가격·이평선·매집(DB 값) — 시세 조회 전에 걸러 KIS 호출을 아낀다 */
 function baseFilter(pool, scr, smx, held, P = DEFP) {
   const out = [];
@@ -465,6 +471,7 @@ function createAuto(deps) {
       if (!r || !r.code || EXCL_NAME.test(r.name || '') || (held && held.has(r.code)) || !(r.price > 0)) continue;
       if (top && !top.codes.has(r.code)) continue;   // 노필터 상승 상위 70 밖
       if (!/^\d{5}0$/.test(r.code) || /(우|우B|우\(전환\)|[0-9]우)$|리츠|REIT|맥쿼리인프라|ETF/i.test(r.name || '')) continue;   // 일반종목(보통주)만 — 우선주·리츠·ETF류 제외
+      { const mf = maFail(P, scr, r.code); if (mf) { stat.maOut = (stat.maOut || 0) + 1; if (r.changePct > 0 && dg.length < 400) dg.push({ code: r.code, name: r.name, stage: 'base', fails: [mf], v: dv(r) }); continue; } }
       const ev = IG.evaluate(r, pool.get(r.code), { ...P, optMin: 0 }, min);
       if (!ev.pass && r.changePct > 0) dg.push({ code: r.code, name: r.name, stage: 'eval', fails: ev.fails.length ? ev.fails : ev.unknown, v: { ...dv(r), riseWin: ev.m.riseWin, amtRatio: ev.m.amtRatio, minAmt: ev.m.minAmt, gap: ev.m.gapPct } });
       if (ev.pass) cand.push({ r, ev }); else if (ev.fails.length && rejected.length < 400) rejected.push({ code: r.code, name: r.name, changePct: r.changePct, fails: ev.fails, amt: r.amt });
@@ -591,6 +598,7 @@ function createAuto(deps) {
       const gapPct = (q.price / w.ref - 1) * 100, fails = [], kind = w.refKind === 'vwap' ? '평균가' : w.refKind === 'close' ? '종가' : '시가';
       if (!PB.todayBreak(w.ref, q, o)) { if (Math.abs(gapPct) < 12) rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: [`${w.barDate.slice(5)} 기준봉 ${kind} ${Math.round(w.ref).toLocaleString('ko-KR')}원 대비 ${gapPct >= 0 ? '+' : ''}${gapPct.toFixed(1)}% (${gapPct < o.breakPct ? '아직 못 되찾음' : '이미 많이 올라 쫓지 않음'}: +${o.breakPct}%~+${o.chasePct}% 돌파 구간만)`] }); continue; }
       if (P.pbSmGate !== false && !w.sm.ok) fails.push(...w.sm.fails);
+      { const mf = maFail(P, scr, w.code); if (mf) fails.push(mf); }
       if ((+P.capMaxEok || 0) > 0 && w.mcEok >= P.capMaxEok) fails.push(`시총 ${Math.round(w.mcEok).toLocaleString('ko-KR')}억 (상한 ${P.capMaxEok}억)`);
       if ((+P.amtMinEok || 0) > 0 && !(q.amt >= P.amtMinEok * 1e8)) fails.push(`거래대금 ${Math.round(q.amt / 1e8)}억 (하한 ${P.amtMinEok}억)`);
       let hc = null;
@@ -687,6 +695,7 @@ function createAuto(deps) {
       const q = qm.get(w.code);
       if (!q) { stat.errs++; continue; }
       if (held && held.has(w.code)) continue;
+      { const mf = maFail(P, scr, w.code); if (mf) { if ((q.changePct || 0) >= 1.5) rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: [mf] }); continue; } }
       if ((+P.amtMinEok || 0) > 0 && !(q.amt >= P.amtMinEok * 1e8)) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: [`거래대금 ${Math.round((q.amt || 0) / 1e8)}억 (하한 ${P.amtMinEok}억)`] }); continue; }
       let ev = OH.evaluate(w, q, { ...o, cttrMin: 0 }, null);   // 체결강도는 나머지가 다 통과한 종목만 조회
       if (!ev.pass) { if ((q.changePct || 0) >= 1.5) rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: ev.fails }); continue; }
@@ -761,6 +770,7 @@ function createAuto(deps) {
     for (const w of W.watch) {
       const q = qm.get(w.code);
       if (!q) { stat.errs++; continue; }
+      { const mf = maFail(P, scr, w.code); if (mf) { if ((q.changePct || 0) >= 1.5) rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: [mf] }); continue; } }
       const sn = nh.snap[w.code] = nh.snap[w.code] || [];
       let px30 = null;   // 25분 이상 지난 기록 중 가장 최근 것(첫 점검에는 없음 → 이 항목은 건너뜀)
       for (let i = sn.length - 1; i >= 0; i--) if (nowMs - sn[i].t >= 25 * 60e3) { px30 = sn[i].p; break; }
@@ -830,6 +840,7 @@ function createAuto(deps) {
     for (const w of W.watch) {
       const q = qm.get(w.code);
       if (!q) { stat.errs++; continue; }
+      { const mf = maFail(P, scr, w.code); if (mf) { if ((q.changePct || 0) >= 1.5) rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: [mf] }); continue; } }
       const sn = ld.snap[w.code] = ld.snap[w.code] || [];
       let px30 = null;
       for (let i = sn.length - 1; i >= 0; i--) if (nowMs - sn[i].t >= 25 * 60e3) { px30 = sn[i].p; break; }
@@ -914,6 +925,7 @@ function createAuto(deps) {
       const q = qm.get(code);
       if (!q) { stat.errs++; continue; }
       if (EXCL_NAME.test(q.name || s.name || '') || (held && held.has(code))) continue;
+      { const mf = maFail(P, scr, code); if (mf) { rejected.push({ code, name: s.name, changePct: q.changePct, fails: [mf] }); continue; } }
       const s2 = { ...s, dipLow: q.low > 0 ? Math.min(s.dipLow || Infinity, q.low) : s.dipLow };
       const ev = CH.evaluate(s2, q, s.shares, o);
       if (!ev.pass) { rejected.push({ code, name: s.name, changePct: q.changePct, fails: ev.fails }); continue; }

@@ -45,7 +45,7 @@ const SCHEMA = {
     F('capMaxEok', '대상', '시가총액 상한(0=상한 없음 · 장초 상승 포착에서 큰 대형주 제외용)', 'num', 0, { min: 0, max: 1000000, step: 1000, unit: '억원' }),
     F('capMinEok', '대상', '시가총액 하한(0=제한 없음 · 2026-12-01부터 DB 일반 종목 전체)', 'num', 0, { min: 0, max: 100000, step: 1000, unit: '억원' }),
     F('amtMinEok', '대상', '거래대금 하한(실시간 종목의 거래대금 조건 · 0=끔 · 장초 상승 포착은 적용 안 함: 노필터 거래대금 상위 70 중 상승 종목이 대상)', 'num', 100, { min: 0, max: 5000, step: 10, unit: '억원' }),
-    F('maTrend', '대상', '종가 > 60일선 > 120일선', 'bool', true),
+    F('maTrend', '대상', '종가 > 60일선 > 120일선 (정배열). 인버스를 뺀 모든 전략에 적용', 'bool', true),
     F('maAbove120', '대상', '종가 > 120일선(켜면 위 60·120일선 조건 대신 적용 — 실시간 종목의 "종가>120일선"과 같음)', 'bool', false),
     F('smx', '대상', '스마트머니 상태', 'enum', 'cont_stall', { opts: ENUM.smx }),
     F('smxWin', '대상', '스마트머니 진단 기간(위 상태를 볼 기간)', 'enum', '126', { opts: ENUM.smxWin }),
@@ -355,35 +355,35 @@ const BUILTIN0 = [
   { id: 'closing-default', name: '장중 강세 이월', kind: 'closing', builtin: true, desc: CLOSE_DESC },
 ];
 /* 장초 상승 포착("시동", 2026-11-25) 기본값: 중소형(시총 3천억~4조 미만)을 09:15부터 10분 간격으로 훑어 종목당 100만원·하루 5종목, 15:14 전량 청산(가상) */
-const IGNITE_PRESET = { selector: 'ignite', capMinEok: 0, capMaxEok: 0, amtMinEok: 100, amtMinEokPm: 100, amtPmFrom: '12:00', maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
+const IGNITE_PRESET = { selector: 'ignite', capMinEok: 0, capMaxEok: 0, amtMinEok: 100, amtMinEokPm: 100, amtPmFrom: '12:00', maTrend: true, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
   selectAt: '09:15', noticeAfter: 0, approveWindow: 5, roundMin: 10, roundEnd: '14:30', openRiseMax: 6, cttrMin: 120, poolTop: 5, notifyTop: 5, sectorMax: 2, maxBuys: 5, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
   buyType: 'market', stopPct: 3, rr: 2, minRr: 0, tpStyle: 'fixed', tp1Pct: 6, tp2Pct: 9, tp1Share: 50, runnerPct: 30, ratchet: true, trail: 2, flatOn: false, flatAt: '15:14', execMode: 'paper' };
 const BUILTIN = BUILTIN0.concat([{ id: 'ignite-default', name: '장초 상승 포착(시동)', kind: 'intraday', builtin: true, off: true, preset: IGNITE_PRESET, desc: '시총 3천억~4조 미만 중소형주 중 처음부터 많이 뜬 종목은 빼고, 09시 이후 거래가 붙으며 오르기 시작하는 종목을 09:15부터 10분마다 포착해 가상 매수(종목당 100만원·하루 5종목) · 15:14 전량 청산' }]);
 /* 눌림목("기준봉 시가 회복", 2026-11-26 규칙 교체 · 198 백테스트) 기본값: 15:10 에 후보를 골라 시장가로 매수(가상), 매수가 −5% 아래 종가 마감 손절 · +10/+15% 2분할(손절 5% 기준 손익비 1:2·1:3, 최대 목표 15%) · 시간 청산 없음.
    하루 최대 3종목(종목당 100만원). 시총 상한 같은 조건은 처음엔 모두 끄고 신호를 모은다(스마트머니 점검만 켜짐) */
-const PULLBACK_PRESET = { selector: 'pullback', capMinEok: 0, capMaxEok: 0, amtMinEok: 100, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
+const PULLBACK_PRESET = { selector: 'pullback', capMinEok: 0, capMaxEok: 0, amtMinEok: 100, maTrend: true, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
   selectAt: '15:10', noticeAfter: 0, approveWindow: 5, roundMin: 0, poolTop: 5, notifyTop: 5, sectorMax: 2, maxBuys: 3, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
   buyType: 'market', stopPct: 5, rr: 3, minRr: 0, tpStyle: 'fixed', tp1Pct: 10, tp2Pct: 15, tp1Share: 50, runnerPct: 30, ratchet: true, trail: 2, flatOn: false, execMode: 'paper',
   pbWMin: 0.5, pbBodyPct: 10, pbClosePos: 70, pbBarAmtEok: 500, pbBarAmtX: 4, pbRef: 'close', pbMaxAge: 63, pbDipPct: 0, pbBreakPct: 1, pbChasePct: 6, pbStopBelowPct: 5, pbHoldDays: 0, pbSmGate: true, pbHourGate: true, pbEveOn: true, pbEveAt: '19:00' };
 BUILTIN.push({ id: 'pullback-default', name: '눌림목(기준봉 시가 회복)', kind: 'intraday', builtin: true, off: true, preset: PULLBACK_PRESET, desc: '최근 3개월 안의 기준봉(양봉 +10%↑ · 종가 상단 70%↑ · 무게 0.5↑ · 거래대금 500억↑이면서 20일 평균 4배↑) 중 무게 큰 2개를 관찰해, 주가가 그 기준봉 시가 아래로 빠졌고 스마트머니 1개월·3개월에서 주도 세력이 아직 안 빠졌으면, 현재가가 시가를 +1% 이상 돌파하는 15:10 에 가상 매수(종목당 100만원·하루 3종목) · 매수가 −5% 아래 종가 마감 시 손절, +10%(손익비 1:2)·+15%(1:3, 최대 목표) 2분할 익절, 시간 청산 없음. 과거 14개월 백테스트: 거래 55건·승률 51%·평균 +1.3%·손익비 1.3(전반·후반 모두 플러스, 표본 작음 — 가상으로 계속 검증)' });
-const OVERHEAD_PRESET = { selector: 'overhead', capMinEok: 0, capMaxEok: 0, amtMinEok: 100, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: true, kwMax: 100,
+const OVERHEAD_PRESET = { selector: 'overhead', capMinEok: 0, capMaxEok: 0, amtMinEok: 100, maTrend: true, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: true, kwMax: 100,
   selectAt: '09:20', noticeAfter: 0, approveWindow: 5, roundMin: 10, roundEnd: '14:30', cttrMin: 110, poolTop: 5, notifyTop: 5, sectorMax: 2, maxBuys: 3, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
   buyType: 'market', stopPct: 5, rr: 5, minRr: 0, tpStyle: 'fixed', tp1Pct: 15, tp2Pct: 30, tp1Share: 50, runnerPct: 30, ratchet: true, trail: 2, flatOn: false, execMode: 'paper',
   ohUpPct: 50, ohMaxEok: 50, ohLiqMinEok: 10, ohAmtX: 3, ohVolX: 1.5, ohMinRise: 3, ohHoldDays: 0 };
 BUILTIN.push({ id: 'overhead-default', name: '매물대 공백 돌파', kind: 'intraday', builtin: true, preset: OVERHEAD_PRESET, desc: '위쪽 개인 매물대(전일 종가~+50%)가 50억 이하로 가볍고(업종이 지주사·금융인 종목 제외, 개인 계좌수 8월 대비 100% 이하만) 20일 평균 거래대금 10억↑인 종목(금융·지주·우선주 제외)이, 장중 거래대금이 평균의 3배↑ · 등락률이 평소 변동폭의 1.5배(최소 3%)↑ · 전일 고가 돌파 · 체결강도 110↑이면 09:20부터 10분마다 포착해 가상 매수(종목당 100만원·하루 3종목) · 매수가 −5% 손절, +15%·+30% 2분할 익절(첫 익절 뒤 손절은 본전으로), 시간 청산 없음. 289 백테스트는 표본·기간이 짧아 가상으로 검증' });
-const NEWHIGH_PRESET = { selector: 'newhigh', capMinEok: 0, capMaxEok: 0, amtMinEok: 100, openRiseMax: 8, maTrend: false, smx: 'off', flowForeign: 'req', flowInst: 'req', flowProgram: 'req', altFlowOn: false, kwOn: false,
+const NEWHIGH_PRESET = { selector: 'newhigh', capMinEok: 0, capMaxEok: 0, amtMinEok: 100, openRiseMax: 8, maTrend: true, smx: 'off', flowForeign: 'req', flowInst: 'req', flowProgram: 'req', altFlowOn: false, kwOn: false,
   selectAt: '09:30', noticeAfter: 0, approveWindow: 5, roundMin: 30, roundEnd: '14:30', cttrMin: 110, poolTop: 5, notifyTop: 5, sectorMax: 2, maxBuys: 3, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
   buyType: 'market', stopPct: 5, rr: 5, minRr: 0, tpStyle: 'fixed', tp1Pct: 15, tp2Pct: 30, tp1Share: 50, runnerPct: 30, ratchet: true, trail: 2, flatOn: false, execMode: 'paper',
   nhNearPct: 15, nhBreakPct: 0.5, nhImminentPct: 3, nhExtMax: 10, nhCttrBreak: 110, nhCttrNear: 130, nhLiqMinEok: 10, nhMktFilter: true };
 BUILTIN.push({ id: 'newhigh-default', name: '52주 신고가 돌파', kind: 'intraday', builtin: true, preset: NEWHIGH_PRESET, desc: '오늘의 종목의 52주 신고가·신고가 −15% 이내 종목 중, 52주 최고종가를 돌파했거나(+10% 이내 상승 추세) 돌파 임박(−3% 이내)이면서 시가 위·30분 전보다 오르고 체결강도(돌파 110↑·임박 130↑)가 받쳐 주면 09:30부터 30분마다 포착해 가상 매수(종목당 100만원·하루 3종목) · 전일 코스피가 20일 평균 아래면 쉼 · 매수가 −5% 손절, +15%·+30% 2분할 익절(첫 익절 뒤 손절은 본전으로), 시간 청산 없음. 331 일봉 백테스트는 건당 +0.8%(후반 약세)라 가상으로 검증' });
-const LEADER_PRESET = { selector: 'leader', capMinEok: 0, capMaxEok: 0, amtMinEok: 100, openRiseMax: 8, maTrend: false, smx: 'off', flowForeign: 'req', flowInst: 'req', flowProgram: 'req', altFlowOn: false, kwOn: false,
+const LEADER_PRESET = { selector: 'leader', capMinEok: 0, capMaxEok: 0, amtMinEok: 100, openRiseMax: 8, maTrend: true, smx: 'off', flowForeign: 'req', flowInst: 'req', flowProgram: 'req', altFlowOn: false, kwOn: false,
   selectAt: '09:30', noticeAfter: 0, approveWindow: 5, roundMin: 30, roundEnd: '14:30', cttrMin: 110, poolTop: 5, notifyTop: 5, sectorMax: 2, maxBuys: 3, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
   buyType: 'market', stopPct: 7, rr: 5, minRr: 0, tpStyle: 'fixed', tp1Pct: 15, tp2Pct: 30, tp1Share: 50, runnerPct: 30, ratchet: true, trail: 2, flatOn: false, execMode: 'paper',
   ldTopN: 20, ldCttr: 110, ldMktFilter: true };
 BUILTIN.push({ id: 'leader-default', name: '주도주 추세', kind: 'intraday', builtin: true, preset: LEADER_PRESET, desc: '오늘의 종목 세 목록(거래대금·상승률·무게/주식수 상위 20, 52주 신고가 종목은 전략 F 몫이라 제외)의 주도주를 09:30부터 30분마다 점검해, 시가 위·30분 전보다 오르고 체결강도 110↑이면 가상 매수(종목당 100만원·하루 3종목) · 시가 대비 +8% 넘게 오른 종목은 추격 안 함, 거래대금 100억↑·외국인·기관·프로그램 순매수 필수 · 전일 코스피가 20일 평균 아래면 쉼 · 매수가 −7% 손절, +15%·+30% 2분할 익절(첫 익절 뒤 손절은 본전). 333 일봉 백테스트(상위 20·추적 매도)는 건당 +2%대라 가상으로 검증' });
 /* 주도주 컵앤핸들(전략 H, 2026-12-05 · 337~340 일봉 백테스트): 15:10 한 번 점검 · 시장가 · 종목당 100만원 · 하루 3종목.
    손절 = 가짜하락 저점 −2%(최대 −15%, 절대 가격) · 익절 = +10% 도달 뒤 고점 대비 10% 내리면 전량(tp1=tp2 근처 1단계 + 트레일 10%) · 손절 올리기 없음 · 60거래일 시간 청산 */
-const CUPH_PRESET = { selector: 'cuph', capMinEok: 0, capMaxEok: 0, amtMinEok: 100, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
+const CUPH_PRESET = { selector: 'cuph', capMinEok: 0, capMaxEok: 0, amtMinEok: 100, maTrend: true, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
   selectAt: '15:10', noticeAfter: 0, approveWindow: 5, roundMin: 0, poolTop: 5, notifyTop: 5, sectorMax: 2, maxBuys: 3, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
   buyType: 'market', stopPct: 10, rr: 3, minRr: 0, tpStyle: 'fixed', tp1Pct: 10, tp2Pct: 10.5, tp1Share: 90, runnerPct: 0, ratchet: false, trail: 10, flatOn: false, execMode: 'paper',
   chWMin: 3, chAmtEok: 1000, chBodyPct: 5, chAmtX: 2.5, chWin: 40, chDipPct: 8, chDipMax: 40, chW2: 0.3, chA2Eok: 300, chChasePct: 15, chStopCap: 15, chHoldDays: 60, chMrMin: 40 };

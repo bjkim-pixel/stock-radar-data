@@ -40,7 +40,7 @@ async function rig({ score = 60, price = 10100, vol = 1.2e6, amt = 5e10 } = {}) 
       if (p.startsWith('daily_price?select=code,trade_date')) return p.includes('offset=0') ? rows : [];
       if (p.startsWith('stocks?select=code,name,security_type')) return [{ code: '035420', name: 'NAVER', security_type: 'STOCK' }];
       if (p.startsWith('v_screener?select=trade_date')) return [{ trade_date: prevD }];
-      if (p.startsWith('v_screener')) return p.includes('offset=0') ? [{ code: '035420', close: 9600, sector: 'IT', rs20_pctl: 70 }] : [];
+      if (p.startsWith('v_screener')) return p.includes('offset=0') ? [{ code: '035420', close: 9600, ma60: 9120, ma120: 8640, sector: 'IT', rs20_pctl: 70 }] : [];
       return [];
     },
     sbWrite: async (p, m, b) => { b.forEach(x => { if (p.startsWith('auto_runs')) runs.r = JSON.parse(JSON.stringify(x)); else if (x && x.key) cfg[x.key] = JSON.parse(JSON.stringify(x.value)); }); },

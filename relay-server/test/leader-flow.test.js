@@ -31,7 +31,7 @@ async function rig({ mktUp = true, price = 10100, cttr = 120, flow = { fq: 100, 
         { code: '035420', name: 'NAVER', sector: 'IT', close: 9800, ma20: 9500, ma60: 9000, pct_from_high: -2, trade_amount: 50e9, change_pct: 2, weight_per_share: 5, is_new_high: false },
         { code: '000660', name: '신고가종목', sector: 'IT', close: 8000, ma20: 8500, ma60: 9000, pct_from_high: 0, trade_amount: 60e9, change_pct: 1, weight_per_share: 1, is_new_high: true }] : [];
       if (p.startsWith('v_screener?select=trade_date')) return [{ trade_date: '2027-01-12' }];
-      if (p.startsWith('v_screener')) return p.includes('offset=0') ? [{ code: '035420', close: 9800, sector: 'IT', rs20_pctl: 70 }] : [];
+      if (p.startsWith('v_screener')) return p.includes('offset=0') ? [{ code: '035420', close: 9800, ma60: 9310, ma120: 8820, sector: 'IT', rs20_pctl: 70 }] : [];
       if (p.startsWith('daily_price?select=trade_date')) return [{ trade_date: prevD }];
       return [];
     },
