@@ -12013,7 +12013,7 @@ function smxDraw(all,win,E){
          lastT:`${md2(String(last.snap_date).slice(0,10))} 통장수 ${N(last.accounts,0)}${base&&base.accounts>0?`(8월 ${N(last.accounts/base.accounts*100,0)}%)`:""}`};}}}
   bgx.axis=true;   /* 2026-12-10: 무게/주식수 차트와 같은 서식(왼쪽 종가 눈금·점선, 오른쪽 끝 값) — 종가는 캔들 대신 선, 파란 음영 없음 */
   lineChart(E.a,[{n:"외+기 누적",v:m.combo,c:"--up"}],labels,
-    {...CW,ov,h:cp?240:330,pl:cp?58:66,pr:cp?100:130,zero:true,monthTicks:true,labelEnds:false,pts,ft:v=>pm(v,0)+"억",bg:bgx});
+    {...CW,ov,...(cp?{h:240,pl:58,pr:100}:{w:1180,h:468,pl:58,pr:110}),zero:true,monthTicks:true,labelEnds:false,pts,ft:v=>pm(v,0)+"억",bg:bgx});
   E.legend.innerHTML=m.subj.map(x=>`<span><i style="display:inline-block;width:10px;height:3px;background:var(${x.c});vertical-align:middle;margin-right:3px"></i>${x.nm} <b class="${sgn(x.v[m.L])}">${f0(x.v[m.L])}</b><span class="faint">(고점 이후 <span class="${sgn(x.after)}">${f0(x.after)}</span>)</span></span>`).join("");
   lineChart(E.b,m.subj.map(x=>({n:x.nm,v:x.v,c:x.c})),labels,
     {...CW,h:cp?200:250,zero:true,monthTicks:true,ft:v=>pm(v,0)+"억",shadeFrom:m.build>0&&m.since>0?m.pk:null,
