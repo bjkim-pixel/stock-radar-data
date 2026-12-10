@@ -2567,7 +2567,6 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="smhead" id="dMaHead"></div>
     <div class="faint" style="font-size:11.5px;margin:6px 0 4px"><b>정렬 이력</b> — 위 기간 입력 구간의 매 거래일 판정 (<span style="color:var(--up)">■ 정배열</span> · <span style="color:var(--down)">■ 역배열</span> · <span style="color:var(--ink-2)">■ 혼조</span>)</div>
     <div id="dMaStrip"></div>
-    <div class="tw"><table><thead><tr><th class="l">이평선</th><th>값</th><th>종가 대비</th><th>5일 기울기</th></tr></thead><tbody id="dMaBody"></tbody></table></div>
     <div class="note">정배열 = 종가 &gt; 가장 짧은 이평선 &gt; … &gt; 가장 긴 이평선 순서. 역배열 = 반대 순서. 그 외는 혼조.
       "N일 이상"은 이동평균 기간이 N일 이상인 선(5·10·20·60·120·200일 중)만으로 판정합니다. 이력이 부족한 이평선은 계산되지 않아 목록에서 빠집니다.</div>
   </div>
@@ -12168,7 +12167,7 @@ function renderMaCard(){
   $("#dMaRange").textContent=avail.length?`기준: ${avail.map(p=>p+"일").join(" · ")}`:"";
   if(!cur){
     $("#dMaHead").innerHTML='<div class="faint">이평선 이력이 부족해 판정할 수 없습니다.</div>';
-    $("#dMaStrip").innerHTML="";$("#dMaBody").innerHTML="";return;
+    $("#dMaStrip").innerHTML="";return;
   }
   const tile=(t,v,sub,c)=>`<div class="card" style="margin:0;padding:10px 12px"><div class="faint" style="font-size:11px">${t}</div><div style="font-size:18px;font-weight:700;${c?`color:${c}`:""}">${v}</div><div class="faint" style="font-size:11px">${sub}</div></div>`;
   $("#dMaHead").innerHTML=
@@ -12189,7 +12188,7 @@ function renderMaCard(){
     const v=ma[p][lastI],v5=lastI>=5?ma[p][lastI-5]:null;
     const gap=(close/v-1)*100,sl=v5!=null?(v/v5-1)*100:null;
     return `<tr><td class="l">MA${p}</td><td>${N(v)}</td><td class="${gap>=0?"up":"down"}">${pm(gap,1)}%</td><td class="${sl==null?"":(sl>=0?"up":"down")}">${sl==null?"–":pm(sl,2)+"%"}</td></tr>`;}).join("");
-  $("#dMaBody").innerHTML=`<tr><td class="l"><b>종가</b></td><td><b>${N(close)}</b></td><td></td><td></td></tr>`+tr;
+  /* 이평선 값 표 삭제 */
 }
 $$("#dMaSet button").forEach(b=>b.onclick=()=>{S.dMaMin=+b.dataset.v;try{renderMaCard();}catch(e){console.error(e);}});
 
