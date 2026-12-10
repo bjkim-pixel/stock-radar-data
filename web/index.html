@@ -1415,7 +1415,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   <div class="card" id="mrCard" style="margin-top:12px"><h3>시장 상태 점수 <span class="r faint" id="mrAsOf"></span></h3><div id="mrBody"><div class="load">불러오는 중…</div></div>
   <div class="card" id="evCard" style="margin-top:12px;display:none"><h3>시장 일정 <span class="r faint">앞으로 2주 · 표시용</span></h3><div id="evBody"></div></div></div>
 
-  <div class="grid3" style="margin-top:12px">
+  <div style="margin-top:12px;display:grid;grid-template-columns:1fr;gap:12px">
     <div class="card"><h3>KOSPI<span class="r" id="mkRngKospi">2025-09-01~오늘</span></h3>
       <div class="qf seg" id="mkWinKospi" style="margin:2px 0 6px"><button class="fchip" data-v="21" aria-pressed="false">1개월</button><button class="fchip" data-v="63" aria-pressed="false">3개월</button><button class="fchip" data-v="126" aria-pressed="true">6개월</button><button class="fchip" data-v="all" aria-pressed="false">전체</button></div><div class="chart" id="cKospi"></div></div>
     <div class="card"><h3>KOSDAQ<span class="r" id="mkRngKosdaq">2025-09-01~오늘</span></h3>
@@ -5994,7 +5994,7 @@ function drawMktInv(){
 /* 2026-12-10: 지수 캔들 + 이동평균(20·60·120일). 이평은 전체 이력으로 계산한 뒤 표시 구간만 자른다 */
 function idxCandle(host,r,fullN){
   host.innerHTML="";
-  const n=r.length,W=560,H=200,P={t:16,r:58,b:22,l:46};
+  const n=r.length,W=1100,H=230,P={t:16,r:70,b:22,l:48};
   const lo=r.map(x=>Math.min(...[x.l,x.o,x.c].filter(v=>v>0))),hi=r.map(x=>Math.max(x.h,x.o,x.c));
   const MAS=[["MA20","ma20","--mac2"],["MA60","ma60","--mac1"],["MA120","ma120","--mac3"]];
   const vals=[...lo,...hi];MAS.forEach(([,k])=>r.forEach(x=>{if(x[k]>0)vals.push(x[k]);}));
@@ -6054,7 +6054,7 @@ function drawMktIdx(mk){
     {n:mk,v:r.map(x=>+x.index_close),c:"--up"},
     {n:"MA20",v:r.map(x=>x.index_ma20?+x.index_ma20:null),c:"--ma3",o:.9}],
     r.map(x=>x.trade_date.slice(5).replace("-","/")),
-    {h:170,pr:58,pl:46,marks:true,fy:v=>N(v,0),ft:v=>N(v,1),fm:v=>N(v,1)});
+    {h:230,w:1100,pr:70,marks:true,fy:v=>N(v,0),ft:v=>N(v,1),fm:v=>N(v,1)});
   mkRng("mkRng"+key,r);
 }
 function drawMktAmt(){
@@ -6062,7 +6062,7 @@ function drawMktAmt(){
   const rows=mkSlice(all,S.mWin.Amt);
   const lb=rows.map(r=>r.trade_date.slice(5).replace("-","/")),vals=rows.map(r=>+r.total_amount/JO);
   const colors=rows.map(r=>+r.total_amount>= +r.amt_ma20?"--s1":"--ma4"),ma=+all.at(-1).amt_ma20/JO;
-  volumeBars($("#cAmt"),vals,lb,{h:170,pr:46,pl:46,colors,refLine:ma,refLabel:"MA20",fy:v=>N(v,1)+"조",ft:v=>N(v,1)+"조원"});
+  volumeBars($("#cAmt"),vals,lb,{h:230,w:1100,pr:70,colors,refLine:ma,refLabel:"MA20",fy:v=>N(v,1)+"조",ft:v=>N(v,1)+"조원"});
   mkRng("mkRngAmt",rows," · 조원");
 }
 for(const [k,fn] of [["Kospi",()=>drawMktIdx("KOSPI")],["Kosdaq",()=>drawMktIdx("KOSDAQ")],["Amt",drawMktAmt],["Inv",drawMktInv]]){
