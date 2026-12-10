@@ -12027,7 +12027,7 @@ function smxDraw(all,win,E){
     {...CW,ov,...(cp?{h:240,pl:58,pr:100}:{w:1180,h:468,pl:58,pr:110}),zero:true,monthTicks:true,labelEnds:false,pts,ft:v=>pm(v,0)+"억",bg:bgx});
   E.legend.innerHTML=m.subj.map(x=>`<span><i style="display:inline-block;width:10px;height:3px;background:var(${x.c});vertical-align:middle;margin-right:3px"></i>${x.nm} <b class="${sgn(x.v[m.L])}">${f0(x.v[m.L])}</b><span class="faint">(고점 이후 <span class="${sgn(x.after)}">${f0(x.after)}</span>)</span></span>`).join("");
   lineChart(E.b,m.subj.map(x=>({n:x.nm,v:x.v,c:x.c})),labels,
-    {...CW,...(cp?{h:200}:{w:1180,h:468,pl:58,pr:110}),zero:true,monthTicks:true,ft:v=>pm(v,0)+"억",shadeFrom:m.build>0&&m.since>0?m.pk:null,
+    {...CW,...(cp?{h:200}:{w:1180,h:468,pl:58,pr:110}),zero:true,monthTicks:true,ft:v=>pm(v,0)+"억",
      pts:m.subj.filter(x=>!x.flat).map(x=>({i:x.own,s:m.subj.indexOf(x),c:x.c,r:4,t:x.rank?CM[x.rank]:""}))});
 }
 // 수급 주체별 누적 카드를 '거래주체별 일별 순매수' 카드 바로 위로
