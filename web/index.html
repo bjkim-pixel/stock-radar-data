@@ -9029,6 +9029,7 @@ function renderWeekly(row){
   const n=S.gm.wkN||156;
   let h=`<div class="qf seg" id="wkNSel" style="margin:0 0 10px">${[[104,"2년"],[156,"3년"],[260,"5년"],[520,"10년"],[1040,"20년"]].map(([v,l])=>`<button class="fchip" data-v="${v}" aria-pressed="${v===n}">${l}</button>`).join("")}</div>`;
   h+=wkCorrHtml(["IXIC","KS11","TNX","WTI"].map(c=>p.items.find(x=>x.code===c)).filter(Boolean));   /* 상관관계: 나스닥·코스피·금리·유가 */
+  h+=`<div id="wkMcap"></div>`;   /* 시가총액 ÷ GDP(비동기 로드) */
   /* 순서: ① 나스닥 × 각 지표 → ② 코스피 × 각 지표 → ③ 지표 모음(100 기준 로그) 차트 → 종목별 캔들 */
   {const I=c=>p.items.find(x=>x.code===c);
    const WKC=[["TNX","#f59e0b"],["KR10","#e53935"],["WTI","#2e7d32"],["GOLD","#c9a227"],["SILVER","#8d99a6"],["COPPER","#b5651d"],["BTC","#f7931a"],["DXY","#1c5cab"],["JPYX","#d81b60"],["KRWX","#ad1457"],["VIX","#6a4fb3"]];
@@ -9052,9 +9053,73 @@ function renderWeekly(row){
   h+=`<div class="note" style="margin-top:8px">${p.note||""} · 이격 = 종가 ÷ EMA − 1. 현재 주는 마감 전 잠정봉입니다.</div>`;
   $("#gmBody").innerHTML=h;
   $$("#wkNSel .fchip").forEach(b=>b.onclick=()=>{S.gm.wkN=+b.dataset.v;renderWeekly(row);});
+  wkMcapLoad(n);
   [["SEC","005930","삼성전자"],["HYX","000660","SK하이닉스"]].forEach(([k,c,nm])=>{if($("#wkpbr-"+k))wkPbrLoad(k,c,nm,n);});
   $$("#wkCombo [data-wh]").forEach(b=>b.onclick=()=>{const k=b.dataset.wh,H_=S.gm.wkHide||(S.gm.wkHide={});H_[k]=!H_[k];renderWeekly(row);});
   $$("#wkCorr [data-ci]").forEach(td=>td.onclick=()=>{S.gm.wkPair=[+td.dataset.ci,+td.dataset.cj];renderWeekly(row);});
+}
+/* ── 시가총액 ÷ 명목 GDP(%): 코스피+코스닥 합산 / 코스피 단독. 시총 = KRX 지수 일별시세 MKTCAP(주 마지막 거래일), GDP = OECD 한국 분기 명목 GDP(계절조정)의 최근 4분기 합 ──
+   분기 GDP는 분기말 이후에 반영(최근 분기 값이 나오기 전까지는 직전 4분기 합을 이어서 씀) */
+S.wkMc=S.wkMc||null;
+async function wkMcapLoad(n){
+  const el=$("#wkMcap");if(!el)return;
+  try{
+    if(!S.wkMc){
+      const [a,b,g]=await Promise.all([q("market_cap_weekly","select=wk,mktcap&market=eq.KOSPI&order=wk.asc&limit=1000"),q("market_cap_weekly","select=wk,mktcap&market=eq.KOSDAQ&order=wk.asc&limit=1000"),q("gdp_quarterly","select=period,gdp_krw&order=period.asc&limit=200")]);
+      S.wkMc={a,b,g};
+    }
+    el.innerHTML=wkMcapHtml(S.wkMc,n);
+  }catch(e){el.innerHTML=`<div class="card" style="margin-top:12px"><h3>시가총액 ÷ GDP</h3><div class="note">데이터를 불러오지 못했습니다 — ${escH(String(e.message||e))}</div></div>`;}
+}
+function wkMcapSeries(D,both){
+  const qe=D.g.map(r=>{const[y,qq]=r.period.split("-Q");const m=+qq*3,d=new Date(Date.UTC(+y,m,0));return {end:d.toISOString().slice(0,10),v:+r.gdp_krw,period:r.period};});
+  const ttm=qe.map((r,i)=>i>=3?{end:r.end,v:qe[i].v+qe[i-1].v+qe[i-2].v+qe[i-3].v,period:r.period}:null).filter(Boolean);
+  const kq=new Map(D.b.map(r=>[r.wk,+r.mktcap])),out=[];let j=-1;
+  for(const r of D.a){
+    while(j+1<ttm.length&&ttm[j+1].end<=r.wk)j++;
+    if(j<0)continue;
+    const cap=+r.mktcap+(both?(kq.get(r.wk)||0):0);
+    if(both&&!kq.has(r.wk))continue;
+    out.push({wk:r.wk,cap,gdp:ttm[j].v,pct:cap/ttm[j].v*100,gq:ttm[j].period});
+  }
+  return out;
+}
+function wkMcapSvg(rows,n,col){
+  const all=rows.map(r=>r.pct),mean=all.reduce((a,b)=>a+b,0)/all.length,sd=Math.sqrt(all.reduce((a,b)=>a+(b-mean)**2,0)/all.length);
+  const R=rows.slice(-n),m=R.length,ds=R.map(r=>r.wk),v=R.map(r=>r.pct);
+  const W=760,H=260,PL=6,PR=46,PB=18,X=i=>PL+i/Math.max(1,m-1)*(W-PL-PR);
+  let lo=Math.min(...v,mean-sd),hi=Math.max(...v,mean+sd);const pd=(hi-lo)*.06;lo=Math.max(0,lo-pd);hi+=pd;
+  const Y=x=>(hi-x)/(hi-lo)*(H-PB);
+  let g="";
+  g+=`<rect x="${PL}" y="${Y(mean+sd).toFixed(1)}" width="${W-PL-PR}" height="${(Y(mean-sd)-Y(mean+sd)).toFixed(1)}" fill="${col}" opacity=".08"/>`;
+  const st=(hi-lo)>150?50:(hi-lo)>60?20:10;
+  for(let t=Math.ceil(lo/st)*st;t<hi;t+=st)g+=`<line x1="${PL}" x2="${W-PR}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="var(--axis)" stroke-width=".5" stroke-dasharray="3 3"/><text x="${W-PR+4}" y="${(Y(t)+3).toFixed(1)}" font-size="10" fill="var(--ink-3)">${t}%</text>`;
+  [[mean,"평균",".9"],[mean+sd,"+1σ","1"],[mean-sd,"−1σ","1"]].forEach(([y,l,w],i)=>{g+=`<line x1="${PL}" x2="${W-PR}" y1="${Y(y).toFixed(1)}" y2="${Y(y).toFixed(1)}" stroke="${col}" stroke-width="${i?.8:1.2}" stroke-dasharray="${i?'2 4':'6 3'}" opacity=".75"/><text x="${PL+2}" y="${(Y(y)-3).toFixed(1)}" font-size="10" fill="${col}">${l} ${y.toFixed(0)}%</text>`;});
+  wkTicks(ds,n).forEach(([i,l,yr])=>{g+=`<text x="${X(i).toFixed(1)}" y="${H-3}" font-size="10" fill="var(--ink-${yr?2:3})" ${yr?'font-weight="700"':''} text-anchor="middle">${l}</text><line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="0" y2="${H-PB}" stroke="var(--axis)" stroke-width="${yr?.6:.3}" opacity=".5"/>`;});
+  g+=`<path d="${v.map((y,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(y).toFixed(1)).join("")}" fill="none" stroke="${col}" stroke-width="1.8"/>`;
+  const last=v[m-1];
+  g+=`<rect x="${W-PR+2}" y="${(Y(last)-7).toFixed(1)}" width="42" height="14" rx="2" fill="${col}"/><text x="${W-PR+5}" y="${(Y(last)+3.5).toFixed(1)}" font-size="10" fill="#fff" font-weight="700">${last.toFixed(0)}%</text>`;
+  let iM=0,im=0;v.forEach((x,i)=>{if(x>v[iM])iM=i;if(x<v[im])im=i;});
+  const mk=(i,c,l,up)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(v[i]).toFixed(1)}" r="3.2" fill="${c}" stroke="#fff" stroke-width="1"/><text x="${Math.min(Math.max(X(i),40),W-PR-40).toFixed(1)}" y="${(Y(v[i])+(up?-8:14)).toFixed(1)}" font-size="10.5" font-weight="700" fill="${c}" text-anchor="middle">${l} ${v[i].toFixed(0)}%</text>`;
+  g+=mk(iM,"#d32f2f","최고",true)+mk(im,"#1565c0","최저",false);
+  const pr=all.filter(x=>x<=last).length/all.length*100;
+  return {svg:`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${g}</svg>`,last,mean,sd,pr,max:v[iM],min:v[im],dM:ds[iM],dm:ds[im],R,from:ds[0]};
+}
+function wkMcapHtml(D,n){
+  const one=(both,title,col)=>{
+    const rows=wkMcapSeries(D,both);if(rows.length<30)return "";
+    const o=wkMcapSvg(rows,n,col),L=o.R[o.R.length-1],z=(o.last-o.mean)/o.sd;
+    const zl=z>=1?"고평가권(+1σ 위)":z<=-1?"저평가권(−1σ 아래)":z>0?"평균 위":"평균 아래";
+    return `<div class="card" style="margin-top:12px"><h3>${title} <span class="r">시가총액 ÷ 명목 GDP · ${zl}</span></h3>
+      <div class="tiles" style="margin:2px 0 8px">
+        <div class="tile"><div class="lb">현재</div><div class="vl">${o.last.toFixed(1)}%</div><div class="sub">시총 ${N(L.cap/1e12,0)}조</div></div>
+        <div class="tile"><div class="lb">2010~ 평균</div><div class="vl">${o.mean.toFixed(1)}%</div><div class="sub">±1σ ${o.sd.toFixed(1)}%p</div></div>
+        <div class="tile"><div class="lb">평균 대비</div><div class="vl"><span class="${sgn(o.last-o.mean)}">${pm(o.last-o.mean,1)}%p</span></div><div class="sub">${z>=0?"+":""}${z.toFixed(1)}σ</div></div>
+        <div class="tile"><div class="lb">역사적 위치</div><div class="vl">${o.pr.toFixed(0)}%</div><div class="sub">낮은 쪽 기준</div></div>
+      </div>${o.svg}
+      <div class="note" style="margin-top:4px"><b style="color:${col}">━</b> 시총÷GDP · 점선 = 2010~ 평균과 ±1σ(음영) · ${o.from} ~ ${L.wk} · 최고 ${o.max.toFixed(0)}%(${o.dM}) · 최저 ${o.min.toFixed(0)}%(${o.dm}) · 분모 = ${L.gq}까지의 4분기 합 ${N(L.gdp/1e12,0)}조원</div></div>`;
+  };
+  return one(true,"코스피+코스닥 시가총액 ÷ GDP","#7b1fa2")+one(false,"코스피 시가총액 ÷ GDP","#1c5cab")+`<div class="note" style="margin-top:6px">시가총액 = KRX 시장 전체(주 마지막 거래일) · GDP = OECD 한국 분기 명목 GDP(계절조정, 현재가) 최근 4분기 합 — 분기 종료 후 반영하며 최근 분기 값이 나오기 전에는 직전 값을 유지해 최근 구간은 비율이 다소 높게 나올 수 있습니다. 데이터는 2010-01부터(KRX 제공 범위)라 20년 선택 시 약 17년이 표시됩니다.</div>`;
 }
 /* 삼성전자·SK하이닉스: PBR(왼쪽)·주가(오른쪽, 로그) 겹침 + MDD 패널. 데이터 = pbr_mdd_weekly(KIS 수정주가 주봉 · DART 지배주주지분 ÷ 유통주식수 후행 PBR, 2015~) */
 S.wkPbr=S.wkPbr||{};
