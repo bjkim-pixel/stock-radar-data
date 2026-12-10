@@ -9066,9 +9066,10 @@ async function wkMcapLoad(n){
   try{
     if(!S.wkMc){
       const [a,b,g]=await Promise.all([q("market_cap_weekly","select=wk,mktcap&market=eq.KOSPI&order=wk.asc&limit=1000"),q("market_cap_weekly","select=wk,mktcap&market=eq.KOSDAQ&order=wk.asc&limit=1000"),q("gdp_quarterly","select=period,gdp_krw&order=period.asc&limit=200")]);
-      S.wkMc={a,b,g};
+      S.wkMc={a,b,g,wb:await q("wb_mcap_gdp","select=country,year,pct&order=year.asc&limit=1000").catch(()=>[])};
     }
-    el.innerHTML=wkMcapHtml(S.wkMc,n);
+    el.innerHTML=wkMcapHtml(S.wkMc,n)+wkWbHtml(S.wkMc.wb);
+    $$("#wkMcap [data-wbh]").forEach(b=>b.onclick=()=>{const c=b.dataset.wbh,H_=S.gm.wbHide||(S.gm.wbHide={});H_[c]=!H_[c];wkMcapLoad(n);});
   }catch(e){el.innerHTML=`<div class="card" style="margin-top:12px"><h3>시가총액 ÷ GDP</h3><div class="note">데이터를 불러오지 못했습니다 — ${escH(String(e.message||e))}</div></div>`;}
 }
 function wkMcapSeries(D,both){
@@ -9120,6 +9121,31 @@ function wkMcapHtml(D,n){
       <div class="note" style="margin-top:4px"><b style="color:${col}">━</b> 시총÷GDP · 점선 = 2010~ 평균과 ±1σ(음영) · ${o.from} ~ ${L.wk} · 최고 ${o.max.toFixed(0)}%(${o.dM}) · 최저 ${o.min.toFixed(0)}%(${o.dm}) · 분모 = ${L.gq}까지의 4분기 합 ${N(L.gdp/1e12,0)}조원</div></div>`;
   };
   return one(true,"코스피+코스닥 시가총액 ÷ GDP","#7b1fa2")+one(false,"코스피 시가총액 ÷ GDP","#1c5cab")+`<div class="note" style="margin-top:6px">시가총액 = KRX 시장 전체(주 마지막 거래일) · GDP = OECD 한국 분기 명목 GDP(계절조정, 현재가) 최근 4분기 합 — 분기 종료 후 반영하며 최근 분기 값이 나오기 전에는 직전 값을 유지해 최근 구간은 비율이 다소 높게 나올 수 있습니다. 데이터는 2010-01부터(KRX 제공 범위)라 20년 선택 시 약 17년이 표시됩니다.</div>`;
+}
+/* 4개국 시가총액 ÷ GDP(%): World Bank CM.MKT.LCAP.GD.ZS(연간, 상장 국내기업 시가총액 기준) */
+const WB_C=[["KOR","한국","#e53935"],["USA","미국","#1c5cab"],["JPN","일본","#2e7d32"],["CHN","중국","#f59e0b"]];
+function wkWbHtml(rows){
+  if(!rows||!rows.length)return "";
+  const by={};rows.forEach(r=>{(by[r.country]=by[r.country]||[]).push({y:+r.year,v:+r.pct});});
+  const hide=S.gm.wbHide||(S.gm.wbHide={});
+  const y0=Math.min(...rows.map(r=>+r.year)),y1=Math.max(...rows.map(r=>+r.year));
+  const vis=WB_C.filter(([c])=>by[c]&&!hide[c]);
+  const vals=vis.flatMap(([c])=>by[c].map(r=>r.v));
+  const W=760,H=270,PL=6,PR=44,PB=18,hi=Math.max(50,...vals)*1.06,lo=0,X=y=>PL+(y-y0)/Math.max(1,y1-y0)*(W-PL-PR),Y=v=>(hi-v)/(hi-lo)*(H-PB);
+  let g="";
+  const st=hi>200?50:25;
+  for(let t=0;t<hi;t+=st)g+=`<line x1="${PL}" x2="${W-PR}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="var(--axis)" stroke-width=".5" stroke-dasharray="3 3"/><text x="${W-PR+4}" y="${(Y(t)+3).toFixed(1)}" font-size="10" fill="var(--ink-3)">${t}%</text>`;
+  for(let y=Math.ceil(y0/5)*5;y<=y1;y+=5)g+=`<line x1="${X(y).toFixed(1)}" x2="${X(y).toFixed(1)}" y1="0" y2="${H-PB}" stroke="var(--axis)" stroke-width=".4" opacity=".5"/><text x="${X(y).toFixed(1)}" y="${H-3}" font-size="10" fill="var(--ink-3)" text-anchor="middle">${y}</text>`;
+  const ends=[];
+  vis.forEach(([c,nm,col])=>{const a=by[c];g+=`<path d="${a.map((r,i)=>(i?"L":"M")+X(r.y).toFixed(1)+" "+Y(r.v).toFixed(1)).join("")}" fill="none" stroke="${col}" stroke-width="1.8"/>`+a.map(r=>`<circle cx="${X(r.y).toFixed(1)}" cy="${Y(r.v).toFixed(1)}" r="2" fill="${col}"><title>${nm} ${r.y} ${r.v.toFixed(0)}%</title></circle>`).join("");ends.push([c,nm,col,a[a.length-1]]);});
+  ends.sort((a,b)=>a[3].v-b[3].v);let prev=-99;
+  ends.forEach(([c,nm,col,l])=>{let y=Y(l.v);if(y-prev<13)y=prev+13;prev=y;g+=`<rect x="${W-PR+2}" y="${(y-7).toFixed(1)}" width="40" height="14" rx="2" fill="${col}"/><text x="${W-PR+5}" y="${(y+3.5).toFixed(1)}" font-size="10" fill="#fff" font-weight="700">${l.v.toFixed(0)}%</text>`;});
+  const leg=WB_C.filter(([c])=>by[c]).map(([c,nm,col])=>{const a=by[c],l=a[a.length-1],avg=a.reduce((s,r)=>s+r.v,0)/a.length,mx=a.reduce((m,r)=>r.v>m.v?r:m,a[0]);
+    return `<button type="button" class="chip${hide[c]?"":" on"}" data-wbh="${c}" style="border-color:${col}"><b style="color:${col}">━</b> ${nm} ${l.v.toFixed(0)}% <span class="faint" style="font-size:11px">(${l.y}) · 평균 ${avg.toFixed(0)}% · 최고 ${mx.v.toFixed(0)}%(${mx.y})</span></button>`;}).join(" ");
+  return `<div class="card" style="margin-top:12px"><h3>한·미·일·중 시가총액 ÷ GDP <span class="r">World Bank · 연간</span></h3>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px">${leg}</div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${g}</svg>
+    <div class="note" style="margin-top:4px">World Bank 지표 CM.MKT.LCAP.GD.ZS = 상장 국내기업 시가총액 ÷ 명목 GDP(연말 기준 연간 값, ${y0}~${y1}) · 중국은 2003년부터 · 최근 연도 값은 World Bank가 갱신하는 시점에 바뀝니다 · 위 한국 주봉 차트(KRX 코스피+코스닥, OECD 분기 GDP)와는 출처가 달라 값이 다소 다를 수 있습니다 · 범례를 누르면 해당 국가 선을 켜고 끕니다.</div></div>`;
 }
 /* 삼성전자·SK하이닉스: PBR(왼쪽)·주가(오른쪽, 로그) 겹침 + MDD 패널. 데이터 = pbr_mdd_weekly(KIS 수정주가 주봉 · DART 지배주주지분 ÷ 유통주식수 후행 PBR, 2015~) */
 S.wkPbr=S.wkPbr||{};
