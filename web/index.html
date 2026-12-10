@@ -16062,6 +16062,16 @@ function trdFlGroup(fl){const g=new Map(),out=[];
   for(const x of out)x.avg=x.qty?x.amount/x.qty:(x.price||0);
   return out;}
 /* 전략별 수익성: 기간 안 체결(R.fills, 최대 1,500건)을 전략(sid)별로 묶음. 수익률 = 실현손익 ÷ 판 주식의 매수원가 */
+/* 전략을 눌렀을 때: 그 전략이 매매한 종목을 수익률(실현손익 ÷ 판 주식 매수원가) 내림차순으로. 아직 안 판 종목은 맨 아래 */
+function trdStratStocks(F,sid){
+  const g=new Map();
+  for(const f of F){if((f.sid||null)!==sid)continue;const a=g.get(f.code)||{code:f.code,name:f.name,buys:0,sells:0,buyAmt:0,sellAmt:0,realized:0,costSold:0};
+    if(f.side==="buy"){a.buys++;a.buyAmt+=f.amount||0;}else{a.sells++;a.sellAmt+=f.amount||0;const rz=f.realized||0;a.realized+=rz;a.costSold+=(f.amount||0)-rz;}
+    g.set(f.code,a);}
+  const L=[...g.values()].map(a=>({...a,pct:a.sells&&a.costSold>0?a.realized/a.costSold*100:null}));
+  L.sort((a,b)=>(a.pct==null)-(b.pct==null)||(b.pct??0)-(a.pct??0)||b.realized-a.realized);
+  return `<div class="x trd-fx"><div class="trd-hh"><div class="c0"><span>종목명</span><div class="q"><span>매수·매도</span></div></div><div class="c"><span>실현손익</span><span>수익률(%)</span></div><div class="c"><span>매수금액</span><span>매도금액</span></div></div>${L.map(a=>`<div class="r trd-fr"><div class="c0"><div class="nm">${auNm(a.name,a.code)}</div><div class="q"><span>${N(a.buys)} · ${N(a.sells)}</span></div></div><div class="c ${a.sells?trdCls(a.realized):""}"><b>${a.sells?trdSgn(a.realized):"보유/미매도"}</b><b>${a.pct==null?"–":trdPct(a.pct)}</b></div><div class="c"><b>${a.buyAmt?trdFmtAmt(a.buyAmt):"–"}</b><span>${a.sellAmt?trdFmtAmt(a.sellAmt):"–"}</span></div></div>`).join("")}</div>`;
+}
 function trdStratCard(R){
   const F=R.fills||[],g=new Map();
   for(const f of F){const k=f.sid||"_",a=g.get(k)||{sid:f.sid||null,buys:0,sells:0,buyAmt:0,sellAmt:0,realized:0,costSold:0,wins:0,stop:0,tp:0};
@@ -16072,7 +16082,8 @@ function trdStratCard(R){
   if(!L.length)return "";
   return `<div class="card"><h3>전략별 수익성 <span class="r faint" style="font-size:11px">${N(F.length)}건 기준</span></h3><div class="trd-ht"><div class="trd-hh"><div class="c0"><span>전략</span><div class="q"><span>매수·매도</span></div></div><div class="c"><span>실현손익</span><span>수익률(%)</span></div><div class="c"><span>매수금액</span><span>매도금액</span></div><div class="c"><span>승률(%)</span><span>익절·손절</span></div></div>${L.map(a=>{
     const pct=a.costSold>0?a.realized/a.costSold*100:null,wr=a.sells?a.wins/a.sells*100:null;
-    return `<div class="trd-hrw ro"><div class="r"><div class="c0"><div class="nm">${a.sid?auSidTag(a.sid)+trdEsc(auName(a.sid)):"전략 없음(직접)"}</div><div class="q"><span>${N(a.buys)} · ${N(a.sells)}</span></div></div><div class="c ${a.sells?trdCls(a.realized):""}"><b>${a.sells?trdSgn(a.realized):"–"}</b><b>${pct==null?"–":trdPct(pct)}</b></div><div class="c"><b>${a.buyAmt?trdFmtAmt(a.buyAmt):"–"}</b><span>${a.sellAmt?trdFmtAmt(a.sellAmt):"–"}</span></div><div class="c"><b>${wr==null?"–":N(wr,0)}</b><span>${N(a.tp)} · ${N(a.stop)}</span></div></div></div>`;}).join("")}</div><div class="faint" style="font-size:11px;margin-top:6px">매도 체결 단위로 계산한 승률(실현손익 > 0) · 같은 종목을 여러 번 나눠 판 건은 각각 센 값이라 위 '매매(승)'과 다를 수 있어요</div></div>`;
+    const sk=a.sid||"_",op=TRD.stOpen===sk;
+    return `<div class="trd-hrw${op?" open":""}"><div class="r" data-stk="${trdEsc(sk)}" role="button" tabindex="0" style="cursor:pointer"><div class="c0"><div class="nm">${op?"▾":"▸"} ${a.sid?auSidTag(a.sid)+trdEsc(auName(a.sid)):"전략 없음(직접)"}</div><div class="q"><span>${N(a.buys)} · ${N(a.sells)}</span></div></div><div class="c ${a.sells?trdCls(a.realized):""}"><b>${a.sells?trdSgn(a.realized):"–"}</b><b>${pct==null?"–":trdPct(pct)}</b></div><div class="c"><b>${a.buyAmt?trdFmtAmt(a.buyAmt):"–"}</b><span>${a.sellAmt?trdFmtAmt(a.sellAmt):"–"}</span></div><div class="c"><b>${wr==null?"–":N(wr,0)}</b><span>${N(a.tp)} · ${N(a.stop)}</span></div></div>${op?trdStratStocks(F,a.sid||null):""}</div>`;}).join("")}</div><div class="faint" style="font-size:11px;margin-top:6px">전략을 누르면 매매한 종목이 수익률 높은 순으로 펼쳐져요 · 매도 체결 단위로 계산한 승률(실현손익 > 0) · 같은 종목을 여러 번 나눠 판 건은 각각 센 값이라 위 '매매(승)'과 다를 수 있어요</div></div>`;
 }
 function trdPerHtml(R){
   TRD.per=TRD.per||{mode:"day",open:null};
@@ -16339,6 +16350,7 @@ document.addEventListener("click",e=>{
   if((el=t.closest("[data-rpo]"))){if(el.disabled)return;TRD.rp.off=Math.min(0,TRD.rp.off+ +el.dataset.rpo);return trdLoadReport();}
   if(t.closest("[data-rpr]"))return trdLoadReport();
   if((el=t.closest("[data-perm]"))){TRD.per={mode:el.dataset.perm,open:null};return trdRenderReport();}
+  if((el=t.closest("[data-stk]"))){const k=el.dataset.stk;TRD.stOpen=TRD.stOpen===k?null:k;return trdRenderReport();}
   if((el=t.closest("[data-perk]"))){const k=el.dataset.perk;TRD.per.open=TRD.per.open===k?null:k;return trdRenderReport();}
   if(t.closest("[data-csv]"))return trdCsv();
   if(t.closest("[data-qprobe]")){const box=$("#trdQp");box.textContent="시세 출처 점검 중…";
