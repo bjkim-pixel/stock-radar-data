@@ -17296,6 +17296,7 @@ function thRender(){
   host.innerHTML=a.length?a.map(t=>`<div class="th-box" data-id="${t.id}">
     <div class="th-hd"><b>${accEsc(t.name)}</b><span class="faint">종목 ${t.codes.length}</span>
       <button class="btn ghost th-cmp" type="button">짝꿍매매로 비교</button>
+      <button class="btn ghost th-view" type="button">종목 표·차트</button>
       <button class="btn ghost th-flow" type="button">상승일 수급</button>
       <button class="btn ghost th-del" type="button">삭제</button></div>
     <div class="th-row"><span class="faint">내 종목</span><button class="btn ghost th-favAdd" type="button">이 테마 종목 → 내 종목에 추가</button><button class="btn ghost th-favDel" type="button">이 테마 종목 내 종목에서 제외</button></div>
@@ -17307,11 +17308,13 @@ function thRender(){
     <div class="th-notes">${thNotes(t).slice().reverse().map(n=>`<div class="th-note" data-nid="${n.id}"><span class="faint">${n.d}</span><span class="th-nt">${accEsc(n.t)}</span><button class="btn ghost th-nDel" type="button">삭제</button></div>`).join("")}</div>
     <div class="th-row"><input type="text" class="th-memo" placeholder="메모 입력 후 저장 (계속 누적됩니다)"><button class="btn ghost th-nAdd" type="button">저장</button></div>
     ${thScenarioHtml(t)}
+    <div class="th-vw"></div>
     <div class="th-fl"></div></div>`).join(""):'<div class="load">아직 테마가 없습니다 — 위에서 이름을 입력해 만드세요</div>';
   $$("#thList .th-box").forEach(b=>{
     const id=b.dataset.id;
     b.querySelector(".th-cmp").onclick=()=>thCompare(id);
     b.querySelector(".th-flow").onclick=()=>thFlow(id,b.querySelector(".th-fl"));
+    b.querySelector(".th-view").onclick=()=>thView(id,b.querySelector(".th-vw"));
     b.querySelector(".th-favAdd").onclick=()=>thFavSet(id,true);
     b.querySelector(".th-favDel").onclick=()=>thFavSet(id,false);
     b.querySelector(".th-del").onclick=()=>{if(confirm("테마를 삭제할까요?")){thSave(thList().filter(t=>t.id!==id));thRender();thPairInit();}};
@@ -17353,6 +17356,88 @@ async function thFlow(id,host){
     host.innerHTML=html;
     host.querySelectorAll("a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
   }catch(e){host.innerHTML='<div class="load">불러오기 실패</div>';}
+}
+
+// 2026-12-10: 테마 종목을 표(수익률 비교)와 차트(기준일=100 비교선)로 보기 — 일봉(daily_price)만 사용
+const TH_COL=["#e8590c","#1c7ed6","#2f9e44","#ae3ec9","#f08c00","#0c8599","#c2255c","#5c7cfa","#66a80f","#868e96","#d6336c","#099268"];
+S.thVw=S.thVw||{};S.thPx=S.thPx||{};
+async function thPxLoad(codes){
+  const need=codes.filter(c=>!S.thPx[c]||Date.now()-S.thPx[c].at>120000);
+  await Promise.all(need.map(c=>q("daily_price",`select=trade_date,close,change_pct,trade_amount&code=eq.${c}&close=not.is.null&order=trade_date.desc&limit=130`).then(r=>{S.thPx[c]={at:Date.now(),rows:(r||[]).slice().reverse()};}).catch(()=>{S.thPx[c]={at:Date.now(),rows:[]};})));
+}
+function thRet(rows,n){const L=rows.length;if(L<=n)return null;const b=+rows[L-1-n].close,e=+rows[L-1].close;return b>0?(e/b-1)*100:null;}
+function thBaseIdx(rows,dates){ // 첫 상승일 전일 종가의 인덱스
+  const d0=(dates||[]).slice().sort()[0];if(!d0)return -1;
+  const i=rows.findIndex(r=>r.trade_date>=d0);return i>0?i-1:(i===0?0:-1);
+}
+async function thView(id,host){
+  const t=thFind(id);if(!t)return;
+  const st=S.thVw[id]=S.thVw[id]||{mode:"table",win:63,sort:"up",off:{}};
+  if(!t.codes.length){host.innerHTML='<div class="note">종목을 먼저 추가하세요</div>';return;}
+  host.innerHTML='<div class="load sk"></div>';
+  await thPxLoad(t.codes);
+  const draw=()=>{
+    const items=t.codes.map((c,i)=>({c,col:TH_COL[i%TH_COL.length],rows:(S.thPx[c]||{rows:[]}).rows})).filter(x=>x.rows.length);
+    if(!items.length){host.innerHTML='<div class="load">일봉 데이터가 없습니다</div>';return;}
+    const last=items.reduce((m,x)=>x.rows[x.rows.length-1].trade_date>m?x.rows[x.rows.length-1].trade_date:m,"");
+    const ctl=`<div class="th-row" style="margin:6px 0"><span class="faint">보기</span>
+      <button class="btn ghost th-m" data-m="table"${st.mode==="table"?' style="font-weight:700;border-color:var(--accent,#2f6fed)"':""}>표</button>
+      <button class="btn ghost th-m" data-m="chart"${st.mode==="chart"?' style="font-weight:700;border-color:var(--accent,#2f6fed)"':""}>차트</button>
+      ${st.mode==="chart"?`<span class="faint" style="margin-left:6px">기간</span>`+[[22,"1개월"],[63,"3개월"],[126,"6개월"]].map(([n,l])=>`<button class="btn ghost th-w" data-w="${n}"${st.win===n?' style="font-weight:700;border-color:var(--accent,#2f6fed)"':""}>${l}</button>`).join("")+`<button class="btn ghost th-w" data-w="-1"${st.win===-1?' style="font-weight:700;border-color:var(--accent,#2f6fed)"':""} title="첫 상승일 전날 종가를 100으로">상승일부터</button>`:""}
+      <span class="faint" style="margin-left:auto;font-size:11px">기준 ${last}${items.some(x=>x.rows[x.rows.length-1].trade_date!==last)?" · 일부 종목은 더 이른 날짜":""}</span></div>`;
+    let body="";
+    if(st.mode==="table"){
+      const base=items.map(x=>{const L=x.rows.length,e=x.rows[L-1],bi=thBaseIdx(x.rows,t.dates),up=bi>=0&&+x.rows[bi].close>0?(+e.close/+x.rows[bi].close-1)*100:null;
+        return {c:x.c,col:x.col,px:+e.close,d1:e.change_pct==null?null:+e.change_pct,w1:thRet(x.rows,5),m1:thRet(x.rows,21),m3:thRet(x.rows,63),up,amt:e.trade_amount==null?null:+e.trade_amount/EOK};});
+      const key=st.sort,sv=r=>r[key]==null?-1e9:r[key];
+      base.sort((a,b)=>sv(b)-sv(a));
+      const avg=k=>{const v=base.map(r=>r[k]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;};
+      const cell=v=>`<td class="${sgn(v)}">${v==null?"–":pm(v,1)+"%"}</td>`;
+      const hs=(k,l)=>`<th class="th-s" data-k="${k}" style="cursor:pointer${key===k?";color:var(--accent,#2f6fed)":""}">${l}${key===k?" ▼":""}</th>`;
+      body=`<div class="tw"><table><thead><tr><th class="l">종목</th><th>현재가</th>${hs("d1","오늘")}${hs("w1","1주")}${hs("m1","1개월")}${hs("m3","3개월")}${hs("up","상승일 전일 대비")}${hs("amt","거래대금(억)")}</tr></thead><tbody>`
+      +base.map(r=>`<tr><td class="l"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${r.col};margin-right:4px"></i><a class="lk nm" data-code="${r.c}">${accEsc(codeName(r.c))}</a></td><td>${N(r.px,0)}</td>${cell(r.d1)}${cell(r.w1)}${cell(r.m1)}${cell(r.m3)}${cell(r.up)}<td>${r.amt==null?"–":N(r.amt,0)}</td></tr>`).join("")
+      +`<tr><td class="l"><b>평균</b></td><td></td>${cell(avg("d1"))}${cell(avg("w1"))}${cell(avg("m1"))}${cell(avg("m3"))}${cell(avg("up"))}<td></td></tr></tbody></table></div>
+      <div class="note" style="margin-top:4px">제목을 누르면 그 기준으로 정렬합니다. 1주=5거래일, 1개월=21, 3개월=63거래일 전 종가 대비. "상승일 전일 대비"는 이 테마의 가장 이른 상승일 전날 종가 대비 현재 수익률입니다(상승일이 없으면 –).</div>`;
+    }else{
+      const W=640,H=300,pl=40,pr=10,pt=10,pb=22;
+      const dates=[...new Set(items.flatMap(x=>x.rows.map(r=>r.trade_date)))].sort();
+      let from;
+      if(st.win===-1){const d0=(t.dates||[]).slice().sort()[0];const k=d0?dates.findIndex(d=>d>=d0):-1;from=k>0?k-1:0;}
+      else from=Math.max(0,dates.length-1-st.win);
+      const dd=dates.slice(from),xi=d=>pl+(W-pl-pr)*(dd.indexOf(d))/Math.max(1,dd.length-1);
+      const ser=items.filter(x=>!st.off[x.c]).map(x=>{
+        const m={};x.rows.forEach(r=>m[r.trade_date]=+r.close);
+        let b=null;for(const d of dd){if(m[d]>0){b=m[d];break;}}
+        const pts=dd.map(d=>m[d]>0&&b?[d,(m[d]/b-1)*100+100]:null).filter(Boolean);
+        return {x,pts};});
+      const all=ser.flatMap(s=>s.pts.map(p=>p[1]));
+      if(!all.length){body='<div class="load">표시할 종목이 없습니다 — 아래 범례에서 종목을 켜세요</div>';}
+      else{
+        let lo=Math.min(...all,100),hi=Math.max(...all,100);const pd=(hi-lo)*0.08||1;lo-=pd;hi+=pd;
+        const yy=v=>pt+(H-pt-pb)*(1-(v-lo)/(hi-lo));
+        const gl=[0,1,2,3,4].map(i=>lo+(hi-lo)*i/4);
+        let svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="테마 종목 수익률 비교">`;
+        svg+=gl.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${yy(v)}" y2="${yy(v)}" stroke="var(--border)" stroke-dasharray="3 3"/><text x="${pl-4}" y="${yy(v)+3}" font-size="9" text-anchor="end" fill="var(--dim,#888)">${N(v-100,0)}%</text>`).join("");
+        svg+=`<line x1="${pl}" x2="${W-pr}" y1="${yy(100)}" y2="${yy(100)}" stroke="var(--dim,#888)" stroke-width="1"/>`;
+        const step=Math.max(1,Math.floor(dd.length/5));
+        svg+=dd.map((d,i)=>i%step===0?`<text x="${xi(d)}" y="${H-6}" font-size="9" text-anchor="middle" fill="var(--dim,#888)">${d.slice(5)}</text>`:"").join("");
+        svg+=(t.dates||[]).filter(d=>dd.includes(d)).map(d=>`<line x1="${xi(d)}" x2="${xi(d)}" y1="${pt}" y2="${H-pb}" stroke="#e8590c" stroke-dasharray="4 3" opacity=".8"/><text x="${xi(d)+2}" y="${pt+9}" font-size="9" fill="#e8590c">${d.slice(5)} 상승일</text>`).join("");
+        svg+=ser.map(s=>`<polyline fill="none" stroke="${s.x.col}" stroke-width="1.6" points="${s.pts.map(p=>xi(p[0]).toFixed(1)+","+yy(p[1]).toFixed(1)).join(" ")}"/>`).join("");
+        svg+="</svg>";
+        body=`<div class="faint" style="font-size:11px;margin:4px 0">기간 시작일 종가 = 0% 기준 (${dd[0]} ~ ${dd[dd.length-1]})${st.win===-1?" · 첫 상승일 전일 종가 기준":""}</div>`+svg;
+      }
+      body+=`<div class="th-lg" style="display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:6px;font-size:12px">`+items.map(x=>{
+        const L=x.rows.length,sv=ser.find(s=>s.x.c===x.c),lv=sv&&sv.pts.length?sv.pts[sv.pts.length-1][1]-100:null,off=st.off[x.c];
+        return `<span class="th-lgi" data-c="${x.c}" style="cursor:pointer;${off?"opacity:.4;text-decoration:line-through":""}"><i style="display:inline-block;width:10px;height:3px;background:${x.col};vertical-align:middle;margin-right:3px"></i>${accEsc(codeName(x.c))}${lv==null?"":` <b class="${sgn(lv)}">${pm(lv,1)}%</b>`}</span>`;}).join("")+`</div><div class="note" style="margin-top:4px">범례를 누르면 그 종목을 켜고 끕니다. 주황 점선 = 이 테마에 기록한 상승일.</div>`;
+    }
+    host.innerHTML=ctl+body;
+    host.querySelectorAll(".th-m").forEach(b=>b.onclick=()=>{st.mode=b.dataset.m;draw();});
+    host.querySelectorAll(".th-w").forEach(b=>b.onclick=()=>{st.win=+b.dataset.w;draw();});
+    host.querySelectorAll(".th-s").forEach(h=>h.onclick=()=>{st.sort=h.dataset.k;draw();});
+    host.querySelectorAll(".th-lgi").forEach(l=>l.onclick=()=>{st.off[l.dataset.c]=!st.off[l.dataset.c];draw();});
+    host.querySelectorAll("a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
+  };
+  draw();
 }
 function thCompare(id){
   const t=thFind(id);if(!t)return;
