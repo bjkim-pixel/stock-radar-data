@@ -1459,6 +1459,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <tbody id="futTrendBody"><tr><td colspan="4" class="load sk"></td></tr></tbody></table></div>
   </div>
 
+  <div id="tdKWrap" style="margin-top:12px"></div>
 
 
 </section>
@@ -5826,6 +5827,7 @@ function procEnter(){
   loadFlowTrends().catch(()=>{});
   loadFutTrends().catch(()=>{});
   loadMarketInvestor().catch(e=>{$("#mktInvBody").innerHTML='<tr><td colspan="5" class="load">데이터 없음</td></tr>';});
+  lazyNear($("#tdKWrap"),()=>loadTdKospi().catch(e=>console.error("KOSPI 카드",e)));
 }
 function ovsDefault(etf){   // 메뉴에서 코드 없이 들어올 때: 마지막으로 본 같은 종류, 없으면 대표 종목
   const O=S.ovs,cur=O.code,isE=c=>!!(O.list||[]).find(x=>x.code===c&&x.is_etf);
@@ -13893,37 +13895,15 @@ function kBuild(idx,flow){
   return rows;
 }
 function kRangeCharts(){
-  const rows=S.chart.rows,start=$("#dStart").value||rows[0].trade_date,end=$("#dEnd").value||rows.at(-1).trade_date;
-  let rp=rows.filter(r=>r.trade_date>=start&&r.trade_date<=end);if(!rp.length)rp=rows;
-  const rlb=rp.map(r=>r.trade_date.slice(2).replace(/-/g,"/")),rangeTxt=`${rp[0].trade_date}~${rp.at(-1).trade_date}`;
-  $("#dRange").textContent=`${rows[0].trade_date} ~ ${rows.at(-1).trade_date} (${rows.length}거래일)`;
-  $("#dPriceRange").textContent=rangeTxt;$("#dVolRange").textContent=rangeTxt+" · 조원";$("#dFlowRange").textContent=rangeTxt+" · 억원";
-  const maxClose=Math.max(...rp.map(r=>+r.close));
-  lineChart($("#dPrice"),[{n:"종가",v:rp.map(r=>+r.close),c:"--ink"},
-    {n:"MA20",v:rp.map(r=>r.ma20),c:"--mac2"},{n:"MA60",v:rp.map(r=>r.ma60),c:"--mac1"},{n:"MA120",v:rp.map(r=>r.ma120),c:"--mac3"}],rlb,
-    {h:468,w:1180,pr:96,labelEnds:false,marks:true,monthTicks:true,fy:v=>N(v,0),fm:v=>N(v,2),ft:v=>N(v,2),refLine:maxClose,refLabel:`전고점 ${N(maxClose,2)}`});
-  const rb=rp[0],rcum=k=>rp.map(r=>(+r[k]-+rb[k])/EOK);
-  lineChart($("#dFlow"),[{n:"외국인",v:rcum("foreign_cum"),c:"--s1"},{n:"기관",v:rcum("inst_cum"),c:"--s2"},
-    {n:"개인",v:rcum("individual_cum"),c:"--s3"},{n:"기타법인",v:rcum("corp_other_cum"),c:"--s4"}],rlb,
-    {h:468,w:1180,pr:96,zero:true,marks:"each",monthTicks:true,fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억"});
-  $("#dEarnCard").style.display="none";$("#dDivCard").style.display="none";$("#dDartCard").style.display="none";
   try{renderDailyFlow();}catch(e){console.error("kospi daily",e);}
 }
 function kMount(){
   const w=$("#tdKWrap");if(w._m)return;w._m=true;
-  w.innerHTML=`<div class="card"><h3>KOSPI <span class="faint" style="font-weight:400;font-size:11.5px">지수를 한 종목처럼 · 종목상세와 같은 구성</span><span class="r" id="tdKNote">불러오는 중…</span></h3>
-    <div class="smhead" id="tdKHead"></div>
-    <div class="note">종가 = KOSPI 지수, 수급 = KOSPI 개별 종목(ETF·우선주 제외) 합산, 시가총액 = 같은 종목들의 합.</div>
-    <input type="hidden" id="kdStart"><input type="hidden" id="kdEnd"></div>`;
-  [["dPriceCard"],["dFlowCard"],["dDailyCard"]].forEach(([id,t])=>{
-    const c=document.getElementById(id).cloneNode(true);
-    [c,...c.querySelectorAll("[id]")].forEach(e=>{if(e.id)e.id="k"+e.id;});
-    c.style.marginTop="12px";
-    if(t&&id==="dVolCard"){const h=c.querySelector("h3");h.firstChild.textContent=t;}
-    w.appendChild(c);
-  });
+  const c=document.getElementById("dDailyCard").cloneNode(true);
+  [c,...c.querySelectorAll("[id]")].forEach(e=>{if(e.id)e.id="k"+e.id;});
+  const h=c.querySelector("h3");if(h&&h.firstChild)h.firstChild.textContent="KOSPI 거래주체별 일별 순매수 ";
+  w.appendChild(c);
   inKospi(()=>{
-    $$("#dMaSet button").forEach(b=>b.onclick=()=>inKospi(()=>{S.dMaMin=+b.dataset.v;try{renderMaCard();}catch(e){console.error(e);}}));
     $("#dDailyN").onchange=e=>inKospi(()=>{S.dDailyN=+e.target.value;try{renderDailyFlow();}catch(err){console.error(err);}});
   });
 }
@@ -13947,20 +13927,11 @@ async function loadTdKospi(){
     const rows=kBuild(idx,flow);
     if(!rows.length)throw new Error("데이터 없음");
     S.kChart={code:"KOSPI",rows};
-    inKospi(()=>{
-      $("#dStart").value=START_D<rows[0].trade_date?rows[0].trade_date:START_D;$("#dEnd").value=rows.at(-1).trade_date;
-      kRangeCharts();
-    });
+    inKospi(()=>{kRangeCharts();});
     setTimeout(tdFit,100);
-    const L=rows.at(-1),P=rows.at(-2),chg=P?(L.close/P.close-1)*100:null;
-    $("#tdKNote").textContent=`${L.trade_date} 기준`;
-    $("#tdKHead").innerHTML=`<div class="tile"><div class="lb">종가</div><div class="vl">${N(L.close,2)}</div><div class="sub">${chg==null?"":`<span class="${sgn(chg)}">${pm(chg,2)}%</span>`}</div></div>
-      <div class="tile"><div class="lb">KOSPI 시총(합산)</div><div class="vl" style="font-size:16px">${N(L.market_cap/1e12,0)}조원</div><div class="sub">${rows.length}거래일 이력</div></div>
-      <div class="tile"><div class="lb">시장 거래대금</div><div class="vl" style="font-size:16px">${N(L.amount/1e12,1)}조원</div></div>`;
   }catch(e){
     console.error(e);
-    $("#tdKNote").textContent="";
-    $("#tdKHead").innerHTML=`<div class="load">불러오지 못했습니다${/v_kospi_flow_daily|404|PGRST|42/.test(String(e.message))?" — Actions의 'Setup KOSPI Flow View'를 먼저 실행하세요":""}: ${accEsc(e.message).slice(0,120)}</div>`;
+    const b=$("#tdKWrap");if(b)b.innerHTML=`<div class="card"><div class="load">불러오지 못했습니다: ${accEsc(e.message).slice(0,120)}</div></div>`;
   }
 }
 /* ══ 매매 페이지 (2026-11-13 · 매매 2~6단계: 가상 = relay 자체 체결 시뮬레이터(/trade/paper), 실전 = KIS 실제 계좌(/trade/live, REAL_TRADING_ENABLED=1 일 때만) ═══════════════════════
