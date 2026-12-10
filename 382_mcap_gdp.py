@@ -52,6 +52,15 @@ def gdp():
     cur.executemany("insert into gdp_quarterly(period,gdp_krw) values(%s,%s) on conflict (period) do update set gdp_krw=excluded.gdp_krw,updated_at=now()",out)
     out.sort(); log(f"- 저장 {len(out)}분기 · 처음 {out[0] if out else None} · 마지막 {out[-3:]}")
     if rows: log(f"- 항목 확인: {rows[-1].get('Transaction')} / {rows[-1].get('Adjustment')} / {rows[-1].get('Unit multiplier')}")
+def wb():
+    conn().cursor().execute(open("382_mcap_gdp.sql",encoding="utf-8").read())
+    c=conn();cur=c.cursor();rows=[]
+    for cc in ("KOR","USA","JPN","CHN"):
+        r=requests.get(f"https://api.worldbank.org/v2/country/{cc}/indicator/CM.MKT.LCAP.GD.ZS?format=json&per_page=100&date=1990:2030",headers=UA,timeout=90); r.raise_for_status()
+        j=r.json(); d=[(cc,int(x["date"]),float(x["value"])) for x in (j[1] or []) if x.get("value") is not None]
+        rows+=d; log(f"- World Bank {cc}: {len(d)}개 연도 ({min(x[1] for x in d) if d else '-'}~{max(x[1] for x in d) if d else '-'})")
+    cur.executemany("insert into wb_mcap_gdp(country,year,pct) values(%s,%s,%s) on conflict (country,year) do update set pct=excluded.pct,updated_at=now()",rows)
+    cur.execute("select country,year,round(pct,1) from wb_mcap_gdp where year>=2023 order by country,year"); log("- 최근: "+str(cur.fetchall()))
 def report():
     c=conn();cur=c.cursor()
     cur.execute("select market,count(*),min(trade_date),max(trade_date) from market_cap_daily group by 1 order by 1"); log("\n## 시가총액 현황\n"+"\n".join("- "+str(r) for r in cur.fetchall()))
@@ -64,7 +73,8 @@ if __name__=="__main__":
         conn().cursor().execute(open("382_mcap_gdp.sql",encoding="utf-8").read()); log("- 테이블 준비")
     elif m=="mcap": mcap(sys.argv[2],sys.argv[3])
     elif m=="daily":
-        n=int(sys.argv[2]); t=dt.date.today(); mcap((t-dt.timedelta(n)).strftime("%Y%m%d"),t.strftime("%Y%m%d")); gdp()
+        n=int(sys.argv[2]); t=dt.date.today(); mcap((t-dt.timedelta(n)).strftime("%Y%m%d"),t.strftime("%Y%m%d")); gdp(); wb()
     elif m=="gdp": gdp()
+    elif m=="wb": wb()
     report()
     open("mcap_gdp_probe.md","w",encoding="utf-8").write("\n".join(L))

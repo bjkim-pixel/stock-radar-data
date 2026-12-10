@@ -27,3 +27,15 @@ create or replace view market_cap_weekly with (security_invoker=true) as
   from market_cap_daily
   order by date_trunc('week', trade_date), market, trade_date desc;
 grant select on public.market_cap_weekly to anon, authenticated;
+-- World Bank: 상장 국내기업 시가총액 ÷ GDP(%), 연간(한국·미국·일본·중국)
+create table if not exists wb_mcap_gdp (
+  country text not null,             -- KOR | USA | JPN | CHN
+  year int not null,
+  pct numeric not null,
+  updated_at timestamptz not null default now(),
+  primary key (country, year)
+);
+alter table wb_mcap_gdp enable row level security;
+drop policy if exists wb_mcap_gdp_read on wb_mcap_gdp;
+create policy wb_mcap_gdp_read on wb_mcap_gdp for select using (true);
+grant select on public.wb_mcap_gdp to anon, authenticated;
