@@ -10374,7 +10374,7 @@ function renderRangeCharts(){
       {n:"MA20",v:rp.map(r=>r.ma20?+r.ma20:null),c:"--mac2"},
       {n:"MA120",v:rp.map(r=>r.ma120?+r.ma120:null),c:"--mac3"}];
     const mk=S.chart.etf?{pts:[],lg:""}:dartMarkPts(rp);
-    const O=()=>({h:450,w:1180,pr:66,labelEnds:false,marks:true,monthTicks:true,
+    const O=()=>({h:468,w:1180,pr:96,labelEnds:false,marks:true,monthTicks:true,
       fy:v=>N(v,0),fm:v=>N(v)+"원",ft:v=>N(v)+"원",
       refLine:maxClose,refLabel:`전고점 ${N(maxClose)}`,bands:ovl.bands,pts:ovl.pts.concat(mk.pts)});
     lineChart($("#dPrice"),SER,rlb,O());
@@ -10392,7 +10392,7 @@ function renderRangeCharts(){
         pts2.push({i:m.tr,v:+rp2[m.tr].close,t:"매집 시작 "+md(m.tr),c:"--s1",below:true});
         pts2.push({i:m.pk,v:+rp2[m.pk].close,t:"외+기 고점 "+md(m.pk),c:"--up"});}}}catch(e){console.error("가격차트 덧그림",e);}
     const ob=opgBars(rp2),pl=ob.pad.map(d=>d.slice(2).replace(/-/g,"/")),close2=rp2.map(r=>+r.close);
-    lineChart($("#dPrice2"),[{n:"종가",v:close2.concat(pl.map(()=>null)),c:"--ink"}],rlb2.concat(pl),{h:450,w:1180,pr:66,labelEnds:false,marks:true,monthTicks:true,
+    lineChart($("#dPrice2"),[{n:"종가",v:close2.concat(pl.map(()=>null)),c:"--ink"}],rlb2.concat(pl),{h:468,w:1180,pr:96,labelEnds:false,marks:true,monthTicks:true,
       fy:v=>N(v,0),fm:v=>N(v)+"원",ft:v=>N(v)+"원",refLine:mx2,refLabel:`전고점 ${N(mx2)}`,bands:ovl.bands,pts:pts2.concat(mk2.pts),opBars:ob.bars});
     $("#dRange2").textContent=`${rp2[0].trade_date}~${rp2.at(-1).trade_date}`;$("#dDartMkLg").innerHTML=mk2.lg;
     $$("#dP2Win .fchip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===(S.p2Win||S.dPeriod||""))));
@@ -10401,7 +10401,7 @@ function renderRangeCharts(){
   if(S.chart.etf){
     {const vc_=$("#dVolProfCard");if(vc_)vc_.style.display="none";}
     volumeBars($("#dVolume"),rp.map(r=>+r.volume),rlb,
-      {bg:rp.map(r=>+r.close),bgPanel:true,h:450,w:1180,pr:66,monthTicks:true,marks:true,c:"--ma3",fy:v=>N(v/10000,0)+"만",ft:v=>N(v)+"주"});
+      {bg:rp.map(r=>+r.close),bgPanel:true,h:468,w:1180,pr:96,monthTicks:true,marks:true,c:"--ma3",fy:v=>N(v/10000,0)+"만",ft:v=>N(v)+"주"});
     try{renderMaCard();}catch(e){console.error("ma card",e);}
     $("#dEarnCard").style.display="none";$("#dDivCard").style.display="none";$("#dDartCard").style.display="none";$("#dOpgLg").innerHTML="";
     return;
@@ -10429,14 +10429,14 @@ function renderRangeCharts(){
   S.rangeRp=rp;}
   renderWeight(rp);
   volumeBars($("#dVolume"),rp.map(r=>+r.volume),rlb,
-    {bg:rp.map(r=>+r.close),bgPanel:true,h:450,w:1180,pr:66,monthTicks:true,marks:true,c:"--ma3",fy:v=>N(v/10000,0)+"만",ft:v=>N(v)+"주"});
+    {bg:rp.map(r=>+r.close),bgPanel:true,h:468,w:1180,pr:96,monthTicks:true,marks:true,c:"--ma3",fy:v=>N(v/10000,0)+"만",ft:v=>N(v)+"주"});
   const rb=rp[0];
   // 프로그램도 다른 수급주체와 동일하게 "선택 구간 시작 대비 누적"으로 표시
   // (rcum과 같은 방식 — v_stock_chart.pgtr_cum은 상장 이후 전체 누적이라
   //  구간 시작값을 빼서 리베이스합니다).
   const rpgtr=rp.map(r=>r.pgtr_cum!=null&&rb.pgtr_cum!=null?(+r.pgtr_cum-+rb.pgtr_cum)/EOK:null);
   lineChart($("#dPgtr"),[{n:"프로그램",v:rpgtr,c:"--ma3"}],rlb,
-    {h:450,w:1180,pr:66,zero:true,marks:true,monthTicks:true,
+    {h:468,w:1180,pr:96,zero:true,marks:true,monthTicks:true,
       fy:v=>N(v,0),fm:v=>pm(v,0)+"억",ft:v=>pm(v,0)+"억"});
   const rcum=k=>rp.map(r=>(+r[k]-+rb[k])/EOK);
   lineChart($("#dFlow"),[
@@ -10444,7 +10444,7 @@ function renderRangeCharts(){
     {n:"기관",v:rcum("inst_cum"),c:"--s2"},
     {n:"개인",v:rcum("individual_cum"),c:"--s3"},
     {n:"기타법인",v:rcum("corp_other_cum"),c:"--s4"}],rlb,
-    {h:450,w:1180,pr:66,zero:true,marks:"each",monthTicks:true,fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억"});
+    {h:468,w:1180,pr:96,zero:true,marks:"each",monthTicks:true,fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억"});
   try{renderMinis(rp);}catch(e){console.error("주체별 누적 미니",e);}
   try{renderSmCard();}catch(e){console.error("smart money card",e);}
   try{renderMaCard();}catch(e){console.error("ma card",e);}
@@ -10474,7 +10474,7 @@ function renderWeight(rp){
   const lb=wr.map(r=>r.trade_date.slice(2).replace(/-/g,"/")),wps=wr.map(r=>r.weight_per_share!=null?+r.weight_per_share*100:null);
   const off=rows.indexOf(wr[0]),flags=detWtTop(rows,wr[0].trade_date,wr.at(-1).trade_date,3).map(x=>{const l1=(x.subj||[]).filter(z=>["외국인","금융투자","투신","연기금","사모","기타기관","개인"].includes(z.nm)&&z.net>0).sort((p,q)=>q.net-p.net)[0];return {i:x.i-off,t:`${["①","②","③"][x.rank-1]} ${x.rank}위 ${x.d.slice(5).replace("-","/")} · ${x.close!=null?N(x.close,0)+"원":"–"}${l1?" · "+l1.nm:""}`,c:["--up","--warn","--s1"][x.rank-1]};});
   const fi0=off>0?rows[off-1]:wr[0],fiLine=wr.map(r=>((+r.foreign_cum+ +r.inst_cum)-(+fi0.foreign_cum+ +fi0.inst_cum))/EOK);
-  volumeBars($("#dWeight"),wps,lb,{h:450,w:1180,pr:96,monthTicks:true,marks:true,flags,line:{v:fiLine,c:"--up",n:"외+기 누적",ft:v=>pm(v,0)+"억"},sub:wr.map(r=>+r.close),bg:wr.map(r=>+r.close),fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
+  volumeBars($("#dWeight"),wps,lb,{h:468,w:1180,pr:96,monthTicks:true,marks:true,flags,line:{v:fiLine,c:"--up",n:"외+기 누적",ft:v=>pm(v,0)+"억"},sub:wr.map(r=>+r.close),bg:wr.map(r=>+r.close),fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
   const cur=S.wtWin||S.dPeriod||"";
   $$("#dWtWin .fchip").forEach(b=>b.setAttribute("aria-pressed",String(!!cur&&b.dataset.v===cur)));
   const rg=$("#dWtRange");if(rg)rg.textContent=`${wr[0].trade_date}~${wr.at(-1).trade_date} · ${N(wr.length)}거래일${S.wtWin?"":" (위 기간 입력 구간)"}`;
@@ -11161,7 +11161,7 @@ function renderSmCard(){
   const lb=rs.map(x=>String(x.date).slice(2).replace(/-/g,"/"));
   const F0=rs[0].F, I0=rs[0].I;
   lineChart($("#dSmFlow"),[{n:"스마트머니",v:rs.map(x=>x.F-F0),c:"--good"},{n:"개인",v:rs.map(x=>x.I-I0),c:"--down"}],lb,
-    {h:300,w:580,pr:92,zero:true,labelEnds:false,monthTicks:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,2)+"%",fm:v=>pm(v,2)+"%",
+    {h:468,w:1180,pr:110,pl:58,zero:true,labelEnds:false,monthTicks:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,2)+"%",fm:v=>pm(v,2)+"%",
      bg:{v:rs.map(x=>x.close),n:"종가",ft:v=>N(v)+"원",marks:true,
          boxFrom:(i=>i<0?null:i)(rs.findIndex(x=>x.date>=SM_BOX_FROM))}});
   const chartRows=rows.slice(i0,i1+1).map((r,k)=>({...r,_sm:rrows[k].sm}));
@@ -12026,7 +12026,7 @@ function smxDraw(all,win,E){
     {...CW,ov,...(cp?{h:240,pl:58,pr:100}:{w:1180,h:468,pl:58,pr:110}),zero:true,monthTicks:true,labelEnds:false,pts,ft:v=>pm(v,0)+"억",bg:bgx});
   E.legend.innerHTML=m.subj.map(x=>`<span><i style="display:inline-block;width:10px;height:3px;background:var(${x.c});vertical-align:middle;margin-right:3px"></i>${x.nm} <b class="${sgn(x.v[m.L])}">${f0(x.v[m.L])}</b><span class="faint">(고점 이후 <span class="${sgn(x.after)}">${f0(x.after)}</span>)</span></span>`).join("");
   lineChart(E.b,m.subj.map(x=>({n:x.nm,v:x.v,c:x.c})),labels,
-    {...CW,h:cp?200:250,zero:true,monthTicks:true,ft:v=>pm(v,0)+"억",shadeFrom:m.build>0&&m.since>0?m.pk:null,
+    {...CW,...(cp?{h:200}:{w:1180,h:468,pl:58,pr:110}),zero:true,monthTicks:true,ft:v=>pm(v,0)+"억",shadeFrom:m.build>0&&m.since>0?m.pk:null,
      pts:m.subj.filter(x=>!x.flat).map(x=>({i:x.own,s:m.subj.indexOf(x),c:x.c,r:4,t:x.rank?CM[x.rank]:""}))});
 }
 // 수급 주체별 누적 카드를 '거래주체별 일별 순매수' 카드 바로 위로
@@ -13805,15 +13805,15 @@ function kRangeCharts(){
   const maxClose=Math.max(...rp.map(r=>+r.close));
   lineChart($("#dPrice"),[{n:"종가",v:rp.map(r=>+r.close),c:"--ink"},
     {n:"MA5",v:rp.map(r=>r.ma5),c:"--mac1"},{n:"MA20",v:rp.map(r=>r.ma20),c:"--mac2"},{n:"MA120",v:rp.map(r=>r.ma120),c:"--mac3"}],rlb,
-    {h:450,w:1180,pr:66,labelEnds:false,marks:true,monthTicks:true,fy:v=>N(v,0),fm:v=>N(v,2),ft:v=>N(v,2),refLine:maxClose,refLabel:`전고점 ${N(maxClose,2)}`});
+    {h:468,w:1180,pr:96,labelEnds:false,marks:true,monthTicks:true,fy:v=>N(v,0),fm:v=>N(v,2),ft:v=>N(v,2),refLine:maxClose,refLabel:`전고점 ${N(maxClose,2)}`});
   volumeBars($("#dWeight"),rp.map(r=>r.weight_per_share!=null?r.weight_per_share*100:null),rlb,
-    {h:450,w:1180,pr:66,monthTicks:true,marks:true,sub:rp.map(r=>+r.close),bg:rp.map(r=>+r.close),fy:v=>pm(v,2)+"%",ft:v=>pm(v,3)+"%"});
+    {h:468,w:1180,pr:96,monthTicks:true,marks:true,sub:rp.map(r=>+r.close),bg:rp.map(r=>+r.close),fy:v=>pm(v,2)+"%",ft:v=>pm(v,3)+"%"});
   volumeBars($("#dVolume"),rp.map(r=>r.amount/1e12),rlb,
-    {h:450,w:1180,pr:66,monthTicks:true,marks:true,c:"--ma3",fy:v=>N(v,0)+"조",ft:v=>N(v,1)+"조원"});
+    {h:468,w:1180,pr:96,monthTicks:true,marks:true,c:"--ma3",fy:v=>N(v,0)+"조",ft:v=>N(v,1)+"조원"});
   const rb=rp[0],rcum=k=>rp.map(r=>(+r[k]-+rb[k])/EOK);
   lineChart($("#dFlow"),[{n:"외국인",v:rcum("foreign_cum"),c:"--s1"},{n:"기관",v:rcum("inst_cum"),c:"--s2"},
     {n:"개인",v:rcum("individual_cum"),c:"--s3"},{n:"기타법인",v:rcum("corp_other_cum"),c:"--s4"}],rlb,
-    {h:450,w:1180,pr:66,zero:true,marks:"each",monthTicks:true,fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억"});
+    {h:468,w:1180,pr:96,zero:true,marks:"each",monthTicks:true,fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억"});
   try{renderSmCard();}catch(e){console.error("kospi sm",e);}
   $("#dSmHead").innerHTML=$("#dSmHead").innerHTML.replace(/(\d)원/g,"$1");   // 지수는 "원"이 아니라 포인트
   try{renderMaCard();}catch(e){console.error("kospi ma",e);}
@@ -14447,7 +14447,7 @@ function trdDrawPrice(rows){
     {n:"MA5",v:rp.map(r=>r.ma5?+r.ma5:null),c:"--mac1"},
     {n:"MA20",v:rp.map(r=>r.ma20?+r.ma20:null),c:"--mac2"},
     {n:"MA120",v:rp.map(r=>r.ma120?+r.ma120:null),c:"--mac3"}],
-    rlb,{h:450,w:1180,pr:66,labelEnds:false,marks:true,monthTicks:true,
+    rlb,{h:468,w:1180,pr:96,labelEnds:false,marks:true,monthTicks:true,
       fy:v=>N(v,0),fm:v=>N(v)+"원",ft:v=>N(v)+"원",
       refLine:maxClose,refLabel:`전고점 ${N(maxClose)}`,bands:ovl.bands,pts:ovl.pts});
 }
@@ -16855,16 +16855,16 @@ function ovsCharts(){
   lineChart($("#ovsPrice"),[
     {n:"종가",v:rp.map(r=>+r.close),c:"--ink"},
     {n:"MA5",v:ma[5].slice(a),c:"--mac1"},{n:"MA20",v:ma[20].slice(a),c:"--mac2"},{n:"MA120",v:ma[120].slice(a),c:"--mac3"}],
-    lb,{h:450,w:1180,pr:66,labelEnds:false,marks:true,monthTicks:true,fy:v=>N(v,ovsDec()),fm:fp,ft:fp,refLine:mx,refLabel:`기간 고점 ${fp(mx)}`});
+    lb,{h:468,w:1180,pr:96,labelEnds:false,marks:true,monthTicks:true,fy:v=>N(v,ovsDec()),fm:fp,ft:fp,refLine:mx,refLabel:`기간 고점 ${fp(mx)}`});
   if(!O.m.is_etf){
     const w=rp.map(r=>r.weight_per_share!=null?+r.weight_per_share*100:null);
     const c=w.map((v,i)=>[i,v]).filter(x=>x[1]!=null&&x[1]>0).sort((x,y)=>y[1]-x[1]),flags=[];
     if(c.length){flags.push({i:c[0][0],t:`① 1위 ${rp[c[0][0]].trade_date.slice(5).replace("-","/")}`,c:"--up"});
       const nx=c.find(x=>x[0]>c[0][0])||c[1];if(nx)flags.push({i:nx[0],t:`② 2위 ${rp[nx[0]].trade_date.slice(5).replace("-","/")}`,c:"--warn"});}
-    volumeBars($("#ovsWt"),w,lb,{h:450,w:1180,pr:66,monthTicks:true,marks:true,flags,sub:rp.map(r=>+r.close),bg:rp.map(r=>+r.close),fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
+    volumeBars($("#ovsWt"),w,lb,{h:468,w:1180,pr:96,monthTicks:true,marks:true,flags,sub:rp.map(r=>+r.close),bg:rp.map(r=>+r.close),fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
     $("#ovsWtTop").innerHTML=flags.length?`<div style="font-size:12.5px;margin-top:8px">${flags.map(f=>{const r=rp[f.i];return `<div><b>${f.t.slice(2)}</b> · 무게 <b>${pm(w[f.i],2)}%</b> · 종가 ${fp(+r.close)} (${pm(+r.change_pct,2)}%) · 거래대금 ${ovsBig(+r.amount)}</div>`;}).join("")}<div class="faint" style="font-size:11.5px;margin-top:4px">무게/주식수 = 등락률 × 거래량 ÷ 상장주식수. 해외 종목은 투자자별 수급이 없어 주체별 분석은 표시하지 않습니다.</div></div>`:"";
   }
-  volumeBars($("#ovsVol"),rp.map(r=>+r.volume),lb,{bg:rp.map(r=>+r.close),bgPanel:true,h:450,w:1180,pr:66,monthTicks:true,marks:true,c:"--ma3",fy:v=>N(v/10000,0)+"만",ft:v=>N(v)+"주"});
+  volumeBars($("#ovsVol"),rp.map(r=>+r.volume),lb,{bg:rp.map(r=>+r.close),bgPanel:true,h:468,w:1180,pr:96,monthTicks:true,marks:true,c:"--ma3",fy:v=>N(v/10000,0)+"만",ft:v=>N(v)+"주"});
   const vp=buildVolProfile(rp,30);
   if(vp){
     vp.buckets.forEach(b=>{b.label=`${N(b.lo,ovsDec())}~${N(b.hi,ovsDec())}`;});
