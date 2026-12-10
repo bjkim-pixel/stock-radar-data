@@ -2550,8 +2550,8 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   <div class="card" id="dPriceCard"><h3>가격 · 이동평균<span class="r" id="dRange">전 기간</span></h3>
     <div class="legend">
       <span><i style="background:var(--ink)"></i>종가</span>
-      <span><i style="background:var(--mac1)"></i>MA5</span>
       <span><i style="background:var(--mac2)"></i>MA20</span>
+      <span><i style="background:var(--mac1)"></i>MA60</span>
       <span><i style="background:var(--mac3)"></i>MA120</span></div>
     <div class="legend" id="dDartMkLg0" style="margin-top:-2px"></div>
     <div class="chart" id="dPrice"></div>
@@ -2816,7 +2816,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
               <div id="trdSmxStatus" style="margin-bottom:8px"></div>
               <div class="tw tw-scroll" style="margin-bottom:10px"><table class="earn-t" id="trdSmxTable"></table></div>
               <div class="faint" style="font-size:11.5px;margin:4px 0 2px"><b>가격 · 이동평균</b> <span id="trdPriceRange"></span></div>
-              <div class="legend"><span><i style="background:var(--ink)"></i>종가</span><span><i style="background:var(--mac1)"></i>MA5</span><span><i style="background:var(--mac2)"></i>MA20</span><span><i style="background:var(--mac3)"></i>MA120</span></div>
+              <div class="legend"><span><i style="background:var(--ink)"></i>종가</span><span><i style="background:var(--mac2)"></i>MA20</span><span><i style="background:var(--mac1)"></i>MA60</span><span><i style="background:var(--mac3)"></i>MA120</span></div>
               <div class="chart" id="trdPrice"></div>
               <div class="faint" style="font-size:11px;margin:2px 0 8px">● 최고가·최저가·오늘 종가(2025-09-01~) · 색 띠 = 현재가 위 개인 순매수 매물대 1·2위 · 큰 점 = 외+기 매집 시작·고점</div>
               <div class="faint" style="font-size:11.5px;margin:4px 0"><b>A. 외+기 누적</b> — ▲ 매집 시작 저점 · ▼ 고점 · 왼쪽 눈금·회색 선 = 종가</div>
@@ -10383,8 +10383,8 @@ function renderRangeCharts(){
   const drawPrice=()=>{
     const SER=[
       {n:"종가",v:rp.map(r=>+r.close),c:"--ink"},
-      {n:"MA5",v:rp.map(r=>r.ma5?+r.ma5:null),c:"--mac1"},
       {n:"MA20",v:rp.map(r=>r.ma20?+r.ma20:null),c:"--mac2"},
+      {n:"MA60",v:rp.map(r=>r.ma60?+r.ma60:null),c:"--mac1"},
       {n:"MA120",v:rp.map(r=>r.ma120?+r.ma120:null),c:"--mac3"}];
     const mk=S.chart.etf?{pts:[],lg:""}:dartMarkPts(rp);
     const O=()=>({h:468,w:1180,pr:96,labelEnds:false,marks:true,monthTicks:true,
@@ -12515,8 +12515,8 @@ function renderPairCard(code,sum,rows,flowRow){
   const maxClose=Math.max(...rpUse.map(r=>+r.close));
   lineChart($("#pcPrice_"+code),[
     {n:"종가",v:rpUse.map(r=>+r.close),c:"--ink"},
-    {n:"MA5",v:rpUse.map(r=>r.ma5?+r.ma5:null),c:"--mac1"},
     {n:"MA20",v:rpUse.map(r=>r.ma20?+r.ma20:null),c:"--mac2"},
+    {n:"MA60",v:rpUse.map(r=>r.ma60?+r.ma60:null),c:"--mac1"},
     {n:"MA120",v:rpUse.map(r=>r.ma120?+r.ma120:null),c:"--mac3"}],
     lb,{h:260,w:700,pr:40,pl:8,labelEnds:false,marks:true,monthTicks:true,
       fy:v=>N(v,0),fm:v=>N(v)+"원",ft:v=>N(v)+"원",
@@ -13821,7 +13821,7 @@ function kBuild(idx,flow){
     r.weight_per_share=r.market_cap?((r.foreign_net+r.inst_net)/r.market_cap):null;
     rows.push(r);
   });
-  const ma=maSeries(rows);rows.forEach((r,i)=>{r.ma5=ma[5][i];r.ma20=ma[20][i];r.ma120=ma[120][i];});
+  const ma=maSeries(rows);rows.forEach((r,i)=>{r.ma5=ma[5][i];r.ma20=ma[20][i];r.ma60=ma[60][i];r.ma120=ma[120][i];});
   return rows;
 }
 function kRangeCharts(){
@@ -13832,7 +13832,7 @@ function kRangeCharts(){
   $("#dPriceRange").textContent=rangeTxt;$("#dVolRange").textContent=rangeTxt+" · 조원";$("#dFlowRange").textContent=rangeTxt+" · 억원";
   const maxClose=Math.max(...rp.map(r=>+r.close));
   lineChart($("#dPrice"),[{n:"종가",v:rp.map(r=>+r.close),c:"--ink"},
-    {n:"MA5",v:rp.map(r=>r.ma5),c:"--mac1"},{n:"MA20",v:rp.map(r=>r.ma20),c:"--mac2"},{n:"MA120",v:rp.map(r=>r.ma120),c:"--mac3"}],rlb,
+    {n:"MA20",v:rp.map(r=>r.ma20),c:"--mac2"},{n:"MA60",v:rp.map(r=>r.ma60),c:"--mac1"},{n:"MA120",v:rp.map(r=>r.ma120),c:"--mac3"}],rlb,
     {h:468,w:1180,pr:96,labelEnds:false,marks:true,monthTicks:true,fy:v=>N(v,0),fm:v=>N(v,2),ft:v=>N(v,2),refLine:maxClose,refLabel:`전고점 ${N(maxClose,2)}`});
   volumeBars($("#dWeight"),rp.map(r=>r.weight_per_share!=null?r.weight_per_share*100:null),rlb,
     {h:468,w:1180,pr:96,monthTicks:true,marks:true,sub:rp.map(r=>+r.close),bg:rp.map(r=>+r.close),fy:v=>pm(v,2)+"%",ft:v=>pm(v,3)+"%"});
@@ -14456,7 +14456,7 @@ function trdBkRefresh(force){
 }
 {const tb=$("#trdBkTabs");if(tb)tb.addEventListener("click",e=>{const b=e.target.closest("button[data-bt]");if(b)trdBkShow(b.dataset.bt);});
  const sw=$("#trdSmxWin");if(sw)sw.addEventListener("seg-change",e=>{TRD.smxWin=e.detail;TRD.smxFor=null;trdBkRefresh(true);});}
-/* 종목상세 "가격 · 이동평균" 차트와 같은 그림(2025-09-01~, 종가·MA5·MA20·MA120, 매물대 띠, 매집 시작·고점 점) */
+/* 종목상세 "가격 · 이동평균" 차트와 같은 그림(2025-09-01~, 종가·MA20·MA60·MA120, 매물대 띠, 매집 시작·고점 점) */
 function trdDrawPrice(rows){
   const rp0=rows.filter(r=>r.trade_date>=START_D),rp=rp0.length?rp0:rows;
   if(!rp.length||rp[0].ma5===undefined){$("#trdPrice").innerHTML='<div class="faint">이동평균 자료가 없습니다.</div>';return;}
@@ -14472,8 +14472,8 @@ function trdDrawPrice(rows){
   $("#trdPriceRange").textContent=`${rp[0].trade_date}~${rp.at(-1).trade_date}`;
   lineChart($("#trdPrice"),[
     {n:"종가",v:rp.map(r=>+r.close),c:"--ink"},
-    {n:"MA5",v:rp.map(r=>r.ma5?+r.ma5:null),c:"--mac1"},
     {n:"MA20",v:rp.map(r=>r.ma20?+r.ma20:null),c:"--mac2"},
+    {n:"MA60",v:rp.map(r=>r.ma60?+r.ma60:null),c:"--mac1"},
     {n:"MA120",v:rp.map(r=>r.ma120?+r.ma120:null),c:"--mac3"}],
     rlb,{h:468,w:1180,pr:96,labelEnds:false,marks:true,monthTicks:true,
       fy:v=>N(v,0),fm:v=>N(v)+"원",ft:v=>N(v)+"원",
@@ -16882,7 +16882,7 @@ function ovsCharts(){
   const mx=Math.max(...rp.map(r=>+r.close)),fp=v=>ovsP(v);
   lineChart($("#ovsPrice"),[
     {n:"종가",v:rp.map(r=>+r.close),c:"--ink"},
-    {n:"MA5",v:ma[5].slice(a),c:"--mac1"},{n:"MA20",v:ma[20].slice(a),c:"--mac2"},{n:"MA120",v:ma[120].slice(a),c:"--mac3"}],
+    {n:"MA20",v:ma[20].slice(a),c:"--mac2"},{n:"MA60",v:ma[60].slice(a),c:"--mac1"},{n:"MA120",v:ma[120].slice(a),c:"--mac3"}],
     lb,{h:468,w:1180,pr:96,labelEnds:false,marks:true,monthTicks:true,fy:v=>N(v,ovsDec()),fm:fp,ft:fp,refLine:mx,refLabel:`기간 고점 ${fp(mx)}`});
   if(!O.m.is_etf){
     const w=rp.map(r=>r.weight_per_share!=null?+r.weight_per_share*100:null);
