@@ -16272,7 +16272,6 @@ function trdKpTag(day){const v=TRD.kp&&TRD.kp[day];return v==null?"":`<div class
 async function trdLoadReport(){
   const box=p=>$(p==="rep"?"#trdPaneRep":"#trdPaneHist");
   const P=trdPeriod(),q=(P.from?`from=${P.from}&to=${P.to}`:"");
-  if(TRD.cd){TRD.cd.rep=null;TRD.cd.loading=false;}
   box(TRD.pane).innerHTML=trdPerBar(P)+'<div class="card"><div class="load">불러오는 중…</div></div>';
   trdLoadKospi();   /* 2026-12-04: 일별 거래내역 날짜 옆에 그날 KOSPI 등락률(KP) 표시 */
   try{TRD.rep=await trdApi(trdBase()+"/report"+(q?"?"+q:""));TRD.repP=P;}
@@ -16339,31 +16338,13 @@ function trdStratCard(R){
     return `<tr class="cr${op?" open":""}" data-stk="${trdEsc(sk)}"><td class="l"><span class="nm">${op?"▾":"▸"} ${a.sid?auSidTag(a.sid)+trdEsc(auName(a.sid)):"전략 없음(직접)"}</span></td><td>${N(a.buys)} · ${N(a.sells)}</td><td>${won(a.buyAmt)}</td><td>${won(a.sellAmt)}</td><td class="${a.sells?trdCls(a.realized):""}">${a.sells?trdSgn(a.realized):"–"}</td><td class="${a.sells?trdCls(a.realized):""}">${pct==null?"–":trdPct(pct)}</td><td>${a.hold?N(a.hold)+"개":"–"}</td><td class="${a.hold?trdCls(a.unr):""}">${a.hold?trdSgn(a.unr):"–"}</td><td>${wr==null?"–":N(wr,0)+"%"}</td><td>${N(a.tp)} · ${N(a.stop)}</td></tr>${op?`<tr class="cdx"><td colspan="10">${trdStratStocks(F,a.sid||null,R.codes)}</td></tr>`:""}`;}).join("")}</tbody></table></div><div class="faint" style="font-size:11px;margin-top:6px">전략을 누르면 매매한 종목이 수익률 높은 순으로 펼쳐져요 · 승률 = 매도 체결 중 실현손익 > 0 비율(나눠 판 건은 각각 셈)</div></div>`;
 }
 /* 종목별 수익 (2026-12-10 개편): 자체 기간 탭 · 한 줄 표 · 헤더 정렬 · 보유 중만 · 종목명 누르면 일별 매수·매도·잔여(서버 계산, 기간 시작 보유 포함) */
-const TRD_CDP=[["all","전체"],["y","올해"],["m3","최근 3개월"],["m1","이번 달"],["top","위 기간"]];
-function trdCdRange(k){
-  const t=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
-  if(k==="m1")return{from:t.slice(0,8)+"01",to:t};
-  if(k==="m3"){const d=new Date(t+"T00:00:00Z");d.setUTCMonth(d.getUTCMonth()-3);return{from:d.toISOString().slice(0,10),to:t};}
-  if(k==="y")return{from:t.slice(0,4)+"-01-01",to:t};
-  return{from:null,to:null};
-}
-async function trdCdLoad(k){
-  const C=TRD.cd;C.per=k;C.open=null;
-  if(k==="top"){C.rep=null;return trdRenderReport();}
-  C.loading=true;trdRenderReport();
-  const r=trdCdRange(k),q=r.from?`?from=${r.from}&to=${r.to}`:"";
-  try{C.rep=await trdApi(trdBase()+"/report"+q);C.repP=r;}catch(e){C.rep={err:e.message||"불러오지 못했습니다"};}
-  C.loading=false;if(TRD.cd.per===k)trdRenderReport();
-}
 function trdCodeCard(R){
-  const C=TRD.cd=TRD.cd||{per:"all",sort:"pl",dir:-1,hold:false,open:null,rep:null};
-  if(C.per!=="top"&&!C.rep&&!C.loading){setTimeout(()=>trdCdLoad(C.per),0);}
-  const src=C.per==="top"?R:C.rep, rng=C.per==="top"?(TRD.repP||{}):(C.repP||{});
-  const tabs=TRD_CDP.map(([k,t])=>`<button type="button" class="chip${C.per===k?" on":""}" data-cdper="${k}">${t}</button>`).join("");
+  const C=TRD.cd=TRD.cd||{sort:"pl",dir:-1,hold:false,open:null};
+  /* 기간 탭은 위 기간 선택(월별·연도별·전체)과 같은 것을 씀 — 추가 조회 없이 이미 받은 리포트로 그림 */
+  const src=R, rng=TRD.repP||{}, M=(TRD.rp||{}).mode;
+  const tabs=[["month","월별"],["year","연도별"],["all","전체"]].map(([k,t])=>`<button type="button" class="chip${M===k?" on":""}" data-rpm="${k}">${t}</button>`).join("")+(M!=="all"&&rng.label?`<b style="font-size:12.5px;margin-left:4px">${trdEsc(rng.label)}</b>`:"");
   const tools=`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0 8px">${tabs}<span style="flex:1"></span><button type="button" class="chip${C.hold?" on":""}" data-cdhold="1">보유 중만</button></div>`;
   const wrap=body=>`<div class="card" id="trdCdCard"><h3>종목별 수익 <span class="r faint" style="font-size:11px">${rng.from?`${rng.from} ~ ${rng.to||"오늘"}`:"전체 기간"} · 원</span></h3>${tools}${body}</div>`;
-  if(C.loading||!src)return wrap('<div class="load">불러오는 중…</div>');
-  if(src.err)return wrap(`<div class="load">${trdEsc(src.err)}</div>`);
   let L=(src.codes||[]).slice();
   if(C.hold)L=L.filter(c=>c.qty>0);
   const KEY={nm:c=>c.name||trdNm(c.code),bs:c=>(c.buys||0)+(c.sells||0),ba:c=>c.buyAmt,sa:c=>c.sellAmt,rz:c=>c.realized,pct:c=>c.realizedPct??-1e9,qty:c=>c.qty||0,un:c=>c.qty?c.unrealized:-1e12,pl:c=>(c.realized||0)+(c.qty?c.unrealized||0:0)};
@@ -16660,7 +16641,6 @@ document.addEventListener("click",e=>{
   if((el=t.closest("[data-rpo]"))){if(el.disabled)return;TRD.rp.off=Math.min(0,TRD.rp.off+ +el.dataset.rpo);return trdLoadReport();}
   if(t.closest("[data-rpr]"))return trdLoadReport();
   if((el=t.closest("[data-perm]"))){TRD.per={mode:el.dataset.perm,open:null};return trdRenderReport();}
-  if((el=t.closest("[data-cdper]")))return trdCdLoad(el.dataset.cdper);
   if(t.closest("[data-cdhold]")){TRD.cd.hold=!TRD.cd.hold;return trdRenderReport();}
   if((el=t.closest("[data-cds]"))){const k=el.dataset.cds,C=TRD.cd;if(C.sort===k)C.dir=-C.dir;else{C.sort=k;C.dir=k==="nm"?1:-1;}return trdRenderReport();}
   if((el=t.closest("[data-cdk]"))){const k=el.dataset.cdk;TRD.cd.open=TRD.cd.open===k?null:k;return trdRenderReport();}
