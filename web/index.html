@@ -1439,7 +1439,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   </div>
 
   <div class="card" id="mktInvCard" style="margin-top:12px"><h3>거래주체별 매수현황 <span class="r" id="mktInvDate">억원 · 순매수</span></h3>
-    <div class="tw" id="mktInvWrap"><table><thead><tr><th class="l">구분</th><th>개인</th><th class="mi-f">외국인</th><th>기관계</th></tr></thead>
+    <div class="tw" id="mktInvWrap"><table><thead><tr><th class="l">구분</th><th class="mi-f">외국인</th><th>기관계</th><th>개인</th></tr></thead>
       <tbody id="mktInvBody"><tr><td colspan="4" class="load sk"></td></tr></tbody></table></div>
     <div class="note">코스피·코스닥은 시장 전체, 선물은 코스피200 선물 기준입니다. 장중에는 잠정치이며 장 마감 후 확정값으로 갱신됩니다.</div>
   </div>
@@ -7848,7 +7848,7 @@ async function loadMarketInvestor(){
   $("#mktInvDate").textContent=d+" 기준 · 억원 · 순매수";
   const NM=[["KOSPI","코스피"],["KOSDAQ","코스닥"],["FUT","선물"]];
   const c=(v,f)=>v==null?`<td class="${f||""}">-</td>`:`<td class="${sgn(+v)} ${f||""}">${pm(+v,0)}억</td>`;
-  $("#mktInvBody").innerHTML=NM.map(([k,n])=>{const r=by[k]||{};return `<tr><td class="l">${n}</td>${c(r.personal)}${c(r.foreign_net,"mi-f")}${c(r.inst)}</tr>`;}).join("");
+  $("#mktInvBody").innerHTML=NM.map(([k,n])=>{const r=by[k]||{};return `<tr><td class="l">${n}</td>${c(r.foreign_net,"mi-f")}${c(r.inst)}${c(r.personal)}</tr>`;}).join("");
 }
 // 선물(코스피200) 투자자별 순매수 — market_investor_daily(FUT) 일별 값을 기간별(거래일 수)로 합산. 기간 정의는 시장 전체 표와 동일(125/60/40/20/10/5/1거래일)
 const FUT_SUBJ=[["foreign_net","외국인"],["inst","기관합계"],["personal","개인"]],FUT_DAYS={"6m":125,"3m":60,"2m":40,"1m":20,"2w":10,"1w":5,"1d":1};
