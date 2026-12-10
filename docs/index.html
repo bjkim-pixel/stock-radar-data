@@ -5269,7 +5269,7 @@ function lineChart(host,series,labels,opt={}){
       if(si===0||opt.marks==="each"||todayOnly)rows.push([vals.length-1,"오늘",own||css("--ink")]);
       /* 최고·최저가 오늘과 같은 점이면 글자가 겹치므로 '오늘' 하나로 합침(2026-11-26) */
       const lastI=vals.length-1,hasToday=rows.some(r=>r[1]==="오늘");
-      const rows2=hasToday?rows.filter(r=>r[1]==="오늘"||r[0]!==lastI):rows;
+      const rows2=hasToday?rows.filter(r=>r[1]==="오늘"||r[0]<lastI-Math.max(3,Math.round(vals.length*0.1))):rows;   /* 오늘과 가까운(10% 이내) 최고·최저 글자는 겹치므로 생략 */
       rows2.forEach(([i,lb,c])=>{
         if(i<0||vals[i]==null)return;
         svg.appendChild(el("circle",{cx:X(i),cy:Y(vals[i]),r:4.5,fill:c,
