@@ -1459,7 +1459,6 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <tbody id="futTrendBody"><tr><td colspan="4" class="load sk"></td></tr></tbody></table></div>
   </div>
 
-  <div id="tdKWrap" style="margin-top:12px"><div class="card"><h3>KOSPI <span class="r" id="tdKNote">불러오는 중…</span></h3><div class="load sk"></div></div></div>
 
 
 </section>
@@ -5827,7 +5826,6 @@ function procEnter(){
   loadFlowTrends().catch(()=>{});
   loadFutTrends().catch(()=>{});
   loadMarketInvestor().catch(e=>{$("#mktInvBody").innerHTML='<tr><td colspan="5" class="load">데이터 없음</td></tr>';});
-  lazyNear($("#tdKWrap"),()=>loadTdKospi().catch(e=>console.error("KOSPI 카드",e)));
 }
 function ovsDefault(etf){   // 메뉴에서 코드 없이 들어올 때: 마지막으로 본 같은 종류, 없으면 대표 종목
   const O=S.ovs,cur=O.code,isE=c=>!!(O.list||[]).find(x=>x.code===c&&x.is_etf);
