@@ -10327,7 +10327,9 @@ function renderMinis(rp){
     ["사모",cum("pe_cum"),null],
     ["기타법인",cum("corp_other_cum"),null],
   ];
-  minis.forEach(m=>{if(m[2]==null)m[2]=m[1].at(-1);});
+  /* 2026-12-10: 프로그램 누적도 다른 주체와 같은 작은 차트로(큰 차트는 숨김) */
+  if(b.pgtr_cum!=null&&rp.some(r=>r.pgtr_cum!=null))minis.push(["프로그램",rp.map(r=>r.pgtr_cum!=null?(+r.pgtr_cum-+b.pgtr_cum)/EOK:null),null]);
+  minis.forEach(m=>{if(m[2]==null){const a=m[1].filter(v=>v!=null);m[2]=a.length?a.at(-1):0;}});
   const mr=$("#dMinisRange");if(mr)mr.textContent=`${b.trade_date}~${last.trade_date}`;
   $("#dMinis").innerHTML=minis.map(([n,,lastV],i)=>
     `<div class="mini"><h4>${n}<span class="${sgn(lastV)}">${pm(lastV,0)}억</span></h4>
@@ -12063,7 +12065,7 @@ function smxDrawB(rows,E,cp,CW){
  if(oc&&dc&&sc&&mc&&p1&&p2){oc.after(dc);const mjc=$("#dMajorCard");if(mjc)oc.after(mjc);dc.after(sc);sc.after(mc);mc.after(p1);p1.after(p2);const vpc=$("#dVolProfCard");if(vpc)p2.after(vpc);}}
 {const pc2=$("#dPrice2Card"),dc2=$("#dDartCard");if(pc2&&dc2)dc2.before(pc2);}   /* 공시(DART) 카드 바로 위: 위 블록이 공시 카드를 옮기므로 그 뒤에 맞춘다 */
 // 무게/주식수 차트를 수급 주체별 누적 카드 안, 외국인+기관합계 미니차트 위로(카드 테두리 없이 블록으로)
-{const pc=$("#dPgtrCard"),mg=$("#dMinis");if(pc&&mg){pc.style.cssText="border:none;box-shadow:none;padding:0;margin:12px 0 0;background:none";mg.after(pc);}}
+{const pc=$("#dPgtrCard"),mg=$("#dMinis");if(pc&&mg){pc.style.cssText="display:none";mg.after(pc);}}
 {const vc=$("#dVolCard"),ec=$("#dEarnCard"),hc=$("#dHourCard");if(vc&&ec)ec.before(vc);if(vc&&hc)vc.after(hc);{const fc=$("#dFlowCard"),pc=$("#dFlowPerCard");if(hc&&fc&&pc){hc.after(fc);fc.after(pc);}}{const cc=$("#dCombCard");if(cc&&vc)vc.before(cc);}}
 {const wc=$("#dWeightCard"),mg=$("#dMinis");if(wc&&mg){wc.style.cssText="border:none;box-shadow:none;padding:0;margin:0 0 12px;background:none";mg.before(wc);}}
 /* 실적·배당·이사회·주요주주 카드는 기본 접힘 — 제목을 누르면 펼침(종목을 바꿔도 펼침 상태 유지) */
