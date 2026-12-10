@@ -10174,14 +10174,15 @@ let S_detailReqId=0;
 /* 시간봉(intraday_hourly): 일반종목만, 최근 5거래일. 봉 H = H:00~(H+1):00 */
 function hourChart(el,R){
   if(!el||!R.length)return;
-  const W=640,H=190,pl=48,pr=14,pt=14,pb=22,n=R.length,sw=(W-pl-pr)/Math.max(1,n-1);
+  const W=1180,H=468,pl=58,pr=60,pt=14,pb=22,n=R.length,sw=(W-pl-pr)/Math.max(1,n-1);
   const cs=R.map(r=>+r.close),hi=Math.max(...cs),lo=Math.min(...cs),pad=(hi-lo)*.15||hi*.01,top=hi+pad,bot=lo-pad;
   const x=i=>n===1?(pl+W-pr)/2:pl+sw*i,y=v=>pt+(top-v)/(top-bot)*(H-pt-pb);
   const up=cs.at(-1)>=(+R[0].open),cl=up?"#d6372b":"#2f6fd6";
   let g="";
-  for(let k=0;k<=3;k++){const v=bot+(top-bot)*k/3,yy=y(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${yy}" y2="${yy}" stroke="currentColor" opacity=".12"/><text x="${pl-4}" y="${yy+3}" text-anchor="end" font-size="10" fill="currentColor" opacity=".6">${N(v,0)}</text>`;}
-  g+=`<polyline fill="none" stroke="${cl}" stroke-width="2" stroke-linejoin="round" points="${cs.map((v,i)=>x(i)+","+y(v)).join(" ")}"/>`;
-  R.forEach((r,i)=>{g+=`<circle cx="${x(i)}" cy="${y(cs[i])}" r="3.5" fill="${cl}"/><text x="${x(i)}" y="${y(cs[i])-8}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".85">${N(cs[i],0)}</text><text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">${String(r.hour+1).padStart(2,"0")}시</text>`;});
+  g+=`<line x1="${pl}" x2="${pl}" y1="${pt}" y2="${H-pb}" stroke="currentColor" opacity=".2"/><line x1="${W-pr}" x2="${W-pr}" y1="${pt}" y2="${H-pb}" stroke="currentColor" opacity=".2"/>`;
+  for(let k=0;k<=10;k++){const v=bot+(top-bot)*k/10,yy=y(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${yy}" y2="${yy}" stroke="currentColor" stroke-dasharray="1.5 3.5" opacity=".5"/><text x="${pl-4}" y="${yy+3}" text-anchor="end" font-size="10" fill="currentColor" opacity=".6">${N(v,0)}</text>`;}
+  g+=`<polyline fill="none" stroke="${cl}" stroke-width="2.2" stroke-linejoin="round" points="${cs.map((v,i)=>x(i)+","+y(v)).join(" ")}"/>`;
+  R.forEach((r,i)=>{g+=`<circle cx="${x(i)}" cy="${y(cs[i])}" r="3" fill="${cl}"/><text x="${x(i)}" y="${y(cs[i])-8}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".85">${N(cs[i],0)}</text><text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">${String(r.hour+1).padStart(2,"0")}시</text>`;});
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="시간별 종가 차트">${g}</svg>`;
 }
 /* 시간봉 본체 — 종목상세(dHour*)와 주식무게수 종목 카드가 같이 씀. o={body,dayBox,rf,alive(),again(day)} */
