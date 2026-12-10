@@ -92,6 +92,26 @@ function computeReport({ fills = [], orders = [], positions = [], kospi = [], re
   const row = c => { if (!byCode.has(c)) byCode.set(c, { code: c, name: nameOf(c), buyAmt: 0, sellAmt: 0, realized: 0, costSold: 0, trades: 0, unrealized: 0, qty: 0 }); return byCode.get(c); };
   for (const f of F) { const r = row(f.code); if (f.side === 'buy') r.buyAmt += f.amount; else { r.sellAmt += f.amount; r.realized += f.realized || 0; r.costSold += f.amount - (f.realized || 0); } }
   for (const t of trips) row(t.code).trades++;
+  // 2026-12-10: 종목별 매수·매도 건수, 기간 시작 보유수량(openQty), 일별 매수·매도·잔여(days) — 체결 개수 한도 없이 서버에서 계산
+  {
+    const bal = new Map(), dd = new Map();
+    for (const f of [...fills].sort((a, b) => a.ts - b.ts)) {
+      const d = kstDay(f.ts), q = f.qty || 0, sg = f.side === 'buy' ? 1 : -1;
+      if (from && d < from) { bal.set(f.code, (bal.get(f.code) || 0) + sg * q); continue; }
+      if (to && d > to) continue;
+      const r = row(f.code);
+      if (r.openQty == null) r.openQty = Math.max(0, bal.get(f.code) || 0);
+      if (f.side === 'buy') r.buys = (r.buys || 0) + 1; else r.sells = (r.sells || 0) + 1;
+      bal.set(f.code, (bal.get(f.code) || 0) + sg * q);
+      const k = f.code + '|' + d;
+      if (!dd.has(k)) dd.set(k, { code: f.code, day: d, bn: 0, sn: 0, bq: 0, sq: 0, ba: 0, sa: 0, rz: 0 });
+      const x = dd.get(k);
+      if (f.side === 'buy') { x.bn++; x.bq += q; x.ba += f.amount; } else { x.sn++; x.sq += q; x.sa += f.amount; x.rz += f.realized || 0; }
+      x.bal = Math.max(0, bal.get(f.code) || 0);
+    }
+    for (const x of dd.values()) { const r = row(x.code); (r.days = r.days || []).push({ day: x.day, bn: x.bn, sn: x.sn, bq: x.bq, sq: x.sq, ba: Math.round(x.ba), sa: Math.round(x.sa), rz: Math.round(x.rz), bal: x.bal }); }
+    for (const r of byCode.values()) { if (r.openQty == null) r.openQty = Math.max(0, bal.get(r.code) || 0); r.buys = r.buys || 0; r.sells = r.sells || 0; (r.days || []).sort((a, b) => (a.day < b.day ? 1 : -1)); if (!r.days) r.days = []; }
+  }
   for (const p of positions) { const r = row(p.code); r.qty = p.qty; r.unrealized = p.last ? (p.last - p.avg) * p.qty : 0; r.sid = lastBuy.get(p.code) || null; }   // sid: 지금 보유분을 마지막으로 산 전략(전략별 평가손익 집계용)
   const codes = [...byCode.values()].map(r => ({ ...r, buyAmt: Math.round(r.buyAmt), sellAmt: Math.round(r.sellAmt), realized: Math.round(r.realized), unrealized: Math.round(r.unrealized),
     realizedPct: r.costSold > 0 ? r2(r.realized / r.costSold * 100) : null, costSold: undefined }))
