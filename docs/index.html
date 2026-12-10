@@ -9029,12 +9029,12 @@ function renderWeekly(row){
   const n=S.gm.wkN||156;
   let h=`<div class="qf seg" id="wkNSel" style="margin:0 0 10px">${[[104,"2년"],[156,"3년"],[260,"5년"],[520,"10년"],[1040,"20년"]].map(([v,l])=>`<button class="fchip" data-v="${v}" aria-pressed="${v===n}">${l}</button>`).join("")}</div>`;
   h+=wkCorrHtml(["IXIC","KS11","TNX","WTI"].map(c=>p.items.find(x=>x.code===c)).filter(Boolean));   /* 상관관계: 나스닥·코스피·금리·유가 */
-  h+=`<div id="wkMcap"></div>`;   /* 시가총액 ÷ GDP(비동기 로드) */
   /* 순서: ① 나스닥 × 각 지표 → ② 코스피 × 각 지표 → ③ 지표 모음(100 기준 로그) 차트 → 종목별 캔들 */
   {const I=c=>p.items.find(x=>x.code===c);
    const WKC=[["TNX","#f59e0b"],["KR10","#e53935"],["WTI","#2e7d32"],["GOLD","#c9a227"],["SILVER","#8d99a6"],["COPPER","#b5651d"],["BTC","#f7931a"],["DXY","#1c5cab"],["JPYX","#d81b60"],["KRWX","#ad1457"],["VIX","#6a4fb3"]];
    [...WKC,["KS11","#7b1fa2"]].forEach(([c,col])=>{if(I("IXIC")&&I(c))h+=wkOverlay(I("IXIC"),I(c),col,n);});
    [["KQ11","#00897b"],...WKC].forEach(([c,col])=>{if(I("KS11")&&I(c))h+=wkOverlay(I("KS11"),I(c),col,n);});
+   h+=`<div id="wkMcap"></div>`;   /* 시가총액 ÷ GDP(비동기 로드) — 지표 모음 차트 바로 위 */
    h+=wkCombo(p.items,n,[["IXIC","#111"],["KS11","#7b1fa2"],["KQ11","#00897b"],...WKC]);}
   h+=p.items.map(it=>{
     const x=it.last,e20=it.e20[it.d.length-1],e50=it.e50[it.d.length-1],e100=it.e100[it.d.length-1],e200=it.e200[it.d.length-1];
@@ -9065,7 +9065,7 @@ async function wkMcapLoad(n){
   const el=$("#wkMcap");if(!el)return;
   try{
     if(!S.wkMc){
-      const [a,b,g]=await Promise.all([q("market_cap_weekly","select=wk,mktcap&market=eq.KOSPI&order=wk.asc&limit=1000"),q("market_cap_weekly","select=wk,mktcap&market=eq.KOSDAQ&order=wk.asc&limit=1000"),q("gdp_quarterly","select=period,gdp_krw&order=period.asc&limit=200")]);
+      const [a,b,g]=await Promise.all([q("market_cap_weekly","select=wk,mktcap,idx_close&market=eq.KOSPI&order=wk.asc&limit=1000"),q("market_cap_weekly","select=wk,mktcap&market=eq.KOSDAQ&order=wk.asc&limit=1000"),q("gdp_quarterly","select=period,gdp_krw&order=period.asc&limit=200")]);
       S.wkMc={a,b,g,wb:await q("wb_mcap_gdp","select=country,year,pct&order=year.asc&limit=1000").catch(()=>[])};
     }
     el.innerHTML=wkMcapHtml(S.wkMc,n)+wkWbHtml(S.wkMc.wb);
@@ -9081,7 +9081,7 @@ function wkMcapSeries(D,both){
     if(j<0)continue;
     const cap=+r.mktcap+(both?(kq.get(r.wk)||0):0);
     if(both&&!kq.has(r.wk))continue;
-    out.push({wk:r.wk,cap,gdp:ttm[j].v,pct:cap/ttm[j].v*100,gq:ttm[j].period});
+    out.push({wk:r.wk,cap,gdp:ttm[j].v,pct:cap/ttm[j].v*100,gq:ttm[j].period,idx:r.idx_close==null?null:+r.idx_close});
   }
   return out;
 }
@@ -9120,7 +9120,46 @@ function wkMcapHtml(D,n){
       </div>${o.svg}
       <div class="note" style="margin-top:4px"><b style="color:${col}">━</b> 시총÷GDP · 점선 = 2010~ 평균과 ±1σ(음영) · ${o.from} ~ ${L.wk} · 최고 ${o.max.toFixed(0)}%(${o.dM}) · 최저 ${o.min.toFixed(0)}%(${o.dm}) · 분모 = ${L.gq}까지의 4분기 합 ${N(L.gdp/1e12,0)}조원</div></div>`;
   };
-  return one(true,"코스피+코스닥 시가총액 ÷ GDP","#7b1fa2")+one(false,"코스피 시가총액 ÷ GDP","#1c5cab")+`<div class="note" style="margin-top:6px">시가총액 = KRX 시장 전체(주 마지막 거래일) · GDP = OECD 한국 분기 명목 GDP(계절조정, 현재가) 최근 4분기 합 — 분기 종료 후 반영하며 최근 분기 값이 나오기 전에는 직전 값을 유지해 최근 구간은 비율이 다소 높게 나올 수 있습니다. 데이터는 2010-01부터(KRX 제공 범위)라 20년 선택 시 약 17년이 표시됩니다.</div>`;
+  return one(true,"코스피+코스닥 시가총액 ÷ GDP","#7b1fa2")+one(false,"코스피 시가총액 ÷ GDP","#1c5cab")+wkMcapFairHtml(D,n)+`<div class="note" style="margin-top:6px">시가총액 = KRX 시장 전체(주 마지막 거래일) · GDP = OECD 한국 분기 명목 GDP(계절조정, 현재가) 최근 4분기 합 — 분기 종료 후 반영하며 최근 분기 값이 나오기 전에는 직전 값을 유지해 최근 구간은 비율이 다소 높게 나올 수 있습니다. 데이터는 2010-01부터(KRX 제공 범위)라 20년 선택 시 약 17년이 표시됩니다.</div>`;
+}
+/* 코스피 적정 지수: 2010~ 평균 시총÷GDP(평균 %)에 맞는 시가총액 = 평균% × 4분기 GDP → 적정 지수 = 실제 지수 × (평균% ÷ 현재%). 갭 = 실제 ÷ 적정 − 1 */
+function wkMcapFairHtml(D,n){
+  const rows=wkMcapSeries(D,false).filter(r=>r.idx!=null);if(rows.length<30)return "";
+  const all=rows.map(r=>r.pct),mean=all.reduce((a,b)=>a+b,0)/all.length,sd=Math.sqrt(all.reduce((a,b)=>a+(b-mean)**2,0)/all.length);
+  rows.forEach(r=>{r.fair=r.idx*mean/r.pct;r.hi=r.idx*(mean+sd)/r.pct;r.lo=r.idx*(mean-sd)/r.pct;r.gap=(r.idx/r.fair-1)*100;});
+  const R=rows.slice(-n),m=R.length,ds=R.map(r=>r.wk);
+  const W=760,H1=250,H2=110,GAP=12,PL=6,PR=50,PB=18,X=i=>PL+i/Math.max(1,m-1)*(W-PL-PR);
+  const top=Math.max(...R.map(r=>Math.max(r.idx,r.hi))),bot=Math.min(...R.map(r=>Math.min(r.idx,r.lo)));
+  const lg=v=>Math.log(v),l0=lg(bot*.95),l1=lg(top*1.05),Y1=v=>(l1-lg(v))/(l1-l0)*(H1-PB);
+  let g="";
+  [500,1000,2000,3000,4000,5000,7000,10000].filter(t=>lg(t)>l0&&lg(t)<l1).forEach(t=>{g+=`<line x1="${PL}" x2="${W-PR}" y1="${Y1(t).toFixed(1)}" y2="${Y1(t).toFixed(1)}" stroke="var(--axis)" stroke-width=".5" stroke-dasharray="3 3"/><text x="${W-PR+4}" y="${(Y1(t)+3).toFixed(1)}" font-size="10" fill="var(--ink-3)">${N(t,0)}</text>`;});
+  wkTicks(ds,n).forEach(([i,l,yr])=>{g+=`<text x="${X(i).toFixed(1)}" y="${H1+GAP+H2+14}" font-size="10" fill="var(--ink-${yr?2:3})" ${yr?'font-weight="700"':''} text-anchor="middle">${l}</text><line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="0" y2="${H1+GAP+H2-PB+4}" stroke="var(--axis)" stroke-width="${yr?.6:.3}" opacity=".5"/>`;});
+  const pth=k=>R.map((r,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y1(r[k]).toFixed(1)).join("");
+  const band=R.map((r,i)=>X(i).toFixed(1)+" "+Y1(r.hi).toFixed(1)).join("L")+"L"+R.map((r,i)=>X(m-1-i).toFixed(1)+" "+Y1(R[m-1-i].lo).toFixed(1)).join("L");
+  g+=`<path d="M${band}Z" fill="#1c5cab" opacity=".1"/><path d="${pth("fair")}" fill="none" stroke="#1c5cab" stroke-width="1.8" stroke-dasharray="6 3"/><path d="${pth("idx")}" fill="none" stroke="var(--ink)" stroke-width="1.6"/>`;
+  const L=R[m-1];
+  g+=`<rect x="${W-PR+2}" y="${(Y1(L.idx)-7).toFixed(1)}" width="46" height="14" rx="2" fill="#222"/><text x="${W-PR+5}" y="${(Y1(L.idx)+3.5).toFixed(1)}" font-size="10" fill="#fff" font-weight="700">${N(L.idx,0)}</text>`;
+  const fy=Y1(L.fair),ay=Y1(L.idx);const fyy=Math.abs(fy-ay)<14?(fy>=ay?ay+14:ay-14):fy;
+  g+=`<rect x="${W-PR+2}" y="${(fyy-7).toFixed(1)}" width="46" height="14" rx="2" fill="#1c5cab"/><text x="${W-PR+5}" y="${(fyy+3.5).toFixed(1)}" font-size="10" fill="#fff" font-weight="700">${N(L.fair,0)}</text>`;
+  const y0=H1+GAP,hh=H2-PB;const gm=Math.max(10,Math.ceil(Math.max(...R.map(r=>Math.abs(r.gap)))/10)*10),Y2=v=>y0+(gm-v)/(2*gm)*hh;
+  [-gm,0,gm].forEach(t=>{g+=`<line x1="${PL}" x2="${W-PR}" y1="${Y2(t).toFixed(1)}" y2="${Y2(t).toFixed(1)}" stroke="var(--axis)" stroke-width="${t?.5:1}"/><text x="${W-PR+4}" y="${(Y2(t)+3).toFixed(1)}" font-size="10" fill="var(--ink-3)">${t>0?"+":""}${t}%</text>`;});
+  const bw=Math.max(.6,(W-PL-PR)/m*.8);
+  g+=R.map((r,i)=>`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${Math.min(Y2(0),Y2(r.gap)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(.6,Math.abs(Y2(r.gap)-Y2(0))).toFixed(1)}" fill="var(--${r.gap>=0?"up":"down"})" opacity=".75"/>`).join("");
+  g+=`<text x="${PL+2}" y="${y0+9}" font-size="10" fill="var(--ink-3)">갭 = 실제 ÷ 적정 − 1</text>`;
+  const yl={};rows.forEach(r=>{yl[r.wk.slice(0,4)]=r;});const cy=rows[rows.length-1].wk.slice(0,4);
+  const chips=Object.keys(yl).filter(y=>+y>=+ds[0].slice(0,4)).sort().map(y=>{const r=yl[y],cur=y===cy;return `<span style="padding:3px 8px;border:1px solid var(--axis);border-radius:999px;${cur?"background:#eaf1ff;font-weight:700":""}" title="${r.wk} 기준 · 실제 ${N(r.idx,0)} / 적정 ${N(r.fair,0)}">${cur?"현재":y+" 말"} <b>${N(r.fair,0)}</b> <span class="${sgn(r.gap)}">${pm(r.gap,0)}%</span></span>`;}).join("");
+  const sdPct=sd/mean*100;
+  return `<div class="card" style="margin-top:12px"><h3>코스피 적정 지수 vs 실제 <span class="r">평균 시총÷GDP ${mean.toFixed(0)}% 기준</span></h3>
+    <div class="tiles" style="margin:2px 0 8px">
+      <div class="tile"><div class="lb">실제 지수</div><div class="vl">${N(L.idx,0)}</div><div class="sub">${L.wk}</div></div>
+      <div class="tile"><div class="lb">적정 지수</div><div class="vl">${N(L.fair,0)}</div><div class="sub">±1σ ${N(L.lo,0)} ~ ${N(L.hi,0)}</div></div>
+      <div class="tile"><div class="lb">갭</div><div class="vl"><span class="${sgn(L.gap)}">${pm(L.gap,1)}%</span></div><div class="sub">${L.gap>=0?"적정보다 높음":"적정보다 낮음"}</div></div>
+      <div class="tile"><div class="lb">1σ 범위</div><div class="vl">±${sdPct.toFixed(0)}%</div><div class="sub">시총÷GDP 변동폭</div></div>
+    </div>
+    <svg viewBox="0 0 ${W} ${H1+GAP+H2+16}" style="width:100%;height:auto;display:block">${g}</svg>
+    <div class="note" style="margin-top:4px"><b>━</b> 실제 코스피(로그) <span style="color:#1c5cab"><b>┅</b> 적정 지수</span>(음영 = ±1σ) · 아래 = 갭(막대) · 적정 지수 = 실제 지수 × (2010~ 평균 시총÷GDP ÷ 그 주의 시총÷GDP) — 시가총액이 평균 비율일 때의 지수 수준으로 환산한 값입니다.</div>
+    <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 8px;font-size:12px">${chips}</div>
+    <div class="note" style="margin-top:4px">연도별 적정 지수(연말 기준) · 오른쪽 % = 그 해 말 실제 지수의 갭. 평균은 2010년 이후 전체 기간(사후 평균)이라 과거 구간의 갭은 사후 관점이며, 신규 상장·증자로 시가총액이 늘면 지수와 시총 비율이 어긋날 수 있는 단순 환산입니다. 투자 판단의 근거가 아닌 참고 지표입니다.</div></div>`;
 }
 /* 4개국 시가총액 ÷ GDP(%): World Bank CM.MKT.LCAP.GD.ZS(연간, 상장 국내기업 시가총액 기준) */
 const WB_C=[["KOR","한국","#e53935"],["USA","미국","#1c5cab"],["JPN","일본","#2e7d32"],["CHN","중국","#f59e0b"]];
