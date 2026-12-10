@@ -10507,7 +10507,7 @@ function renderWtTop(rows,start,end){
   let verdict="";
   if(leads.length){
     const line=(nm,main)=>{const e=ent[nm],ap=wpx[nm]?wpx[nm]/e:null,st=detLeadState(e,after[nm]||0),r5=rec5[nm]||0;
-      return `<div style="font-size:${main?13:12}px;margin-top:${main?0:4}px">${main?"주도 세력 ":""}<b class="wthl">${nm}</b> — 진입 ${top.length}일 합계 <b class="wthl">${eok(e)}</b>${ap?` (평균 가격대 ${px(ap)}, 현재가 <span class="${sgn(cur/ap-1)}">${pm((cur/ap-1)*100,1)}%</span>)`:""} · 마지막 진입일 이후 <span class="${sgn(after[nm]||0)}">${eok(after[nm]||0)}</span> → <b class="${ST_CLS[st.k]}">${st.t}</b> · 최근 5일 <span class="${sgn(r5)}">${eok(r5)}</span></div>`;};
+      return `<div style="font-size:${main?13:12}px;margin-top:${main?0:4}px">${main?"주도 세력 ":""}<b class="wthl">${nm}</b> — 진입 ${top.length}일 합계 <b class="wthl">${eok(e)}</b> · 마지막 진입일 이후 <span class="${sgn(after[nm]||0)}">${eok(after[nm]||0)}</span> → <b class="${ST_CLS[st.k]}">${st.t}</b> · 최근 5일 <span class="${sgn(r5)}">${eok(r5)}</span></div>`;};
     verdict=`<div style="margin-top:10px;padding:10px 12px;border:1px solid var(--axis);border-radius:10px;background:color-mix(in srgb,var(--ink) 3%,transparent)">
       <div class="faint" style="font-size:11px;margin-bottom:4px">종합 판단 · 마지막 진입일 ${top.at(-1).d} 이후 ~ ${rows[L].trade_date}</div>
       ${leads.map((nm,k)=>line(nm,k===0)).join("")}
@@ -10523,13 +10523,13 @@ function renderWtTop(rows,start,end){
       leadTx=`<div style="font-size:12.5px;margin-top:3px">주도 세력 <b class="wthl">${l1.nm} ${eok(l1.net)}</b>${l1.pct==null?"":` (거래대금의 ${pm(l1.pct,1)}%)`}${ld[1]?` · 다음 ${ld[1].nm} ${eok(ld[1].net)}`:""}</div>
         <div style="font-size:12px;margin-top:2px">└ 그날 이후 ${l1.nm} <span class="${sgn(a)}">${eok(a)}</span> → <b class="${ST_CLS[st.k]}">${st.t}</b></div>`;}
     else leadTx=`<div class="faint" style="font-size:12px;margin-top:3px">그날은 7개 주체(개인 포함) 중 순매수 우위 세력이 없습니다</div>`;
-    return `<div style="margin-top:10px"><div style="font-size:13px"><b class="wthl">${["①","②","③"][x.rank-1]} ${x.rank}위 ${x.d}</b> · 무게 <b class="wthl">${pm(x.w,2)}%</b> · 종가 <b class="wthl">${px(x.close)}</b> · 거래대금 <b class="wthl">${x.amt==null?"–":N(x.amt/EOK,0)+"억"}</b>${fi&&fi.net>0&&x.vwap?` · 그날 평균가 <b class="wthl">${px(x.vwap)}</b> ${gap}`:""}</div>${leadTx}</div>`;
+    return `<div style="margin-top:10px"><div style="font-size:13px"><b class="wthl">${["①","②","③"][x.rank-1]} ${x.rank}위 ${x.d}</b> · 무게 <b class="wthl">${pm(x.w,2)}%</b> · 종가 <b class="wthl">${px(x.close)}</b> · 거래대금 <b class="wthl">${x.amt==null?"–":N(x.amt/EOK,0)+"억"}</b></div>${leadTx}</div>`;
   };
   const mdd=d=>`${+d.slice(5,7)}/${+d.slice(8,10)}`,CN=["①","②","③"];
   const aftAll=top.map(x=>detSpanNet(rows,x.i,L)||{});
   const leadOf=x=>{const l=x.subj.filter(z=>LEAD.includes(z.nm)&&z.net>0).sort((p,q)=>q.net-p.net)[0];return l?l.nm:null;};
   const startI=rows.findIndex(r=>r.trade_date>=start),cumAll=top.map(x=>detSpanNet(rows,startI-1,x.i)||{});   // 기간 시작일부터 그날(포함)까지 누적
-  const cell=(s,cum,isLead,vw)=>s?`<td class="num ${sgn(s.net)}"${isLead?' style="font-weight:800;background:color-mix(in srgb,var(--up,#d33) 7%,transparent)"':""}>${isLead?"<div style=\"font-size:10.5px\">주도</div>":""}${eok(s.net)}<div class="faint" style="font-size:10.5px">평균 ${vw?N(vw,0)+"원":"–"}</div><div style="font-size:10.5px">누적 <span class="${sgn(cum)}">${eok(cum)}</span></div></td>`:'<td class="num faint">–</td>';
+  const cell=(s,cum,isLead,vw)=>s?`<td class="num ${sgn(s.net)}"${isLead?' style="font-weight:800;background:color-mix(in srgb,var(--up,#d33) 7%,transparent)"':""}>${isLead?"<div style=\"font-size:10.5px\">주도</div>":""}${eok(s.net)}<div style="font-size:10.5px">누적 <span class="${sgn(cum)}">${eok(cum)}</span></div></td>`:'<td class="num faint">–</td>';
   const rowsT=top[0].subj.map((s0,k)=>`<tr${k===0?' style="font-weight:700"':""}><td class="l">${s0.nm}</td>${top.map((x,j)=>cell(x.subj.find(z=>z.nm===s0.nm),cumAll[j][s0.nm]||0,leadOf(x)===s0.nm,x.vwap)).join("")}</tr>`).join("");
   const tbl=`<div class="tw tw-scroll" style="margin-top:8px"><table class="earn-t smx-t"><thead><tr><th class="l">주체</th>${top.map(x=>`<th title="${x.rank}위 ${x.d}">${CN[x.rank-1]} ${mdd(x.d)}<br><span class="faint" style="font-weight:400">당일 / 기간누적</span></th>`).join("")}</tr></thead><tbody>${rowsT}</tbody></table></div>`;
   host.innerHTML=`<div class="faint" style="font-size:11.5px;margin-top:10px"><b>주도 세력 진입 TOP 3일 분석</b> — 선택 기간(${start}~${end}) 안에서 외+기 순매수 무게(무게/주식수)가 <b>가장 큰 3일</b>(①②③ = 크기 순위)을 <b>날짜순</b>으로 보여줍니다. 누가 얼마나 샀고, 그 뒤 지금까지 <b>더 샀는지(매집 지속) · 팔았는지(이탈)</b>를 봅니다.</div>`+verdict+top.map(sum).join("")+tbl
