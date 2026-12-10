@@ -1098,6 +1098,18 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 .trd-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .trd-sum>div{background:var(--surface-2);border-radius:8px;padding:8px 10px}.trd-sum .k{font-size:11.5px;color:var(--ink-3)}.trd-sum .v{font-size:17px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
 .trd-tb{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}.trd-tb th{font-size:11px;color:var(--ink-3);font-weight:600;text-align:right;padding:5px 6px;border-bottom:1px solid var(--border)}
+.trd-cdt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.trd-cdt th{font-size:11.5px;color:var(--ink-3);font-weight:650;text-align:right;padding:8px 8px;border-bottom:1px solid var(--border);background:var(--surface-2);white-space:nowrap}
+.trd-cdt th.l,.trd-cdt td.l{text-align:left}.trd-cdt th[data-cds]{cursor:pointer}.trd-cdt th.on{color:var(--ink)}
+.trd-cdt td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+.trd-cdt tr.cr{cursor:pointer}.trd-cdt tr.cr:hover td{background:var(--surface-2)}.trd-cdt tr.cr.open td{background:var(--surface-2);font-weight:650}
+.trd-cdt .nm{font-weight:650}.trd-cdt .tg{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:500;color:var(--ink-3);border:1px solid var(--grid);border-radius:4px;padding:0 4px}
+.trd-cdt tr.cdx>td{padding:4px 8px 12px 26px;background:var(--surface-2);text-align:left}
+.trd-cdd{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;background:var(--surface);border:1px solid var(--grid);border-radius:6px}
+.trd-cdd th{font-size:11px;color:var(--ink-3);font-weight:600;text-align:right;padding:6px 8px;border-bottom:1px solid var(--grid);white-space:nowrap}
+.trd-cdd td{padding:6px 8px;text-align:right;border-bottom:1px dashed var(--grid);white-space:nowrap}.trd-cdd th.l,.trd-cdd td.l{text-align:left}
+.trd-cdd tr.dfirst td{border-top:1px solid var(--grid)}.trd-cdd .sdb{color:var(--up);font-weight:650}.trd-cdd .sds{color:var(--down);font-weight:650}
+.trd-cdd tr.op td{color:var(--ink-3);font-style:normal;background:var(--surface-2)}
 .trd-fl{min-width:0;font-size:11.5px}.trd-fl th{font-size:10.5px;padding:5px 3px}.trd-fl td{padding:6px 3px}.trd-fl th,.trd-fl td{white-space:nowrap}.trd-fl .au-sd{padding:1px 6px;font-size:11px}.trd-fl .au-sid,.trd-fl .au-lt{margin-right:2px}td.au-det:has(.trd-fl){padding:0 2px}.trd-fl th.nm,.trd-fl td.nm,.trd-fl th.g,.trd-fl td.g{text-align:left}.trd-tb td{text-align:right;padding:6px;border-bottom:1px solid var(--grid)}.trd-tb th:first-child,.trd-tb td:first-child{text-align:left}
 .trd-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.trd-scroll:has(.trd-fl){overflow-x:visible}.trd-fl{table-layout:auto;width:100%}.trd-fl td.nm{white-space:normal;word-break:keep-all}
 .trd-ms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 0 10px}.trd-ms.hide{display:none}.trd-ms>div{border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px 6px 5px;min-width:0}.trd-ms .lb{font-size:10px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trd-ms .vl{font-size:12.5px;font-weight:700;white-space:nowrap;margin-top:2px}.trd-ms .sb{font-size:9.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}.trd-ms .boxbar{margin-top:3px}
@@ -13965,7 +13977,7 @@ function trdNonce(){const a=new Uint8Array(12);crypto.getRandomValues(a);return 
 /* 섞임 방지(2026-11-19): 쪽을 바꾸면 한쪽에서 입력하던 값·"한 번 더 누르면" 확인·계획/정정 입력을 모두 비움 */
 function trdDeskReset(){
   TRD.arm=null;TRD.sellArm=null;TRD.auArm=null;TRD.aueArm=null;TRD.aue=null;TRD.aueMsg=null;TRD.msg=null;
-  TRD.pe={};TRD.mod={};TRD.hq={};TRD.sopen=null;TRD.rep=null;TRD.repP=null;TRD.hrep=null;
+  TRD.pe={};TRD.mod={};TRD.hq={};TRD.sopen=null;TRD.rep=null;TRD.repP=null;TRD.hrep=null;TRD.cd=null;
   clearTimeout(TRD.armT);clearTimeout(TRD.sellT);
 }
 const trdDesk=()=>trdDeskCfg().key;   // 서버가 주소·전략의 쪽과 대조(다르면 409)
@@ -16260,6 +16272,7 @@ function trdKpTag(day){const v=TRD.kp&&TRD.kp[day];return v==null?"":`<div class
 async function trdLoadReport(){
   const box=p=>$(p==="rep"?"#trdPaneRep":"#trdPaneHist");
   const P=trdPeriod(),q=(P.from?`from=${P.from}&to=${P.to}`:"");
+  if(TRD.cd){TRD.cd.rep=null;TRD.cd.loading=false;}
   box(TRD.pane).innerHTML=trdPerBar(P)+'<div class="card"><div class="load">불러오는 중…</div></div>';
   trdLoadKospi();   /* 2026-12-04: 일별 거래내역 날짜 옆에 그날 KOSPI 등락률(KP) 표시 */
   try{TRD.rep=await trdApi(trdBase()+"/report"+(q?"?"+q:""));TRD.repP=P;}
@@ -16323,23 +16336,59 @@ function trdStratCard(R){
     const sk=a.sid||"_",op=TRD.stOpen===sk;
     return `<div class="trd-hrw${op?" open":""}"><div class="r" data-stk="${trdEsc(sk)}" role="button" tabindex="0" style="cursor:pointer"><div class="c0"><div class="nm">${op?"▾":"▸"} ${a.sid?auSidTag(a.sid)+trdEsc(auName(a.sid)):"전략 없음(직접)"}</div><div class="q"><span>${N(a.buys)} · ${N(a.sells)}</span></div></div><div class="c ${a.sells?trdCls(a.realized):""}"><b>${a.sells?trdSgn(a.realized):"–"}</b><b>${pct==null?"–":trdPct(pct)}</b></div><div class="c"><b>${a.buyAmt?trdFmtAmt(a.buyAmt):"–"}</b><span>${a.sellAmt?trdFmtAmt(a.sellAmt):"–"}</span></div><div class="c ${a.hold?trdCls(a.unr):""}"><b>${a.hold?trdSgn(a.unr):"–"}</b><span>${N(a.hold||0)}</span></div><div class="c"><b>${wr==null?"–":N(wr,0)}</b><span>${N(a.tp)} · ${N(a.stop)}</span></div></div>${op?trdStratStocks(F,a.sid||null,R.codes):""}</div>`;}).join("")}</div><div class="faint" style="font-size:11px;margin-top:6px">전략을 누르면 매매한 종목이 수익률 높은 순으로 펼쳐져요 · 매도 체결 단위로 계산한 승률(실현손익 > 0) · 같은 종목을 여러 번 나눠 판 건은 각각 센 값이라 위 '매매(승)'과 다를 수 있어요</div></div>`;
 }
-/* 종목별 수익 표: 종목명을 누르면 그 종목의 일별 매수·매도 현황(기간 안 체결 기준) */
-function trdCodeDaily(R,c){
-  const F=(R.fills||[]).filter(f=>f.code===c.code),g=new Map();
-  for(const f of F){const a=g.get(f.day)||{day:f.day,bn:0,sn:0,bq:0,sq:0,ba:0,sa:0,rz:0,cost:0};
-    if(f.side==="buy"){a.bn++;a.bq+=f.qty||0;a.ba+=f.amount||0;}
-    else{a.sn++;a.sq+=f.qty||0;a.sa+=f.amount||0;const z=f.realized||0;a.rz+=z;a.cost+=(f.amount||0)-z;}
-    g.set(f.day,a);}
-  const L=[...g.values()].sort((a,b)=>a.day<b.day?1:-1);
-  /* 잔여 주식수: 기간 끝이 오늘이면 지금 보유수량에서 거꾸로 되짚고, 지난 기간이면 기간 시작 0주에서 더해 감 */
-  const P=TRD.repP||{},today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),anch=!P.from||(P.to||"")>=today;
-  if(anch){let bal=c.qty||0;for(const a of L){a.bal=bal;bal-=a.bq-a.sq;}}
-  else{let bal=0;for(let i=L.length-1;i>=0;i--){bal+=L[i].bq-L[i].sq;L[i].bal=bal;}}
-  const head=`<div class="trd-hh"><div class="c0"><span>날짜</span><div class="q"><span>매수·매도(건)</span></div></div><div class="c"><span>실현손익</span><span>수익률(%)</span></div><div class="c"><span>매수금액</span><span>매도금액</span></div><div class="c"><span>매수수량</span><span>매도수량</span></div><div class="c"><span>잔여</span><span>주식수</span></div></div>`;
-  const rows=L.map(a=>{const pct=a.sn&&a.cost>0?a.rz/a.cost*100:null;
-    return `<div class="r trd-fr"><div class="c0"><div class="nm">${trdEsc(trdPeriodLabel(a.day,"day"))}</div><div class="q"><span>${N(a.bn)} · ${N(a.sn)}</span></div></div><div class="c ${a.sn?trdCls(a.rz):""}"><b>${a.sn?trdSgn(a.rz):"–"}</b><b>${pct==null?"–":trdPct(pct)}</b></div><div class="c"><b class="${a.ba?"up":""}">${a.ba?trdFmtAmt(a.ba):"–"}</b><span class="${a.sa?"down":""}">${a.sa?trdFmtAmt(a.sa):"–"}</span></div><div class="c"><b>${a.bq?N(a.bq)+"주":"–"}</b><span>${a.sq?N(a.sq)+"주":"–"}</span></div><div class="c"><b>${N(a.bal)}주</b></div></div>`;}).join("");
-  const note=(R.fills||[]).length>=1500?'<div class="faint" style="font-size:11px;padding:6px">체결은 최근 1,500건까지만 집계돼요. 기간을 좁혀 보세요.</div>':"";
-  return `<div class="x trd-fx"><div class="faint" style="font-size:11.5px;padding:2px 6px 6px">${trdEsc(c.name||trdNm(c.code))} · 일별 매수·매도 현황 <a class="lk au-nm" data-code="${trdEsc(c.code)}" style="margin-left:6px">종목상세 ↗</a></div>${L.length?head+rows:'<div class="faint" style="padding:8px 6px;font-size:12px">이 기간 체결 내역이 없습니다</div>'}${anch?'':'<div class="faint" style="font-size:11px;padding:6px">잔여 주식수는 이 기간 시작 시점을 0주로 보고 더한 값이에요.</div>'}${note}</div>`;
+/* 종목별 수익 (2026-12-10 개편): 자체 기간 탭 · 한 줄 표 · 헤더 정렬 · 보유 중만 · 종목명 누르면 일별 매수·매도·잔여(서버 계산, 기간 시작 보유 포함) */
+const TRD_CDP=[["all","전체"],["y","올해"],["m3","최근 3개월"],["m1","이번 달"],["top","위 기간"]];
+function trdCdRange(k){
+  const t=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+  if(k==="m1")return{from:t.slice(0,8)+"01",to:t};
+  if(k==="m3"){const d=new Date(t+"T00:00:00Z");d.setUTCMonth(d.getUTCMonth()-3);return{from:d.toISOString().slice(0,10),to:t};}
+  if(k==="y")return{from:t.slice(0,4)+"-01-01",to:t};
+  return{from:null,to:null};
+}
+async function trdCdLoad(k){
+  const C=TRD.cd;C.per=k;C.open=null;
+  if(k==="top"){C.rep=null;return trdRenderReport();}
+  C.loading=true;trdRenderReport();
+  const r=trdCdRange(k),q=r.from?`?from=${r.from}&to=${r.to}`:"";
+  try{C.rep=await trdApi(trdBase()+"/report"+q);C.repP=r;}catch(e){C.rep={err:e.message||"불러오지 못했습니다"};}
+  C.loading=false;if(TRD.cd.per===k)trdRenderReport();
+}
+function trdCodeCard(R){
+  const C=TRD.cd=TRD.cd||{per:"all",sort:"pl",dir:-1,hold:false,open:null,rep:null};
+  if(C.per!=="top"&&!C.rep&&!C.loading){setTimeout(()=>trdCdLoad(C.per),0);}
+  const src=C.per==="top"?R:C.rep, rng=C.per==="top"?(TRD.repP||{}):(C.repP||{});
+  const tabs=TRD_CDP.map(([k,t])=>`<button type="button" class="chip${C.per===k?" on":""}" data-cdper="${k}">${t}</button>`).join("");
+  const tools=`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0 8px">${tabs}<span style="flex:1"></span><button type="button" class="chip${C.hold?" on":""}" data-cdhold="1">보유 중만</button></div>`;
+  const wrap=body=>`<div class="card" id="trdCdCard"><h3>종목별 수익 <span class="r faint" style="font-size:11px">${rng.from?`${rng.from} ~ ${rng.to||"오늘"}`:"전체 기간"} · 원</span></h3>${tools}${body}</div>`;
+  if(C.loading||!src)return wrap('<div class="load">불러오는 중…</div>');
+  if(src.err)return wrap(`<div class="load">${trdEsc(src.err)}</div>`);
+  let L=(src.codes||[]).slice();
+  if(C.hold)L=L.filter(c=>c.qty>0);
+  const KEY={nm:c=>c.name||trdNm(c.code),bs:c=>(c.buys||0)+(c.sells||0),ba:c=>c.buyAmt,sa:c=>c.sellAmt,rz:c=>c.realized,pct:c=>c.realizedPct??-1e9,qty:c=>c.qty||0,un:c=>c.qty?c.unrealized:-1e12,pl:c=>(c.realized||0)+(c.qty?c.unrealized||0:0)};
+  const kf=KEY[C.sort]||KEY.pl;L.sort((a,b)=>{const x=kf(a),y=kf(b);return (typeof x==="string"?x.localeCompare(y,"ko"):x-y)*C.dir;});
+  if(!L.length)return wrap(`<div class="faint" style="font-size:12.5px">${C.hold?"보유 중인 종목이 없습니다.":"이 기간 체결이 없습니다."}</div>`);
+  const th=(k,t,l)=>`<th class="${l?"l ":""}${C.sort===k?"on":""}" data-cds="${k}">${t}${C.sort===k?(C.dir<0?" ▾":" ▴"):""}</th>`;
+  const won=v=>v?N(Math.round(v)):"–",sg=v=>v?trdSgn(v):"–";
+  const rows=L.map(c=>{const op=C.open===c.code,pre=(c.openQty||0)>0&&(c.sells||0)>0;
+    return `<tr class="cr${op?" open":""}" data-cdk="${trdEsc(c.code)}"><td class="l"><span class="nm">${op?"▾":"▸"} ${trdEsc(c.name||trdNm(c.code))}</span>${pre?'<span class="tg" title="기간 시작 전에 산 주식을 이 기간에 팔았습니다">기간 전 매수분</span>':""}</td>
+      <td>${N(c.buys||0)} · ${N(c.sells||0)}</td><td>${won(c.buyAmt)}</td><td>${won(c.sellAmt)}</td>
+      <td class="${c.sells?trdCls(c.realized):""}">${c.sells?sg(c.realized):"–"}</td><td class="${c.sells?trdCls(c.realizedPct):""}">${c.realizedPct==null?"–":trdPct(c.realizedPct)}</td>
+      <td>${c.qty?N(c.qty)+"주":"–"}</td><td class="${c.qty?trdCls(c.unrealized):""}">${c.qty?sg(c.unrealized):"–"}</td></tr>${op?`<tr class="cdx"><td colspan="8">${trdCdDetail(c,rng)}</td></tr>`:""}`;}).join("");
+  return wrap(`<div class="tw tw-scroll"><table class="trd-cdt"><thead><tr>${th("nm","종목",1)}${th("bs","매수·매도(건)")}${th("ba","매수금액")}${th("sa","매도금액")}${th("rz","실현손익")}${th("pct","수익률")}${th("qty","보유")}${th("un","평가손익")}</tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="faint" style="font-size:11px;margin-top:6px">수익률 = 실현손익 ÷ 판 주식의 매수원가 · 헤더를 누르면 정렬 · 종목을 누르면 일별 매수·매도와 잔여 주식수</div>`);
+}
+function trdCdDetail(c,rng){
+  const D=c.days||[],md=d=>{const w=["일","월","화","수","목","금","토"][new Date(d+"T00:00:00Z").getUTCDay()];return `${d.slice(5).replace("-","/")} (${w})`;};
+  let h="";
+  D.forEach(a=>{const lines=[];
+    if(a.bq)lines.push(["매수","sdb",a.bq,a.ba,null]);
+    if(a.sq)lines.push(["매도","sds",a.sq,a.sa,a.rz]);
+    lines.forEach((x,i)=>{const [nm,cl,q,amt,rz]=x,cost=rz!=null?amt-rz:0;
+      h+=`<tr class="${i===0?"dfirst":""}"><td class="l">${i===0?md(a.day):""}</td><td class="l ${cl}">${nm}${(nm==="매수"?a.bn:a.sn)>1?` <span class="faint">(${nm==="매수"?a.bn:a.sn}건)</span>`:""}</td><td>${N(q)}주</td><td>${N(Math.round(amt/q))}</td><td>${N(amt)}</td>
+        <td class="${rz!=null?trdCls(rz):""}">${rz!=null?trdSgn(rz):"–"}</td><td class="${rz!=null?trdCls(rz):""}">${rz!=null&&cost>0?trdPct(rz/cost*100):"–"}</td><td><b>${i===lines.length-1?N(a.bal)+"주":""}</b></td></tr>`;});});
+  if((c.openQty||0)>0)h+=`<tr class="op"><td class="l">${rng.from?rng.from.slice(5).replace("-","/")+" 이전":"이전"}</td><td class="l" colspan="6">기간 시작 때 이미 보유</td><td><b>${N(c.openQty)}주</b></td></tr>`;
+  return `<div style="display:flex;align-items:center;gap:8px;margin:2px 0 6px;font-size:12px"><b>${trdEsc(c.name||trdNm(c.code))}</b><span class="faint">일별 매수·매도</span><a class="lk au-nm" data-code="${trdEsc(c.code)}" style="margin-left:auto">종목상세 ↗</a></div>`
+    +(D.length?`<table class="trd-cdd"><thead><tr><th class="l">날짜</th><th class="l">구분</th><th>수량</th><th>평균단가</th><th>금액</th><th>실현손익</th><th>수익률</th><th>잔여</th></tr></thead><tbody>${h}</tbody></table>`:'<div class="faint" style="font-size:12px">이 기간 체결이 없습니다</div>');
 }
 function trdPerHtml(R){
   TRD.per=TRD.per||{mode:"day",open:null};
@@ -16370,7 +16419,7 @@ function trdRenderReport(){
     <div class="card"><h3>매매 통계 <span class="r faint" style="font-size:11px">보유 0→0 을 한 번으로</span></h3><div class="trd-sum">
       ${card("매매 횟수",N(T.trades))}${card("승률",T.winRate==null?"–":N(T.winRate,1)+"%")}${card("평균 이익",trdWon(T.avgWin),"up")}${card("평균 손실",trdWon(T.avgLoss),"down")}
       ${card("손익비",T.payoff==null?"–":N(T.payoff,2)+" : 1",T.payoff!=null&&T.payoff<2?"down":"")}${card("손절로 끝난 비율",T.stopRate==null?"–":N(T.stopRate,1)+"%")}${card("평균 보유",T.avgHoldDays==null?"–":N(T.avgHoldDays,1)+"일")}</div></div>
-    <div class="card"><h3>종목별 수익</h3>${R.codes.length?`<div class="trd-ht"><div class="trd-hh"><div class="c0"><span>종목명</span><div class="q"><span>매매횟수</span></div></div><div class="c"><span>실현손익</span><span>수익률(%)</span></div><div class="c"><span>매수금액</span><span>매도금액</span></div><div class="c"><span>평가손익</span><span>보유수량</span></div></div>${R.codes.map(c=>{const op=TRD.cdOpen===c.code;return `<div class="trd-hrw${op?" open":""}"><div class="r" data-cdk="${trdEsc(c.code)}" role="button" tabindex="0"><div class="c0"><div class="nm">${op?"▾":"▸"} ${trdEsc(c.name||trdNm(c.code))}</div><div class="q"><span>${N(c.trades)}</span></div></div><div class="c ${trdCls(c.realized)}"><b>${trdSgn(c.realized)}</b><b>${trdPct(c.realizedPct)}</b></div><div class="c"><b>${trdFmtAmt(c.buyAmt)}</b><span>${trdFmtAmt(c.sellAmt)}</span></div><div class="c ${c.qty?trdCls(c.unrealized):""}"><b>${c.qty?trdSgn(c.unrealized):"–"}</b><span>${c.qty?N(c.qty):"0"}</span></div></div>${op?trdCodeDaily(R,c):""}</div>`;}).join("")}</div></div>`:'<div class="faint" style="font-size:12.5px">이 기간 체결이 없습니다.</div>'}</div>${trdStratCard(R)}
+    ${trdCodeCard(R)}${trdStratCard(R)}
     <div class="card"><h3>체결 품질 <span class="r faint" style="font-size:11px">가상 체결 검증용</span></h3>${SL.rows.length?`<table class="trd-tb"><thead><tr><th>구분</th><th>주문</th><th>평균 불리</th><th>최대</th><th>금액</th></tr></thead><tbody>${SL.rows.map(x=>`<tr><td>${x.kind}</td><td>${N(x.orders)}</td><td>${N(x.avgPct,2)}%</td><td>${N(x.worstPct,2)}%</td><td>${trdFmtAmt(x.krw)}</td></tr>`).join("")}</tbody></table>`:'<div class="faint" style="font-size:12.5px">시장가·손절 체결이 아직 없습니다.</div>'}
       <div class="faint" style="font-size:11.5px;margin-top:6px">지정가 체결률 ${SL.limitFillRate==null?"–":N(SL.limitFillRate,1)+"%"} · 지정가 첫 체결까지 평균 ${SL.limitDelayMin==null?"–":N(SL.limitDelayMin,1)+"분"}<br>불리 = 시장가는 주문 순간 상대 1호가, 손절은 손절가보다 나쁘게 체결된 정도. 6단계 실전과 비교해 시뮬레이터 정확도를 확인합니다.</div></div>`+(R.shadow?`<div class="card"><h3>가상 대비 실제 체결 <span class="r faint" style="font-size:11px">같은 순간 호가로 계산한 가상 체결가와 비교</span></h3><div class="trd-sum"><div><div class="k">비교한 주문(시장가·손절)</div><div class="v">${N(R.shadow.orders)}</div></div><div><div class="k">실제가 더 불리한 정도(평균)</div><div class="v ${R.shadow.avgDiffPct>0?"down":""}">${R.shadow.avgDiffPct==null?"–":N(R.shadow.avgDiffPct,2)+"%"}</div></div></div><div class="faint" style="font-size:11.5px;margin-top:6px">0%에 가까울수록 가상매매 결과를 실전과 같다고 볼 수 있습니다. 양수면 실제 체결이 가상보다 나빴다는 뜻입니다.</div></div>`:"");
   const rj=R.rejects||[];
@@ -16606,7 +16655,10 @@ document.addEventListener("click",e=>{
   if((el=t.closest("[data-rpo]"))){if(el.disabled)return;TRD.rp.off=Math.min(0,TRD.rp.off+ +el.dataset.rpo);return trdLoadReport();}
   if(t.closest("[data-rpr]"))return trdLoadReport();
   if((el=t.closest("[data-perm]"))){TRD.per={mode:el.dataset.perm,open:null};return trdRenderReport();}
-  if((el=t.closest("[data-cdk]"))){const k=el.dataset.cdk;TRD.cdOpen=TRD.cdOpen===k?null:k;return trdRenderReport();}
+  if((el=t.closest("[data-cdper]")))return trdCdLoad(el.dataset.cdper);
+  if(t.closest("[data-cdhold]")){TRD.cd.hold=!TRD.cd.hold;return trdRenderReport();}
+  if((el=t.closest("[data-cds]"))){const k=el.dataset.cds,C=TRD.cd;if(C.sort===k)C.dir=-C.dir;else{C.sort=k;C.dir=k==="nm"?1:-1;}return trdRenderReport();}
+  if((el=t.closest("[data-cdk]"))){const k=el.dataset.cdk;TRD.cd.open=TRD.cd.open===k?null:k;return trdRenderReport();}
   if((el=t.closest("[data-stk]"))){const k=el.dataset.stk;TRD.stOpen=TRD.stOpen===k?null:k;return trdRenderReport();}
   if((el=t.closest("[data-perk]"))){const k=el.dataset.perk;TRD.per.open=TRD.per.open===k?null:k;return trdRenderReport();}
   if(t.closest("[data-csv]"))return trdCsv();
