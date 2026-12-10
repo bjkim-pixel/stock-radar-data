@@ -53,6 +53,14 @@ print("날짜:", [str(d) for _, d in snaps], "행:", len(rows), "종목:", len({
 conn = psycopg2.connect(url); conn.autocommit = True
 cur = conn.cursor()
 cur.execute(open(os.path.join(here, "130_kiwoom_accounts.sql"), encoding="utf-8").read())
+# 우리 DB(stocks)에 없는 종목은 제외
+cur.execute("select code from stocks"); known = {c for (c,) in cur.fetchall()}
+skip = {}
+for c, d, a, n, m in rows:
+    if c not in known: skip[c] = n
+rows = [r for r in rows if r[0] in known]
+print("DB(stocks)에 없어 제외한 종목:", len(skip), "· 반영 대상 행:", len(rows), "종목:", len({x[0] for x in rows}))
+if skip: print("  제외 예시:", ", ".join(f"{c} {n}" for c, n in list(skip.items())[:15]))
 # 시장 구분이 없는 행(CSV)은 기존 kiwoom_accounts → stocks 테이블 순으로 채움
 if any(r[4] is None for r in rows):
     cur.execute("select code, market from stocks where market is not null"); mk = dict(cur.fetchall())
