@@ -11184,7 +11184,7 @@ function renderDailyFlow(){
   const n=Math.min(S.dDailyN,rows.length), from=rows.length-n;
   const dv=(i,k)=>k==="pgtr_net_amt"?(rows[i][k]==null?null:+rows[i][k]):((+rows[i][k]||0)-(i?(+rows[i-1][k]||0):0));
   const sum=DD_COLS.map(([,k])=>{let t=0,any=false;for(let i=from;i<rows.length;i++){const v=dv(i,k);if(v!=null){t+=v;any=true;}}return any?t:null;});
-  const cell=v=>v==null?'<td class="dim">–</td>':(Math.round(v/EOK)===0?'<td class="dim">0</td>':`<td class="${sgn(v)}">${pm(v/EOK,0)}</td>`);
+  const cell=v=>v==null?'<td class="dim">–</td>':(Math.round(v/EOK)===0?'<td class="dim">0억</td>':`<td class="${sgn(v)}">${pm(v/EOK,0)}억</td>`);
   $("#dDailyHead").innerHTML="<tr><th>날짜</th>"+DD_COLS.map(([l])=>`<th>${l}</th>`).join("")+"</tr>";
   let h=`<tr class="sum"><td>합계 (${n}일)</td>${sum.map(cell).join("")}</tr>`;
   for(let i=rows.length-1;i>=from;i--)h+=`<tr><td>${rows[i].trade_date.slice(2).replace(/-/g,"/")}</td>${DD_COLS.map(([,k])=>cell(dv(i,k))).join("")}</tr>`;
