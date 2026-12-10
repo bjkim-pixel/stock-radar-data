@@ -6075,10 +6075,11 @@ function drawMktIdx(mk){
     mkRng("mkRng"+key,r," · 캔들 · MA20·60·120");
     return;
   }
-  const r=mkSlice(r0,win);
+  const c0=r0.map(x=>+x.index_close),m20=c0.map((_,i)=>i>=19?c0.slice(i-19,i+1).reduce((a,v)=>a+v,0)/20:null);
+  const r=mkSlice(r0,win),mr=mkSlice(m20,win);
   lineChart(host,[
     {n:mk,v:r.map(x=>+x.index_close),c:"--up"},
-    {n:"MA20",v:r.map(x=>x.index_ma20?+x.index_ma20:null),c:"--ma3",o:.9}],
+    {n:"MA20",v:mr,c:"--ma3",o:.9}],
     r.map(x=>x.trade_date.slice(5).replace("-","/")),
     {h:230,w:1100,pr:70,marks:true,fy:v=>N(v,0),ft:v=>N(v,1),fm:v=>N(v,1)});
   mkRng("mkRng"+key,r);
@@ -6161,9 +6162,9 @@ async function loadIndex(){
     try{
       let raw;
       try{raw=await q("market_daily",
-        `select=trade_date,index_close,index_ma20,regime,index_open,index_high,index_low&market=eq.${mk}&order=trade_date.asc`);}
+        `select=trade_date,index_close,index_open,index_high,index_low&market=eq.${mk}&order=trade_date.asc`);}
       catch(e){raw=await q("market_daily",   // OHLC 컬럼이 아직 없으면 종가선으로
-        `select=trade_date,index_close,index_ma20,regime&market=eq.${mk}&order=trade_date.asc`);}
+        `select=trade_date,index_close&market=eq.${mk}&order=trade_date.asc`);}
       // index_close가 아직 미수집(null)인 행은 제외 — null을 그대로 숫자로 캐스팅하면
       // 0으로 꺾여 "최저/오늘 0.0"처럼 잘못된 최저점·오늘값이 잡힙니다.
       const r=raw.filter(x=>x.index_close!=null);
@@ -13840,7 +13841,7 @@ $("#jrList").addEventListener("click",async e=>{
    종목상세의 카드(스마트머니 국면·가격/이평·이평선 정렬·무게/주식수·거래량·누적 순매수·일별 순매수)를 복제해 놓고,
    종목상세 렌더러를 그대로 호출합니다. DCTX가 켜지면 $("#dXxx")가 복제본("#kdXxx")을 가리키고, S.chart는 KOSPI 합성 데이터로 바뀝니다.
    지수 종가 = "종가", KOSPI 개별 종목(STOCK) 합산 시총 = "시가총액", 수급주체별 순매수 = 개별 종목 합산(v_kospi_flow_daily). */
-const KS={smSubj:[...SM_SUBJ_DEF],smW:120,dMaMin:0,dDailyN:20};
+const KS={dDailyN:20};   /* 시장 KOSPI 일별 순매수 표 전용 상태 */
 const KST=Object.keys(KS);
 function inKospi(fn){
   const sd=DCTX,sc=S.chart,o={};KST.forEach(k=>o[k]=S[k]);
@@ -13859,7 +13860,6 @@ function kBuild(idx,flow){
     r.weight_per_share=r.market_cap?((r.foreign_net+r.inst_net)/r.market_cap):null;
     rows.push(r);
   });
-  const ma=maSeries(rows);rows.forEach((r,i)=>{r.ma5=ma[5][i];r.ma20=ma[20][i];r.ma60=ma[60][i];r.ma120=ma[120][i];});
   return rows;
 }
 function kRangeCharts(){
@@ -13888,10 +13888,12 @@ let _tdFitT=null;const tdFitSoon=()=>{clearTimeout(_tdFitT);_tdFitT=setTimeout(t
 addEventListener("resize",tdFitSoon);
 async function loadTdKospi(){
   kMount();
+  /* 2026-12-10: 일별 순매수 표(최대 120거래일)만 남아 최근 200일치만 받음 — 뷰가 날짜 조건을 집계 전에 걸러 전체 이력 합산을 피함 */
+  const d0=new Date(Date.now()+9*3600e3-200*864e5).toISOString().slice(0,10);
   try{
     const [idx,flow]=await Promise.all([
-      q("market_daily","select=trade_date,index_close&market=eq.KOSPI&order=trade_date.asc"),
-      q("v_kospi_flow_daily","select=*&order=trade_date.asc")]);
+      q("market_daily",`select=trade_date,index_close&market=eq.KOSPI&trade_date=gte.${d0}&order=trade_date.asc`),
+      q("v_kospi_flow_daily",`select=*&trade_date=gte.${d0}&order=trade_date.asc`)]);
     const rows=kBuild(idx,flow);
     if(!rows.length)throw new Error("데이터 없음");
     S.kChart={code:"KOSPI",rows};
