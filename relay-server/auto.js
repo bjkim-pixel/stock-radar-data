@@ -721,6 +721,18 @@ function createAuto(deps) {
   const nh = { data: null, key: '', building: null, snap: {}, snapDate: '', mkt: null, mktKey: '' };
   const nhOpts = P => ({ nhNearPct: P.nhNearPct == null ? 15 : +P.nhNearPct, nhBreakPct: P.nhBreakPct == null ? 0.5 : +P.nhBreakPct, nhImminentPct: P.nhImminentPct == null ? 3 : +P.nhImminentPct, nhExtMax: P.nhExtMax == null ? 10 : +P.nhExtMax,
     nhCttrBreak: P.nhCttrBreak == null ? 110 : +P.nhCttrBreak, nhCttrNear: P.nhCttrNear == null ? 130 : +P.nhCttrNear, nhLiqMinEok: P.nhLiqMinEok == null ? 10 : +P.nhLiqMinEok, openRiseMax: P.openRiseMax == null ? 8 : +P.openRiseMax });
+  /* 거래대금 자료가 비어 있는 날(수집 누락)은 관찰 목록 기준일로 쓰지 않는다(2026-12-10: 12/9 일봉 거래대금이 1종목뿐이라 신고가·주도주 관찰 목록이 통째로 비었음).
+     그 날 거래대금>0 종목이 전체의 절반 미만이면 그 전 거래일로 최대 4일 물러난다. 끝까지 없으면 bad=true(호출한 쪽이 거래대금 조건을 건너뜀). 확인 쿼리가 실패하면 그냥 통과. */
+  async function goodScreenDay(d) {
+    let x = d;
+    for (let i = 0; i < 4 && x; i++) {
+      let all, pos;
+      try { [all, pos] = await Promise.all([D.sbGet(`v_screener?select=code&trade_date=eq.${x}&limit=60`), D.sbGet(`v_screener?select=code&trade_date=eq.${x}&trade_amount=gt.0&limit=60`)]); } catch (_) { return { day: x, back: i, bad: false }; }
+      if (!all || !all.length || (pos || []).length >= all.length * 0.5) return { day: x, back: i, bad: false };
+      x = D.prevTradingDay ? D.prevTradingDay(x) : null;
+    }
+    return { day: d, back: 0, bad: true };
+  }
   async function loadNhWatch(P, date) {
     const o = nhOpts(P), key = `${date}|${o.nhNearPct}|${o.nhLiqMinEok}`;
     if (nh.data && nh.key === key) return nh.data;
@@ -730,12 +742,13 @@ function createAuto(deps) {
       const lastD = last && last[0] && String(last[0].trade_date).slice(0, 10), prevD = D.prevTradingDay ? D.prevTradingDay(date) : null;
       const res = { lastD, prevD, stale: !!(prevD && lastD && lastD < prevD), watch: [], pool: 0 };
       if (res.stale) return res;
-      const endD = prevD || lastD;
+      const gd = await goodScreenDay(prevD || lastD), endD = gd.day, oo = gd.bad ? { ...o, nhLiqMinEok: 0 } : o;
+      res.screenDay = endD; res.back = gd.back; res.amtMissing = gd.bad;
       const rows = await pbPages(`v_screener?select=code,name,sector,close,high_period,pct_from_high,trade_amount&trade_date=eq.${endD}&high_period=gt.0&order=code.asc`, 12);
       res.pool = rows.length;
       for (const r of rows) {
         if (EXCL_NAME.test(r.name || '')) continue;
-        const w = NH.watchOf(r, o); if (w) res.watch.push(w);
+        const w = NH.watchOf(r, oo); if (w) res.watch.push(w);
       }
       return res;
     })();
@@ -755,6 +768,7 @@ function createAuto(deps) {
     const [held, scr] = await Promise.all([loadHeld(sid), loadScreener(P).catch(() => ({ date: null, map: {} }))]);
     const W = await loadNhWatch(P, date);
     stat.pool = W.pool; stat.base = W.watch.length; stat.hist = W.watch.length;
+    if (W.back || W.amtMissing) stat.mktNote = W.amtMissing ? `전날 거래대금 자료가 없어 ${W.screenDay} 기준으로 관찰 목록을 만들었어요(거래대금 조건 없음)` : `전날(${W.prevD}) 거래대금 자료가 비어 ${W.screenDay} 기준으로 관찰 목록을 만들었어요`;
     const none = (msg, rej) => { stat.scanErr = msg; return { picks: [], dropped: [], stat, scrDate: scr.date, passedAll: [], rejected: rej || [], alt: [], diag: [] }; };
     if (W.stale) return none(`일봉이 ${W.lastD}까지만 있어요(어제 ${W.prevD} 자료가 아직 없음) — 오늘 52주 신고가 돌파 선정은 건너뜁니다`);
     if (P.nhMktFilter !== false) {
@@ -810,7 +824,8 @@ function createAuto(deps) {
       const lastD = last && last[0] && String(last[0].trade_date).slice(0, 10), prevD = D.prevTradingDay ? D.prevTradingDay(date) : null;
       const res = { lastD, prevD, stale: !!(prevD && lastD && lastD < prevD), watch: [], pool: 0 };
       if (res.stale) return res;
-      const endD = prevD || lastD;
+      const gd = await goodScreenDay(prevD || lastD), endD = gd.day;
+      res.screenDay = endD; res.back = gd.back; res.amtMissing = gd.bad;
       const rows = await pbPages(`v_screener?select=code,name,sector,close,ma20,ma60,pct_from_high,trade_amount,change_pct,weight_per_share,is_new_high&trade_date=eq.${endD}&order=code.asc`, 12);
       res.pool = rows.length;
       res.watch = LD.watchList(rows.filter(r => !EXCL_NAME.test(r.name || '')), o);
@@ -825,6 +840,7 @@ function createAuto(deps) {
     const [held, scr] = await Promise.all([loadHeld(sid), loadScreener(P).catch(() => ({ date: null, map: {} }))]);
     const W = await loadLdWatch(P, date);
     stat.pool = W.pool; stat.base = W.watch.length; stat.hist = W.watch.length;
+    if (W.back || W.amtMissing) stat.mktNote = W.amtMissing ? `전날 거래대금 자료가 없어 ${W.screenDay} 기준으로 관찰 목록을 만들었어요(거래대금 조건 없음)` : `전날(${W.prevD}) 거래대금 자료가 비어 ${W.screenDay} 기준으로 관찰 목록을 만들었어요`;
     const none = (msg, rej) => { stat.scanErr = msg; return { picks: [], dropped: [], stat, scrDate: scr.date, passedAll: [], rejected: rej || [], alt: [], diag: [] }; };
     if (W.stale) return none(`일봉이 ${W.lastD}까지만 있어요(어제 ${W.prevD} 자료가 아직 없음) — 오늘 주도주 추세 선정은 건너뜁니다`);
     if (P.ldMktFilter !== false) {
