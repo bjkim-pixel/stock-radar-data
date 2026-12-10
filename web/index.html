@@ -6096,7 +6096,7 @@ for(const [k,fn] of [["Kospi",()=>drawMktIdx("KOSPI")],["Kosdaq",()=>drawMktIdx(
   const g=document.getElementById("mkWin"+k);if(g)g.addEventListener("seg-change",e=>{S.mWin[k]=e.detail;try{fn();}catch(err){console.error(err);}});
 }
 async function loadMarket(){
-  const rows=await q("v_market_overview","select=*&order=trade_date.asc");
+  const rows=await q("v_market_overview","select=trade_date,foreign_cum,inst_cum,individual_cum,corp_other_cum&order=trade_date.asc");   // 2026-12-10: 쓰는 컬럼만
   S.market=rows;                                  // 2025-09-01 ~ 오늘 전체
   drawMktInv();
   const last=S.market.at(-1);
