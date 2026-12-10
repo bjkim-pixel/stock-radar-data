@@ -2655,6 +2655,10 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <span><i style="background:var(--s3)"></i>개인</span>
       <span><i style="background:var(--s4)"></i>기타법인</span></div>
     <div class="chart" id="dFlow"></div>
+    <div class="faint" style="font-size:11.5px;margin:10px 0 4px"><b>B. 주체별 누적 겹쳐 보기</b> — 기간 시작 = 0 · 점 = 각 주체의 누적 고점(먼저 꺾인 주체가 먼저 이탈)</div>
+    <div id="dSmxLegend" style="font-size:11.5px;display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:4px"></div>
+    <div class="chart" id="dSmxB"></div>
+    <div class="note">기간 안에서 외국인+기관합계 누적 순매수가 가장 높았던 날을 <b>고점</b>, 그 이전 최저점을 <b>매집 시작</b>으로 봅니다. <b>회수율</b> = 고점 이후 순매도 ÷ 매집 구간 순매수. 판정: 최근 5거래일 안에 신고점 = 매집 지속 · 회수율 10% 미만 = 고점 후 정체 · 10~50%이면서 최근 20일 순매도 = 이탈 진행(순매수면 고점 후 정체) · 50% 이상 = 이탈 심화. <b>주체 고점일</b> 순서(①②…)는 고점 이후 순매도인 주체 중 누적이 먼저 꺾인 순서입니다. 기타기관 = 기관합계 − 금융투자·투신·연기금·사모(보험·은행·기타금융). 개인은 외+기 물량을 누가 받았는지 보기 위한 참고 행입니다.</div>
   </div>
 
   <div class="card" id="dFlowPerCard"><h3>이 종목의 수급주체별 순매수 거래대금
@@ -2675,10 +2679,6 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="tw tw-scroll" style="margin-bottom:10px"><table class="earn-t" id="dSmxTable"></table></div>
     <div class="faint" style="font-size:11.5px;margin:4px 0"><b>A. 외+기 누적</b> — 파란 선·점 = 통장수(키움 보유계좌, 주 단위, 자체 축) · ▲ 매집 시작 저점 · ▼ 고점 · 왼쪽 눈금·회색 선 = 종가 · 굵은 가로 점선 = 세력 평단 1·2위(기간 안 무게/주식수 1·2위일의 평균 매수단가)</div>
     <div class="chart" id="dSmxA"></div>
-    <div class="faint" style="font-size:11.5px;margin:10px 0 4px"><b>B. 주체별 누적 겹쳐 보기</b> — 기간 시작 = 0 · 점 = 각 주체의 누적 고점(먼저 꺾인 주체가 먼저 이탈)</div>
-    <div id="dSmxLegend" style="font-size:11.5px;display:flex;flex-wrap:wrap;gap:4px 12px;margin-bottom:4px"></div>
-    <div class="chart" id="dSmxB"></div>
-    <div class="note">기간 안에서 외국인+기관합계 누적 순매수가 가장 높았던 날을 <b>고점</b>, 그 이전 최저점을 <b>매집 시작</b>으로 봅니다. <b>회수율</b> = 고점 이후 순매도 ÷ 매집 구간 순매수. 판정: 최근 5거래일 안에 신고점 = 매집 지속 · 회수율 10% 미만 = 고점 후 정체 · 10~50%이면서 최근 20일 순매도 = 이탈 진행(순매수면 고점 후 정체) · 50% 이상 = 이탈 심화. <b>주체 고점일</b> 순서(①②…)는 고점 이후 순매도인 주체 중 누적이 먼저 꺾인 순서입니다. 기타기관 = 기관합계 − 금융투자·투신·연기금·사모(보험·은행·기타금융). 개인은 외+기 물량을 누가 받았는지 보기 위한 참고 행입니다.</div>
   </div>
 
   <div class="card" id="dMinisCard"><h3>수급 주체별 누적<span class="r" id="dMinisRange">선택 기간 · 억원 · 각 차트 오른쪽 끝이 오늘 · 회색 선 = 종가</span></h3>
