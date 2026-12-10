@@ -71,6 +71,8 @@ b{font-weight:640}
 #favThemeCard .th-memo{width:100%!important;flex:1 1 100%}
 #favThemeCard .th-box{padding:8px 10px;margin:6px 0}#favThemeCard .th-hd{gap:5px;margin-bottom:3px}#favThemeCard .th-row{gap:4px;margin:3px 0}
 #favThemeCard .fav-add{gap:5px;margin:0 0 6px}
+/* 2026-12-10: 내 종목 페이지는 표 때문에 화면보다 넓어서, 테마 카드가 오른쪽 화면 밖으로 밀려 버튼이 안 보였음 → 화면 폭에 고정 */
+#favThemeCard{max-width:calc(100vw - 48px);position:sticky;left:0;box-sizing:border-box}#favThemeCard .th-hd .th-cmp{margin-left:0}#favThemeCard .th-vw .tw{overflow-x:auto}
 .tg.th-t{background:color-mix(in srgb,#3b82f6 16%,transparent);color:#3b82f6}
 .th-note{display:flex;gap:6px;align-items:center;font-size:12px;margin:3px 0}.th-nt{flex:1;word-break:break-all}
 #favThemeCard .th-nDel{padding:1px 7px!important;font-size:11px!important}
