@@ -11117,7 +11117,7 @@ async function smToggle(btn){
 }
 
 /* ══ 종목상세 · 스마트머니 카드 ══ */
-S.smSubj=S.smSubj||[...SM_SUBJ_DEF]; S.smW=S.smW||120;
+S.smSubj=S.smSubj||[...SM_SUBJ_DEF]; S.smW=S.smW||20;   /* 2026-12-10: 판정 구간 기본 20일 */
 function smCtlInit(){
   const h=$("#dSmCtl");if(!h||h._init)return;h._init=true;
   h.innerHTML=`<span class="faint" style="font-size:11px">주체</span>`+SM_SUBJ_ALL.map(([k,l])=>
@@ -11130,15 +11130,17 @@ function smCtlInit(){
   h.querySelectorAll("input[type=radio]").forEach(c=>c.onchange=()=>call(()=>{S.smW=+c.value;renderSmCard();}));
 }
 /* 월별 SM·개인 지분 변화(달력 월 끝 기준, 이번 달은 진행 중) — 판정 구간과 무관하게 달마다의 흐름을 보여 줌 */
-function smMonthHtml(ser){
+function smMonthHtml(ser,sr){
   const byM=new Map();ser.forEach(z=>byM.set(String(z.date).slice(0,7),z));
   const ms=[...byM.keys()].slice(-7),rows=[];
-  for(let k=1;k<ms.length;k++){const a=byM.get(ms[k-1]),b=byM.get(ms[k]);rows.push({m:ms[k],d:String(b.date),sm:b.F-a.F,ind:b.I-a.I,cur:k===ms.length-1});}
+  /* 2026-12-10: 지분(%p) 대신 그 달의 순매수 금액(억원) — SM이 판 물량을 개인이 얼마나 받았는지 보이게 */
+  const sumM=(m,k)=>sr.reduce((a,r)=>String(r.date).slice(0,7)===m?a+(+r[k]||0):a,0)/EOK;
+  for(let k=1;k<ms.length;k++){const b=byM.get(ms[k]);rows.push({m:ms[k],d:String(b.date),sm:sumM(ms[k],"sm"),ind:sumM(ms[k],"ind"),cur:k===ms.length-1});}
   if(!rows.length)return "";
   const mx=Math.max(...rows.flatMap(r=>[Math.abs(r.sm),Math.abs(r.ind)]),0.01);
   const bar=v=>{const w=Math.abs(v)/mx*50;return `<span style="flex:1;height:10px;position:relative;background:var(--surface-2);border-radius:3px"><i style="position:absolute;top:0;bottom:0;left:${v>=0?50:50-w}%;width:${w}%;background:var(${v>=0?"--up":"--down"});opacity:.8;border-radius:2px"></i></span>`;};
-  const line=(r)=>`<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin:3px 0"><span style="width:92px" class="${r.cur?"":"faint"}">${+r.m.slice(5)}월${r.cur?` <span class="faint" style="font-size:10.5px">~${r.d.slice(5).replace("-","/")} 진행 중</span>`:""}</span>${bar(r.sm)}<b class="num ${sgn(r.sm)}" style="width:62px;text-align:right">${pm(r.sm,2)}%p</b><span class="num faint ${sgn(r.ind)}" style="width:62px;text-align:right">개인 ${pm(r.ind,2)}</span></div>`;
-  return `<div style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0;background:var(--surface-2)"><div style="font-size:12.5px;font-weight:700;margin-bottom:4px">월별 SM 지분 변화 <span class="faint" style="font-weight:400;font-size:11px">· 달력 월 끝 기준(%p) · 막대 = SM, 오른쪽 = 개인</span></div>${rows.map(line).join("")}</div>`;
+  const line=(r)=>`<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin:3px 0"><span style="width:92px" class="${r.cur?"":"faint"}">${+r.m.slice(5)}월${r.cur?` <span class="faint" style="font-size:10.5px">~${r.d.slice(5).replace("-","/")} 진행 중</span>`:""}</span>${bar(r.sm)}<b class="num ${sgn(r.sm)}" style="width:92px;text-align:right">${pm(r.sm,0)}억</b><span class="num faint ${sgn(r.ind)}" style="width:110px;text-align:right">개인 ${pm(r.ind,0)}억</span></div>`;
+  return `<div style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0;background:var(--surface-2)"><div style="font-size:12.5px;font-weight:700;margin-bottom:4px">월별 SM 순매수 금액 <span class="faint" style="font-weight:400;font-size:11px">· 달력 월 합계(억원) · 막대 = SM, 오른쪽 = 개인(SM이 판 물량을 개인이 받으면 개인 +)</span></div>${rows.map(line).join("")}</div>`;
 }
 function renderSmCard(){
   smCtlInit();
@@ -11163,7 +11165,7 @@ function renderSmCard(){
     +tile("개인 이전율 (20일)",z.transfer==null?"–":N(z.transfer*100,0)+"%","SM이 판 물량 중 개인이 받은 비율")
     +tile("최근 신호",[bs?`${smSigHtml(bs,ba)}`:"",ss?`${smSigHtml(ss,sa)}`:""].filter(Boolean).join("<br>")||"–",
       (rs0?`참고 ${smSigHtml(rs0,ra)} · `:"")+`20일 중 SM 순매수 ${z.buy20}일`);
-  {let mh=$("#dSmMonth");if(!mh){mh=document.createElement("div");mh.id="dSmMonth";$("#dSmHead").after(mh);}mh.innerHTML=smMonthHtml(ser);}
+  {let mh=$("#dSmMonth");if(!mh){mh=document.createElement("div");mh.id="dSmMonth";$("#dSmHead").after(mh);}mh.innerHTML=smMonthHtml(ser,sr);}
   smPriceChart($("#dSmPrice"),rs,{h:360});
   const lb=rs.map(x=>String(x.date).slice(2).replace(/-/g,"/"));
   const F0=rs[0].F, I0=rs[0].I;
