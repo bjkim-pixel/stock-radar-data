@@ -8301,7 +8301,7 @@ async function loadTodayMarket(){
     const [mdKospi,mdKosdaq,amtRows,flowRow]=await Promise.all([
       q("market_daily",`select=trade_date,index_close,regime&market=eq.KOSPI&order=trade_date.desc&limit=20`),
       q("market_daily",`select=trade_date,index_close&market=eq.KOSDAQ&order=trade_date.desc&limit=20`),
-      q("v_market_amount_real","select=*&order=trade_date.desc&limit=7"),
+      q("v_market_amount_real","select=*&order=trade_date.desc&limit=12"),
       S.flowTrendRow?Promise.resolve(S.flowTrendRow):q("v_market_flow_periods","select=*").then(r=>r[0])
     ]);
     S.flowTrendRow=flowRow;
@@ -8323,13 +8323,10 @@ async function loadTodayMarket(){
     const amt=amtRows[0];
     if(amt){
       $("#tdAmt").textContent=N(+amt.total_amount/JO,1)+"조";
-      const ok=+amt.total_amount>=+amt.amt_ma20;
-      const aT=+amt.total_amount, aPrev=amtRows[1]?+amtRows[1].total_amount:null;
-      const aAvg=amtRows.length>=6?amtRows.slice(1,6).reduce((a,r)=>a+ +r.total_amount,0)/5:null;
-      const rt=(b)=>b>0?pm((aT/b-1)*100,1)+"%":"–";
-      $("#tdAmtSub").innerHTML=`<span class="${ok?"up":"down"}">20일평균 ${ok?"상회":"하회"}</span>`
-        +(aPrev?`<br><span class="faint">전일 ${N(aPrev/JO,1)}조 · <span class="${sgn(aT-aPrev)}">${rt(aPrev)}</span></span>`:"")
-        +(aAvg?`<br><span class="faint">5일평균 ${N(aAvg/JO,1)}조 · <span class="${sgn(aT-aAvg)}">${rt(aAvg)}</span></span>`:"");
+      const d5=amtRows.filter(r=>+r.total_amount>0&&(!S.tradeDaySet.size||S.tradeDaySet.has(r.trade_date))).slice(0,5);
+      $("#tdAmtSub").innerHTML=`<span class="faint" style="font-size:11px">최근 5거래일</span>`
+        +d5.map((r,i)=>{const prev=d5[i+1],c=prev?+r.total_amount-+prev.total_amount:0;
+          return `<br><span class="faint">${String(r.trade_date).slice(5).replace("-","/")} · <b style="color:var(--ink)">${N(+r.total_amount/JO,1)}조</b>${prev?` · <span class="${sgn(c)}">${pm((+r.total_amount/+prev.total_amount-1)*100,1)}%</span>`:""}</span>`;}).join("");
     }
     if(flowRow){
       // 최다 "순매수" 주체 = 오늘 가장 많이 산(순매수액이 가장 큰) 주체.
