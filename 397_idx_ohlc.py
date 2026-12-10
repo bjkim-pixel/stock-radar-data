@@ -7,7 +7,7 @@ def P(*a): L.append(" ".join(str(x) for x in a))
 def q(sql):
     cur.execute(sql); return cur.fetchall()
 P("## market_daily 컬럼")
-for x in q("select column_name,data_type from information_schema.columns where table_name='market_daily' order by ordinal_position"): P(x["column_name"],x["data_type"])
+
 cols=[x["column_name"] for x in q("select column_name from information_schema.columns where table_name='market_daily'")]
 has=[c for c in ("index_open","index_high","index_low") if c in cols]
 P("\nOHLC 컬럼 존재:",has)
