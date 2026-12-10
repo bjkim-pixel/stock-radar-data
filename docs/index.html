@@ -13904,15 +13904,10 @@ function kRangeCharts(){
   lineChart($("#dPrice"),[{n:"종가",v:rp.map(r=>+r.close),c:"--ink"},
     {n:"MA20",v:rp.map(r=>r.ma20),c:"--mac2"},{n:"MA60",v:rp.map(r=>r.ma60),c:"--mac1"},{n:"MA120",v:rp.map(r=>r.ma120),c:"--mac3"}],rlb,
     {h:468,w:1180,pr:96,labelEnds:false,marks:true,monthTicks:true,fy:v=>N(v,0),fm:v=>N(v,2),ft:v=>N(v,2),refLine:maxClose,refLabel:`전고점 ${N(maxClose,2)}`});
-  volumeBars($("#dWeight"),rp.map(r=>r.weight_per_share!=null?r.weight_per_share*100:null),rlb,
-    {h:468,w:1180,pr:96,monthTicks:true,marks:true,sub:rp.map(r=>+r.close),bg:rp.map(r=>+r.close),fy:v=>pm(v,2)+"%",ft:v=>pm(v,3)+"%"});
-  volumeBars($("#dVolume"),rp.map(r=>r.amount/1e12),rlb,
-    {h:468,w:1180,pr:96,monthTicks:true,marks:true,c:"--ma3",fy:v=>N(v,0)+"조",ft:v=>N(v,1)+"조원"});
   const rb=rp[0],rcum=k=>rp.map(r=>(+r[k]-+rb[k])/EOK);
   lineChart($("#dFlow"),[{n:"외국인",v:rcum("foreign_cum"),c:"--s1"},{n:"기관",v:rcum("inst_cum"),c:"--s2"},
     {n:"개인",v:rcum("individual_cum"),c:"--s3"},{n:"기타법인",v:rcum("corp_other_cum"),c:"--s4"}],rlb,
     {h:468,w:1180,pr:96,zero:true,marks:"each",monthTicks:true,fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억"});
-  try{renderMaCard();}catch(e){console.error("kospi ma",e);}
   $("#dEarnCard").style.display="none";$("#dDivCard").style.display="none";$("#dDartCard").style.display="none";
   try{renderDailyFlow();}catch(e){console.error("kospi daily",e);}
 }
@@ -13922,14 +13917,13 @@ function kMount(){
     <div class="smhead" id="tdKHead"></div>
     <div class="note">종가 = KOSPI 지수, 수급 = KOSPI 개별 종목(ETF·우선주 제외) 합산, 시가총액 = 같은 종목들의 합.</div>
     <input type="hidden" id="kdStart"><input type="hidden" id="kdEnd"></div>`;
-  [["dPriceCard"],["dMaCard"],["dWeightCard"],["dVolCard","거래대금 (시장 전체)"],["dFlowCard"],["dDailyCard"]].forEach(([id,t])=>{
+  [["dPriceCard"],["dFlowCard"],["dDailyCard"]].forEach(([id,t])=>{
     const c=document.getElementById(id).cloneNode(true);
     [c,...c.querySelectorAll("[id]")].forEach(e=>{if(e.id)e.id="k"+e.id;});
     c.style.marginTop="12px";
     if(t&&id==="dVolCard"){const h=c.querySelector("h3");h.firstChild.textContent=t;}
     w.appendChild(c);
   });
-  document.querySelector("#kdWeightCard .r").textContent="외국인+기관 순매수 ÷ KOSPI 시총 · 양수=자금유입";
   inKospi(()=>{
     $$("#dMaSet button").forEach(b=>b.onclick=()=>inKospi(()=>{S.dMaMin=+b.dataset.v;try{renderMaCard();}catch(e){console.error(e);}}));
     $("#dDailyN").onchange=e=>inKospi(()=>{S.dDailyN=+e.target.value;try{renderDailyFlow();}catch(err){console.error(err);}});
