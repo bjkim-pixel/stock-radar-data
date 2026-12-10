@@ -7862,7 +7862,7 @@ async function loadFutTrends(){
   let per=[...FLOW_PERIOD_ROWS];
   if(S.futSort)per.sort((a,b)=>(sum(S.futSort,FUT_DAYS[b])-sum(S.futSort,FUT_DAYS[a]))*dir);
   body.innerHTML=per.map(p=>{const n=FUT_DAYS[p],part=rows.length<n;
-    return `<tr><td class="l">${FLOW_PERIOD[p]}${part?`<span class="faint" title="수집된 ${rows.length}거래일치만 합산"> *</span>`:""}</td>`+FUT_SUBJ.map(([k])=>{const v=sum(k,n);return `<td class="${sgn(v)}">${pm(v,0)}</td>`;}).join("")+"</tr>";}).join("");
+    return `<tr><td class="l">${FLOW_PERIOD[p]}${part?`<span class="faint" title="수집된 ${rows.length}거래일치만 합산"> *</span>`:""}</td>`+FUT_SUBJ.map(([k])=>{const v=sum(k,n);return `<td class="${sgn(v)}">${pm(v,0)}억</td>`;}).join("")+"</tr>";}).join("");
   $("#futTrendNote").textContent=`코스피200 선물 · 억원 · ${rows.at(-1).trade_date}~${rows[0].trade_date} (${rows.length}거래일)`;
   $$("#futTrendHead th.sortable").forEach(th=>th.onclick=()=>{
     if(S.futSort===th.dataset.key)S.futDir=S.futDir==="asc"?"desc":"asc";else{S.futSort=th.dataset.key;S.futDir="desc";}
@@ -7881,7 +7881,7 @@ async function loadFlowTrends(){
   $("#flowTrendBody").innerHTML=periods.map(p=>{
     const cells=FLOW_SUBJ_COLS.map(k=>{
       const v=flowVal(r,k,p)/EOK;
-      return `<td class="${sgn(v)}">${pm(v,0)}</td>`;
+      return `<td class="${sgn(v)}">${pm(v,0)}억</td>`;
     }).join("");
     return `<tr><td class="l">${FLOW_PERIOD[p]}</td>${cells}</tr>`;
   }).join("");
