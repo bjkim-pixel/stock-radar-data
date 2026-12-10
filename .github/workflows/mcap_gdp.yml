@@ -1,0 +1,43 @@
+name: "[수집] 시장 시가총액·GDP | 평일 08:20 KST + 수동"
+on:
+  workflow_call:   # 통합 실행기(run_pipeline.yml) 장전 묶음이 호출
+  schedule:
+    - cron: "20 23 * * 0-4"
+  workflow_dispatch:
+    inputs:
+      mode: {description: "setup(테이블) | mcap(기간 수집) | daily(최근 며칠+GDP) | gdp", default: "daily"}
+      from: {description: "mcap 시작 YYYYMMDD", default: "20100104"}
+      to: {description: "mcap 끝 YYYYMMDD", default: "20261210"}
+      days: {description: "daily 소급 일수", default: "7"}
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install psycopg2-binary requests
+      - name: 수집
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          KRX_API_KEY:     ${{ secrets.KRX_API_KEY }}
+          MODE: ${{ github.event.inputs.mode || 'daily' }}
+          F: ${{ github.event.inputs.from }}
+          T: ${{ github.event.inputs.to }}
+          D: ${{ github.event.inputs.days || '7' }}
+        run: |
+          case "$MODE" in
+            setup) python 382_mcap_gdp.py setup ;;
+            mcap) python 382_mcap_gdp.py mcap "$F" "$T" ;;
+            gdp) python 382_mcap_gdp.py gdp ;;
+            *) python 382_mcap_gdp.py daily "$D" ;;
+          esac
+      - name: Publish report
+        if: always()
+        uses: ./.github/actions/publish-report
+        with:
+          branch: mcap-gdp-report
+          file: mcap_gdp_probe.md

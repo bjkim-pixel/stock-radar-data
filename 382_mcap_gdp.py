@@ -1,0 +1,70 @@
+# -*- coding: utf-8 -*-
+"""시장 시가총액(코스피·코스닥 일별) + 한국 분기 명목 GDP(OECD) 수집.
+사용: python 382_mcap_gdp.py setup | mcap FROM TO(YYYYMMDD) | daily N(일) | gdp
+KRX 인증키는 환경변수 KRX_API_KEY 로만 읽고 출력하지 않는다."""
+import os,sys,csv,io,time,datetime as dt,requests,psycopg2
+from concurrent.futures import ThreadPoolExecutor
+L=[]
+def log(m=""): print(m,flush=True); L.append(str(m))
+KEY=os.environ.get("KRX_API_KEY","").strip()
+UA={"User-Agent":"Mozilla/5.0 Chrome/124"}
+MK={"KOSPI":("idx/kospi_dd_trd","코스피"),"KOSDAQ":("idx/kosdaq_dd_trd","코스닥")}
+def conn():
+    c=psycopg2.connect(os.environ["SUPABASE_DB_URL"]); c.autocommit=True; return c
+def one(args):
+    mk,bd=args; path,nm=MK[mk]
+    for t in range(3):
+        try:
+            r=requests.get(f"https://data-dbg.krx.co.kr/svc/apis/{path}",params={"basDd":bd},headers={**UA,"AUTH_KEY":KEY},timeout=40)
+            if r.status_code==200:
+                for x in r.json().get("OutBlock_1",[]):
+                    if x.get("IDX_NM")==nm and x.get("MKTCAP"): return (bd,mk,float(x["MKTCAP"]),float(x.get("CLSPRC_IDX") or 0) or None)
+                return None
+            if r.status_code in (429,503): time.sleep(2+t*3); continue
+            return ("ERR",r.status_code)
+        except Exception as e: time.sleep(1+t)
+    return ("ERR","retry")
+def mcap(f,t):
+    d0=dt.datetime.strptime(f,"%Y%m%d").date(); d1=dt.datetime.strptime(t,"%Y%m%d").date()
+    jobs=[(mk,(d0+dt.timedelta(n)).strftime("%Y%m%d")) for n in range((d1-d0).days+1) if (d0+dt.timedelta(n)).weekday()<5 for mk in MK]
+    log(f"- 요청 {len(jobs)}건 ({f}~{t})")
+    c=conn();cur=c.cursor();ok=0;err=0;buf=[]
+    with ThreadPoolExecutor(6) as ex:
+        for r in ex.map(one,jobs):
+            if r is None: continue
+            if r[0]=="ERR": err+=1; continue
+            buf.append(r)
+            if len(buf)>=500: save(cur,buf); ok+=len(buf); buf=[]
+    if buf: save(cur,buf); ok+=len(buf)
+    log(f"- 저장 {ok}행 · 오류 {err}건")
+def save(cur,buf):
+    cur.executemany("insert into market_cap_daily(trade_date,market,mktcap,idx_close) values(to_date(%s,'YYYYMMDD'),%s,%s,%s) on conflict (trade_date,market) do update set mktcap=excluded.mktcap,idx_close=excluded.idx_close,updated_at=now()",buf)
+def gdp():
+    u="https://sdmx.oecd.org/public/rest/data/OECD.SDD.NAD,DSD_NAMAIN1@DF_QNA_EXPENDITURE_NATIO_CURR,1.1/Q.Y.KOR.S1.S1.B1GQ._Z._Z._Z.XDC.V.N.T0102?startPeriod=2005-Q1&format=csvfilewithlabels"
+    r=requests.get(u,headers={**UA,"Accept":"text/csv"},timeout=90); r.raise_for_status()
+    rows=list(csv.DictReader(io.StringIO(r.text)))
+    log(f"- OECD 응답 {len(rows)}행")
+    out=[]
+    for x in rows:
+        try: out.append((x["TIME_PERIOD"],float(x["OBS_VALUE"])*10**int(x.get("UNIT_MULT") or 0)))
+        except Exception: pass
+    c=conn();cur=c.cursor()
+    cur.executemany("insert into gdp_quarterly(period,gdp_krw) values(%s,%s) on conflict (period) do update set gdp_krw=excluded.gdp_krw,updated_at=now()",out)
+    out.sort(); log(f"- 저장 {len(out)}분기 · 처음 {out[0] if out else None} · 마지막 {out[-3:]}")
+    if rows: log(f"- 항목 확인: {rows[-1].get('Transaction')} / {rows[-1].get('Adjustment')} / {rows[-1].get('Unit multiplier')}")
+def report():
+    c=conn();cur=c.cursor()
+    cur.execute("select market,count(*),min(trade_date),max(trade_date) from market_cap_daily group by 1 order by 1"); log("\n## 시가총액 현황\n"+"\n".join("- "+str(r) for r in cur.fetchall()))
+    cur.execute("select to_char(trade_date,'YYYY-MM-DD'),market,round(mktcap/1e12,1) from market_cap_daily where trade_date in (select max(trade_date) from market_cap_daily) or trade_date='2010-01-04' order by 1,2"); log("- 샘플(조원): "+str(cur.fetchall()))
+    cur.execute("select count(*),min(period),max(period) from gdp_quarterly"); log("## GDP 현황\n- "+str(cur.fetchall()))
+    cur.execute("select period,round(gdp_krw/1e12,1) from gdp_quarterly order by period desc limit 8"); log("- 최근(조원): "+str(cur.fetchall()))
+if __name__=="__main__":
+    m=sys.argv[1]; log(f"# 시가총액·GDP ({m})")
+    if m=="setup":
+        conn().cursor().execute(open("382_mcap_gdp.sql",encoding="utf-8").read()); log("- 테이블 준비")
+    elif m=="mcap": mcap(sys.argv[2],sys.argv[3])
+    elif m=="daily":
+        n=int(sys.argv[2]); t=dt.date.today(); mcap((t-dt.timedelta(n)).strftime("%Y%m%d"),t.strftime("%Y%m%d")); gdp()
+    elif m=="gdp": gdp()
+    report()
+    open("mcap_gdp_probe.md","w",encoding="utf-8").write("\n".join(L))
