@@ -10809,7 +10809,7 @@ const SM_SIG_OK=new Set(["B1","S2","S4"]);
 function smThresholds(W){return W>=120?[1.0,0.15]:W>=60?[0.5,0.10]:W>=40?[0.35,0.08]:[0.2,0.05];}   // 2026-12-05: 40·20일 판정 추가 — 지분 변화 기준(%p)·상승률 기준을 구간에 비례해 줄임
 function smSeries(rows,W=120){
   const [dth,rth]=smThresholds(W);
-  const out=[],F=[],I=[],Q=[],QI=[],ma20=[];
+  const out=[],F=[],I=[],Q=[],QI=[],ma20=[],SA=[],IA=[];
   const closes=rows.map(r=>+r.close), vols=rows.map(r=>+(r.volume||0));
   let shares=null,H=0,C=0,Hpeak=0,phase="NEUTRAL",pdays=0,pendT=null,pend=0,gapPrev=null,lastB2=-999;
   const sum=a=>a.reduce((x,y)=>x+y,0);
@@ -10820,7 +10820,7 @@ function smSeries(rows,W=120){
     const vwap=(ta>0&&vol>0)?ta/vol:close;
     const sm=+(r.sm||0), ind=+(r.ind||0);
     const q=vwap>0?sm/vwap:0, qi=vwap>0?ind/vwap:0;
-    Q.push(q);QI.push(qi);
+    Q.push(q);QI.push(qi);SA.push((SA.length?SA.at(-1):0)+sm);IA.push((IA.length?IA.at(-1):0)+ind);
     const fr=shares?q/shares*100:0, ifr=shares?qi/shares*100:0;
     F.push((F.length?F.at(-1):0)+fr); I.push((I.length?I.at(-1):0)+ifr);
     const Hprev=H, HpeakPrev=Hpeak;
@@ -10830,6 +10830,7 @@ function smSeries(rows,W=120){
     const holdPct=shares?H/shares*100:0, peakPct=shares?Hpeak/shares*100:0;
     const back=(a,k)=>{const j=i-k;return j>=0?a[j]:0;};
     const dW=F[i]-back(F,W), d20=F[i]-back(F,20), indW=I[i]-back(I,W), ind20=I[i]-back(I,20);
+    const bk=(a,k)=>{const j=i-k;return j>=0?a[j]:0;}, amtW=SA[i]-bk(SA,W), amt20=SA[i]-bk(SA,20), indAmtW=IA[i]-bk(IA,W);
     const c0=closes[Math.max(0,i-W)], retW=c0>0?close/c0-1:0;
     const lo20=Math.max(0,i-19);
     let buy20=0;for(let k=lo20;k<=i;k++)if(Q[k]>0)buy20++;
@@ -10876,7 +10877,7 @@ function smSeries(rows,W=120){
     if(nw!==cur){if(nw==="DIST")sig.push("S1");phase=nw;pdays=1;}else pdays++;
     gapPrev=gap;
     out.push({date:r.date,close,phase,phase_days:pdays,signals:sig,hold_pct:holdPct,peak_pct:peakPct,
-      cost:H>0?C:null,gap,F:F[i],I:I[i],dW,d20,indW,ind20,retW,buy20,transfer,quiet,q});
+      cost:H>0?C:null,gap,F:F[i],I:I[i],dW,d20,indW,ind20,amtW,amt20,indAmtW,retW,buy20,transfer,quiet,q});
   }
   return out;
 }
@@ -11230,7 +11231,7 @@ function renderSmCard(){
   $("#dSmHead").innerHTML=`<div class="tile smbadge" style="--c:${SM_PH_C[z.phase]}"><div>${smStageHtml(z.phase)}</div>
       <div class="vl" style="font-size:17px;color:${SM_PH_C[z.phase]}">${SM_PH_KR[z.phase]}</div>
       <div class="sub">${z.phase!==prev.phase?`오늘 ${SM_PH_KR[prev.phase]}→${SM_PH_KR[z.phase]}`:`${z.phase_days}일째`}${z.quiet?" · 조용한 매집":""}</div></div>`
-    +tile(`SM ${S.smW}일 지분 변화`,`<span class="${sgn(z.dW)}">${pm(z.dW,2)}%p</span>`,`20일 ${pm(z.d20,2)}%p · 개인 ${S.smW}일 ${pm(z.indW,2)}%p`)
+    +tile(`SM ${S.smW}일 순매수`,`<span class="${sgn(z.amtW)}">${pm(z.amtW/1e8,0)}억</span>`,`20일 ${pm(z.amt20/1e8,0)}억 · 개인 ${S.smW}일 ${pm(z.indAmtW/1e8,0)}억`)
     +tile("SM 평단 · 괴리",z.cost!=null?`${N(z.cost,0)}원`:"–",z.gap!=null?`<span class="${sgn(z.gap)}">현재가 ${pm(z.gap*100,1)}%</span> · 추정 보유 ${N(z.hold_pct,2)}%`:"보유 추정 0")
     +tile("개인 이전율 (20일)",z.transfer==null?"–":N(z.transfer*100,0)+"%","SM이 판 물량 중 개인이 받은 비율")
     +tile("최근 신호",[bs?`${smSigHtml(bs,ba)}`:"",ss?`${smSigHtml(ss,sa)}`:""].filter(Boolean).join("<br>")||"–",
