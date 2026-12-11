@@ -494,6 +494,17 @@ def run_debug():
 """)
 
 # ── 메인 ──────────────────────────────────────────────────────────────────────
+def refresh_flow_caches():
+    """2026-12-11: 시장 수급 기간 합계 캐시 갱신(v_market_flow_periods). 실패해도 수집은 성공 처리 —
+    캐시가 낡으면 뷰가 알아서 실시간 계산으로 돌아가므로 값이 틀리지는 않음."""
+    try:
+        with psycopg2.connect(DB_URL) as c, c.cursor() as cur:
+            cur.execute("select refresh_market_flow_periods()")
+        print("🗂  시장 수급 기간 합계 캐시 갱신")
+    except Exception as e:
+        print(f"⚠️ 시장 수급 기간 합계 캐시 갱신 실패(무시): {e}")
+
+
 def main():
     t_start = time.time()
 
@@ -584,6 +595,8 @@ def main():
     # "정상 완료"로 넘어가 Notify on failure가 전혀 동작하지 않았고, 사이트는
     # 그날 후보가 조용히 불완전한 채로 나갔음. 소수 종목의 일시적 연결 끊김은
     # 여전히 실패로 안 잡음(원래 의도 유지).
+    if not SKIP_FLOW:
+        refresh_flow_caches()
     PARTIAL_FAIL_THRESHOLD = 0.10
     if not holiday:
         if status_str == "FAIL":

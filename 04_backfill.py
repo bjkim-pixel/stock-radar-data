@@ -313,6 +313,17 @@ def compare_krx_kis():
 
 
 # ── 메인 ──────────────────────────────────────────────────────────────────────
+def refresh_flow_caches():
+    """2026-12-11: 시장 수급 기간 합계 캐시 갱신(v_market_flow_periods). 실패해도 수집은 성공 처리 —
+    캐시가 낡으면 뷰가 알아서 실시간 계산으로 돌아가므로 값이 틀리지는 않음."""
+    try:
+        with psycopg2.connect(DB_URL) as c, c.cursor() as cur:
+            cur.execute("select refresh_market_flow_periods()")
+        print("🗂  시장 수급 기간 합계 캐시 갱신")
+    except Exception as e:
+        print(f"⚠️ 시장 수급 기간 합계 캐시 갱신 실패(무시): {e}")
+
+
 def main():
     if DEBUG_MODE:
         run_debug()
@@ -375,6 +386,8 @@ def main():
     print(f"   ok={ok:,} skip={skip:,} err={err:,}  ({int(time.time()-t0)}초)")
     if tot_p == 0:
         print("⚠️ 0행입니다. 위 '첫 응답 필드 확인' 로그를 보세요.")
+    if tot_f:
+        refresh_flow_caches()
     compare_krx_kis()
 
 
