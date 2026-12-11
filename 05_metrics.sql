@@ -348,24 +348,36 @@ w AS (
 -- width_bucket(op,lo,hi,count)은 1..count(또는 범위 밖 0/count+1)를 반환하므로
 -- -1 후 [0,23]로 clamp. end_date(오늘) 행에 대해서만 계산(72_above_high_supply
 -- _column.sql 주석 참고 — 과거값 불필요, 계산량 O(종목수×이력일수)로 억제).
-overhead_high AS (
-  SELECT cur.code, cur.trade_date,
-         round(coalesce(sum(bkt.net) FILTER (WHERE bkt.net > 0), 0)::numeric, 2) AS above_high_supply_eok
-  FROM w cur
-  JOIN LATERAL (SELECT max(h2.close) AS hi FROM w h2
-                WHERE h2.code = cur.code AND h2.trade_date <= cur.trade_date) hib ON true
-  JOIN LATERAL (
-    SELECT least(23, greatest(0,
-             width_bucket(h.close, cur.close, hib.hi, 24) - 1
-           )) AS idx,
-           sum(h.individual_net) / 1e8 AS net
-    FROM w h
-    WHERE h.code = cur.code AND h.trade_date <= cur.trade_date AND h.close > cur.close
-    GROUP BY idx
-  ) bkt ON hib.hi > cur.close
-  WHERE cur.trade_date = %(end_date)s
-  GROUP BY cur.code, cur.trade_date
+-- [2026-12-11 속도 개선] 예전에는 종목마다 LATERAL로 CTE w 전체(400일×전 종목)를
+-- 두 번씩 훑어서(종목 2,500개 × 수십만 행) 하루치 실행도 1~5분 걸렸음.
+-- 같은 계산을 종목코드 해시 조인 + GROUP BY로 바꿈. 결과(값)는 동일.
+oh_cur AS (
+  SELECT code, trade_date, close FROM src WHERE trade_date = %(end_date)s
 ),
+oh_hi AS (
+  SELECT c.code, c.trade_date, c.close, max(h.close) AS hi
+  FROM oh_cur c
+  JOIN src h ON h.code = c.code AND h.trade_date <= c.trade_date
+  GROUP BY c.code, c.trade_date, c.close
+),
+oh_bkt AS (
+  SELECT x.code, x.trade_date,
+         least(23, greatest(0,
+           width_bucket(h.close, x.close, x.hi, 24) - 1
+         )) AS idx,
+         sum(h.individual_net) / 1e8 AS net
+  FROM oh_hi x
+  JOIN src h ON h.code = x.code AND h.trade_date <= x.trade_date AND h.close > x.close
+  WHERE x.hi > x.close
+  GROUP BY 1, 2, 3
+),
+overhead_high AS (
+  SELECT code, trade_date,
+         round(coalesce(sum(net) FILTER (WHERE net > 0), 0)::numeric, 2) AS above_high_supply_eok
+  FROM oh_bkt
+  GROUP BY code, trade_date
+),
+
 fin AS (
   SELECT w.*,
          -- 직전 5일 누적 (가속/감속 판정용): 5행 전의 5일 누적값
@@ -378,9 +390,13 @@ fin AS (
               THEN (close::numeric / close_5d_ago - 1) * 100 END AS ret5
   FROM w
 ),
+fin_d AS (
+  -- [2026-12-11] 순위·평균은 날짜별 계산이라 결과에 필요한 날짜만 남기고 계산
+  SELECT * FROM fin WHERE trade_date BETWEEN %(start_date)s AND %(end_date)s
+),
 rk AS (
   -- v4 후보 우선순위용 당일 횡단면 순위 (유니버스 전체 기준)
-  SELECT fin.*,
+  SELECT fin_d.*,
          rank() OVER (PARTITION BY trade_date
                       ORDER BY weight_per_share DESC NULLS LAST) AS weight_rank,
          rank() OVER (PARTITION BY trade_date
@@ -388,7 +404,7 @@ rk AS (
          -- v4: 그날 유니버스(daily_metrics 전종목) 평균 20일/5일 수익률 — 개별RS의 기준선
          avg(ret20) OVER (PARTITION BY trade_date)                AS mkt_ret20,
          avg(ret5)  OVER (PARTITION BY trade_date)                AS mkt_ret5
-  FROM fin
+  FROM fin_d
 ),
 rs AS (
   -- 개별RS(20일/5일) = 종목 수익률 - 그날 유니버스 평균 수익률

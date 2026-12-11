@@ -5,7 +5,7 @@ import os,time,importlib,datetime,requests,psycopg2
 KEY=os.environ["KIS_APP_KEY"]; SEC=os.environ["KIS_APP_SECRET"]
 tok=importlib.import_module("72_kis_token").get_token_cached()
 conn=psycopg2.connect(os.environ["SUPABASE_DB_URL"]); conn.autocommit=True; cur=conn.cursor()
-cur.execute(open("147_sw_strategy.sql",encoding="utf-8").read())
+from ddl_once import run_setup_once; run_setup_once(cur, open("147_sw_strategy.sql",encoding="utf-8").read())
 cur.execute("select code from stocks where is_active and security_type='STOCK' and (nxt_checked is null or nxt_checked < current_date - 7) order by code")
 codes=[r[0] for r in cur.fetchall()]; ok=bad=0; today=datetime.date.today()
 H={"Content-Type":"application/json; charset=utf-8","authorization":f"Bearer {tok}","appkey":KEY,"appsecret":SEC,"tr_id":"CTPF1002R","custtype":"P"}

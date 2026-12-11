@@ -23,7 +23,8 @@ def d8(s):
     try: return datetime.datetime.strptime(s,"%Y%m%d").date() if len(s)==8 and s!="00000000" else None
     except Exception: return None
 conn=psycopg2.connect(os.environ["SUPABASE_DB_URL"]); conn.autocommit=False; cur=conn.cursor()
-cur.execute(open(os.path.join(HERE,"161_etf_detail.sql"),encoding="utf-8").read()); cur.execute("alter table etf_master add column if not exists nxt_ok boolean"); conn.commit()
+from ddl_once import run_setup_once  # 테이블 구조 준비는 필요할 때만
+run_setup_once(cur, open(os.path.join(HERE,"161_etf_detail.sql"),encoding="utf-8").read() + "\nalter table etf_master add column if not exists nxt_ok boolean;"); conn.commit()
 cur.execute("select max(trade_date) from etf_daily"); AS_OF=cur.fetchone()[0]
 cur.execute("select code,name,watch_grp,mgmt from etf_master order by code"); ETFS=cur.fetchall()
 wk0=AS_OF-datetime.timedelta(days=AS_OF.weekday()); wk1=wk0+datetime.timedelta(days=6)

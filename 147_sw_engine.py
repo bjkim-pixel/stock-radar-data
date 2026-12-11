@@ -36,7 +36,8 @@ for d in idx:
 # 종목: 최근 40거래일치
 nxt = {}
 wconn = psycopg2.connect(os.environ["SUPABASE_DB_URL"]); wconn.autocommit = False; wc = wconn.cursor()
-wc.execute(open("147_sw_strategy.sql", encoding="utf-8").read())
+from ddl_once import run_setup_once  # 테이블 구조 준비는 필요할 때만 (매번 ALTER로 stocks 잠그지 않게)
+run_setup_once(wc, open("147_sw_strategy.sql", encoding="utf-8").read())
 wc.execute("select code, nxt_ok from stocks"); nxt = dict(wc.fetchall())
 vol20 = R.abs().rolling(20, min_periods=10).mean() * 100
 picks = []; pos = {d: i for i, d in enumerate(D)}

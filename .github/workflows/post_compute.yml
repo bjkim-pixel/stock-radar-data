@@ -133,6 +133,12 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: python 330_view_cache.py --report view_cache_report.md
+      # 2026-12-11: 수급 순위(flow_rank_on)를 하루 한 번 미리 계산 → 화면은 flow_rank_daily 표를 먼저 읽음(콜드 11초 → 표 읽기)
+      - name: Refresh flow_rank_daily (수급 순위 캐시)
+        continue-on-error: true
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python 366_flow_rank_cache.py
       - if: always()
         uses: ./.github/actions/publish-report
         with: { branch: sectorflow-report, file: sectorflow_report.md }

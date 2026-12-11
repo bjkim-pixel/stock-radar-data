@@ -3988,7 +3988,7 @@ function handleAccessLog(req, res) {
 }
 
 /* ── 주문 권한 잠금(실거래 전환 0단계, 2026-11-18): 배포 중 옛·새 인스턴스가 겹쳐도 주문·손절은 한쪽만 — relay-server/engine-guard.js ──
-   Supabase engine_lock 한 줄(30초 임대, 5초마다 연장, 종료 때 반납). 테이블이 없으면 잠금 없이 동작하고 알린다.
+   Supabase engine_lock 한 줄(45초 임대, 15초마다 연장, 종료 때 반납 — 2026-12-11 5초→15초: DB 쓰기 1/3로). 테이블이 없으면 잠금 없이 동작하고 알린다.
    ORDER_LOCK=0 이면 잠금을 쓰지 않는다(로컬 시험용). */
 const BOOT_AT = Date.now();
 const ENGINE_INSTANCE = `${process.env.RENDER_INSTANCE_ID || require('os').hostname()}-${process.pid}-${Math.random().toString(36).slice(2, 6)}`;
@@ -4007,6 +4007,7 @@ async function sbRest(path, method, body, prefer) {   // 잠금 전용: PostgRES
 const orderLock = require('./engine-guard').createOrderLock({
   rest: (SUPABASE_SERVICE_KEY && process.env.ORDER_LOCK !== '0') ? sbRest : null,
   instanceId: ENGINE_INSTANCE,
+  ttlMs: 45000, renewMs: 15000,   // 갱신 한 번 실패해도 다음 갱신(15초 뒤)까지 권한 유지(임대 45초 - 여유 5초 = 40초)
   log: m => console.log(m),
   notify: t => { notifyAll(t, { tag: 'engine-lock' }).catch(() => {}); },
   strict: () => process.env.REAL_TRADING_ENABLED === '1',   // 실전 스위치가 켜져 있으면 잠금 테이블이 없을 때 주문 권한 없음

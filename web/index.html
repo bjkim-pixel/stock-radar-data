@@ -8086,6 +8086,8 @@ function flowRankRow(r,i){
 /* 수급주체 역대순위(괄호) — flow_rank_on(date) 함수가 빠르고(112_flow_rank_fn.sql), 실패하면 예전 뷰로 재시도.
    2026-11-02: 뷰는 ~2.7초라 느린 날 타임아웃 → 조용히 빈 값이 되어 순위가 사라지던 문제 대응 */
 async function qFlowRank(date){
+  // 2026-12-11: 장 마감 후 하루 한 번 미리 계산한 표(flow_rank_daily, 최근 거래일 하루치)를 먼저 읽음. 그날 행이 없으면 예전처럼 rpc.
+  try{const c=await q("flow_rank_daily",`select=*&trade_date=eq.${date}`);if(Array.isArray(c)&&c.length)return c;}catch(e){console.warn("flow rank 캐시 조회 실패",e.message);}
   for(const t of [()=>q("rpc/flow_rank_on",`d=${date}`),()=>q("v_flow_rank_today",`select=*&trade_date=eq.${date}`),()=>q("rpc/flow_rank_on",`d=${date}`)]){
     try{const r=await t();if(Array.isArray(r)&&r.length)return r;}catch(e){console.warn("flow rank 조회 재시도",e.message);}
   }
