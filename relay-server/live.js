@@ -74,7 +74,8 @@ function createLive(deps) {
   }
   const QW = require('./quote-watch').createQuoteWatch({ tag: 'live', notify: (t, k) => notify(t.replace(/^/, '[실전] '), k), now: () => now() });
   const OC = createOptCol('origin', { onMissing: () => console.warn('[live] live_orders.origin 컬럼 없음 — 주문 출처 없이 기록([수시] DB 테이블·뷰 생성 → order_origin)') });
-  const W = (path, method, body) => (path === 'live_orders' ? OC.write(deps.sbWrite, path, method, body) : deps.sbWrite(path, method, body));
+  const FC = createOptCol('sid', { onMissing: () => console.warn('[live] live_fills.sid 컬럼 없음 — 전략 ID 없이 체결 기록(410_auto_trips.sql)') });   // 체결의 전략 ID(2026-12-11)
+  const W = (path, method, body) => (path === 'live_orders' ? OC.write(deps.sbWrite, path, method, body) : path === 'live_fills' ? FC.write(deps.sbWrite, path, method, body) : deps.sbWrite(path, method, body));
   function event(kind, code, detail) { W('live_events', 'POST', [{ ts: new Date(now()).toISOString(), kind, code: code || null, detail: detail || null }]).catch(() => {}); }
 
   /* ── 행 변환 ── */
@@ -91,8 +92,8 @@ function createLive(deps) {
     odno: r.odno, orgno: r.orgno, refPrice: r.ref_price == null ? null : +r.ref_price, simAvg: r.sim_avg == null ? null : +r.sim_avg, simQty: r.sim_qty == null ? null : +r.sim_qty,
     sentAt: r.sent_at ? Date.parse(r.sent_at) : null, msg: r.msg, cancelReq: !!r.cancel_req, excg: r.excg || null, origin: r.origin || null,
   });
-  const fillRow = f => ({ id: f.id, ts: new Date(f.ts).toISOString(), order_id: f.orderId, code: f.code, side: f.side, price: f.price, qty: f.qty, amount: f.amount, fee: f.fee || 0, realized: f.realized, reason: f.reason });
-  const fromFill = r => ({ id: r.id, ts: Date.parse(r.ts), orderId: r.order_id, code: r.code, side: r.side, price: +r.price, qty: +r.qty, amount: +r.amount, fee: +r.fee || 0, realized: r.realized == null ? null : +r.realized, reason: r.reason });
+  const fillRow = f => ({ id: f.id, ts: new Date(f.ts).toISOString(), order_id: f.orderId, code: f.code, side: f.side, price: f.price, qty: f.qty, amount: f.amount, fee: f.fee || 0, realized: f.realized, reason: f.reason, ...(f.sid ? { sid: f.sid } : {}) });
+  const fromFill = r => ({ id: r.id, ts: Date.parse(r.ts), orderId: r.order_id, code: r.code, side: r.side, price: +r.price, qty: +r.qty, amount: +r.amount, fee: +r.fee || 0, realized: r.realized == null ? null : +r.realized, reason: r.reason, sid: r.sid || null });
 
   async function flush() {
     let err = null;
@@ -206,7 +207,7 @@ function createLive(deps) {
     if (r.filled > o.filled) {
       const dq = r.filled - o.filled, amt = r.amt > 0 ? r.amt : r.avg * r.filled, da = amt - (o.amt || 0), px = da > 0 ? da / dq : (r.avg || o.price || 0);
       const p = posOf(o.code), realized = o.side === 'sell' && p ? (px - p.avg) * dq : null;
-      const f = { id: `lf${now().toString(36)}${rnd()}`, ts: now(), orderId: o.id, code: o.code, side: o.side, price: Math.round(px * 100) / 100, qty: dq, amount: da > 0 ? da : px * dq, realized, reason: o.reason || 'manual' };
+      const f = { id: `lf${now().toString(36)}${rnd()}`, ts: now(), orderId: o.id, code: o.code, side: o.side, price: Math.round(px * 100) / 100, qty: dq, amount: da > 0 ? da : px * dq, realized, reason: o.reason || 'manual', sid: orderSid(o) };   // sid: 어느 전략 몫인지(매도는 계획의 전략)
       f.fee = feeOf(o.side, f.amount);
       fills.unshift(f); dirty.fills.set(f.id, f);
       o.filled = r.filled; o.amt = amt; o.avg = amt / r.filled;

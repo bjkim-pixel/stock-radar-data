@@ -120,13 +120,15 @@ function createPaper(deps) {
   });
   const posRow = p => ({ code: p.code, name: p.name || null, qty: p.qty, avg_price: p.avg, opened_at: new Date(p.openedAt).toISOString(), updated_at: new Date(p.updatedAt).toISOString(), plan: p.plan || null });
   const fromPos = r => ({ code: r.code, name: r.name, qty: +r.qty, avg: +r.avg_price, openedAt: Date.parse(r.opened_at), updatedAt: Date.parse(r.updated_at), plan: r.plan, lowSeen: null });
-  const fillRow = f => ({ id: f.id, ts: new Date(f.ts).toISOString(), order_id: f.orderId, code: f.code, side: f.side, price: f.price, qty: f.qty, amount: f.amount, fee: f.fee, realized: f.realized, reason: f.reason });
-  const fromFill = r => ({ id: r.id, ts: Date.parse(r.ts), orderId: r.order_id, code: r.code, side: r.side, price: +r.price, qty: +r.qty, amount: +r.amount, fee: +r.fee || 0, realized: r.realized == null ? null : +r.realized, reason: r.reason });
+  const fillRow = f => ({ id: f.id, ts: new Date(f.ts).toISOString(), order_id: f.orderId, code: f.code, side: f.side, price: f.price, qty: f.qty, amount: f.amount, fee: f.fee, realized: f.realized, reason: f.reason, ...(f.sid ? { sid: f.sid } : {}) });
+  const fromFill = r => ({ id: r.id, ts: Date.parse(r.ts), orderId: r.order_id, code: r.code, side: r.side, price: +r.price, qty: +r.qty, amount: +r.amount, fee: +r.fee || 0, realized: r.realized == null ? null : +r.realized, reason: r.reason, sid: r.sid || null });
 
   /* ── 저장 ── */
   /* 주문 출처(origin) 컬럼은 선택 — DB 에 아직 없으면 빼고 기록(opt-col.js) */
   const OC = createOptCol('origin', { onMissing: () => console.warn(`[${PFX}] ${TB.orders}.origin 컬럼 없음 — 주문 출처 없이 기록([수시] DB 테이블·뷰 생성 → order_origin)`) });
-  const W = (path, method, body) => (path === TB.orders ? OC.write(deps.sbWrite, path, method, body) : deps.sbWrite(path, method, body));
+  /* 체결의 전략 ID(sid) 컬럼도 선택 — 410_auto_trips.sql 로 추가(2026-12-11). 매도 체결도 어느 전략 몫인지 남겨 전략별 성적을 추정 없이 셈 */
+  const FC = createOptCol('sid', { onMissing: () => console.warn(`[${PFX}] ${TB.fills}.sid 컬럼 없음 — 전략 ID 없이 체결 기록(410_auto_trips.sql)`) });
+  const W = (path, method, body) => (path === TB.orders ? OC.write(deps.sbWrite, path, method, body) : path === TB.fills ? FC.write(deps.sbWrite, path, method, body) : deps.sbWrite(path, method, body));
   async function flush() {
     let err = null;
     for (const [id, o] of [...dirty.orders]) { try { await W(TB.orders, 'POST', [orderRow(o)]); dirty.orders.delete(id); } catch (e) { err = e; } }
@@ -238,7 +240,7 @@ function createPaper(deps) {
       o.avg = (o.avg * o.filled + f.p * f.q) / (o.filled + f.q); o.filled += f.q;
       const amount = f.p * f.q;
       const row = { id: `${IDP}f${now().toString(36)}${rnd()}${out.length}`, ts: now(), orderId: o.id, code: o.code, side: o.side, price: f.p, qty: f.q, amount,
-        fee: amount * (o.side === 'buy' ? fees.buy : fees.sell) / 100, realized: o.side === 'sell' ? r.realized : null, reason: o.reason || 'manual' };
+        fee: amount * (o.side === 'buy' ? fees.buy : fees.sell) / 100, realized: o.side === 'sell' ? r.realized : null, reason: o.reason || 'manual', sid: orderSid(o) };   // sid: 매도는 보유 계획의 전략(체결 반영 전에 셈)
       out.push(row); fills.unshift(row); dirty.fills.set(row.id, row);
       if (r.pos) {
         let plan = pos && pos.plan || null;

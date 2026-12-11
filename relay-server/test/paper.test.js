@@ -196,3 +196,19 @@ test('같은 주문 중복 방지: 60초 안에 같은 종목·가격·수량이
   assert.equal(diff.status, 200);
   await c.close();
 });
+
+test('체결에 전략 ID(sid): 자동매매 매수와 그 보유분의 자동 손절 매도 모두 기록, 직접 주문은 비움', async () => {
+  const db = fakeDb(), c = await boot(db); await c.login();
+  const b = await c.t.paper.place({ code: '005930', name: '삼성전자', side: 'buy', type: 'market', qty: 100, plan: { stopPct: 5, stop: 9500 }, origin: 'auto:intraday-test' });
+  assert.equal(b.ok, true, JSON.stringify(b));
+  c.st.clock += 5000; c.st.price = 9400; c.st.low = 9400; c.st.vol += 1000;
+  await c.t.paper.tick(); await c.t.paper.tick();
+  const rows = [...db.t.paper_fills.values()];
+  const buy = rows.filter(f => f.side === 'buy'), sell = rows.filter(f => f.side === 'sell');
+  assert.ok(buy.length && buy.every(f => f.sid === 'intraday-test'), JSON.stringify(buy));
+  assert.ok(sell.length, '손절 매도 체결');
+  assert.ok(sell.every(f => f.sid === 'intraday-test' && f.reason === 'stop'), JSON.stringify(sell));
+  await c.order({ code: '000660', side: 'buy', type: 'market', qty: 1 });   // 직접 주문
+  assert.ok([...db.t.paper_fills.values()].filter(f => f.code === '000660').every(f => !('sid' in f)));
+  await c.close();
+});
