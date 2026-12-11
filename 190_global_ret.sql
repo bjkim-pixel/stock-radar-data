@@ -5,7 +5,11 @@
 --   거래량 0인 행(장 시작 전 미리 채운 행·거래정지일)은 계산에서 뺍니다.
 --   security_invoker: 원 테이블의 읽기 권한(로그인 주인 잠금)을 그대로 따릅니다. 여러 번 실행해도 안전.
 create or replace view public.v_global_ret with (security_invoker = true) as
-with kr as (
+-- 2026-12-11: 한국 주식(daily_price)과 ETF(etf_daily)의 최신일이 다르면(장중 주식 수집 누락 등) 서로 다른 날의 "오늘"이 한 표에 섞임
+--   → 한국은 두 테이블 모두 시세가 있는 날까지만 써서 기준일을 맞춘다
+with krd as (select least((select max(trade_date) from public.daily_price where volume > 0),
+                          (select max(trade_date) from public.etf_daily where volume > 0)) kd),
+kr as (
   select 'KR'::text mkt, case when s.security_type = 'STOCK' then 'STOCK' else s.security_type end kind,
          d.code, s.name, coalesce(vs.sector, s.sector_kis, s.sector_krx) sub, null::text lev, 'KRW'::text ccy,
          d.trade_date, d.close::numeric close, d.trade_amount::numeric amt_krw
@@ -13,6 +17,7 @@ with kr as (
   where d.trade_date >= (select max(trade_date) from public.daily_price) - 130
     and coalesce(s.is_active, true) and d.close > 0 and coalesce(d.volume, 0) > 0
     and not exists (select 1 from public.etf_master e where e.code = d.code)
+    and d.trade_date <= (select kd from krd)
 ), ke as (
   select 'KR', 'ETF', d.code, m.name, coalesce(m.subfield, m.field) sub,
          case when m.flags ~ '인버스' or m.name ~ '인버스|곱버스' then 'I'
@@ -20,6 +25,7 @@ with kr as (
          'KRW', d.trade_date, d.close::numeric, d.amount::numeric
   from public.etf_daily d join public.etf_master m on m.code = d.code
   where d.trade_date >= (select max(trade_date) from public.etf_daily where volume > 0) - 130 and d.close > 0 and coalesce(d.volume, 0) > 0
+    and d.trade_date <= (select kd from krd)
 ), us as (
   select case when m.kis_excd in ('NAS','NYS','AMS') then 'US' when m.kis_excd = 'HKS' then 'HK'
               when m.kis_excd = 'TSE' then 'JP' else 'CN' end,
