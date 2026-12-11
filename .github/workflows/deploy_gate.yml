@@ -1,0 +1,56 @@
+name: "[배포] 릴레이 서버 장중 배포 보류 | relay-server 푸시마다 | 평일 9:00~15:30 KST엔 15:30까지 대기"
+# 2026-12-11 (3단계): Render kis-relay-server 의 Auto-Deploy 를 "After CI Checks Pass" 로 두면,
+# Render 는 커밋의 GitHub 체크가 모두 통과해야 배포한다. 이 워크플로가 그 체크 역할:
+#   · 평일 장중(09:00~15:30 KST)에 relay-server/ 를 바꾼 커밋 → 15:30 까지 기다렸다가 통과 → 그때 배포
+#   · 그 밖의 시간 → 바로 통과 → 바로 배포(예전과 같음)
+#   · 커밋 메시지에 [긴급배포] 가 있으면 장중이어도 바로 통과
+#   · 대기 중에 새 커밋이 오면 이전 대기는 취소(이전 커밋은 배포 안 함) → 마지막 커밋만 15:30 에 배포
+# 휴장일(공휴일)도 평일이면 15:30 까지 기다린다(배포가 늦어질 뿐 문제 없음).
+# GitHub 작업 하나는 최대 6시간이라 대기를 두 작업으로 나눔(9:00 푸시 → 6시간 30분 대기).
+on:
+  push:
+    branches: [main]
+    paths: ["relay-server/**"]
+concurrency:
+  group: relay-deploy-gate
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  wait1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: 장중이면 기다리기(1/2, 최대 5시간 40분)
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          left=$(python3 - <<'PY'
+          import os, datetime as dt
+          kst = dt.timezone(dt.timedelta(hours=9)); now = dt.datetime.now(kst)
+          o = now.replace(hour=9, minute=0, second=0, microsecond=0); c = now.replace(hour=15, minute=30, second=0, microsecond=0)
+          urgent = "[긴급배포]" in (os.environ.get("MSG") or "")
+          print(0 if urgent or now.weekday() >= 5 or not (o <= now < c) else int((c - now).total_seconds()))
+          PY
+          )
+          echo "지금(KST) $(TZ=Asia/Seoul date '+%F %a %H:%M'), 15:30까지 남은 대기 ${left}초"
+          if [ "$left" -gt 0 ]; then s=$(( left < 20400 ? left : 20400 )); echo "장중이라 ${s}초 기다린 뒤 통과"; sleep "$s"; else echo "장중 아님(또는 [긴급배포]) — 바로 통과"; fi
+  wait2:
+    needs: wait1
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: 남은 시간 기다리기(2/2)
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          left=$(python3 - <<'PY'
+          import os, datetime as dt
+          kst = dt.timezone(dt.timedelta(hours=9)); now = dt.datetime.now(kst)
+          o = now.replace(hour=9, minute=0, second=0, microsecond=0); c = now.replace(hour=15, minute=30, second=0, microsecond=0)
+          urgent = "[긴급배포]" in (os.environ.get("MSG") or "")
+          print(0 if urgent or now.weekday() >= 5 or not (o <= now < c) else int((c - now).total_seconds()))
+          PY
+          )
+          if [ "$left" -gt 0 ]; then echo "15:30까지 ${left}초 더 대기"; sleep "$left"; fi
+          echo "통과 — Render 가 이 커밋을 배포합니다"
