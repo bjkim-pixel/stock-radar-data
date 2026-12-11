@@ -1870,6 +1870,11 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="note" id="favNote"></div>
     <div class="tw scrlike" style="margin-top:8px"><table><thead></thead><tbody id="favBody"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
   </div>
+  <div class="card" id="ovFavCard"><h3>해외 종목 <span class="r" id="ovFavCount"></span></h3>
+    <div class="note" style="margin:0 0 8px">☆를 눌러 담은 미국·홍콩·일본·중국 종목·ETF입니다. 글로벌 종목 표·해외 종목 상세의 ☆로도 담을 수 있고, 이 브라우저에만 저장됩니다(국내 내 종목과 따로 관리).</div>
+    <div class="fav-add"><input type="text" id="ovFavIn" list="ovFavList" placeholder="해외 종목명 또는 티커" autocomplete="off"><datalist id="ovFavList"></datalist><button class="btn ghost" id="ovFavAdd" type="button">+ 해외 종목</button><span class="faint" id="ovFavMsg" style="font-size:11px"></span></div>
+    <div class="tw scrlike" style="margin-top:8px"><table class="ovf-t"><thead><tr><th class="l">종목</th><th>현재가</th><th>오늘</th><th>1주</th><th>1개월</th><th>3개월</th><th></th></tr></thead><tbody id="ovFavBody"></tbody></table></div>
+  </div>
   <div class="card" id="favThemeCard"><h3>단체상승 테마 <span class="r" id="thCount"></span></h3>
     <div class="note" style="margin-bottom:8px">같이 오른 종목을 테마로 묶고 상승일을 기록합니다. <b>짝꿍매매로 비교</b>를 누르면 테마 종목의 수급주체·무게/주식수·스마트머니 진단을 나란히 볼 수 있습니다. </div>
     <div class="faint" id="thSync" style="font-size:11px;margin-bottom:6px"></div>
@@ -16815,9 +16820,9 @@ function grkRender(){
   const cell=(r,k)=>{const v=r[k],rk=R[k][key(r)],c=k===per?' class="sel"':"";return v==null?`<td${c}><span class="rr">–</span></td>`:`<td${c}><span class="${sgn(v)}">${pm(v,1)}%</span><br><span class="rr${rk&&rk<=10?" top":""}">${rk}위</span></td>`;};
   $("#grkBody").innerHTML=top.length?top.map((r,i)=>{
     const rk=i+1,pr=PR[key(r)],ch=pr==null?'<span class="up">신규</span>':pr-rk>0?`<span class="up">▲${pr-rk}</span>`:pr-rk<0?`<span class="down">▼${rk-pr}</span>`:"–";
-    const fc=fav.has(r.code)?"★ ":"";
-    return `<tr class="${fav.has(r.code)?"mine":""}"><td class="l rk"><b>${rk}</b><br>${ch}</td>
-      <td class="l"><a class="lk" data-grk="${escH(r.code)}" data-m="${r.mkt}">${fc}${escH(r.name)}</a>${mb(r)}<br><span class="rr">${escH(r.code)}${r.sub?" · "+escH(r.sub):""}${r.amt?" · "+fmtEokJo(+r.amt/EOK):""}</span></td>${["r1","r5","r21","r63"].map(k=>cell(r,k)).join("")}</tr>`;}).join(""):'<tr><td colspan="6" class="load">조건에 맞는 종목이 없습니다</td></tr>';
+    const isKr=r.mkt==="KR",mine=isKr?fav.has(r.code):isOvFav(r.code),fc=isKr?(mine?"★ ":""):"";
+    return `<tr class="${mine?"mine":""}"><td class="l rk"><b>${rk}</b><br>${ch}</td>
+      <td class="l">${isKr?"":ovStar(r.code)}<a class="lk" data-grk="${escH(r.code)}" data-m="${r.mkt}">${fc}${escH(r.name)}</a>${mb(r)}<br><span class="rr">${escH(r.code)}${r.sub?" · "+escH(r.sub):""}${r.amt?" · "+fmtEokJo(+r.amt/EOK):""}</span></td>${["r1","r5","r21","r63"].map(k=>cell(r,k)).join("")}</tr>`;}).join(""):'<tr><td colspan="6" class="load">조건에 맞는 종목이 없습니다</td></tr>';
   $$("#v-grk thead th[data-p]").forEach(th=>th.classList.toggle("sel",th.dataset.p===per));
   $$("#grkBody a.lk").forEach(a=>a.onclick=()=>{if(a.dataset.m==="KR")go("detail",a.dataset.grk);else go("ovs",a.dataset.grk);});
   // 상위에 많이 든 업종·분류
@@ -16906,7 +16911,7 @@ function ovsHead(){
   const O=S.ovs,m=O.m,last=O.d.at(-1),px=last?+last.close:+m.last,prev=O.d.at(-2),base=prev?+prev.close:+m.base;
   const ch=px!=null&&base?px-base:null,cp=ch!=null?ch/base*100:null,krw=ovsKrw(px);
   const tags=[m.is_etf?"ETF":"주식",OVS_EX[m.kis_excd]||m.kis_excd,m.ccy,m.is_etf?null:(m.sector_std||m.sector)].filter(Boolean);
-  $("#ovsHead").innerHTML=`<div class="etf-h1">${m.is_etf?'<span class="cd" style="color:var(--accent,#2f6fed);font-weight:700;margin:0 4px 0 0">ETF</span>':""}${escH(ovsNm(m))}<span class="cd">(${escH(m.code)})</span></div>
+  $("#ovsHead").innerHTML=`<div class="etf-h1">${m.is_etf?'<span class="cd" style="color:var(--accent,#2f6fed);font-weight:700;margin:0 4px 0 0">ETF</span>':""}${ovStar(m.code)} ${escH(ovsNm(m))}<span class="cd">(${escH(m.code)})</span></div>
     ${m.name_ko&&m.name_en?`<div class="faint" style="font-size:12px">${escH(m.name_en)}</div>`:""}
     <div class="etf-tags">${tags.map(t=>`<span>${escH(t)}</span>`).join("")}</div>
     <div class="etf-px">${ovsP(px)}${ch!=null?`<small class="${sgn(ch)}">${ch>0?"+":""}${N(ch,ovsDec())} (${pm(cp,2)}%)</small>`:""}</div>
@@ -17431,8 +17436,45 @@ function favShowEv(code){
   $("#favEv").innerHTML=mineEvHTML(m);$("#favEvCard").classList.remove("hide");
   $("#favEvCard").scrollIntoView({behavior:"smooth",block:"nearest"});
 }
+
+// ── 해외 내 종목: 국내 코드와 겹칠 수 있어(중국 6자리 등) 별도 저장(sr_fav_ov, 이 브라우저)
+function ovFavList(){try{const a=JSON.parse(localStorage.getItem("sr_fav_ov")||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
+function isOvFav(c){return ovFavList().includes(c);}
+function ovStar(c){const on=isOvFav(c);return `<span class="fav ovfav${on?" on":""}" data-ovfav="${escH(c)}" title="${on?"내 종목에서 빼기":"내 종목에 담기"}">${on?"★":"☆"}</span>`;}
+function ovFavSet(a){try{localStorage.setItem("sr_fav_ov",JSON.stringify(a));}catch(e){}}
+function toggleOvFav(c,force){
+  let a=ovFavList();const on=force!=null?force:!a.includes(c);a=a.filter(x=>x!==c);if(on)a.push(c);ovFavSet(a);
+  $$(`.ovfav[data-ovfav="${CSS.escape(c)}"]`).forEach(x=>{x.classList.toggle("on",on);x.textContent=on?"★":"☆";x.title=on?"내 종목에서 빼기":"내 종목에 담기";});
+  $$("#grkBody tr").forEach(tr=>{const k=tr.querySelector(".ovfav");if(k&&k.dataset.ovfav===c)tr.classList.toggle("mine",on);});
+  if(S.curTab==="fav")ovFavRender();
+}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-ovfav]");if(!t)return;e.preventDefault();e.stopPropagation();toggleOvFav(t.dataset.ovfav);},true);
+async function ovFavRender(){
+  const L=ovFavList(),body=$("#ovFavBody");if(!body)return;
+  $("#ovFavCount").textContent=L.length?`${L.length}종목`:"";
+  if(!L.length){body.innerHTML='<tr><td colspan="7" class="load">아직 없습니다 — 위 입력칸이나 글로벌 종목 표의 ☆로 담아 보세요</td></tr>';}
+  if(!S.grk.rows&&!S.grk.loading){try{S.grk.rows=await q("v_global_ret","select=*&limit=2000");S.grk.at=Date.now();}catch(e){}}
+  if(!S.ovs.list)ovsList().then(()=>{const dl=$("#ovFavList");if(dl&&!dl.children.length)dl.innerHTML=(S.ovs.list||[]).map(x=>`<option value="${escH(ovsNm(x))} (${escH(x.code)})">`).join("");}).catch(()=>{});
+  else{const dl=$("#ovFavList");if(dl&&!dl.children.length)dl.innerHTML=S.ovs.list.map(x=>`<option value="${escH(ovsNm(x))} (${escH(x.code)})">`).join("");}
+  const by={};(S.grk.rows||[]).forEach(r=>{if(r.mkt!=="KR")by[r.code]=r;});
+  const cur={KR:"",US:"$",HK:"HK$",JP:"¥",CN:"CN¥"},nm={};(S.ovs.list||[]).forEach(x=>nm[x.code]=ovsNm(x));
+  const pc=v=>v==null?'<span class="faint">–</span>':`<span class="${sgn(v)}">${pm(v,1)}%</span>`;
+  if(L.length)body.innerHTML=L.map(c=>{const r=by[c];
+    return `<tr><td class="l">${ovStar(c)}<a class="lk" data-ovgo="${escH(c)}">${escH(r?r.name:(nm[c]||c))}</a>${r?`<span class="mb">${{US:"미",HK:"홍",JP:"일",CN:"중"}[r.mkt]||""}${r.kind==="ETF"?"·ETF":""}</span>`:""}<br><span class="rr">${escH(c)}${r&&r.sub?" · "+escH(r.sub):""}${r?` · ${String(r.last_date).slice(5)}`:""}</span></td>
+      <td>${r&&r.close!=null?(cur[r.mkt]||"")+N(+r.close,r.mkt==="JP"?0:2):'<span class="faint">–</span>'}</td><td>${pc(r&&r.r1)}</td><td>${pc(r&&r.r5)}</td><td>${pc(r&&r.r21)}</td><td>${pc(r&&r.r63)}</td>
+      <td><span class="fav-rm" data-ovrm="${escH(c)}" title="내 종목에서 제외">✕</span></td></tr>`;}).join("");
+  $$("#ovFavBody a[data-ovgo]").forEach(a=>a.onclick=()=>{S.ovsBack="fav";S.ovsBackY=scrollY;go("ovs",a.dataset.ovgo);});
+  $$("#ovFavBody [data-ovrm]").forEach(x=>x.onclick=()=>toggleOvFav(x.dataset.ovrm,false));
+}
+$("#ovFavAdd").onclick=async()=>{
+  const v=$("#ovFavIn").value.trim(),msg=$("#ovFavMsg");if(!v)return;
+  const list=await ovsList().catch(()=>[]);let m=/\(([^()]+)\)\s*$/.exec(v);const code=m?m[1]:v;
+  const hit=list.find(x=>x.code.toLowerCase()===code.toLowerCase())||list.find(x=>ovsNm(x)===v||(x.name_en||"").toLowerCase()===v.toLowerCase());
+  if(!hit){msg.textContent="수집 중인 해외 종목에서 찾지 못했습니다(자동완성 목록에서 고르세요)";return;}
+  toggleOvFav(hit.code,true);$("#ovFavIn").value="";msg.textContent=`${ovsNm(hit)} 추가`;setTimeout(()=>msg.textContent="",2500);
+};
 async function loadFav(){
-  thRender();if(!S._thPulled){S._thPulled=true;thPull();}
+  ovFavRender();thRender();if(!S._thPulled){S._thPulled=true;thPull();}
   const body=$("#favBody"),favs=favList(),holds=holdList();
   const tab=S.favTab;
   $$("#favTabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
