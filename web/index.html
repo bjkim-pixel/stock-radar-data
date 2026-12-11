@@ -1432,7 +1432,6 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <div class="tile"><div class="lb">KOSDAQ 10일 박스</div><div class="vl" id="tdBoxKosdaq">–</div><div class="boxbar" id="tdBoxKosdaqBar"></div><div class="sub" id="tdBoxKosdaqSub"></div></div>
       <div class="tile"><div class="lb">KOSPI 상승·하락 종목</div><div class="vl" id="tdBrKospi">–</div><div class="sub" id="tdBrKospiSub"></div></div>
       <div class="tile"><div class="lb">KOSDAQ 상승·하락 종목</div><div class="vl" id="tdBrKosdaq">–</div><div class="sub" id="tdBrKosdaqSub"></div></div>
-      <div class="tile"><div class="lb">오늘 최다 순매수 주체</div><div class="vl" id="tdTopSubj">–</div><div class="sub" id="tdTopSubjSub"></div></div>
       <div class="tile"><div class="lb">외국인 순매수</div><div class="vl" id="tdForeign">–</div><div class="sub" id="tdForeignSub"></div></div>
       <div class="tile"><div class="lb">기관합계 순매수</div><div class="vl" id="tdInst">–</div><div class="sub" id="tdInstSub"></div></div>
       <div class="tile"><div class="lb">기타법인 순매수</div><div class="vl" id="tdCorpOther">–</div><div class="sub" id="tdCorpOtherSub"></div></div>
@@ -8336,10 +8335,11 @@ function fillBoxTile(prefix,rows){
   sub.textContent=`${N(lo,0)} ~ ${N(hi,0)}`;
 }
 // 지수 타일 보조줄: 전일 대비 / 5거래일 전 대비 등락률 (휴장일 행 제외)
-function idxSubHtml(rows){
-  const cl=rows.filter(r=>{const w=new Date(r.trade_date+"T00:00:00+09:00").getDay();return w>=1&&w<=5&&+r.index_close>0;}).map(r=>+r.index_close);
-  const f=(n,l)=>cl.length>n?`<span class="faint">${l} <span class="${sgn(cl[0]-cl[n])}">${pm((cl[0]/cl[n]-1)*100,2)}%</span></span>`:"";
-  return [f(1,"전일比"),f(5,"5거래일比")].filter(Boolean).join("<br>");
+function idxSubHtml(rows){   // 최근 5거래일 종가·등락률 (시장 거래대금 타일과 같은 모양)
+  const d=rows.filter(r=>{const w=new Date(r.trade_date+"T00:00:00+09:00").getDay();return w>=1&&w<=5&&+r.index_close>0;}).slice(0,6);
+  if(!d.length)return "";
+  return `<span class="faint" style="font-size:11px">최근 5거래일</span>`+d.slice(0,5).map((r,i)=>{const pv=d[i+1];
+    return `<br><span class="faint">${String(r.trade_date).slice(5).replace("-","/")} · <b style="color:var(--ink)">${N(+r.index_close,2)}</b>${pv?` · <span class="${sgn(+r.index_close-+pv.index_close)}">${pm((+r.index_close/+pv.index_close-1)*100,2)}%</span>`:""}</span>`;}).join("");
 }
 // 시장 전체 일별 주체별 순매수 합계 (sector_flow_daily를 날짜별로 합산) — 최근 약 3주
 let _mfdCache=null;
@@ -8472,12 +8472,6 @@ async function loadTodayMarket(){
       // (이전 버전은 topV 초기값이 -Infinity인 채로 Math.abs(v)>Math.abs(topV)로
       //  비교해 Math.abs(-Infinity)=Infinity를 절대 넘지 못했고, top이 항상
       //  null로 남아 이 타일이 항상 "–"만 표시되던 버그였습니다.)
-      let top=null,topV=-Infinity;
-      FLOW_SUBJ_COLS.forEach(k=>{const v=flowVal(flowRow,k,"1d");if(v>topV){topV=v;top=k;}});
-      if(top){
-        $("#tdTopSubj").innerHTML=`<span class="${sgn(topV)}">${FLOW_SUBJ_SHORT[top]}</span>`;
-        $("#tdTopSubjSub").innerHTML=`${pm(topV/EOK,0)}억`;
-      }
       // 2026-09-30: 외국인/기관합계/기타법인/개인 순매수 대금 타일 — flowRow에
       // 이미 있는 값이라 추가 조회 없이 바로 씀.
       [["tdForeign","foreign"],["tdInst","inst"],["tdCorpOther","corp_other"],["tdIndividual","individual"]]
@@ -8490,8 +8484,6 @@ async function loadTodayMarket(){
         if(!days)return;
         [["tdForeign","foreign"],["tdInst","inst"],["tdCorpOther","corp_other"],["tdIndividual","individual"]]
           .forEach(([id,key])=>{const e=$("#"+id+"Sub");if(e)e.innerHTML=flowHistHtml(days.map(d=>({date:d.date,v:d[key]})));});
-        if(top){const e=$("#tdTopSubjSub");
-          if(e&&top!=="combo")loadSubjDaily(top,days).then(sr=>{const h=flowHistHtml(sr);if(h)e.innerHTML=h;}).catch(()=>{});}
       }).catch(()=>{});
     }
     S._mktNoteOk=true;setMktNote();
