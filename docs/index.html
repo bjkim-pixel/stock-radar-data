@@ -1108,6 +1108,24 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 .trd-cdd td{padding:6px 8px;text-align:right;border-bottom:1px dashed var(--grid);white-space:nowrap}.trd-cdd th.l,.trd-cdd td.l{text-align:left}
 .trd-cdd tr.dfirst td{border-top:1px solid var(--grid)}.trd-cdd .sdb{color:var(--up);font-weight:650}.trd-cdd .sds{color:var(--down);font-weight:650}
 .trd-cdd tr.op td{color:var(--ink-3);font-style:normal;background:var(--surface-2)}
+.bg-chips{display:flex;flex-direction:column;gap:6px;margin:8px 0 6px}
+.bg-row{display:flex;align-items:center;gap:6px}
+.bg-nm{flex:0 0 46px;font-size:12px;font-weight:700;color:var(--ink-3)}.bg-nm.a{color:var(--accent,#2f6fed)}
+.bg-chip{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;padding:5px 2px;border-radius:9px;background:var(--surface-2);border:1px solid var(--grid);line-height:1.25}
+.bg-chip em{font-style:normal;font-size:10.5px;color:var(--ink-3)}.bg-chip b{font-size:13.5px;font-variant-numeric:tabular-nums}.bg-chip small{font-size:10.5px;color:var(--ink-3)}
+.bg-chip.td{border-color:var(--ink-3)}.bg-chip.hi em{color:var(--up)}.bg-chip.lo em{color:var(--down)}
+.bg-detail{font-size:12px;margin:2px 0 4px}.bg-sel{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:7px 10px;border-radius:9px;background:var(--surface-2);font-size:12.5px;font-variant-numeric:tabular-nums}
+.bg-sel>b{font-size:13.5px}.bg-sel i{font-style:normal;color:var(--ink-3);font-size:11.5px}
+.bg-t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums;margin-top:8px;border:1px solid var(--grid);border-radius:10px;overflow:hidden}
+.bg-t th{font-size:11.5px;color:var(--ink-3);font-weight:650;text-align:right;padding:8px 7px;background:var(--surface-2);border-bottom:1px solid var(--grid);white-space:nowrap}
+.bg-t td{padding:9px 7px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}.bg-t tr:last-child td{border-bottom:0}
+.bg-t th.l,.bg-t td.l{text-align:left}.bg-t td.bl{color:var(--accent,#2f6fed);font-weight:650}.bg-t td.dim{color:var(--ink-3)}
+.bg-t tr.today td{background:color-mix(in srgb,var(--accent,#2f6fed) 7%,transparent)}
+.bg-t .pc{text-align:right}.bg-bar{width:36px}
+.bg-bar{display:inline-block;vertical-align:middle;width:36px;height:6px;border-radius:3px;background:var(--grid);margin-right:7px;overflow:hidden}.bg-bar i{display:block;height:100%;background:var(--accent,#2f6fed);border-radius:3px}
+.bg-tg{display:inline-block;margin-left:5px;padding:0 5px;border-radius:4px;font-size:10px;font-weight:700;vertical-align:1px}
+.bg-tg.hi{color:var(--up);background:color-mix(in srgb,var(--up) 12%,transparent)}.bg-tg.lo{color:var(--down);background:color-mix(in srgb,var(--down) 12%,transparent)}.bg-tg.td{color:var(--surface);background:var(--ink)}
+
 @media(max-width:700px){.trd-cdt th,.trd-cdt td{padding:8px 6px;font-size:12px}.trd-cdt th.l:first-child,.trd-cdt td.l:first-child{position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:1px 0 0 var(--grid)}.trd-cdt th.l:first-child{background:var(--surface-2)}.trd-cdt tr.cr:hover td.l:first-child,.trd-cdt tr.cr.open td.l:first-child{background:var(--surface-2)}.trd-cdt tr.cdx>td{padding:4px 4px 10px 8px}.trd-cdd th,.trd-cdd td{padding:5px 5px;font-size:11.5px}}
 .trd-fl{min-width:0;font-size:11.5px}.trd-fl th{font-size:10.5px;padding:5px 3px}.trd-fl td{padding:6px 3px}.trd-fl th,.trd-fl td{white-space:nowrap}.trd-fl .au-sd{padding:1px 6px;font-size:11px}.trd-fl .au-sid,.trd-fl .au-lt{margin-right:2px}td.au-det:has(.trd-fl){padding:0 2px}.trd-fl th.nm,.trd-fl td.nm,.trd-fl th.g,.trd-fl td.g{text-align:left}.trd-tb td{text-align:right;padding:6px;border-bottom:1px solid var(--grid)}.trd-tb th:first-child,.trd-tb td:first-child{text-align:left}
 .trd-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.trd-scroll:has(.trd-fl){overflow-x:visible}.trd-fl{table-layout:auto;width:100%}.trd-fl td.nm{white-space:normal;word-break:keep-all}
@@ -2351,7 +2369,8 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 <section id="v-sector" class="hide">
   <div class="card" id="bigCard" style="margin-top:16px"><h3>대형5 vs 나머지 거래대금 <span class="r" id="bigSub">코스피+코스닥 합계</span></h3>
     <div class="tl-tabs" id="bigTabs"><button data-n="22">1M</button><button data-n="63" class="on">3M</button><button data-n="126">6M</button><button data-n="250">1Y</button></div>
-    <div id="bigDetail" class="faint" style="font-size:12px;margin:6px 0 2px">막대를 누르면 그날 금액·비중이 보입니다</div>
+    <div id="bigChips" class="bg-chips"></div>
+    <div id="bigDetail" class="faint bg-detail">막대를 누르면 그날 금액·비중이 보입니다</div>
     <div id="bigChart"><div class="load sk" style="height:260px"></div></div>
     <div class="legend" style="margin:6px 0 0"><span><i style="background:var(--accent,#2f6fed)"></i>위: 대형5(삼성전자·삼성전자우·삼성전기·SK하이닉스·SK스퀘어)</span><span><i style="background:var(--ink-3)"></i>아래: 나머지(코스피+코스닥 전체 − 대형5)</span></div>
     <div id="bigTbl"></div>
@@ -7579,32 +7598,65 @@ async function bigLoad(n){
     }
     const R=S._big.rows.slice(-n);S._bigShown=R;
     if(!R.length){box.innerHTML='<div class="faint">데이터가 없습니다</div>';return;}
-    bigDraw(R);bigDetail(R.length-1);bigTable(R);
+    $("#bigChips").innerHTML=bigChips(R);bigDraw(R);bigDetail(R.length-1);bigTable(R);
   }catch(e){console.warn("대형5 거래대금",e);box.innerHTML=`<div class="faint">불러오지 못했습니다 — ${escH(String(e&&e.message||e).slice(0,120))}</div>`;}
 }
 const bigF=v=>v>=1e12?N(v/1e12,1)+"조":N(v/1e8,0)+"억";
+const bigD=d=>d.slice(5).replace("-","/");
+/* 오늘·최고·최저 (대형5 / 나머지 각각) */
+function bigStats(R,k){
+  let hi=0,lo=0;R.forEach((r,i)=>{if(r[k]>R[hi][k])hi=i;if(r[k]<R[lo][k])lo=i;});
+  return [{t:"오늘",i:R.length-1,c:"td"},{t:"최고",i:hi,c:"hi"},{t:"최저",i:lo,c:"lo"}];
+}
+function bigChips(R){
+  const row=(nm,k,cl)=>`<div class="bg-row"><span class="bg-nm ${cl}">${nm}</span>${bigStats(R,k).map(o=>`<span class="bg-chip ${o.c}"><em>${o.t}</em><b>${bigF(R[o.i][k])}</b><small>${bigD(R[o.i].d)}</small></span>`).join("")}</div>`;
+  const pk=(()=>{let hi=0,lo=0;R.forEach((r,i)=>{if(r.pct>R[hi].pct)hi=i;if(r.pct<R[lo].pct)lo=i;});return [hi,lo];})();
+  return row("대형5","top","a")+row("나머지","rest","b")
+    +`<div class="bg-row"><span class="bg-nm c">비중</span><span class="bg-chip td"><em>오늘</em><b>${N(R.at(-1).pct,1)}%</b><small>${bigD(R.at(-1).d)}</small></span><span class="bg-chip hi"><em>최고</em><b>${N(R[pk[0]].pct,1)}%</b><small>${bigD(R[pk[0]].d)}</small></span><span class="bg-chip lo"><em>최저</em><b>${N(R[pk[1]].pct,1)}%</b><small>${bigD(R[pk[1]].d)}</small></span></div>`;
+}
 function bigDraw(R){
-  const W=1000,H=300,pl=8,pr=8,mid=H/2,gap=9,mx=Math.max(...R.map(r=>Math.max(r.top,r.rest))),sc=(mid-gap-14)/mx,bw=(W-pl-pr)/R.length;
-  let g="";const C1=css("--accent")||"#2f6fed",C2=css("--ink-3")||"#888";
-  R.forEach((r,i)=>{const x=pl+i*bw,w=Math.max(1,bw*0.72),h1=r.top*sc,h2=r.rest*sc;
-    g+=`<rect x="${(x+(bw-w)/2).toFixed(1)}" y="${(mid-gap-h1).toFixed(1)}" width="${w.toFixed(1)}" height="${h1.toFixed(1)}" fill="${C1}"/><rect x="${(x+(bw-w)/2).toFixed(1)}" y="${mid+gap}" width="${w.toFixed(1)}" height="${h2.toFixed(1)}" fill="${C2}" opacity=".75"/>`;});
-  // 가운데 날짜 축: 월이 바뀌는 날에 눈금·월 표시
-  let ax=`<line x1="${pl}" x2="${W-pr}" y1="${mid}" y2="${mid}" stroke="${css("--border")||"#ccc"}"/>`,pm0="";
-  R.forEach((r,i)=>{const m=r.d.slice(0,7);if(m!==pm0){pm0=m;const x=pl+i*bw+bw/2;ax+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${mid-4}" y2="${mid+4}" stroke="${css("--ink-3")||"#888"}"/><text x="${x.toFixed(1)}" y="${mid+4}" dy="0.9em" font-size="17" fill="${css("--ink-3")||"#888"}" text-anchor="start" transform="translate(2 0)">${+r.d.slice(5,7)}월</text>`;}});
-  // 오늘(마지막) 값 라벨
-  const L=R[R.length-1],lx=pl+(R.length-1)*bw+bw/2;
-  ax+=`<text x="${(lx-6).toFixed(1)}" y="${(mid-gap-L.top*sc-5).toFixed(1)}" font-size="19" font-weight="700" text-anchor="end" fill="${C1}">${bigF(L.top)} · ${N(L.pct,1)}%</text><text x="${(lx-6).toFixed(1)}" y="${(mid+gap+L.rest*sc+19).toFixed(1)}" font-size="19" font-weight="700" text-anchor="end" fill="${C2}">${bigF(L.rest)}</text>`;
+  const W=640,H=360,pl=40,pr=6,mid=H/2,gap=8,top0=26,bot0=26,mx=Math.max(...R.map(r=>Math.max(r.top,r.rest))),sc=(mid-gap-top0)/mx,bw=(W-pl-pr)/R.length;
+  const C1=css("--accent")||"#2f6fed",C2=css("--ink-3")||"#888",CG=css("--grid")||"#e5e5e5",CB=css("--border")||"#ccc",CU=css("--up")||"#d33",CD=css("--down")||"#27c";
+  let g="";
+  // 눈금선(위·아래 대칭)
+  const tk=niceTicks(0,mx,2).filter(v=>v>0);
+  tk.forEach(v=>{const h=v*sc,lab=v>=1e12?N(v/1e12,0)+"조":N(v/1e8,0)+"억";
+    [mid-gap-h,mid+gap+h].forEach(y=>{g+=`<line x1="${pl}" x2="${W-pr}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${CG}" stroke-dasharray="3 4"/><text x="${pl-5}" y="${(y+4).toFixed(1)}" font-size="13" fill="${C2}" text-anchor="end">${lab}</text>`;});});
+  const sta=bigStats(R,"top"),stb=bigStats(R,"rest");
+  const mk=new Set([...sta,...stb].map(o=>o.i));
+  const rx=Math.min(3,bw*0.2);
+  R.forEach((r,i)=>{const x=pl+i*bw,w=Math.max(1.5,bw*0.7),h1=Math.max(1,r.top*sc),h2=Math.max(1,r.rest*sc),xx=(x+(bw-w)/2).toFixed(1),last=i===R.length-1;
+    g+=`<rect x="${xx}" y="${(mid-gap-h1).toFixed(1)}" width="${w.toFixed(1)}" height="${h1.toFixed(1)}" rx="${rx}" fill="${C1}" opacity="${last?1:.82}"/><rect x="${xx}" y="${mid+gap}" width="${w.toFixed(1)}" height="${h2.toFixed(1)}" rx="${rx}" fill="${C2}" opacity="${last?.95:.55}"/>`;});
+  // 가운데 날짜 축(월 경계)
+  let ax=`<line x1="${pl}" x2="${W-pr}" y1="${mid}" y2="${mid}" stroke="${CB}"/>`,pm0="";
+  R.forEach((r,i)=>{const m=r.d.slice(0,7);if(m!==pm0){pm0=m;const x=pl+i*bw+bw/2;ax+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${mid-4}" y2="${mid+4}" stroke="${C2}"/><text x="${x.toFixed(1)}" y="${mid+5}" dy="0.9em" font-size="12" fill="${C2}" transform="translate(2 0)">${+r.d.slice(5,7)}월</text>`;}});
+  // 오늘·최고·최저 표시: 막대 끝 점 + 라벨(같은 막대에 여러 개면 합침, 겹치면 한 줄씩 위로)
+  const lab=(st,k,up,col)=>{
+    const by={};st.forEach(o=>{(by[o.i]=by[o.i]||[]).push(o.t);});
+    const items=Object.keys(by).map(Number).sort((a,b)=>a-b).map(i=>({i,t:by[i].join("·"),v:R[i][k]}));
+    let out="",lastEnd=[-9e9,-9e9];
+    items.forEach(it=>{
+      const cx=pl+it.i*bw+bw/2,h=Math.max(1,it.v*sc),y0=up?mid-gap-h:mid+gap+h,txt=`${it.t} ${bigF(it.v)}`,tw=txt.length*8.4+4;
+      let anchor="middle",x=cx;if(cx-tw/2<pl){anchor="start";x=Math.max(pl,cx-6);}else if(cx+tw/2>W-pr){anchor="end";x=Math.min(W-pr,cx+6);}
+      const x1=anchor==="middle"?x-tw/2:anchor==="start"?x:x-tw,x2=x1+tw;
+      let row=0;while(row<3&&((lastEnd[row]||-9e9)>x1-4))row++;lastEnd[row]=x2;
+      const dy=up?-(10+row*17):(10+row*17+11);
+      out+=`<circle cx="${cx.toFixed(1)}" cy="${y0.toFixed(1)}" r="4" fill="var(--surface,#fff)" stroke="${col}" stroke-width="2.2"/><text x="${x.toFixed(1)}" y="${(y0+dy).toFixed(1)}" font-size="14" font-weight="700" text-anchor="${anchor}" fill="${col}" paint-order="stroke" stroke="var(--surface,#fff)" stroke-width="3.5" stroke-linejoin="round">${txt}</text>`;});
+    return out;};
+  ax+=lab(sta,"top",true,C1)+lab(stb,"rest",false,C2);
   $("#bigChart").innerHTML=`<svg id="bigSvg" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;touch-action:manipulation">${g}${ax}<rect id="bigHi" x="0" y="0" width="${bw.toFixed(1)}" height="${H}" fill="${C1}" opacity=".12" style="display:none"/></svg>`;
   const svg=$("#bigSvg");svg.onclick=ev=>{const b=svg.getBoundingClientRect(),i=Math.min(R.length-1,Math.max(0,Math.floor(((ev.clientX-b.left)/b.width*W-pl)/bw)));bigDetail(i);};
+  S._bigGeom={W,pl,bw};
 }
 function bigDetail(i){
   const R=S._bigShown||[],r=R[i];if(!r)return;
-  $("#bigDetail").innerHTML=`<b>${r.d}</b> · 대형5 <b style="color:var(--accent,#2f6fed)">${bigF(r.top)}</b> (<b>${N(r.pct,1)}%</b>) · 나머지 <b>${bigF(r.rest)}</b> (${N(100-r.pct,1)}%) · 전체 ${bigF(r.t)}`;
-  const hi=$("#bigHi"),svg=$("#bigSvg");if(hi&&svg){const bw=(1000-16)/R.length;hi.setAttribute("x",(8+i*bw).toFixed(1));hi.style.display="";}
+  $("#bigDetail").innerHTML=`<div class="bg-sel"><b>${r.d}</b><span>대형5 <b style="color:var(--accent,#2f6fed)">${bigF(r.top)}</b> <i>${N(r.pct,1)}%</i></span><span>나머지 <b>${bigF(r.rest)}</b> <i>${N(100-r.pct,1)}%</i></span><span>전체 <b>${bigF(r.t)}</b></span></div>`;
+  const hi=$("#bigHi"),G=S._bigGeom;if(hi&&G){hi.setAttribute("x",(G.pl+i*G.bw).toFixed(1));hi.style.display="";}
 }
 function bigTable(R){
-  const L=R.slice(-10).reverse();
-  $("#bigTbl").innerHTML=`<div class="tw"><table class="eh-t" style="margin-top:8px"><thead><tr><th class="l">날짜</th><th class="r">대형5</th><th class="r">나머지</th><th class="r">전체</th><th class="r">대형5 비중</th></tr></thead><tbody>${L.map(r=>`<tr><td class="l">${r.d.slice(5)}</td><td class="r">${bigF(r.top)}</td><td class="r">${bigF(r.rest)}</td><td class="r">${bigF(r.t)}</td><td class="r"><b>${N(r.pct,1)}%</b></td></tr>`).join("")}</tbody></table></div><div class="faint" style="font-size:11px">최근 10거래일</div>`;
+  const L=R.slice(-10).reverse(),mxT=Math.max(...L.map(r=>r.top)),mnT=Math.min(...L.map(r=>r.top)),mxP=Math.max(...L.map(r=>r.pct)),mnP=Math.min(...L.map(r=>r.pct));
+  const tag=(v,mx,mn)=>v===mx?'<span class="bg-tg hi">최고</span>':v===mn?'<span class="bg-tg lo">최저</span>':"";
+  $("#bigTbl").innerHTML=`<div class="tw"><table class="bg-t"><thead><tr><th class="l">날짜</th><th>대형5</th><th>나머지</th><th class="pc">대형5 비중</th></tr></thead><tbody>${L.map((r,i)=>`<tr${i===0?' class="today"':""}><td class="l">${bigD(r.d)}${i===0?'<span class="bg-tg td">오늘</span>':""}</td><td class="bl">${bigF(r.top)}${tag(r.top,mxT,mnT)}</td><td>${bigF(r.rest)}</td><td class="pc"><div class="bg-bar"><i style="width:${Math.min(100,r.pct).toFixed(1)}%"></i></div><b>${N(r.pct,1)}%</b>${tag(r.pct,mxP,mnP)}</td></tr>`).join("")}</tbody></table></div><div class="faint" style="font-size:11px;margin-top:4px">최근 10거래일 · 최고·최저는 이 10일 기준</div>`;
 }
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#bigTabs button");if(!b)return;$$("#bigTabs button").forEach(x=>x.classList.toggle("on",x===b));bigLoad(+b.dataset.n);});
 async function loadHeatmap(){

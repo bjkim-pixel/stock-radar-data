@@ -59,7 +59,10 @@ _PROGRAM_DEBUG = None  # fetch_program() 첫 응답 원문 (ingest_log에 기록
 DEBUG_MODE  = False
 DEBUG_CODE  = None
 PARTIAL     = False   # --partial: 장중 스냅샷(당일 미확정 시세) — is_partial=True로 적재
-TARGET_DATE = datetime.date.today().strftime("%Y%m%d")
+# 2026-12-11: 러너는 UTC라 date.today()는 KST 00~09시에 "어제"가 된다 → KST 기준으로 계산
+_KST_NOW = datetime.datetime.utcnow() + datetime.timedelta(hours=9)
+TARGET_DATE = _KST_NOW.strftime("%Y%m%d")
+_DATE_GIVEN = False
 
 _args = [a for a in sys.argv[1:] if a != "--partial"]
 if "--partial" in sys.argv[1:]:
@@ -88,6 +91,13 @@ if len(_args) >= 1:
         DEBUG_CODE = _args[1] if len(_args) > 1 else "005930"
     elif _args[0].isdigit() and len(_args[0]) == 8:
         TARGET_DATE = _args[0]
+        _DATE_GIVEN = True
+
+# 2026-12-11: 08:50 KST 수집이 장 시작 전 현재가(거래량 2~35주)를 전날 행에 덮어써 12/10 거래대금·대형5 차트가 무너짐
+#   → 날짜를 직접 주지 않은 정규(비잠정) 수집은 장 마감(15:40 KST) 전에는 아무것도 쓰지 않고 끝낸다
+if not PARTIAL and not _DATE_GIVEN and not DEBUG_MODE and (_KST_NOW.hour, _KST_NOW.minute) < (15, 40):
+    print(f"⏸️ KST {_KST_NOW:%H:%M} — 장 마감 전 정규 수집은 건너뜁니다(잠정 수집은 --partial 사용)")
+    sys.exit(0)
 
 TARGET_DATE_ISO = f"{TARGET_DATE[:4]}-{TARGET_DATE[4:6]}-{TARGET_DATE[6:]}"
 
@@ -326,11 +336,14 @@ INSERT INTO daily_price
    trade_amount, market_cap, listed_shares, change_pct, source, is_partial)
 VALUES %s
 ON CONFLICT (trade_date, code) DO UPDATE SET
-  open=EXCLUDED.open, high=EXCLUDED.high, low=EXCLUDED.low,
-  close=EXCLUDED.close,
+  -- 2026-12-11: 같은 날 누적 거래량은 줄지 않는다 → 새 값의 거래량이 기존보다 작으면(장 시작 전 값 등) 가격·거래량 모두 기존 값 유지
+  open=CASE WHEN COALESCE(EXCLUDED.volume,0)>=COALESCE(daily_price.volume,0) THEN EXCLUDED.open ELSE daily_price.open END,
+  high=CASE WHEN COALESCE(EXCLUDED.volume,0)>=COALESCE(daily_price.volume,0) THEN EXCLUDED.high ELSE daily_price.high END,
+  low=CASE WHEN COALESCE(EXCLUDED.volume,0)>=COALESCE(daily_price.volume,0) THEN EXCLUDED.low ELSE daily_price.low END,
+  close=CASE WHEN COALESCE(EXCLUDED.volume,0)>=COALESCE(daily_price.volume,0) THEN EXCLUDED.close ELSE daily_price.close END,
   -- 2026-12-10: 이른 아침 재수집이 전날 행의 거래량·거래대금을 0으로 덮어써 12/7·12/9 거래대금이 통째로 비었음 → 0·빈값으로는 기존 양수 값을 덮지 않는다
-  volume=CASE WHEN COALESCE(EXCLUDED.volume,0)>0 THEN EXCLUDED.volume ELSE COALESCE(NULLIF(daily_price.volume,0), EXCLUDED.volume) END,
-  trade_amount=CASE WHEN COALESCE(EXCLUDED.trade_amount,0)>0 THEN EXCLUDED.trade_amount ELSE COALESCE(NULLIF(daily_price.trade_amount,0), EXCLUDED.trade_amount) END,
+  volume=CASE WHEN COALESCE(EXCLUDED.volume,0)>=COALESCE(daily_price.volume,0) AND COALESCE(EXCLUDED.volume,0)>0 THEN EXCLUDED.volume ELSE COALESCE(NULLIF(daily_price.volume,0), EXCLUDED.volume) END,
+  trade_amount=CASE WHEN COALESCE(EXCLUDED.volume,0)>=COALESCE(daily_price.volume,0) AND COALESCE(EXCLUDED.trade_amount,0)>0 THEN EXCLUDED.trade_amount ELSE COALESCE(NULLIF(daily_price.trade_amount,0), EXCLUDED.trade_amount) END,
   market_cap=EXCLUDED.market_cap,
   listed_shares=EXCLUDED.listed_shares, change_pct=EXCLUDED.change_pct,
   source=EXCLUDED.source, is_partial=EXCLUDED.is_partial,
