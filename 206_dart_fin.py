@@ -159,12 +159,13 @@ if len(ST) <= 6:
         for (fq, per), v in sorted(res.items()):
             ex_ = DB.get((c, fq, per)); log(f"  {fq} {per} DART {v} | DB(E,매출,영업,순익,EPS,BPS,ROE,src)={ex_}")
 if MODE == "apply":
-    cur.execute("create table if not exists stock_earnings_bak_20261127 as select * from stock_earnings")
+    # 2026-12-11: 백업 표는 API에 안 보이는 archive 스키마로 옮겨 둠(이미 있으면 그대로 둠)
+    cur.execute("create schema if not exists archive; create table if not exists archive.stock_earnings_bak_20261127 as select * from stock_earnings")
     rows = [(c, fq, per, False, v["sales"], v["op"], v["ni"], v["eps"], v["bps"], v["roe"], "dart") for c, (res, fs) in results.items() for (fq, per), v in res.items()]
     cur.execute("alter table stock_earnings add column if not exists fs_div text")
     execute_values(cur, """insert into stock_earnings(code,freq,period,is_est,sales,op_profit,net_income,eps,bps,roe,src) values %s
       on conflict(code,freq,period) do update set is_est=false,sales=excluded.sales,op_profit=excluded.op_profit,net_income=excluded.net_income,
         eps=coalesce(excluded.eps,stock_earnings.eps),bps=coalesce(excluded.bps,stock_earnings.bps),roe=coalesce(excluded.roe,stock_earnings.roe),src='dart',updated_at=now()""", rows)
     for c, (res, fs) in results.items(): cur.execute("update stock_earnings set fs_div=%s where code=%s and src='dart'", (fs, c))
-    log(f"저장 {len(rows)}행 (백업 테이블 stock_earnings_bak_20261127)")
+    log(f"저장 {len(rows)}행 (백업 테이블 archive.stock_earnings_bak_20261127)")
 open("dart_fin.md", "w", encoding="utf-8").write("\n".join(L))

@@ -19,6 +19,8 @@ jobs:
         with: {python-version: "3.11"}
       - run: pip install psycopg2-binary requests numpy pandas tabulate
       - run: python "${{ github.event.inputs.script }}"
+        env:
+          PYTHONPATH: ${{ github.workspace }}   # archive/scripts/ 에 보관한 스크립트도 루트 모듈 import 가능
       - name: Publish report
         if: always()
         uses: ./.github/actions/publish-report
