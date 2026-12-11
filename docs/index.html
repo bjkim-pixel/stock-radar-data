@@ -854,7 +854,7 @@ html.hg-g1 .g-g1,html.hg-g2 .g-g2,html.hg-g3 .g-g3,html.hg-g4 .g-g4,html.hg-g5 .
 
   /* 범례·툴팁 */
   .legend{font-size:10.5px;gap:8px}
-  .tip{font-size:11px;padding:6px 8px}
+  .tip{font-size:10.5px;padding:6px 8px}
 
   /* 헤더 브랜드 */
   .brand b{font-size:14px}
@@ -3139,33 +3139,39 @@ const LINE_W=1.5;
 const START_D="2025-09-01";
 const SVG="http://www.w3.org/2000/svg";
 const el=(t,a={})=>{const e=document.createElementNS(SVG,t);for(const k in a)e.setAttribute(k,a[k]);return e;};
-/* ══ 차트 글자 크기 고정(2026-12-11 화면 통일 3단계) ══
-   차트 SVG는 viewBox 좌표로 그려서, 글자도 화면 폭에 맞춰 같이 줄고 커졌음
-   (휴대폰은 4~8px로 작고, 넓은 PC 화면은 14px 이상으로 큼).
-   실제로 그려진 폭을 재서 글자 크기를 다시 계산해, 어느 화면에서나
-   작은 글자(눈금·날짜·막대 값)는 11px, 조금 큰 글자는 12px로 보이게 함.
-   - 좌우로 넘치면 9px까지 줄임. 13 이상으로 일부러 키운 글자는 그대로.
-   - 가로세로 비율이 고정되지 않는 차트(preserveAspectRatio="none")는 건드리지 않음.
-   - 그리는 코드는 그대로 두고 그려진 뒤에 글자 크기만 바꿈. */
-const cfTgt=f=>f<=10.5?11:f<=12?12:0;
+/* ══ 차트 글자 크기 맞춤(2026-12-12 화면 통일 3단계, bj 기준) ══
+   차트 SVG는 viewBox 좌표로 그려서, 글자도 차트 폭에 따라 같이 줄고 커졌음(차트마다 제각각).
+   bj 기준: 종목상세 "가격 · 공시 · 분기 영업이익" 차트(#dPrice2, viewBox 폭 1180, 카드 전체 폭)의 글자 크기가 표준.
+   → 모든 차트의 글자를 "같은 화면에서 그 표준 차트가 같은 숫자 크기의 글자를 그리는 크기"로 맞춤.
+     (표준 차트의 눈금 10·날짜 8.5가 화면에 보이는 크기 = 다른 차트의 눈금 10·날짜 8.5가 보이는 크기)
+   - 표준 폭 = 화면에 보이는 가장 넓은 카드의 안쪽 폭. 창 크기가 바뀌면 다시 잼.
+   - 12보다 큰 글자, 가로세로 비율이 고정되지 않는 차트(preserveAspectRatio="none")는 그대로.
+   - 좌우로 넘치면 조금(최대 25%) 줄임. 그리는 코드는 그대로 두고 그려진 뒤 글자 크기만 바꿈. */
+const CF_STD_W=1180;let cfRefW=0;
+if(typeof window!=="undefined")window.addEventListener("resize",()=>{cfRefW=0;});
+function cfRef(){if(cfRefW)return cfRefW;let m=0;
+  for(const c of document.querySelectorAll(".card")){const w=c.clientWidth;if(w>m){const cs=getComputedStyle(c);m=Math.max(m,w-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0));}}
+  return cfRefW=m;}
 const cfVB=s=>{const a=(s.getAttribute("viewBox")||"").trim().split(/[\s,]+/).map(Number);return a.length===4&&a[2]>0&&a[3]>0?{x:a[0],y:a[1],width:a[2],height:a[3]}:null;};
-function chartFit(s,w,h){
+function chartFit(s,w,h,refW){
   const vb=cfVB(s);if(!vb||!(w>0))return;
   if(/^\s*none/.test(s.getAttribute("preserveAspectRatio")||""))return;
   const k=h>0&&vb.height>0?Math.min(w/vb.width,h/vb.height):w/vb.width;if(!(k>0))return;
+  const R0=refW||cfRef();if(!(R0>0))return;
+  const std=R0/CF_STD_W;   /* 표준 차트에서 글자 1이 화면에 보이는 px */
   s._cfK=k;
   const L=vb.x,R=vb.x+vb.width;
   s.querySelectorAll("text").forEach(t=>{
     let f0=t.getAttribute("data-fs0");
     if(f0==null){f0=parseFloat(t.getAttribute("font-size"));t.setAttribute("data-fs0",f0>0?f0:"x");}
-    f0=+f0;const tg=cfTgt(f0);if(!(f0>0)||!tg)return;
-    let u=tg/k;t.setAttribute("font-size",+u.toFixed(2));
+    f0=+f0;if(!(f0>0)||f0>12)return;
+    const tg=f0*std;let u=tg/k;t.setAttribute("font-size",+u.toFixed(2));
     if(t.hasAttribute("transform")||t.parentNode!==s&&t.parentNode.closest&&t.parentNode.closest("[transform]"))return;
     try{const b=t.getBBox();if(!(b.width>0))return;
       const an=t.getAttribute("text-anchor")||"start";let f=1;
       if(b.x<L-1&&an!=="start")f=an==="end"?(b.x+b.width-L)/b.width:2*(b.x+b.width/2-L)/b.width;
       if(b.x+b.width>R+1&&an!=="end")f=Math.min(f,an==="start"?(R-b.x)/b.width:2*(R-b.x-b.width/2)/b.width);
-      if(f<1){f=Math.max(f,9/tg);t.setAttribute("font-size",+(u*f).toFixed(2));}
+      if(f<1){f=Math.max(f,.75);t.setAttribute("font-size",+(u*f).toFixed(2));}
     }catch(e){}
   });
 }
