@@ -7239,7 +7239,7 @@ function semiRenderB6(){
 async function svOpenX(code){
   const D=S.semi,B=D.b,host=$("#svx_"+code);if(!host)return;
   try{
-    if(!B.chart[code])B.chart[code]=await q("v_stock_chart",`select=*&code=eq.${code}&order=trade_date.asc`);
+    if(!B.chart[code])B.chart[code]=await stockChartRows(code);
     const rows=B.chart[code],h=$("#svx_"+code);if(!h||!rows||rows.length<10||rows[0].foreign_cum==null){if(h)h.innerHTML='<div class="load">수급 이력이 부족합니다</div>';return;}
     const w=(D.b6.xwin&&D.b6.xwin[code])||D.b6.win;
     h.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><b>${escH(D.v.name(code))} — 매집·이탈 진단</b><button class="chip" type="button" data-go="${code}">종목상세 열기</button></div>
@@ -10304,6 +10304,18 @@ function hourlyInto(box,code,day){
   if(!box.querySelector(".hrbody"))box.innerHTML=`<div class="hrh"><b>시간대별 가격</b> <span class="faint" style="font-size:11px">1시간봉 · 최근 5거래일</span> <a class="lk hrrf" style="margin-left:6px;font-size:11px">새로고침</a></div><div class="qf seg hrdays" style="margin:6px 0 4px"></div><div class="hrbody"><div class="faint" style="font-size:12px">불러오는 중…</div></div>`;
   return hourlyCore(code,day,{body:box.querySelector(".hrbody"),dayBox:box.querySelector(".hrdays"),rf:box.querySelector(".hrrf"),alive:()=>box.isConnected,noTable:true,again:d=>hourlyInto(box,code,d)});
 }
+/* 2026-12-11: 종목 차트(v_stock_chart 전체 이력) 공용 캐시 — 종목상세·매매·포트폴리오·백테스트가 같은 종목을 각자 받던 것을
+   2분 동안 공유(같은 종목을 동시에 요청하면 한 번만 받음). 화면마다 행을 고쳐 쓰는 곳이 있어 줄마다 복사본을 돌려줌 */
+const SCH_C=new Map();
+function stockChartRows(code){
+  const k=code,m=SCH_C.get(k),now=Date.now();
+  if(!m||now-m.t>120e3){
+    const pr=q("v_stock_chart",`select=*&code=eq.${code}&order=trade_date.asc`);
+    SCH_C.set(k,{t:now,pr});pr.catch(()=>SCH_C.delete(k));
+    if(SCH_C.size>40){const old=[...SCH_C.entries()].sort((a,b)=>a[1].t-b[1].t)[0];SCH_C.delete(old[0]);}
+  }
+  return SCH_C.get(k).pr.then(rows=>rows.map(r=>({...r})));
+}
 async function loadDetail(code){
   if(!code)return;
   const myReqId=++S_detailReqId;
@@ -10314,7 +10326,7 @@ async function loadDetail(code){
   // (종목 전환 로딩 체감 속도 개선 요청 대응).
   const isEtf=!!(S.etfMap&&S.etfMap[code]);
   const [rows,sumRows]=await Promise.all([
-    q(isEtf?"v_etf_chart":"v_stock_chart",`select=*&code=eq.${code}&order=trade_date.asc`),
+    (isEtf?q("v_etf_chart",`select=*&code=eq.${code}&order=trade_date.asc`):stockChartRows(code)),
     q(isEtf?"v_etf_summary":"v_stock_summary",`select=*&code=eq.${code}`)
   ]);
   if(myReqId!==S_detailReqId)return; // 이 요청보다 나중에 시작된 loadDetail()이 있으면 결과 버림
@@ -12501,7 +12513,7 @@ async function pairLoadOne(s){
   await (async()=>{
     try{
       const [rows,sumArr,flowRows]=await Promise.all([
-        q("v_stock_chart",`select=*&code=eq.${s.code}&order=trade_date.asc`),
+        stockChartRows(s.code),
         q("v_stock_summary",`select=*&code=eq.${s.code}`),
         q("v_stock_flow_periods",`select=*&code=eq.${s.code}`).catch(()=>[])
       ]);
@@ -14299,7 +14311,7 @@ async function trdSelect(code,keep){
   const req=code;
   try{
     const [rows,sum,reg]=await Promise.all([
-      q("v_stock_chart",`select=*&code=eq.${code}&order=trade_date.asc`),
+      stockChartRows(code),
       q("v_stock_summary",`select=*&code=eq.${code}`).catch(()=>[]),
       S.date?q("market_daily",`select=regime&trade_date=eq.${S.date}&limit=1`).catch(()=>[]):Promise.resolve([])]);
     if(TRD.cur!==req)return;
