@@ -272,7 +272,7 @@ svg.tl-paths{position:absolute;left:0;top:0;width:100%;height:100%;pointer-event
 .fsm-day table{width:100%;border-collapse:collapse;font-size:12px}
 .fsm-day th,.fsm-day td{padding:6px 3px;text-align:right;white-space:nowrap}
 .fsm-day th:first-child,.fsm-day td:first-child{text-align:left}
-.fsm-day th{font-size:10.5px;font-weight:600;color:var(--ink-3);border-bottom:1px solid var(--border)}
+.fsm-day th{font-size:11px;font-weight:600;color:var(--ink-3);border-bottom:1px solid var(--border)}
 .fsm-day tbody tr:not(:last-child) td{border-bottom:1px solid var(--border)}
 .fsm-day td.sec a{font-weight:600;cursor:pointer;border-bottom:1px dotted var(--ink-3)}
 .fsm-day td.sec .a2{display:block;font-size:10.5px;color:var(--ink-3);font-weight:400}
@@ -319,8 +319,8 @@ th.gh{text-align:center;border-bottom:1px solid var(--grid);border-left:1px soli
 #scrWrap th,#scrWrap td,.scrlike th,.scrlike td{white-space:nowrap;padding-left:6px;padding-right:6px}
 .card:has(#scrWrap),.card:has(.scrlike){width:max-content;min-width:100%}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th{position:sticky;top:var(--stick-top,0px);z-index:2;background:var(--surface-2);color:var(--ink-3);font-size:10.5px;
-  font-weight:650;padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border)}
+th{position:sticky;top:var(--stick-top,0px);z-index:2;background:var(--surface-2);color:var(--ink-3);font-size:11px;
+  font-weight:650;padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--axis)}
 th.l,td.l{text-align:left}
 /* 2026-09-16: 줄바꿈되면 읽기 나쁜 칸(시각·기간 등)에 붙이는 공용 클래스 */
 .nw{white-space:nowrap}
@@ -348,7 +348,17 @@ th.l,td.l{text-align:left}
 #v-perf2 .badges{display:flex;flex-wrap:wrap;gap:4px 8px}
 #v-perf2 .badges>span{white-space:nowrap}
 th.sortable{cursor:pointer;user-select:none} th.sortable:hover{color:var(--ink)}
-th.sortable.active{color:var(--ink);font-weight:750}
+th.sortable.active{color:var(--ink);font-weight:700}
+/* 2026-12-12 화면 통일 2단계: 정렬 표시를 모든 표에서 같게 — 정렬 가능 ↕(옅게), 정렬 중 ▼/▲(강조색).
+   makeSortable 표는 data-sort-dir로 CSS가 화살표를 그리고, 화면별 정렬 표는 글자 화살표(▼/▲)를 씀 */
+th.sortable::after,.ali-tbl thead th[data-k]:not(.sorted):not(.grp)::after{content:"↕";display:inline-block;margin-left:3px;font-size:9px;font-weight:400;opacity:.4}
+th.sortable.active::after{content:none}
+th.sortable.active[data-sort-dir=desc]::after{content:"▼";opacity:1;color:var(--accent)}
+th.sortable.active[data-sort-dir=asc]::after{content:"▲";opacity:1;color:var(--accent)}
+/* 정렬한 열을 옅게 칠해 어느 열 기준인지 바로 보이게 */
+td.scol{background-image:linear-gradient(color-mix(in srgb,var(--ink) 5%,transparent),color-mix(in srgb,var(--ink) 5%,transparent))}
+/* PC: 마우스를 올린 줄을 옅게 강조(넓은 표에서 같은 줄 따라 읽기). 펼침 행(colspan)은 제외, 칸 고유 배경은 유지 */
+@media (hover:hover){:where(tbody tr:hover)>td:not([colspan]){box-shadow:inset 0 0 0 9999px color-mix(in srgb,var(--ink) 5%,transparent)}}
 th.grp{border-left:1px solid var(--border)} td.grp{border-left:1px solid var(--grid)}
 td{padding:8px 10px;text-align:right;font-size:12px;white-space:nowrap;border-bottom:1px solid var(--grid)}
 tbody tr:last-child td{border-bottom:none}
@@ -1739,7 +1749,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <b>6월 대비</b> = 가장 최근 날짜 계좌수 ÷ 6월 기준일 <span id="kwD6"></span> 계좌수 × 100<br>
       <b>8월 대비</b> = 가장 최근 날짜 계좌수 ÷ 8월 기준일 <span id="kwD8"></span> 계좌수 × 100<br>
       예) 5,020 → 2,745 이면 54.7% (계좌수가 약 45% 줄어듦). <b>100%보다 작을수록 줄어든 종목</b>이고, 낮을수록 칸 배경이 진해집니다(70% 이하는 글씨도 굵게).<br>
-      <b>표 보기</b> — 머리글(6월 대비·8월 대비·날짜별 계좌수·종목)을 누르면 오름차순 ▲ ↔ 내림차순 ▾ 으로 정렬됩니다. 기본은 6월 대비 오름차순입니다. 최근 날짜 값이 없는 종목은 비율이 "–"이고 정렬해도 맨 아래입니다.<br>
+      <b>표 보기</b> — 머리글(6월 대비·8월 대비·날짜별 계좌수·종목)을 누르면 오름차순 ▲ ↔ 내림차순 ▼ 으로 정렬됩니다. 기본은 6월 대비 오름차순입니다. 최근 날짜 값이 없는 종목은 비율이 "–"이고 정렬해도 맨 아래입니다.<br>
     </div>
   </div>
   <div class="card"><h3>매집 종목 <span class="r" id="kwSub">키움증권 HTS 1331 · 종목별 보유 계좌수</span></h3>
@@ -3659,7 +3669,7 @@ function laRender(){
   const H=L.hs;
   if(H){const v=r=>H.k==="rt"?(r.cap&&r.amt?r.amt/r.cap:-Infinity):H.k==="vp"?(r._vp==null?-Infinity:r._vp):H.k==="v4"?(r._v4==null?-Infinity:r._v4):H.k==="rank"?r._i:H.k==="name"?r.name:H.k==="sec"?(r._sec||"힣"):(r[H.k]==null||r[H.k]===0&&H.k==="cap"?-Infinity:+r[H.k]);
     rows.sort((a,b)=>{const x=v(a),y=v(b);const c=typeof x==="string"?x.localeCompare(y,"ko"):(x-y);return H.dir==="asc"?c:-c;});}
-  $$("#laHead th").forEach(t=>{t.style.cursor="pointer";t.textContent=t.textContent.replace(/ [▲▼]$/,"")+(H&&H.k===t.dataset.k?(H.dir==="asc"?" ▲":" ▼"):"");});
+  $$("#laHead th").forEach(t=>{t.style.cursor="pointer";if(t.dataset.k){t.classList.add("sortable");t.classList.toggle("active",!!(H&&H.k===t.dataset.k));}t.textContent=t.textContent.replace(/ [▲▼]$/,"")+(H&&H.k===t.dataset.k?(H.dir==="asc"?" ▲":" ▼"):"");});
   const stk=new Set((S.codes||[]).map(x=>x.code));
   $("#laBody").innerHTML=rows.length?rows.map((r,i)=>{const etf=r.kind==="ETF"&&S.etfMap&&S.etfMap[r.code],has=etf||stk.has(r.code),
     nm=(has?`<a class="lk" data-code="${r.code}" data-etf="${etf?1:0}">${escH(r.name)}</a>`:escH(r.name))+(laIsNew(r,has)?` <b title="전 거래일 거래대금 상위 70에 없던 종목" style="color:#e5484d;font-size:11px">N</b>`:""),
@@ -5071,8 +5081,7 @@ function makeSortable(tbodyId,incLeft){   // incLeft=true: 왼쪽 글자 열(종
   if(!tbody)return;
   const leaves=theadLeaves(tbody.closest('table')),ths=leaves.map(x=>x.th);
   // 렌더 후 호출 시 정렬 인디케이터 초기화
-  ths.forEach(h=>{h.dataset.sortDir='';h.classList.remove('active');
-    if(h.dataset.sortOrig!==undefined)h.textContent=h.dataset.sortOrig;});
+  ths.forEach(h=>{h.dataset.sortDir='';h.classList.remove('active');});
   // 최초 1회만 이벤트 바인딩
   leaves.forEach(({th,ci})=>{
     if((th.classList.contains('l')&&!incLeft)||th.dataset.sortOrig!==undefined)return;
@@ -5081,11 +5090,9 @@ function makeSortable(tbodyId,incLeft){   // incLeft=true: 왼쪽 글자 열(종
     th.onclick=()=>{
       try{smxFill();}catch(e){}   // 외+기 수급 고점 열은 비동기로 채워지므로 정렬 직전에 값을 확정
       const asc=th.dataset.sortDir!=='desc';
-      ths.forEach(h=>{h.dataset.sortDir='';h.classList.remove('active');
-        if(h.dataset.sortOrig!==undefined)h.textContent=h.dataset.sortOrig;});
-      th.dataset.sortDir=asc?'desc':'asc';
+      ths.forEach(h=>{h.dataset.sortDir='';h.classList.remove('active');});
+      th.dataset.sortDir=asc?'desc':'asc';   // 화살표(▼/▲)는 CSS가 data-sort-dir로 그림 — 머리글 안 툴팁·줄바꿈 보존
       th.classList.add('active');
-      th.textContent=th.dataset.sortOrig+(asc?' ▾':' ▲');
       const rows=[...tbody.querySelectorAll('tr')];
       if(rows.length===1&&rows[0].querySelector('td[colspan]'))return;
       rows.sort((a,b)=>{
@@ -5096,6 +5103,8 @@ function makeSortable(tbodyId,incLeft){   // incLeft=true: 왼쪽 글자 열(종
         return asc?String(bv).localeCompare(String(av),'ko'):String(av).localeCompare(String(bv),'ko');
       });
       rows.forEach(r=>tbody.appendChild(r));
+      tbody.querySelectorAll('td.scol').forEach(td=>td.classList.remove('scol'));
+      rows.forEach(r=>{if(r.querySelector(':scope>td[colspan]'))return;const td=r.querySelectorAll('td')[ci];if(td&&td.parentElement===r)td.classList.add('scol');});
     };
   });
 }
@@ -6295,7 +6304,7 @@ S.sectorTrendSort=S.sectorTrendSort||"total_amount";
 S.sectorTrendDir=S.sectorTrendDir||"desc";
 function sectorTrendHeadRow(){
   return `<th class="l">#</th><th class="l">업종</th>`+SEC_COLS.map(c=>
-    `<th class="${c.opt?"opt ":""}sortable${c.k===S.sectorTrendSort?" active":""}" data-key="${c.k}">${c.l}${c.k===S.sectorTrendSort?(S.sectorTrendDir==="asc"?" ▴":" ▾"):""}</th>`).join("");
+    `<th class="${c.opt?"opt ":""}sortable${c.k===S.sectorTrendSort?" active":""}" data-key="${c.k}">${c.l}${c.k===S.sectorTrendSort?(S.sectorTrendDir==="asc"?" ▲":" ▼"):""}</th>`).join("");
 }
 function sectorTrendBodyRows(list){
   return list.length?list.map((s,i)=>`
@@ -7964,7 +7973,7 @@ async function loadFutTrends(){
   const rows=S.futRows;
   if(!rows.length){body.innerHTML='<tr><td colspan="4" class="load">자료 없음</td></tr>';return;}
   const dir=S.futDir==="asc"?-1:1,sum=(k,n)=>rows.slice(0,n).reduce((a,r)=>a+(+r[k]||0),0);
-  $("#futTrendHead").innerHTML='<th class="l">기간</th>'+FUT_SUBJ.map(([k,n])=>`<th class="sortable${S.futSort===k?" active":""}" data-key="${k}">${n}${S.futSort===k?(S.futDir==="asc"?" ▴":" ▾"):""}</th>`).join("");
+  $("#futTrendHead").innerHTML='<th class="l">기간</th>'+FUT_SUBJ.map(([k,n])=>`<th class="sortable${S.futSort===k?" active":""}" data-key="${k}">${n}${S.futSort===k?(S.futDir==="asc"?" ▲":" ▼"):""}</th>`).join("");
   let per=[...FLOW_PERIOD_ROWS];
   if(S.futSort)per.sort((a,b)=>(sum(S.futSort,FUT_DAYS[b])-sum(S.futSort,FUT_DAYS[a]))*dir);
   body.innerHTML=per.map(p=>{const n=FUT_DAYS[p],part=rows.length<n;
@@ -7981,7 +7990,7 @@ async function loadFlowTrends(){
   const isMob=window.innerWidth<=960;
   const dir=S.flowTrendDir==="asc"?-1:1; // desc(기본)=b-a와 동일(dir=1), asc면 부호 반전(dir=-1)
   $("#flowTrendHead").innerHTML=`<th class="l">기간</th>`+FLOW_SUBJ_COLS.map(k=>
-    `<th class="sortable${S.flowTrendSort===k?" active":""}" data-key="${k}" title="${FLOW_SUBJ[k]}">${isMob?FLOW_SUBJ_SHORT[k]:FLOW_SUBJ[k]}${S.flowTrendSort===k?(S.flowTrendDir==="asc"?" ▴":" ▾"):""}</th>`).join("");
+    `<th class="sortable${S.flowTrendSort===k?" active":""}" data-key="${k}" title="${FLOW_SUBJ[k]}">${isMob?FLOW_SUBJ_SHORT[k]:FLOW_SUBJ[k]}${S.flowTrendSort===k?(S.flowTrendDir==="asc"?" ▲":" ▼"):""}</th>`).join("");
   let periods=[...FLOW_PERIOD_ROWS];
   if(S.flowTrendSort)periods.sort((a,b)=>(flowVal(r,S.flowTrendSort,b)-flowVal(r,S.flowTrendSort,a))*dir);
   $("#flowTrendBody").innerHTML=periods.map(p=>{
@@ -8059,8 +8068,8 @@ async function loadStockFlowPeriods(code){
   const cum=stockFlowCum(S.chart&&S.chart.code===code?S.chart.rows:[]);
   const isMob=window.innerWidth<=960;
   const dir=S.dFlowPeriodDir==="asc"?-1:1; // desc(기본)=b-a와 동일(dir=1), asc면 부호 반전(dir=-1)
-  const sortCol=(k,suf)=>`<th class="sortable${S.dFlowPeriodSort===k?" active":""}" data-key="${k}" title="${suf}">${k==="combo"?"외+기":isMob?"순매수/시총":"순매수/시총"}${S.dFlowPeriodSort===k?(S.dFlowPeriodDir==="asc"?" ▴":" ▾"):""}</th>`;
-  const sortMk=k=>S.dFlowPeriodSort===k?(S.dFlowPeriodDir==="asc"?" ▴":" ▾"):"";
+  const sortCol=(k,suf)=>`<th class="sortable${S.dFlowPeriodSort===k?" active":""}" data-key="${k}" title="${suf}">${k==="combo"?"외+기":isMob?"순매수/시총":"순매수/시총"}${S.dFlowPeriodSort===k?(S.dFlowPeriodDir==="asc"?" ▲":" ▼"):""}</th>`;
+  const sortMk=k=>S.dFlowPeriodSort===k?(S.dFlowPeriodDir==="asc"?" ▲":" ▼"):"";
   const sortCol2=(k,lb,tt)=>`<th class="sortable${S.dFlowPeriodSort===k?" active":""}" data-key="${k}" title="${tt}">${lb}${sortMk(k)}</th>`;
   // 2단 헤더: 윗줄 "외+기 누적" 아래에 금액·시총대비 두 칸, 나머지 주체는 두 줄 높이 한 칸
   $("#dFlowPeriodHead").innerHTML=`<tr class="h1"><th class="l" rowspan="2">기간</th><th class="gh" colspan="2" title="수급 주체별 누적 차트의 외국인+기관합계 누적 순매수">외+기 누적</th>`
@@ -9816,7 +9825,7 @@ const flowFilterPass=makeFilterFn($("#v-today"),FLOW_FILTER_IDS);
 // 금액(억) 오른쪽에 "(역대순위/보유일수)"를 괄호로 붙입니다. 순위 데이터가
 // 없으면(v_flow_rank_today에 그 날짜·종목 행이 없으면) 괄호 없이 금액만.
 function flowAmtRankCell(net,rank,total){
-  const amt=`${pm(+net/EOK,0)}억`;
+  const amt=net==null||isNaN(net)?"–":pm(+net/EOK,0);   // 단위(억)는 머리글 "당일 순매수(억)"에
   return rank?`${amt}<span class="dim" style="font-size:10px"> (${rank}위)</span>`:amt;
 }
 // 기간별 순매수 최대 주체 (기관합계 제외 7개)
@@ -10097,16 +10106,16 @@ function scrCellChunks(r){return [
 `      ${kwCell(r.code,"r6",1)}${kwCell(r.code,"r8")}`,
 `      <td class="grp opt ${pctlSgn(r.rs5_pctl==null?null:+r.rs5_pctl)}" title="${r.rs5_vs_mkt==null?"":pm(+r.rs5_vs_mkt,1)+"%p"}">${pctlLabel(r.rs5_pctl==null?null:+r.rs5_pctl)}</td>
       <td class="opt ${pctlSgn(r.rs20_pctl==null?null:+r.rs20_pctl)}" title="${r.rs20_vs_mkt==null?"":pm(+r.rs20_vs_mkt,1)+"%p"}">${pctlLabel(r.rs20_pctl==null?null:+r.rs20_pctl)}</td>`,
-`      <td class="grp opt ${sgn((+r.foreign_1m||0)+(+r.inst_1m||0))}">${(r.foreign_1m==null&&r.inst_1m==null)?"–":pm(((+r.foreign_1m||0)+(+r.inst_1m||0))/EOK,0)+"억"}</td>
+`      <td class="grp opt ${sgn((+r.foreign_1m||0)+(+r.inst_1m||0))}">${(r.foreign_1m==null&&r.inst_1m==null)?"–":pm(((+r.foreign_1m||0)+(+r.inst_1m||0))/EOK,0)}</td>
       <td class="opt">${topBuyer(r,"1m")}</td>`,
-`      <td class="opt ${sgn((+r.foreign_2m||0)+(+r.inst_2m||0))}">${(r.foreign_2m==null&&r.inst_2m==null)?"–":pm(((+r.foreign_2m||0)+(+r.inst_2m||0))/EOK,0)+"억"}</td>
+`      <td class="opt ${sgn((+r.foreign_2m||0)+(+r.inst_2m||0))}">${(r.foreign_2m==null&&r.inst_2m==null)?"–":pm(((+r.foreign_2m||0)+(+r.inst_2m||0))/EOK,0)}</td>
       <td class="opt">${topBuyer(r,"2m")}</td>`,
 `      <td class="grp opt" data-sort-val="${r.above_high_supply_eok??''}">${fmtEokJo(r.above_high_supply_eok)}</td>`,
 `      <td class="grp opt ${sgn(+r.r_3m)}" title="외+기 누적 순매수 ÷ 3개월 전(60거래일 전) 시가총액${r.a_3m==null?"":" · 누적 "+pm(+r.a_3m/EOK,0)+"억"}">${r.r_3m==null?"–":pm(+r.r_3m,2)+"%"}</td>
       <td class="opt ${sgn(+r.r_1m)}" title="외+기 누적 순매수 ÷ 1개월 전(20거래일 전) 시가총액${r.a_1m==null?"":" · 누적 "+pm(+r.a_1m/EOK,0)+"억"}">${r.r_1m==null?"–":pm(+r.r_1m,2)+"%"}</td>
       <td class="opt ${sgn(+r.r_1w)}" title="외+기 누적 순매수 ÷ 1주 전(5거래일 전) 시가총액${r.a_1w==null?"":" · 누적 "+pm(+r.a_1w/EOK,0)+"억"}">${r.r_1w==null?"–":pm(+r.r_1w,2)+"%"}</td>`,
-`      <td class="grp">${N(+r.market_cap/JO,1)}조</td>
-      <td class="opt">${N(+r.trade_amount/EOK,0)}억</td>
+`      <td class="grp">${N(+r.market_cap/JO,1)}</td>
+      <td class="opt">${N(+r.trade_amount/EOK,0)}</td>
       <td class="grp opt">${r.high_period==null?"–":N(+r.high_period,0)}</td>
       <td class="opt dim">${shortDate(r.high_period_date)}</td>`,
 `      <td class="grp opt" data-smx="peak" data-code="${r.code}">–</td><td class="opt dim" data-smx="date" data-code="${r.code}">–</td><td class="opt" data-smx="dd" data-code="${r.code}">–</td><td class="opt" data-smx="rec" data-code="${r.code}">–</td><td class="opt" data-smx="lead" data-code="${r.code}">–</td><td class="opt" data-smx="ltr" data-code="${r.code}">–</td>`,
@@ -10119,7 +10128,7 @@ function scrCellChunks(r){return [
       <td class="opt ${sgn(+r.pe_net)}">${flowAmtRankCell(r.pe_net,r.pe_rank,r.pe_total)}</td>
       <td class="opt ${sgn(+r.individual_net)}">${flowAmtRankCell(r.individual_net,r.individual_rank,r.individual_total)}</td>
       <td class="opt ${sgn(+r.corp_other_net)}">${flowAmtRankCell(r.corp_other_net,r.corp_other_rank,r.corp_other_total)}</td>
-      <td class="grp opt ${sgn(+r.pgtr_net_amt)}">${r.pgtr_net_amt==null?"–":pm(+r.pgtr_net_amt/EOK,0)+"억"}</td>`,
+      <td class="grp opt ${sgn(+r.pgtr_net_amt)}">${r.pgtr_net_amt==null?"–":pm(+r.pgtr_net_amt/EOK,0)}</td>`,
 `      <td class="grp" data-per="p26" data-code="${r.code}" data-px="${r.close}">–</td><td data-per="p27" data-code="${r.code}" data-px="${r.close}">–</td>`];}
 const SCR_ORD_DEF=[0,1,2,3,4,5,6,7,10,8,9];
 // 내 종목 표: 기본 → 외+기 1개월·2개월 → 외+기 순매수/시총 → 위쪽매물대 → 매집 → 개별RS → 나머지
@@ -10131,16 +10140,16 @@ const SCR_HD=[
   ["종가","g1"],["등락률","g1"],["무게/주식수","g1"],
   {top:"매집",g:"g1",title:"키움증권 회원 보유 계좌수 비율 = 최근 ÷ 기준월 기준일. 낮을수록 개인 물량이 줄어든 종목(매집 가능성). 매집 종목 탭 참고",subs:[["6월","최근 ÷ 6월 기준일 계좌수"],["8월","최근 ÷ 8월 기준일 계좌수"]]},
   {top:"개별RS",g:"g2",subs:[["5"],["20"]]},
-  {top:"1개월",g:"g3",subs:[["외+기"],["주도"]]},
-  {top:"2개월",g:"g3",subs:[["외+기"],["주도"]],nogrp:1},
+  {top:"1개월",g:"g3",subs:[["외+기(억)"],["주도"]]},
+  {top:"2개월",g:"g3",subs:[["외+기(억)"],["주도"]],nogrp:1},
   ["위쪽매물대","g2","현재가~조회기간 내 최고 종가 구간을 24등분한 개인 누적 순매수 합계(양수 구간만)","grp"],
   {top:"외+기 순매수/시총",g:"g3",title:"외+기 순매수 주식수 ÷ 상장주식수의 누적(지분 변화율). 종목상세 수급표의 순매수/시총과 같은 값",
     subs:[["3M","3개월 전(60거래일) 시점"],["1M","1개월 전(20거래일) 시점"],["1W","1주 전(5거래일) 시점"]]},
-  ["시총","g1","","grp"],["거래대금","g4"],["회전율 배수","g4","오늘 회전율 ÷ 직전 20일 평균 회전율(배). 상장주식수가 거의 일정해 거래량 ÷ 20일 평균과 같은 값. 아래 작은 숫자는 오늘 회전율(거래대금÷시총). 1배=평소, 2~3배↑=평소보다 주인이 크게 바뀐 날(수급 집중·이슈), 0.5배↓=한산"],
+  ["시총(조)","g1","","grp"],["거래대금(억)","g4"],["회전율 배수","g4","오늘 회전율 ÷ 직전 20일 평균 회전율(배). 상장주식수가 거의 일정해 거래량 ÷ 20일 평균과 같은 값. 아래 작은 숫자는 오늘 회전율(거래대금÷시총). 1배=평소, 2~3배↑=평소보다 주인이 크게 바뀐 날(수급 집중·이슈), 0.5배↓=한산"],
   ["52주 신고가","g2","","grp"],["신고가일","g2"],
   {top:"외+기 수급 고점",g:"g3",title:"종목후보의 스마트머니 기간 선택(3개월/6개월/전체) 기준 — 외+기 누적 순매수의 고점 금액·날짜, 고점 대비 현재 차이, 고점 이후 회수율(매집분 대비)",subs:[["금액(억)","외+기 누적 고점(기간 첫날=0)"],["고점일"],["현재-고점(억)","오늘 누적 − 고점 누적"],["회수율","고점 이후 순매도 ÷ 매집분"],["주도","같은 기간 매집 구간(저점→고점)에서 순매수가 가장 큰 주체(외국인·금융투자·투신·연기금·사모·기타기관)"],["추세","주도 주체의 최근 5일·20일 순매수 방향: 매수 추세 · 매수 둔화 · 매도 추세 · 매도 후 재매수 …"]]},
   ["거래량비","g4"],
-  {top:"당일 순매수",g:"g5",nogrp:1,subs:[["외국인"],["기관합계"],["금융투자"],["투신"],["연기금"],["사모"],["개인"],["기타법인"],["프로그램","","grp"]]},
+  {top:"당일 순매수(억)",g:"g5",nogrp:1,subs:[["외국인"],["기관합계"],["금융투자"],["투신"],["연기금"],["사모"],["개인"],["기타법인"],["프로그램","","grp"]]},
   ["ETF","g1","이 종목을 구성종목(상위 30)에 담은 ETF 수 · 우리 DB 등록 ETF 기준"],
   ["26E PER","g1","26E PER = 종가 ÷ 2026 연간 예상 EPS(네이버 증권 컨센서스) · 적자·예상치 없으면 –","grp"],
   ["27E PER","g1","27E PER = 종가 ÷ 2027 연간 예상 EPS(KIS 1곳 추정) · 적자·예상치 없으면 –"]
@@ -10998,8 +11007,8 @@ async function kwOpen(){
 function kwRender(){
   const K=S.kw;if(!K.rows)return;
   const dl=d=>`${d.slice(0,4)===K.dates[K.dates.length-1].slice(0,4)?"":d.slice(2,4)+"."}${+d.slice(5,7)}/${+d.slice(8,10)}`,last=K.dates[K.dates.length-1];
-  const col=(k,lb,tip)=>`<th data-k="${k}" class="sortable${K.sort.k===k?" active":""}"${tip?` title="${tip}"`:""}>${lb}${K.sort.k===k?(K.sort.dir>0?" ▲":" ▾"):""}</th>`;
-  // 오름차순(▲)=dir 1, 내림차순(▾)=dir -1
+  const col=(k,lb,tip)=>`<th data-k="${k}" class="sortable${K.sort.k===k?" active":""}"${tip?` title="${tip}"`:""}>${lb}${K.sort.k===k?(K.sort.dir>0?" ▲":" ▼"):""}</th>`;
+  // 오름차순(▲)=dir 1, 내림차순(▼)=dir -1
   $("#kwHead").innerHTML=`<tr><th class="l">#</th>`+col("name","종목").replace("<th ",'<th style="text-align:left" ')+
     col("r6","6월",`최근 ÷ ${K.d6||""} 계좌수`)+col("r8","8월",`최근 ÷ ${K.d8||""} 계좌수`)+K.dates.map(d=>`<th>${dl(d)}</th>`).join("")+"</tr>";
   const val=(r,k)=>k==="name"?r.name:k==="r6"?r.r6:k==="r8"?r.r8:r.sn[k.slice(1)];
@@ -11169,7 +11178,7 @@ function smHeadMark(){
         renderSm();
       });
     }
-    const k=SM_COLKEY[i];th.querySelector(".smar")?.remove();
+    const k=SM_COLKEY[i];th.querySelector(".smar")?.remove();if(k){th.classList.add("sortable");th.classList.toggle("active",!!(S.smSort&&S.smSort.k===k));}
     if(k&&S.smSort&&S.smSort.k===k)th.insertAdjacentHTML("beforeend",`<span class="smar"> ${S.smSort.dir==="desc"?"▼":"▲"}</span>`);
   });
 }
@@ -12418,7 +12427,7 @@ S.pairSecSort=S.pairSecSort||"avg_change_pct";
 S.pairSecDir=S.pairSecDir||"desc";   // 2026-10-09: 같은 헤더를 다시 누르면 asc/desc 토글
 function pairSecHeadRow(){
   return `<th class="l">#</th><th class="l">업종</th>`+SEC_COLS.map(c=>
-    `<th class="${c.opt?"opt ":""}sortable${c.k===S.pairSecSort?" active":""}" data-key="${c.k}">${c.l}${c.k===S.pairSecSort?(S.pairSecDir==="asc"?" ▴":" ▾"):""}</th>`).join("");
+    `<th class="${c.opt?"opt ":""}sortable${c.k===S.pairSecSort?" active":""}" data-key="${c.k}">${c.l}${c.k===S.pairSecSort?(S.pairSecDir==="asc"?" ▲":" ▼"):""}</th>`).join("");
 }
 function pairSecBodyRows(list){
   return list.length?list.map((s,i)=>`
@@ -16407,7 +16416,7 @@ function trdCodeCard(R){
   const KEY={nm:c=>c.name||trdNm(c.code),bs:c=>(c.buys||0)+(c.sells||0),ba:c=>c.buyAmt,sa:c=>c.sellAmt,rz:c=>c.realized,pct:c=>c.realizedPct??-1e9,qty:c=>c.qty||0,un:c=>c.qty?c.unrealized:-1e12,pl:c=>(c.realized||0)+(c.qty?c.unrealized||0:0)};
   const kf=KEY[C.sort]||KEY.pl;L.sort((a,b)=>{const x=kf(a),y=kf(b);return (typeof x==="string"?x.localeCompare(y,"ko"):x-y)*C.dir;});
   if(!L.length)return wrap(`<div class="faint" style="font-size:12.5px">${C.hold?"보유 중인 종목이 없습니다.":"이 기간 체결이 없습니다."}</div>`);
-  const th=(k,t,l)=>`<th class="${l?"l ":""}${C.sort===k?"on":""}" data-cds="${k}">${t}${C.sort===k?(C.dir<0?" ▾":" ▴"):""}</th>`;
+  const th=(k,t,l)=>`<th class="${l?"l ":""}sortable${C.sort===k?" on active":""}" data-cds="${k}">${t}${C.sort===k?(C.dir<0?" ▼":" ▲"):""}</th>`;
   const won=wonN,sg=v=>(v==null||isNaN(v))?"–":trdSgn(v);
   const rows=L.map(c=>{const op=C.open===c.code,pre=(c.openQty||0)>0&&(c.sells||0)>0;
     return `<tr class="cr${op?" open":""}" data-cdk="${trdEsc(c.code)}"><td class="l"><span class="nm">${op?"▾":"▸"} ${trdEsc(c.name||trdNm(c.code))}</span>${pre?'<span class="tg" title="기간 시작 전에 산 주식을 이 기간에 팔았습니다">기간 전 매수분</span>':""}</td>
