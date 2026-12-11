@@ -504,6 +504,9 @@ select,input[type=date],input[type=number],input[type=text]{width:100%;backgroun
 .grk-t th.sel,.grk-t td.sel{background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .grk-t td.sub{font-size:10.5px;color:var(--ink-3);text-align:left}
 .grk-t .rr{font-size:10.5px;color:var(--ink-3)} .grk-t .rr.top{color:var(--ink);font-weight:700}
+.grk-upd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:-2px 0 10px;padding:8px 10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--grid)}
+.grk-asof{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;font-variant-numeric:tabular-nums}.grk-asof span{white-space:nowrap}.grk-asof .lv{color:var(--warn,#c80);font-weight:650}.grk-asof .cl{color:var(--good);font-weight:650}
+.grk-btns{display:flex;align-items:center;gap:6px;font-size:11.5px}.grk-gh{padding:4px 10px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--ink);text-decoration:none;font-weight:600;white-space:nowrap}.grk-gh:hover{border-color:var(--ink-3)}
 .grk-chip{display:inline-block;margin:0 5px 4px 0;padding:2px 8px;border-radius:12px;background:var(--axis);font-size:11.5px}
 .legend{display:flex;gap:13px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-2);margin-bottom:8px}
 .legend i{display:inline-block;width:11px;height:3px;border-radius:2px;margin-right:6px;vertical-align:2px}
@@ -2056,7 +2059,9 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   <div style="margin:16px 0 40px"><button class="btn ghost" id="eBack">← 이전 화면으로</button></div>
 </section>
 <section id="v-grk" class="hide">
-  <div class="card" style="margin-top:16px"><h3>글로벌 종목 상승률 TOP <span class="r" id="grkAsOf"></span></h3>
+  <div class="card" style="margin-top:16px"><h3>글로벌 종목 상승률 TOP</h3>
+    <div class="grk-upd"><div id="grkAsOf" class="grk-asof"></div>
+      <div class="grk-btns"><span class="faint">업데이트</span><a class="grk-gh" target="_blank" rel="noopener" href="https://github.com/bjkim-pixel/stock-radar-data/actions/workflows/intraday_update.yml" title="GitHub Actions에서 Run workflow를 누르면 한국 주식·ETF 장중 시세를 다시 받습니다">한국 장중 ↗</a><a class="grk-gh" target="_blank" rel="noopener" href="https://github.com/bjkim-pixel/stock-radar-data/actions/workflows/asia_collect.yml" title="홍콩·일본·중국 일봉 수집">아시아 ↗</a><a class="grk-gh" target="_blank" rel="noopener" href="https://github.com/bjkim-pixel/stock-radar-data/actions/workflows/us_collect.yml" title="미국 종목·ETF 일봉 수집">미국 ↗</a></div></div>
     <div class="note" style="margin:0 0 8px">우리 DB에 있는 <b>한국 종목·ETF</b>와 <b>수집한 해외(미국·홍콩·일본·중국) 종목·ETF</b> 안에서의 순위입니다(시장 전체 순위가 아님). 한국과 미국은 지표 점수를 합칠 수 없어 <b>상승률(현지 통화 종가 기준)</b>로만 비교합니다. 상승률은 종목마다 자기 시장의 거래일 기준(오늘=전일 대비, 1주=5거래일, 1개월=21거래일, 3개월=63거래일)이고, 거래량이 없는 날은 빠집니다.</div>
     <div class="dfrow" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="faint" style="font-size:11px;width:34px">기간</span><span class="qf seg" id="grkPer" style="display:inline-flex"><button class="fchip" data-v="r1" aria-pressed="true">오늘</button><button class="fchip" data-v="r5">1주일</button><button class="fchip" data-v="r21">1개월</button><button class="fchip" data-v="r63">3개월</button></span></div>
     <div class="dfrow" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="faint" style="font-size:11px;width:34px">시장</span><span class="qf seg" id="grkMkt" style="display:inline-flex"><button class="fchip" data-v="all" aria-pressed="true">전체</button><button class="fchip" data-v="KR">한국</button><button class="fchip" data-v="US">미국</button><button class="fchip" data-v="HK">홍콩</button><button class="fchip" data-v="JP">일본</button><button class="fchip" data-v="CN">중국</button></span></div>
@@ -16768,13 +16773,34 @@ document.addEventListener("change",e=>{const t=e.target;if(t&&t.closest&&t.close
 S.grk={rows:null,per:"r1",mkt:"all",kind:"all",lev:"show",amt:0,n:50,loading:false};
 const GRK_PL={r1:"오늘",r5:"1주일",r21:"1개월",r63:"3개월"},GRK_P={r1:"p1",r5:"p5",r21:"p21",r63:"p63"};
 async function grkLoad(){
-  const G=S.grk;if(G.rows||G.loading){if(G.rows)grkRender();return;}
+  const G=S.grk;if(G.loading)return;if(G.rows&&Date.now()-(G.at||0)<300e3){grkRender();return;}   // 5분 지나면 다시 받아 기준일·시각을 최신으로
   G.loading=true;
-  try{G.rows=await q("v_global_ret","select=*&limit=2000");}
+  try{G.rows=await q("v_global_ret","select=*&limit=2000");G.at=Date.now();G.asofKey=null;}
   catch(e){console.error("글로벌 상승률",e);$("#grkBody").innerHTML=`<tr><td colspan="6" class="load">불러오지 못했습니다 — ${escH(String(e&&e.message||e).slice(0,220))}</td></tr>`;G.loading=false;return;}
   G.loading=false;
   if(!G.rows.length){$("#grkBody").innerHTML='<tr><td colspan="6" class="load">데이터가 비어 있습니다 — 로그인 상태이거나 v_global_ret 뷰가 아직 적용되지 않았을 수 있습니다</td></tr>';G.rows=null;return;}
   grkRender();
+}
+/* 시장별 기준일 + 실제 수집 시각 + 장중/종가 — 수집 시각이 그 시장 마감 전이면 장중(잠정) 값 */
+const GRK_MK={KR:["한국",15,30,0],JP:["일본",15,30,0],CN:["중국",16,0,0],HK:["홍콩",17,0,0],US:["미국",6,0,1]};   // 마감 시각(KST)·다음날 여부
+async function grkAsOfLoad(all,dm){
+  const G=S.grk,key=Object.entries(dm).map(e=>e.join(":")).join(",");if(G.asofKey===key&&G.asofHtml){$("#grkAsOf").innerHTML=G.asofHtml;return;}
+  const one=async(m,d)=>{
+    try{
+      let r;
+      if(m==="KR")r=(await q("daily_price",`select=collected_at,is_partial&trade_date=eq.${d}&volume=gt.0&order=collected_at.desc&limit=1`))[0];
+      else{const c=all.find(x=>x.mkt===m&&x.last_date===d&&x.kind==="STOCK")||all.find(x=>x.mkt===m&&x.last_date===d);
+        r=c?(await q("us_daily",`select=collected_at&code=eq.${encodeURIComponent(c.code)}&trade_date=eq.${d}&limit=1`))[0]:null;}
+      if(!r||!r.collected_at)return null;
+      const [,hh,mm,nx]=GRK_MK[m],cl=new Date(`${d}T${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}:00+09:00`).getTime()+nx*864e5;
+      const t=new Date(r.collected_at).getTime(),live=r.is_partial===true||t<cl;
+      const md=new Date(t+9*3600e3).toISOString().slice(5,10);
+      return {t:`${md===String(d).slice(5)?"":md+" "}${fmtKstHm(r.collected_at)}`,live};
+    }catch(e){return null;}
+  };
+  const L=await Promise.all(Object.entries(dm).map(async([m,d])=>[m,d,await one(m,d)]));
+  const html=L.map(([m,d,x])=>`<span>${GRK_MK[m][0]} <b>${String(d).slice(5)}</b>${x?` · ${x.t} 수집 <span class="${x.live?"lv":"cl"}">${x.live?"장중":"종가"}</span>`:""}</span>`).join("");
+  G.asofKey=key;G.asofHtml=html;const e=$("#grkAsOf");if(e)e.innerHTML=html;
 }
 function grkRender(){
   const G=S.grk,all=G.rows||[],per=G.per,pp=GRK_P[per];
@@ -16801,7 +16827,8 @@ function grkRender(){
   $("#grkSum").innerHTML=`<div class="faint" style="font-size:11.5px;margin-bottom:4px">대상 ${N(U.length)}종목 중 TOP ${top.length} · 상승 ${ups} · 레버리지·인버스 ${lvN} · ★ = 내 종목</div>`+cs.map(([k,n])=>`<span class="grk-chip">${escH(k)} <b>${n}</b></span>`).join("");
   const dm={};all.forEach(r=>{if(!dm[r.mkt]||r.last_date>dm[r.mkt])dm[r.mkt]=r.last_date;});
   const dl=Object.entries(dm).map(([m,d])=>`${{KR:"한국",US:"미국",HK:"홍콩",JP:"일본",CN:"중국"}[m]} ${String(d).slice(5)}`).join(" · ");
-  $("#grkAsOf").textContent="기준 "+dl;
+  $("#grkAsOf").innerHTML=Object.entries(dm).map(([m,d])=>`<span>${{KR:"한국",US:"미국",HK:"홍콩",JP:"일본",CN:"중국"}[m]} <b>${String(d).slice(5)}</b></span>`).join("");
+  grkAsOfLoad(all,dm);
   $("#grkNote").innerHTML=`순위 변화 = 하루 전 기준 같은 기간 상승률 순위와 비교(▲ 올라감 · ▼ 내려감 · 신규 = 전일 값 없음). 표 속 각 기간 숫자는 현재 필터 대상 안에서의 순위입니다. 해외 상승률은 현지 통화 기준이며 환율 영향은 뺍니다. 레버리지·인버스는 이름과 KIS 배수로 자동 판정합니다. 기준일 ${dl}.`;
 }
 $("#grkPer").addEventListener("seg-change",e=>{S.grk.per=e.detail;grkRender();});

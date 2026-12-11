@@ -80,6 +80,7 @@ def daily(ex, sym, full):
 def main():
     global TOK
     conn = psycopg2.connect(os.environ["SUPABASE_DB_URL"]); conn.autocommit = True; cur = conn.cursor()
+    cur.execute("alter table us_daily add column if not exists collected_at timestamptz; alter table us_daily alter column collected_at set default now(); notify pgrst, 'reload schema'")   # 2026-12-11: 글로벌 상승률 기준 시각(장중/종가) 표시용
     cur.execute(open(os.path.join(HERE, "176_us_stocks.sql"), encoding="utf-8").read())
     TOK = importlib.import_module("72_kis_token").get_token_cached()
     cur.execute("select payload from global_pack where tab='US'")
@@ -145,7 +146,7 @@ def main():
             if vals:
                 execute_values(cur, """insert into us_daily(code,trade_date,open,high,low,close,volume,amount,change_pct,listed_shares) values %s
                   on conflict(code,trade_date) do update set open=excluded.open,high=excluded.high,low=excluded.low,close=excluded.close,
-                  volume=excluded.volume,amount=excluded.amount,change_pct=excluded.change_pct,listed_shares=excluded.listed_shares""", vals)
+                  volume=excluded.volume,amount=excluded.amount,change_pct=excluded.change_pct,listed_shares=excluded.listed_shares,collected_at=now()""", vals)
                 nrows += len(vals)
             d, _ = kget("/uapi/overseas-price/v1/quotations/period-rights", "CTRGT011R",
                         {"RGHT_TYPE_CD": "03", "INQR_DVSN_CD": "02", "INQR_STRT_DT": START,
