@@ -6096,7 +6096,7 @@ for(const [k,fn] of [["Kospi",()=>drawMktIdx("KOSPI")],["Kosdaq",()=>drawMktIdx(
   const g=document.getElementById("mkWin"+k);if(g)g.addEventListener("seg-change",e=>{S.mWin[k]=e.detail;try{fn();}catch(err){console.error(err);}});
 }
 async function loadMarket(){
-  const rows=await q("v_market_overview","select=trade_date,foreign_cum,inst_cum,individual_cum,corp_other_cum&order=trade_date.asc");   // 2026-12-10: 쓰는 컬럼만
+  const rows=await q("v_market_overview","select=trade_date,total_amount,amt_ma20,foreign_cum,inst_cum,individual_cum,corp_other_cum&order=trade_date.asc");   // 2026-12-10: 쓰는 컬럼만(거래대금·MA20은 첫 화면 판정 문구가 씀)
   S.market=rows;                                  // 2025-09-01 ~ 오늘 전체
   drawMktInv();
   const last=S.market.at(-1);
@@ -17893,6 +17893,9 @@ async function boot(){
       .then(em=>{S.etfMap={};em.forEach(e=>S.etfMap[e.code]=e);})
       .catch(e=>{S.etfMap={};console.error("etf_master",e);});
     const pMkt=loadMarket();
+    /* 2026-12-11: 기준일은 가벼운 조회(삼성전자 최신 거래일, 인덱스 1건)로 먼저 정하고 시장 누적(무거운 뷰)은 뒤에서 받음.
+       실패하면 예전처럼 시장 누적의 마지막 날짜를 씀 */
+    const pDate=q("daily_price","select=trade_date&code=eq.005930&close=gt.0&order=trade_date.desc&limit=1").then(r=>r&&r[0]?r[0].trade_date:null).catch(()=>null);
     const pIdx=loadIndex();           // 지수 차트(전체 이력) — 기준일 불필요
     loadRegime();                     // 시장 상태 점수 카드(자체 오류 처리)
     loadMktEvents();                  // 시장 일정 카드(없으면 숨김)
@@ -17902,14 +17905,15 @@ async function boot(){
     $("#dSel").innerHTML=stk.map(s=>`<option value="${s.code}">${s.name}</option>`).join("");
     loadDetailSectors().catch(e=>console.error("업종 필터",e));
     $("#chipUniv").textContent=stk.length;
-    const last=await pMkt;
-    S.date=last.trade_date;
+    S.date=await pDate;
+    if(!S.date)S.date=(await pMkt).trade_date;
+    pMkt.then(l=>{if(l&&l.trade_date&&l.trade_date!==S.date)console.warn("기준일 불일치",S.date,l.trade_date);}).catch(()=>{});
     kwLoadMap();   // 종목 표의 매집 6월·8월 열(백그라운드)
     $("#chipDate").textContent=S.date;
     $("#fDate").value=S.date;
     loadDataStatus().catch(()=>{});
     setInterval(()=>loadDataStatus().catch(()=>{}),5*60*1000); // 5분마다 "기준 시각" 갱신
-    const pRegime=q("market_daily",`select=regime&trade_date=eq.${S.date}&limit=1`).then(md=>{
+    const pRegime=Promise.all([q("market_daily",`select=regime&trade_date=eq.${S.date}&limit=1`),pMkt]).then(([md,last])=>{
       const rg=md[0]?.regime||"–";
       const col=rg==="RISK_ON"?"var(--up)":rg==="RISK_OFF"?"var(--down)":"var(--warn)";
       const kr={RISK_ON:"양호",RISK_OFF:"위험",NEUTRAL:"중립"}[rg]||rg;
