@@ -47,6 +47,16 @@ warn = [f"{r[1]}({KIND[r[0]]} {r[2]}건, 평균 {f(r[4])})" for r in cum if r[2]
 msg = (f"📋 전략별 성적표 · {mon:%m/%d}~{today:%m/%d}\n\n" + block(wk, "이번 주 청산") + "\n\n" + block(cum, "누적(기록 시작 이후)")
        + (f"\n\n참고: 20건 이상인데 평균 손익률이 마이너스 — {', '.join(warn)}" if warn else "")
        + "\n\n손익은 수수료·세금 전. MFE = 산 뒤 최고 평가이익(기록 있는 매매만).")
+try:  # G 규칙 기록용 추적(412_g_shadow.py, 주문 없음)
+    cur.execute("select min(trade_date), max(trade_date), (array_agg(eq order by trade_date desc))[1], (array_agg(kospi_eq order by trade_date desc))[1], "
+                "(array_agg(inv_eq order by trade_date desc))[1], (array_agg(next_mode order by trade_date desc))[1], count(*) filter (where mode='stock'), count(mode) from g_shadow")
+    g = cur.fetchone()
+    if g and g[1]:
+        msg += (f"\n\n🧪 주도주 종가 진입(G) 기록용 추적 {g[0]:%m/%d}~{g[1]:%m/%d}, 주문 없음\n"
+                f"• 누적 {100*(float(g[2])-1):+.2f}% · 코스피 {100*(float(g[3])-1):+.2f}% · 인버스만 {100*(float(g[4])-1):+.2f}%\n"
+                f"• {g[7]}거래일 중 주식 {g[6]}일 · 다음 날 {'주식' if g[5]=='stock' else '인버스' if g[5]=='inverse' else '–'}")
+except Exception as e:
+    print("G 추적 요약 생략:", e)
 print(msg)
 open("auto_scorecard.md", "w").write("```\n" + msg + "\n```\n")
 if not SEND: raise SystemExit
