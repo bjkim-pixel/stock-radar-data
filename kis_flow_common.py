@@ -299,8 +299,10 @@ INSERT INTO daily_price
 VALUES %s
 ON CONFLICT (trade_date,code) DO UPDATE SET
   open=EXCLUDED.open,high=EXCLUDED.high,low=EXCLUDED.low,
-  close=EXCLUDED.close,volume=EXCLUDED.volume,
-  trade_amount=EXCLUDED.trade_amount,market_cap=EXCLUDED.market_cap,
+  close=EXCLUDED.close,
+  volume=CASE WHEN COALESCE(EXCLUDED.volume,0)>0 THEN EXCLUDED.volume ELSE COALESCE(NULLIF(daily_price.volume,0), EXCLUDED.volume) END,
+  trade_amount=CASE WHEN COALESCE(EXCLUDED.trade_amount,0)>0 THEN EXCLUDED.trade_amount ELSE COALESCE(NULLIF(daily_price.trade_amount,0), EXCLUDED.trade_amount) END,
+  market_cap=EXCLUDED.market_cap,
   listed_shares=EXCLUDED.listed_shares,change_pct=EXCLUDED.change_pct,
   source=EXCLUDED.source,is_partial=EXCLUDED.is_partial
 """
