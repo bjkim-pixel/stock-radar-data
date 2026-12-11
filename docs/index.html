@@ -854,7 +854,7 @@ html.hg-g1 .g-g1,html.hg-g2 .g-g2,html.hg-g3 .g-g3,html.hg-g4 .g-g4,html.hg-g5 .
 
   /* 범례·툴팁 */
   .legend{font-size:10.5px;gap:8px}
-  .tip{font-size:10.5px;padding:6px 8px}
+  .tip{font-size:11px;padding:6px 8px}
 
   /* 헤더 브랜드 */
   .brand b{font-size:14px}
@@ -2379,10 +2379,10 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     </div>
     <div class="qf seg" id="gmPerSel" style="margin:0" title="모든 차트의 기간을 한 번에 변경">
       <button class="fchip" data-v="def" aria-pressed="true">기본</button>
-      <button class="fchip" data-v="21" aria-pressed="false">1M</button>
-      <button class="fchip" data-v="63" aria-pressed="false">3M</button>
-      <button class="fchip" data-v="126" aria-pressed="false">6M</button>
-      <button class="fchip" data-v="252" aria-pressed="false">1Y</button>
+      <button class="fchip" data-v="21" aria-pressed="false">1개월</button>
+      <button class="fchip" data-v="63" aria-pressed="false">3개월</button>
+      <button class="fchip" data-v="126" aria-pressed="false">6개월</button>
+      <button class="fchip" data-v="252" aria-pressed="false">1년</button>
     </div>
     </div>
     <div id="gmSum"></div>
@@ -2392,7 +2392,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 
 <section id="v-sector" class="hide">
   <div class="card" id="bigCard" style="margin-top:16px"><h3>대형5 vs 나머지 거래대금 <span class="r" id="bigSub">코스피+코스닥 합계</span></h3>
-    <div class="tl-tabs" id="bigTabs"><button data-n="22">1M</button><button data-n="63" class="on">3M</button><button data-n="126">6M</button><button data-n="250">1Y</button></div>
+    <div class="tl-tabs" id="bigTabs"><button data-n="22">1개월</button><button data-n="63" class="on">3개월</button><button data-n="126">6개월</button><button data-n="250">1년</button></div>
     <div id="bigChips" class="bg-chips"></div>
     <div id="bigDetail" class="faint bg-detail">막대를 누르면 그날 금액·비중이 보입니다</div>
     <div id="bigChart"><div class="load sk" style="height:260px"></div></div>
@@ -3139,6 +3139,47 @@ const LINE_W=1.5;
 const START_D="2025-09-01";
 const SVG="http://www.w3.org/2000/svg";
 const el=(t,a={})=>{const e=document.createElementNS(SVG,t);for(const k in a)e.setAttribute(k,a[k]);return e;};
+/* ══ 차트 글자 크기 고정(2026-12-11 화면 통일 3단계) ══
+   차트 SVG는 viewBox 좌표로 그려서, 글자도 화면 폭에 맞춰 같이 줄고 커졌음
+   (휴대폰은 4~8px로 작고, 넓은 PC 화면은 14px 이상으로 큼).
+   실제로 그려진 폭을 재서 글자 크기를 다시 계산해, 어느 화면에서나
+   작은 글자(눈금·날짜·막대 값)는 11px, 조금 큰 글자는 12px로 보이게 함.
+   - 좌우로 넘치면 9px까지 줄임. 13 이상으로 일부러 키운 글자는 그대로.
+   - 가로세로 비율이 고정되지 않는 차트(preserveAspectRatio="none")는 건드리지 않음.
+   - 그리는 코드는 그대로 두고 그려진 뒤에 글자 크기만 바꿈. */
+const cfTgt=f=>f<=10.5?11:f<=12?12:0;
+const cfVB=s=>{const a=(s.getAttribute("viewBox")||"").trim().split(/[\s,]+/).map(Number);return a.length===4&&a[2]>0&&a[3]>0?{x:a[0],y:a[1],width:a[2],height:a[3]}:null;};
+function chartFit(s,w,h){
+  const vb=cfVB(s);if(!vb||!(w>0))return;
+  if(/^\s*none/.test(s.getAttribute("preserveAspectRatio")||""))return;
+  const k=h>0&&vb.height>0?Math.min(w/vb.width,h/vb.height):w/vb.width;if(!(k>0))return;
+  s._cfK=k;
+  const L=vb.x,R=vb.x+vb.width;
+  s.querySelectorAll("text").forEach(t=>{
+    let f0=t.getAttribute("data-fs0");
+    if(f0==null){f0=parseFloat(t.getAttribute("font-size"));t.setAttribute("data-fs0",f0>0?f0:"x");}
+    f0=+f0;const tg=cfTgt(f0);if(!(f0>0)||!tg)return;
+    let u=tg/k;t.setAttribute("font-size",+u.toFixed(2));
+    if(t.hasAttribute("transform")||t.parentNode!==s&&t.parentNode.closest&&t.parentNode.closest("[transform]"))return;
+    try{const b=t.getBBox();if(!(b.width>0))return;
+      const an=t.getAttribute("text-anchor")||"start";let f=1;
+      if(b.x<L-1&&an!=="start")f=an==="end"?(b.x+b.width-L)/b.width:2*(b.x+b.width/2-L)/b.width;
+      if(b.x+b.width>R+1&&an!=="end")f=Math.min(f,an==="start"?(R-b.x)/b.width:2*(R-b.x-b.width/2)/b.width);
+      if(f<1){f=Math.max(f,9/tg);t.setAttribute("font-size",+(u*f).toFixed(2));}
+    }catch(e){}
+  });
+}
+const cfRO=typeof ResizeObserver==="function"?new ResizeObserver(es=>{for(const e of es){const s=e.target;
+  if(!s.isConnected){cfRO.unobserve(s);s._cf=0;continue;}chartFit(s,e.contentRect.width,e.contentRect.height);}}):null;
+function cfAdd(s){if(!cfRO||s._cf||!cfVB(s))return;
+  if(!s.querySelector("text"))return;s._cf=1;cfRO.observe(s);}
+if(cfRO&&typeof MutationObserver==="function")new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){
+  if(n.nodeType!==1)continue;const tg=n.tagName;
+  if(tg==="svg"){cfAdd(n);continue;}
+  if(n.namespaceURI===SVG&&n.closest){if(tg!=="text"&&!n.getElementsByTagName("text").length)continue;const s=n.closest("svg");if(!s)continue;if(s._cfK){const r=s.getBoundingClientRect();chartFit(s,r.width,r.height);}else cfAdd(s);continue;}
+  if(n.firstElementChild){const l=n.getElementsByTagName("svg");for(let i=0;i<l.length;i++)cfAdd(l[i]);}
+}}).observe(document.documentElement,{childList:true,subtree:true});
+
 const css=v=>getComputedStyle(document.body).getPropertyValue(v).trim();
 // 2026-12-11 화면 통일 1단계: 자료 불러오기 실패 문구 — 흔한 원인은 쉬운 말로, 그 밖은 원문을 짧게
 function loadErr(e){
