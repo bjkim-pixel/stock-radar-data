@@ -1,0 +1,13 @@
+# 복기 2026-12-11
+- 대상 전략: A=intraday-default, C=ignite-default, D=pullback-default
+- 오늘 매도 15건 · 산 종목 조건표 2/2
+- 시간봉 분석 0/0종목(A·C 모두 못 산 종목)
+- 상위 0 평균 None% · 매수 2종목 평균 None% · 포착 0/0 · 진단행 280
+- A 탈락 원인: None
+- C 탈락 원인: None
+- D 탈락 원인: None
+- DB 밖 10종목 
+- Gemini gemini-flash-latest HTTP 503
+- Gemini gemini-flash-latest HTTP 503
+- AI: 오늘 상위 20종목에서 포착된 종목이 없어, 수급 유입 및 눌림목 포착 기준의 민감도를 당분간 추가로 모니터링할 필요가 있습니다.
+- 저장 완료
