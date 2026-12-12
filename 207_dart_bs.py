@@ -107,7 +107,20 @@ if __name__ == "__main__":
                 if ok_rows(rows): R[(y, rc)] = extract(rows)
             if R: return (periods(R), fs), None
         return None, "재무제표 없음"
-    res = {}; skipped = []
+    res = {}; skipped = []; saved = 0
+    eok = lambda v: None if v is None else round(v / 1e8, 1)
+    SQL = """insert into stock_fin_bs(code,period,fs_div,rcept_no,assets,liab,equity,equity_p,cur_assets,cur_liab,cash,debt,ocf,capex,ocf_ttm,capex_ttm) values %s
+          on conflict(code,period) do update set fs_div=excluded.fs_div,rcept_no=excluded.rcept_no,assets=excluded.assets,liab=excluded.liab,equity=excluded.equity,
+            equity_p=excluded.equity_p,cur_assets=excluded.cur_assets,cur_liab=excluded.cur_liab,cash=excluded.cash,debt=excluded.debt,ocf=excluded.ocf,capex=excluded.capex,
+            ocf_ttm=excluded.ocf_ttm,capex_ttm=excluded.capex_ttm,updated_at=now()"""
+    def to_rows(c, P, fs):
+        return [(c, per, fs, o["rcept_no"], *[eok(o[k]) for k in ("assets", "liab", "equity", "equity_p", "cur_assets", "cur_liab", "cash", "debt", "ocf", "capex", "ocf_ttm", "capex_ttm")])
+                for per, o in P.items() if FORCE or (c, per) not in HAVE]
+    buf = []
+    def flush():
+        global saved
+        if MODE == "apply" and buf: execute_values(cur, SQL, buf); saved += len(buf)
+        buf.clear()
     with ThreadPoolExecutor(4) as ex:
         fut = {ex.submit(build, c): (c, n) for c, n in ST}
         for i, f in enumerate(as_completed(fut), 1):
@@ -115,35 +128,26 @@ if __name__ == "__main__":
             try: r, why = f.result()
             except SystemExit: raise
             except Exception as e: r, why = None, f"오류 {type(e).__name__} {e}"
-            if r: res[c] = r
+            if r: res[c] = r; buf.extend(to_rows(c, *r))
             else: skipped.append((c, n, why))
-            if i % 25 == 0: print(i, len(ST), flush=True)
+            if i % 25 == 0: flush(); print(i, len(ST), "저장", saved, flush=True)   # 중간에 멈춰도 그때까지 저장(다음 실행은 이어서)
+    flush()
     names = dict(ST); from collections import Counter
     log(f"# DART 재무상태·현금흐름 ({MODE}) · 대상 {len(ST)} · 계산 {len(res)} · 제외 {len(skipped)}")
     log("기준: " + str(Counter(fs for _, fs in res.values())))
     log("제외 사유: " + str(Counter(w.split(' ')[0] for _, _, w in skipped)))
     log("제외(이미 저장 아님): " + str([(c, n, w) for c, n, w in skipped if w != "이미 저장"][:40]))
-    e = lambda v: None if v is None else round(v / 1e8, 1)
-    rows = []
-    for c, (P, fs) in res.items():
-        for per, o in P.items():
-            if not FORCE and (c, per) in HAVE: continue
-            rows.append((c, per, fs, o["rcept_no"], *[e(o[k]) for k in ("assets", "liab", "equity", "equity_p", "cur_assets", "cur_liab", "cash", "debt", "ocf", "capex", "ocf_ttm", "capex_ttm")]))
+    rows = [r for c, (P, fs) in res.items() for r in to_rows(c, P, fs)]
     log(f"저장할 행 {len(rows)}개 · 영업현금흐름 비어 있는 행 {sum(1 for r in rows if r[12] is None)} · 유동부채 비어 있는 행 {sum(1 for r in rows if r[9] is None)}")
     if len(ST) <= 8:
         for c, (P, fs) in res.items():
             log(f"\n## {names[c]} {c} ({fs})"); last = max(P)
             for per in sorted(P):
                 o = P[per]; dr = (o["liab"] / o["equity"] * 100) if o["liab"] and o["equity"] else None; cr = (o["cur_assets"] / o["cur_liab"] * 100) if o["cur_assets"] and o["cur_liab"] else None
-                log(f"  {per} 자산 {e(o['assets'])} 부채 {e(o['liab'])} 자본 {e(o['equity'])} 부채비율 {dr and round(dr,1)} 유동비율 {cr and round(cr,1)} 현금 {e(o['cash'])} 차입 {e(o['debt'])} OCF {e(o['ocf'])} CAPEX {e(o['capex'])} OCF_TTM {e(o['ocf_ttm'])} CAPEX_TTM {e(o['capex_ttm'])}")
+                log(f"  {per} 자산 {eok(o['assets'])} 부채 {eok(o['liab'])} 자본 {eok(o['equity'])} 부채비율 {dr and round(dr,1)} 유동비율 {cr and round(cr,1)} 현금 {eok(o['cash'])} 차입 {eok(o['debt'])} OCF {eok(o['ocf'])} CAPEX {eok(o['capex'])} OCF_TTM {eok(o['ocf_ttm'])} CAPEX_TTM {eok(o['capex_ttm'])}")
             y, m = int(last[:4]), last[4:]; rc = {v: k for k, v in PER.items()}[m]
             j = api("fnlttSinglIndx.json", corp_code=CC[c], bsns_year=str(y), reprt_code=rc, idx_cl_code="M220000")   # 안정성지표
             got = {r.get("idx_nm"): r.get("idx_val") for r in (j.get("list") or [])}
             log(f"  DART 재무지표({last}, 안정성): 부채비율 {got.get('부채비율')} · 유동비율 {got.get('유동비율')}")
-    if MODE == "apply" and rows:
-        execute_values(cur, """insert into stock_fin_bs(code,period,fs_div,rcept_no,assets,liab,equity,equity_p,cur_assets,cur_liab,cash,debt,ocf,capex,ocf_ttm,capex_ttm) values %s
-          on conflict(code,period) do update set fs_div=excluded.fs_div,rcept_no=excluded.rcept_no,assets=excluded.assets,liab=excluded.liab,equity=excluded.equity,
-            equity_p=excluded.equity_p,cur_assets=excluded.cur_assets,cur_liab=excluded.cur_liab,cash=excluded.cash,debt=excluded.debt,ocf=excluded.ocf,capex=excluded.capex,
-            ocf_ttm=excluded.ocf_ttm,capex_ttm=excluded.capex_ttm,updated_at=now()""", rows)
-        log(f"저장 완료 {len(rows)}행")
+    if MODE == "apply": log(f"저장 완료 {saved}행")
     open("dart_bs.md", "w", encoding="utf-8").write("\n".join(L))
