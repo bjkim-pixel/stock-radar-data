@@ -37,12 +37,13 @@ def owner(rows):
     top = max(ppl, key=lambda r: num(r["trmend_posesn_stock_qota_rt"])) if ppl else None
     return {"rate": rate, "shares": int(sh) if sh is not None else None, "top_nm": top and (top.get("nm") or "").strip(), "top_rate": top and num(top["trmend_posesn_stock_qota_rt"]),
             "stlm": (rows[0].get("stlm_dt") or "")[:10], "rcept_no": rows[0].get("rcept_no")}
-def divs(rows):
+PREF = {"005935": "005930"}   # 우선주 → 같은 회사 보통주 코드(배당은 우선주 주당배당·수익률, 지분 추이는 저장 안 함)
+def divs(rows, knd=("보통주", "")):
     """alotMatter → {연도: 값} (당기·전기·전전기)"""
     def row(pred, knd=None):
         c = [r for r in rows if pred(nz(r.get("se"))) and (knd is None or nz(r.get("stock_knd")) in knd)]
         return c[0] if c else None
-    dps = row(lambda s: "주당현금배당금" in s, ("보통주", "")); yl = row(lambda s: "현금배당수익률" in s, ("보통주", ""))
+    dps = row(lambda s: "주당현금배당금" in s, knd); yl = row(lambda s: "현금배당수익률" in s, knd)
     po = row(lambda s: "현금배당성향" in s and "연결" in s) or row(lambda s: "현금배당성향" in s)
     tt = row(lambda s: "현금배당금총액" in s)
     if not any((dps, yl, po, tt)): return {}
@@ -65,8 +66,12 @@ if __name__ == "__main__":
     cur.execute("select code, stlm_dt::text from gov_owner_hist"); HO = set(cur.fetchall())
     cur.execute("select code, year from stock_div_dart"); HD = set(cur.fetchall())
     def work(code):
-        corp = CC.get(code); o = []; d = {}
+        base = PREF.get(code); corp = CC.get(base or code); o = []; d = {}
         if not corp: return o, d, "corp_code 없음"
+        if base:
+            if FORCE or (code, DY) not in HD:
+                d = divs(js("alotMatter", corp_code=corp, bsns_year=str(DY), reprt_code="11011"), ("우선주",))
+            return o, d, None
         for y, rc in OREP:
             if not FORCE and (code, f"{y}-{END[rc]}") in HO: continue
             rows = js("hyslrSttus", corp_code=corp, bsns_year=str(y), reprt_code=rc)
