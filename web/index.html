@@ -12137,7 +12137,7 @@ function aliRender(){
     const g={};rows.forEach(r=>{const x=g[r.sector]=g[r.sector]||{k:r.sector,L:[],cap:0};x.L.push(r);x.cap+=r.cap||0;});
     const arr=Object.values(g).sort((a,b)=>b.cap-a.cap);
     if(!A.sort)arr.forEach(x=>x.L.sort((a,b)=>(b.cap||0)-(a.cap||0)));
-    arr.forEach(x=>{const f=A.fold.has(x.k);body+=`<tr class="ali-g" data-sec="${trdEsc(x.k)}"><td colspan="${nc}"><span style="position:sticky;left:6px;display:inline-block">${f?"▶":"▼"} <b>${trdEsc(x.k)}</b> <span class="faint">${x.L.length}종목 · 시총 합 ${fmtJo1(x.cap)}</span></span></td></tr>`+(f?"":x.L.map(rowH).join(""));});
+    arr.forEach(x=>{const f=A.fold.has(x.k);body+=`<tr class="ali-g" data-sec="${trdEsc(x.k)}"><td colspan="${nc}"><span style="position:sticky;left:6px;display:inline-block">${f?"▶":"▼"} <b>${trdEsc(x.k)}</b> <span class="faint">${x.L.length}종목 · 시총 합 ${fmtJo1(x.cap)}</span></span></td></tr>`+(f?"":(rn=0,x.L.map(rowH).join("")));});
   }
   $("#aliBody").innerHTML=body;
   $$("#aliBody a.lk").forEach(a=>a.onclick=e=>{e.stopPropagation();go("detail",a.dataset.code);});
