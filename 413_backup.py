@@ -111,4 +111,18 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # 실패 이유가 GitHub 화면(주석)에 바로 보이게 ::error::로 남긴다(비밀번호·접속 주소는 메시지에 넣지 않음)
+    try:
+        main()
+    except SystemExit as e:
+        if e.code not in (0, None):
+            print(f"::error::{e.code}", flush=True)
+        raise
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        msg = f"{type(e).__name__}: {e}".replace("\n", " ")[:300]
+        for k in ("SUPABASE_DB_URL", "BACKUP_PASSWORD"):
+            v = os.environ.get(k)
+            if v: msg = msg.replace(v, "***")
+        print(f"::error::{msg}", flush=True)
+        sys.exit(1)
