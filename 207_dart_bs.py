@@ -73,6 +73,7 @@ def periods(R):
             cum = d[k]; prev = {"11013": None, "11012": (y, "11013"), "11014": (y, "11012"), "11011": (y, "11014")}[rc]
             if rc == "11013": q = cum
             else: pc = R.get(prev, {}).get(k); q = (cum - pc) if (cum is not None and pc is not None) else None
+            if k == "capex" and q is not None and q < 0: q = None   # 누적이 줄면(재분류 등) 분기 값은 비움
             o[k] = q
             if rc == "11011": o[k + "_ttm"] = cum
             else: pa = R.get((y - 1, "11011"), {}).get(k); pv = d[k + "_pv"]; o[k + "_ttm"] = (pa + cum - pv) if None not in (pa, cum, pv) else None
