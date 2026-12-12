@@ -17733,7 +17733,7 @@ function ltTicks(mn,mx){
 /* viewBox를 두지 않음: 전역 chartFit(글자 크기 표준화)이 viewBox 있는 SVG 글자를 1180폭 기준으로 줄여 모바일에서 5px대로 작아지기 때문 — 폭은 컨테이너에서 직접 계산해 그림 */
 function ltChart(o,per,W){
   const pts=ltChartPts(o,per);if(!pts)return"";
-  const H=220,L=44,R=60,T=40,B=30,hd=pts.some(p=>Math.abs(p.tot-p.px)>1e-9),hasDiv=false;
+  const H=220,L=44,R=60,T=40,B=30,hasDiv=pts.some(p=>Math.abs(p.tot-p.px)>1e-9),hd=hasDiv;
   let mn=Math.min(0,...pts.map(p=>hasDiv?Math.min(p.px,p.tot):p.tot)),mx=Math.max(0,...pts.map(p=>hasDiv?Math.max(p.px,p.tot):p.tot));
   const tk=ltTicks(mn,mx);mn=Math.min(mn,tk[0]);mx=Math.max(mx,tk[tk.length-1]);
   const t0=pts[0].t,t1=pts[pts.length-1].t,X=t=>L+(t-t0)/(t1-t0||1)*(W-L-R),Y=v=>T+(1-(v-mn)/(mx-mn||1))*(H-T-B);
@@ -17770,7 +17770,7 @@ function ltCards(groups,per,W){
     const c=ltChart(o,per,W);if(!c)return"";const L=c.last,head=L.tot,cg=o.rf&&o.rf.yrs>=1?o.ctot:null;
     const bd=(o.steady?'<span class="mb lv" title="분기말 주가가 꾸준히 우상향(R²≥0.75)">꾸준</span>':"")+(o.adjBig?'<span class="mb" title="분할·합병(인적분할 등)으로 수정주가가 크게 조정됨 — 신설회사 주식 가치는 반영되지 않아 실제 보유 수익과 다를 수 있음">조정↯</span>':"");
     return `<div class="ltc"><div class="ltc-h"><span class="ltc-n">${i+1}</span><a class="lk" data-ltgo="${o.code}">${escH(o.name)}</a><span class="rr">${o.code}</span>${bd}<span class="ltc-v ${sgn(head)}">${pm(head*100,1)}%</span></div>
-    <div class="ltc-s"><span>${pl} 배당 포함</span>${cg!=null?`<span>연평균 <b class="${sgn(cg)}">${pm(cg*100,1)}%</b></span>`:""}<span>${escH(o.sector)} · ${fmtJo1(o.cap)}</span></div>${c.svg}</div>`;};
+    <div class="ltc-s"><span>${pl} 배당 포함</span>${Math.abs(L.tot-L.px)>1e-9?`<span>주가만 <b class="${sgn(L.px)}">${pm(L.px*100,1)}%</b></span>`:""}${cg!=null?`<span>연평균 <b class="${sgn(cg)}">${pm(cg*100,1)}%</b></span>`:""}<span>${escH(o.sector)} · ${fmtJo1(o.cap)}</span></div>${c.svg}</div>`;};
   return groups.map(([g,it])=>(LT.grp?ltGrpHead(g,it,per,false):"")+it.map(one).join("")).join("");
 }
 function ltGrpHead(g,it,per,tr){
