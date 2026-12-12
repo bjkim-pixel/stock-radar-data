@@ -1434,6 +1434,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="ng" data-g="g4way"><div class="ngh" role="button" tabindex="0" aria-expanded="true">투자 방법</div><div class="ngi">
       <button data-v="etfhub">ETF</button>
       <button data-v="divinv">배당 투자</button>
+      <button data-v="lt">장기 투자</button>
       <button data-v="pair">짝꿍매매</button>
       <button data-v="sw">국면 전략</button></div></div>
     <div class="ng" data-g="g4info"><div class="ngh" role="button" tabindex="0" aria-expanded="true">종목 정보 · 공시</div><div class="ngi">
@@ -2117,6 +2118,17 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div id="grkSum" style="margin:8px 0 4px"></div>
     <div class="tw tw-scroll"><table class="grk-t"><thead><tr><th class="l">#</th><th class="l">종목</th><th data-p="r1">오늘</th><th data-p="r5">1주</th><th data-p="r21">1개월</th><th data-p="r63">3개월</th></tr></thead><tbody id="grkBody"><tr><td colspan="6" class="load sk"></td></tr></tbody></table></div>
     <div class="note" style="margin-top:8px" id="grkNote"></div></div>
+</section>
+<section id="v-lt" class="hide">
+  <div class="card" style="margin-top:16px"><h3>장기 투자 <span class="r" id="ltSub"></span></h3>
+    <div class="note" style="margin:0 0 8px">한국 시가총액 상위 100종목을 <b>분기말 종가(3·6·9·12월 말)</b>로 이어 5년 가까운 장기 성과를 봅니다. <b>N년 = (올해−N)년 12월 말 종가 → 현재가</b>이고, 상장이 늦은 종목은 가능한 구간만 계산합니다(없으면 –). <b>주가 수익률</b>은 가격만, <b>배당 포함</b>은 그 기간에 배당락일이 지난 주당배당금을 단순 합산해 더합니다(재투자·세금 제외). 가격은 액면분할·무상증자 등을 반영한 <b>수정주가(KIS 월봉)</b>입니다. 종목은 고정 100개이며 과거 성과로 미래를 보장하지 않습니다(현재 시총 상위만 보므로 오른 종목이 많이 포함된 <b>생존 편향</b>이 있습니다).</div>
+    <div class="dfrow" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="faint" style="font-size:11px;width:48px">수익률</span><span class="qf seg" id="ltBasis" style="display:inline-flex"><button class="fchip" data-ltk="basis" data-v="tot" aria-pressed="true">배당 포함</button><button class="fchip" data-ltk="basis" data-v="px">주가만</button></span></div>
+    <div class="dfrow" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="faint" style="font-size:11px;width:48px">정렬</span><span class="qf seg" id="ltPer" style="display:inline-flex"><button class="fchip" data-ltk="per" data-v="1" aria-pressed="false">1년</button><button class="fchip" data-ltk="per" data-v="2" aria-pressed="false">2년</button><button class="fchip" data-ltk="per" data-v="3" aria-pressed="false">3년</button><button class="fchip" data-ltk="per" data-v="4" aria-pressed="false">4년</button><button class="fchip" data-ltk="per" data-v="5" aria-pressed="true">5년</button><button class="fchip" data-ltk="per" data-v="f" aria-pressed="false">전체</button><button class="fchip" data-ltk="per" data-v="c" aria-pressed="false">연평균</button></span></div>
+    <div class="dfrow" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="faint" style="font-size:11px;width:48px">보기</span><span class="qf seg" id="ltTop" style="display:inline-flex"><button class="fchip" data-ltk="top" data-v="100" aria-pressed="true">전체</button><button class="fchip" data-ltk="top" data-v="50" aria-pressed="false">TOP 50</button><button class="fchip" data-ltk="top" data-v="20" aria-pressed="false">TOP 20</button></span><button class="fchip" id="ltSteady" type="button" data-ltk="steady" aria-pressed="false" title="분기말 주가가 일정하게 우상향한 종목만(추세 일관성 R²≥0.75, 8개 분기 이상)">꾸준한 우상향만</button><input id="ltQ" class="df" placeholder="종목명·코드" style="flex:1 1 110px;min-width:100px;max-width:180px;height:30px;font-size:12px"></div>
+    <div class="dfrow" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="faint" style="font-size:11px;width:48px">업종</span><span id="ltSec" style="display:inline-flex;flex-wrap:wrap;gap:5px"></span></div>
+    <div id="ltSum" style="margin:8px 0 4px"></div>
+    <div class="tw tw-scroll"><table class="grk-t lt-t"><thead><tr><th class="l">#</th><th class="l">종목</th><th data-p="1">1년</th><th data-p="2">2년</th><th data-p="3">3년</th><th data-p="4">4년</th><th data-p="5">5년</th><th data-p="f">전체</th><th data-p="c">연평균</th><th>추이</th><th>우상향</th></tr></thead><tbody id="ltBody"><tr><td colspan="11" class="load sk"></td></tr></tbody></table></div>
+    <div class="note" style="margin-top:8px" id="ltNote"></div></div>
 </section>
 <section id="v-f13" class="hide">
   <div class="card" style="margin-top:16px"><h3>미국 13F 공시 <span class="r" id="f13Sub"></span></h3>
@@ -6031,7 +6043,7 @@ function go(v,detailCode){
    $$("#tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.v===sel));
    if(typeof navCount==="function")navCount(sel);}
   if(typeof navSync==="function")navSync();
-  ["proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","perf","perf2","ai","journal","sw","live","lall","pushlog","fw","semi","trade","trend","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","f13","divinv","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
+  ["proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","perf","perf2","ai","journal","sw","live","lall","pushlog","fw","semi","trade","trend","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","f13","divinv","lt","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
   wideSet(v==="scr"||v==="trend"||v==="allinfo"||v==="wtrec"||v==="dart"||v==="today"||v==="fav"||v==="sm"||v==="pe"||v==="acc"||(v==="trade"&&(TRD.pane==="plan"||TRD_ORDER_P.includes(TRD.pane))));setPageW();setTimeout(setPageW,400);   // 폭 넓은 표 화면에서만 가로 숨김 해제
   scrollTo(0,0);
   // 2026-09-19: 다른 메뉴에서 종목명을 클릭하면 예전엔 go("detail") 안에서
@@ -6071,6 +6083,7 @@ function go(v,detailCode){
   if(v==="grk")grkLoad();
   if(v==="f13")f13Load();
   if(v==="divinv")divInvLoad();
+  if(v==="lt")ltLoad();
   if(v==="ovs"){const c=detailCode||S.ovs.code||"NVDA";if(c!==S.ovs.code||detailCode||!S.ovs.d.length)ovsLoad(c);}
   if(v==="proc")procEnter();
   if(v==="gm"&&!S.gmEntered){S.gmEntered=true;loadGlobal().catch(e=>{console.error(e);S.gmEntered=false;});}
@@ -17629,7 +17642,100 @@ document.addEventListener("change",e=>{
   if(i==="dvSort")DV.sort=e.target.value;else if(i==="dvTax")DV.tax=+e.target.value;else if(i==="dvEtf")DV.etf=e.target.checked;else if(i==="dvNext")DV.nextOnly=e.target.checked;else return;
   if(DV.rows)dvRender();
 });
-const VIEW_IDS=["lall","pushlog","review","semi","seclog","etfhub","etf","ovs","grk","f13","divinv","trend","allinfo","wtrec","gapbet","wtgap","dart","proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","perf","perf2","ai","journal","trade","trplan","trhold","trhist","trauto"];
+/* ══ 장기 투자 (2026-12-12): 시총 상위 100종목 × 분기말 수정주가(KIS 월봉) + 배당 → 1~5년·전체·연평균 수익률 ══ */
+const LT={rows:null,per:"5",basis:"tot",sec:"all",top:"100",steady:false,q:"",open:null,loading:false,asof:null};
+const LT_P=["1","2","3","4","5","f","c"];
+function ltCalc(s,qs,ds){
+  const a=qs.slice().sort((x,y)=>x.ym<y.ym?-1:1).map(r=>({ym:r.ym,d:String(r.price_date),p:+r.close_adj,raw:r.close_raw==null?null:+r.close_raw})).filter(r=>r.p>0);
+  if(a.length<3)return null;
+  const now=a.reduce((m,r)=>r.d>m.d?r:m,a[0]),Y=+now.d.slice(0,4),by={};a.forEach(r=>by[r.ym]=r);
+  const dv=ds.map(d=>({ex:String(d.ex_date||d.record_date),v:(+d.dps||0)*(+d.adj_factor||1)}));
+  const ret=b=>{if(!b||b.d>=now.d)return null;let sum=0;dv.forEach(x=>{if(x.ex>b.d&&x.ex<=now.d)sum+=x.v;});
+    return {px:now.p/b.p-1,tot:(now.p+sum)/b.p-1,yrs:(Date.parse(now.d)-Date.parse(b.d))/31557600000};};
+  const o={code:s.code,name:s.name,sector:s.sector||"기타",cap:+s.cap_eok,rank:+s.rank,now:now.p,nowD:now.d,ser:a,
+    adjBig:a.some(r=>r.raw&&Math.abs(r.p/r.raw-1)>0.05)};
+  for(let n=1;n<=5;n++)o["r"+n]=ret(by[(Y-n)+"12"]);
+  o.rf=ret(a[0]);o.firstYm=a[0].ym;
+  if(o.rf&&o.rf.yrs>=1){o.cpx=Math.pow(1+o.rf.px,1/o.rf.yrs)-1;o.ctot=Math.pow(1+o.rf.tot,1/o.rf.yrs)-1;}
+  const n=a.length;let ups=0,mx=a[0].p,mdd=0;
+  for(let i=1;i<n;i++){if(a[i].p>a[i-1].p)ups++;mx=Math.max(mx,a[i].p);mdd=Math.min(mdd,a[i].p/mx-1);}
+  const xs=a.map((_,i)=>i),ys=a.map(r=>Math.log(r.p)),mxn=(n-1)/2,myn=ys.reduce((x,y)=>x+y,0)/n;
+  let sxy=0,sxx=0,syy=0;for(let i=0;i<n;i++){sxy+=(xs[i]-mxn)*(ys[i]-myn);sxx+=(xs[i]-mxn)**2;syy+=(ys[i]-myn)**2;}
+  const slope=sxx?sxy/sxx:0;o.rsq=(sxx&&syy)?(sxy*sxy)/(sxx*syy):0;o.upRatio=ups/(n-1);o.mdd=mdd;o.slopeY=Math.exp(slope*4)-1;
+  o.steady=n>=8&&slope>0&&o.rsq>=0.75;
+  return o;
+}
+async function ltLoad(){
+  if(LT.rows){ltRender();return;}
+  if(LT.loading)return;LT.loading=true;
+  try{
+    const pg=async(t,sel,order)=>{const out=[];for(let off=0;off<30000;off+=1000){const part=await q(t,`select=${sel}&order=${order}&limit=1000&offset=${off}`);out.push(...part);if(part.length<1000)break;}return out;};
+    const [st,qt,dv]=await Promise.all([pg("lt_stock","code,name,sector,rank,cap_eok,base_date","rank.asc"),pg("lt_quarter","code,ym,price_date,close_adj,close_raw","code.asc,ym.asc"),pg("lt_div","code,record_date,dps,adj_factor,ex_date","code.asc,record_date.asc")]);
+    const bq={},bd={};qt.forEach(r=>(bq[r.code]=bq[r.code]||[]).push(r));dv.forEach(r=>(bd[r.code]=bd[r.code]||[]).push(r));
+    LT.rows=st.map(s=>ltCalc(s,bq[s.code]||[],bd[s.code]||[])).filter(Boolean);
+    LT.divs=bd;LT.asof=LT.rows.reduce((m,o)=>o.nowD>m?o.nowD:m,"");
+    LT.loading=false;
+  }catch(e){console.error("장기 투자",e);LT.loading=false;$("#ltBody").innerHTML='<tr><td colspan="11" class="load">불러오지 못했습니다 — 잠시 후 다시 열어 주세요</td></tr>';return;}
+  ltRender();
+}
+function ltVal(o,p){const B=LT.basis==="tot"?"tot":"px";
+  if(p==="c")return o[B==="tot"?"ctot":"cpx"];
+  const r=p==="f"?o.rf:o["r"+p];return r?r[B]:null;}
+function ltSpark(o){
+  const a=o.ser,w=64,h=20,mn=Math.min(...a.map(r=>r.p)),mx=Math.max(...a.map(r=>r.p)),sp=mx-mn||1;
+  const pts=a.map((r,i)=>`${(i/(a.length-1)*w).toFixed(1)},${(h-1-(r.p-mn)/sp*(h-2)).toFixed(1)}`).join(" ");
+  const up=a[a.length-1].p>=a[0].p;
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="vertical-align:middle"><polyline points="${pts}" fill="none" stroke="var(--${up?"up":"down"})" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+function ltDetail(o){
+  const a=o.ser,W=520,H=150,mn=Math.min(...a.map(r=>r.p)),mx=Math.max(...a.map(r=>r.p)),sp=mx-mn||1;
+  const X=i=>(6+i/(a.length-1)*(W-12)).toFixed(1),Yv=p=>(H-8-(p-mn)/sp*(H-18)).toFixed(1);
+  const pts=a.map((r,i)=>`${X(i)},${Yv(r.p)}`).join(" "),up=a[a.length-1].p>=a[0].p;
+  const dv=LT.divs[o.code]||[],qd={};
+  dv.forEach(d=>{const ex=String(d.ex_date||d.record_date),ym=ex.slice(0,4)+ex.slice(5,7);const mo=+ex.slice(5,7),qm=Math.ceil(mo/3)*3,k=ex.slice(0,4)+String(qm).padStart(2,"0");qd[k]=(qd[k]||0)+(+d.dps||0)*(+d.adj_factor||1);});
+  const rows=a.map((r,i)=>{const pr=i?r.p/a[i-1].p-1:null,dd=qd[r.ym]||0;
+    return `<tr><td class="l">${r.ym.slice(0,4)}.${r.ym.slice(4)}${i===a.length-1?" (현재)":""}</td><td>${N(r.p)}</td><td class="${pr==null?"":sgn(pr)}">${pr==null?"–":pm(pr*100,1)+"%"}</td><td>${dd>0?N(dd,0):"–"}</td></tr>`;}).reverse().join("");
+  const vw=Math.max(260,(($("#v-lt .tw")||{}).clientWidth||360)-14);
+  return `<div style="position:sticky;left:0;white-space:normal;width:${vw}px;max-width:100%;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;padding:6px 2px">
+    <div style="flex:1 1 300px;min-width:240px"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block"><polyline points="${pts}" fill="none" stroke="var(--${up?"up":"down"})" stroke-width="2" stroke-linejoin="round"/></svg>
+      <div class="faint" style="font-size:11px;display:flex;justify-content:space-between"><span>${a[0].ym.slice(0,4)}.${a[0].ym.slice(4)} ${N(a[0].p)}</span><span>최저 ${N(mn)} · 최고 ${N(mx)}</span><span>${N(o.now)}</span></div>
+      <div style="font-size:12px;margin-top:6px">분기 상승 비율 <b>${N(o.upRatio*100,0)}%</b> · 최대낙폭(분기말 기준) <b class="down">${N(o.mdd*100,1)}%</b> · 추세 일관성 R² <b>${N(o.rsq,2)}</b> · 추세 연 <b class="${sgn(o.slopeY)}">${pm(o.slopeY*100,1)}%</b></div></div>
+    <div style="flex:1 1 220px;min-width:200px;max-height:220px;overflow:auto"><table class="grk-t" style="font-size:11px"><thead><tr><th class="l">분기말</th><th>종가</th><th>분기 등락</th><th>배당(주당)</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function ltRender(){
+  const A=LT.rows;if(!A)return;
+  const val=ltVal,per=LT.per,qs=LT.q.trim().toLowerCase();
+  const secCnt={};A.forEach(o=>secCnt[o.sector]=(secCnt[o.sector]||0)+1);
+  $("#ltSec").innerHTML=[["all","전체",A.length]].concat(Object.entries(secCnt).sort((a,b)=>b[1]-a[1]).map(([k,n])=>[k,k,n])).map(([k,lb,n])=>`<button class="fchip" data-ltk="sec" data-v="${escH(k)}" aria-pressed="${LT.sec===k}" style="font-size:11px">${escH(lb)} ${n}</button>`).join("");
+  $$("#ltBasis .fchip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===LT.basis));$$("#ltPer .fchip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===per));$$("#ltTop .fchip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===LT.top));
+  $("#ltSteady").setAttribute("aria-pressed",LT.steady);
+  const RM={};LT_P.forEach(p=>{const m={};A.filter(o=>val(o,p)!=null).sort((x,y)=>val(y,p)-val(x,p)).forEach((o,i)=>m[o.code]=i+1);RM[p]=m;});
+  let list=A.filter(o=>(LT.sec==="all"||o.sector===LT.sec)&&(!LT.steady||o.steady)&&(!qs||o.name.toLowerCase().includes(qs)||o.code.includes(qs))&&val(o,per)!=null).sort((x,y)=>val(y,per)-val(x,per));
+  const total=list.length;if(LT.top!=="100")list=list.slice(0,+LT.top);
+  const cell=(o,p)=>{const v=val(o,p),rk=RM[p][o.code],c=p===per?' class="sel"':"";
+    return v==null?`<td${c}><span class="rr">–</span></td>`:`<td${c}><span class="${sgn(v)}">${pm(v*100,1)}%</span><br><span class="rr${rk&&rk<=10?" top":""}">${rk}위</span></td>`;};
+  $("#ltBody").innerHTML=list.length?list.map((o,i)=>{
+    const op=LT.open===o.code;
+    const bd=(o.steady?'<span class="mb lv" title="분기말 주가가 꾸준히 우상향(R²≥0.75)">꾸준</span>':"")+(o.adjBig?'<span class="mb" title="분할·합병 등으로 수정주가가 크게 조정된 종목 — 체감 수익률과 다를 수 있음">조정↯</span>':"");
+    return `<tr class="ltr" data-c="${o.code}" style="cursor:pointer"><td class="l rk"><b>${i+1}</b></td><td class="l"><a class="lk" data-ltgo="${o.code}">${escH(o.name)}</a><br><span class="rr">${o.code} · ${escH(o.sector)} · ${fmtJo1(o.cap)}${o.firstYm>"202103"?" · "+o.firstYm.slice(0,4)+"."+o.firstYm.slice(4)+"~":""}</span></td>${LT_P.map(p=>cell(o,p)).join("")}<td>${ltSpark(o)}</td><td>${bd||"<span class='rr'>–</span>"}<br><span class="rr">R² ${N(o.rsq,2)}</span></td></tr>`
+      +(op?`<tr class="ltd"><td colspan="11">${ltDetail(o)}</td></tr>`:"");}).join(""):'<tr><td colspan="11" class="load">조건에 맞는 종목이 없습니다</td></tr>';
+  $$("#v-lt thead th[data-p]").forEach(th=>th.classList.toggle("sel",th.dataset.p===per));
+  const ups=list.filter(o=>val(o,per)>0).length,med=(()=>{const v=list.map(o=>val(o,per)).sort((a,b)=>a-b);return v.length?v[Math.floor(v.length/2)]:null;})();
+  const pl={1:"1년",2:"2년",3:"3년",4:"4년",5:"5년",f:"전체",c:"연평균"}[per];
+  $("#ltSum").innerHTML=`<div class="faint" style="font-size:11px">${pl} 기준 ${N(total)}종목 중 ${LT.top==="100"?"전체":"TOP "+LT.top} · 상승 ${ups}종목 · 중앙값 <b class="${sgn(med)}">${med==null?"–":pm(med*100,1)+"%"}</b> · ${LT.basis==="tot"?"배당 포함":"주가만"} · 순위는 100종목 전체 기준</div>`;
+  $("#ltSub").textContent=`기준일 ${LT.asof} · 분기말 ${A[0].ser.length>0?"2021-03~":""}`;
+  $("#ltNote").innerHTML=`<b>꾸준</b> = 분기말 주가의 로그 추세선 설명력(R²)이 0.75 이상이고 기울기가 양수(8개 분기 이상). 수익률이 높아도 한두 번의 급등이면 꾸준으로 보지 않습니다. <b>조정↯</b> = 분할·합병·유상증자 등으로 수정주가가 5% 넘게 조정된 적이 있는 종목(실제 보유 수익과 다를 수 있음). 현재가는 KIS 월봉의 가장 최근 종가라 다른 화면의 종가와 1~2% 다를 수 있습니다(대체거래소 포함 여부 차이). 종목을 누르면 분기별 종가·배당이 펼쳐지고, 종목명을 누르면 종목상세로 갑니다. 분기말 값만 있어 중간의 고점·저점은 반영되지 않습니다.`;
+}
+document.addEventListener("click",e=>{
+  const t=e.target;if(!t.closest||!t.closest("#v-lt"))return;
+  const g=t.closest("a[data-ltgo]");if(g){e.preventDefault();e.stopPropagation();go("detail",g.dataset.ltgo);return;}
+  const b=t.closest("[data-ltk]");
+  if(b){const k=b.dataset.ltk;if(k==="steady")LT.steady=!LT.steady;else LT[k]=b.dataset.v;if(k==="sec"||k==="top"||k==="per"||k==="basis"||k==="steady")LT.open=null;ltRender();return;}
+  if(t.closest("tr.ltd"))return;
+  const tr=t.closest("tr.ltr");if(tr){LT.open=LT.open===tr.dataset.c?null:tr.dataset.c;ltRender();}
+});
+document.addEventListener("input",e=>{if(e.target.id==="ltQ"){LT.q=e.target.value;LT.open=null;ltRender();}});
+const VIEW_IDS=["lall","pushlog","review","semi","seclog","etfhub","etf","ovs","grk","f13","divinv","lt","trend","allinfo","wtrec","gapbet","wtgap","dart","proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","perf","perf2","ai","journal","trade","trplan","trhold","trhist","trauto"];
 function setHash(v,code){
   const h="#"+(DESK_V.test(v)?v.replace("-","/"):v)+(code?"/"+code:"");   // 매매 화면: #paper/order · #real/auto
   if(location.hash!==h)history.pushState(null,"",h);

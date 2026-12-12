@@ -1,4 +1,4 @@
-name: "[수집] 장기 투자 데이터(시총 100종목 분기말 종가·배당) | 매주 토 | KIS"
+name: "[수집] 장기 투자 데이터(시총 100종목 분기말 종가·배당) | 평일 21:00 종가 · 토 21:30 전체 | KIS"
 # 기존 daily_price·stock_dividends 는 건드리지 않고 lt_* 테이블에만 씁니다. 수정주가라 분할 등이 생기면 매주 다시 받아 과거값을 고칩니다.
 on:
   workflow_dispatch:
@@ -13,7 +13,8 @@ on:
         description: '1이면 100종목 목록을 최신 시총으로 다시 만듦(기본: 고정 유지)'
         default: ''
   schedule:
-    - cron: '30 12 * * 6'   # 토 21:30 KST
+    - cron: '0 12 * * 1-5'   # 평일 21:00 KST — 최신 종가(현재가)만 갱신
+    - cron: '30 12 * * 6'    # 토 21:30 KST — 분기말 종가·배당 전체(분할 등 수정주가 보정)
 permissions:
   contents: write
 concurrency:
@@ -33,7 +34,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: pip install psycopg2-binary requests
-      - run: python 414_lt_collect.py "${{ github.event.inputs.mode || 'all' }}" "${{ github.event.inputs.limit || '0' }}"
+      - run: python 414_lt_collect.py "${{ github.event.inputs.mode || (github.event.schedule == '30 12 * * 6' && 'all') || 'prices' }}" "${{ github.event.inputs.limit || '0' }}"
       - name: Publish report
         if: always()
         uses: ./.github/actions/publish-report
