@@ -55,8 +55,9 @@ def monthly(code, adj):
                 params={"FID_COND_MRKT_DIV_CODE": "J", "FID_INPUT_ISCD": code, "FID_INPUT_DATE_1": START, "FID_INPUT_DATE_2": TODAY.strftime("%Y%m%d"), "FID_PERIOD_DIV_CODE": "M", "FID_ORG_ADJ_PRC": str(adj)}).json()
         except Exception: time.sleep(1.5); continue
         if j.get("rt_cd") != "0":
-            if "초당" in str(j.get("msg1", "")): time.sleep(1.2); continue
-            raise RuntimeError(str(j.get("msg1")))
+            time.sleep(1.5)
+            if _ == 3: raise RuntimeError(str(j.get("msg1")))
+            continue
         for r in j.get("output2") or []:
             d = r.get("stck_bsop_date"); c = num(r.get("stck_clpr"))
             if d and c and c > 0: out[d[:6]] = (dt.datetime.strptime(d, "%Y%m%d").date(), c)
