@@ -906,6 +906,16 @@ a.gm-el{font-weight:400;color:var(--ink)}
 a.gm-tl{cursor:pointer;color:var(--ink);font-weight:650;text-decoration:underline dotted}
 .gm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .gm-grid.etf{grid-template-columns:repeat(auto-fill,minmax(155px,1fr))}
+.em-wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px}
+@media(max-width:860px){.em-wrap{grid-template-columns:1fr}}
+.em-sub{font-size:12px;font-weight:700;color:var(--ink-3);margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.em-sub b{color:var(--ink);font-size:13px}.em-kpi{font-size:12px;color:var(--ink-3);margin:2px 0 8px}.em-kpi b{font-size:18px;font-variant-numeric:tabular-nums}
+.em-mbtn{cursor:pointer}.em-mbtn:hover rect.bg{fill:var(--surface-2)}
+.em-rows{display:flex;flex-direction:column;gap:3px}.em-r{display:grid;grid-template-columns:92px minmax(0,1fr) 58px;align-items:center;gap:6px;font-size:12px}
+.em-r a{color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}.em-r a:hover{text-decoration:underline}
+.em-r .bw{position:relative;height:14px}.em-r .bw i{position:absolute;top:1px;height:12px;border-radius:2px}.em-r .bw s{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--border)}
+.em-r .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}
+.em-tabs{display:flex;gap:4px}.em-tabs button{font-size:11px;padding:2px 8px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--ink-3);cursor:pointer}.em-tabs button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .gm-c{border:1px solid var(--border);border-radius:8px;padding:6px 8px 4px;background:var(--surface);cursor:pointer;min-width:0}
 .gm-c.hot-up{background:color-mix(in srgb,var(--up) 10%,var(--surface))}
 .gm-c.hot-dn{background:color-mix(in srgb,var(--down) 10%,var(--surface))}
@@ -9149,6 +9159,84 @@ function gmHist(p,it){
   }).join("");
   return `<div class="gm-hist">${html}</div>`;
 }
+
+/* ── 이머징 마켓 펀드 주요 종목(FT·Copley 2026: 연초~10월 수익 기여 상위·하위) 월봉 상승률 — 글로벌 주식 탭 맨 위 (2026-12-12)
+   수집 가능한 10종목만(미디어텍·BCA·Naspers 는 KIS 미지원). 합계 = 동일가중(그달 종목 수익률 평균), 현지 통화 기준 */
+const EM_BASKET=[
+  {code:"005930",nm:"삼성전자",kr:1},{code:"TSM",nm:"TSMC(ADR)"},{code:"000660",nm:"SK하이닉스",kr:1},{code:"402340",nm:"SK스퀘어",kr:1},
+  {code:"NU",nm:"누 홀딩스"},{code:"TCOM",nm:"트립닷컴(ADR)"},{code:"300750.SZ",nm:"CATL"},{code:"HDB",nm:"HDFC은행(ADR)"},{code:"BABA",nm:"알리바바(ADR)"},{code:"0700.HK",nm:"텐센트"}];
+const EM_FROM="2026-01";
+S.em=S.em||{sel:"ytd"};
+async function emLoad(){
+  const E=S.em;if(E.data&&Date.now()-E.at<600e3)return E.data;if(E.p)return E.p;
+  E.p=(async()=>{
+    const rows=await Promise.all(EM_BASKET.map(b=>(b.kr
+      ?q("daily_price",`select=trade_date,close&code=eq.${b.code}&trade_date=gte.2025-12-01&close=gt.0&order=trade_date.asc&limit=500`)
+      :q("us_daily",`select=trade_date,open,close&code=eq.${encodeURIComponent(b.code)}&trade_date=gte.2025-12-01&close=gt.0&order=trade_date.asc&limit=500`)).catch(()=>[])));
+    const st=EM_BASKET.map((b,i)=>{
+      const r=(rows[i]||[]).map(x=>({d:String(x.trade_date),o:+x.open||null,c:+x.close})).filter(x=>x.c>0);
+      const me={};r.forEach(x=>{me[x.d.slice(0,7)]=x.c;});   // 월말(그달 마지막) 종가
+      const dec=r.filter(x=>x.d<"2026-01-01").at(-1),f26=r.find(x=>x.d>="2026-01-01");
+      const base0=dec?dec.c:(f26&&(f26.o||f26.c));   // 1월 기준: 25년 말 종가, 없으면(해외) 첫 거래일 시가
+      return {...b,me,base0,last:r.at(-1),baseKind:dec?"close":"open"};
+    });
+    const months=[...new Set(st.flatMap(x=>Object.keys(x.me)))].filter(m=>m>=EM_FROM).sort();
+    st.forEach(x=>{x.m={};let prev=x.base0;months.forEach(m=>{const c=x.me[m];if(c!=null&&prev>0){x.m[m]=(c/prev-1)*100;prev=c;}});x.ytd=x.last&&x.base0>0?(x.last.c/x.base0-1)*100:null;});
+    const bm=months.map(m=>{const v=st.map(x=>x.m[m]).filter(v=>v!=null);return {m,v:v.length?v.reduce((a,b)=>a+b,0)/v.length:null,n:v.length};});
+    let cum=1;bm.forEach(x=>{if(x.v!=null)cum*=1+x.v/100;x.cum=(cum-1)*100;});
+    E.data={st,months,bm,asOf:st.map(x=>x.last&&x.last.d).filter(Boolean).sort().at(-1)};E.at=Date.now();E.p=null;return E.data;
+  })().catch(e=>{E.p=null;throw e;});
+  return E.p;
+}
+function emMonthChart(D){
+  // 실제 그려질 폭에 맞춰 viewBox 를 잡아 글씨가 모바일에서도 같은 크기(px)로 보이게
+  const hw=($("#emBasket")||{}).clientWidth||560,W=Math.round(Math.max(300,Math.min(640,hw>860?(hw-14)*1.15/2.15-4:hw-34)));
+  const B=D.bm,H=260,PL=38,PR=4,PT=28,PB=42,n=B.length;   // 글씨는 12보다 크게: 사이트 공통 글씨 맞춤(chartFit)이 12 이하만 줄이므로, 폭 1:1 차트는 그대로 둔다if(!n)return "";
+  const vs=B.map(x=>x.v).filter(v=>v!=null),hi=Math.max(0,...vs),lo=Math.min(0,...vs),rg=(hi-lo)||1;
+  const Y=v=>PT+(hi-v)/rg*(H-PT-PB),bw=(W-PL-PR)/n,y0=Y(0);
+  const CU=css("--up")||"#d33",CD=css("--down")||"#27c",CG=css("--grid")||"#e5e5e5",C2=css("--ink-3")||"#888";
+  let g="";
+  niceTicks(lo,hi,4).forEach(t=>{const y=Y(t);if(y<PT-2||y>H-PB+2)return;g+=`<line x1="${PL}" x2="${W-PR}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${CG}" ${t===0?"":'stroke-dasharray="3 4"'}/><text x="${PL-5}" y="${(y+4).toFixed(1)}" font-size="12.2" fill="${C2}" text-anchor="end">${t>0?"+":""}${N(t,0)}%</text>`;});
+  const cur=D.asOf&&D.asOf.slice(0,7);
+  B.forEach((x,i)=>{const cx=PL+i*bw,w=Math.min(34,bw*0.62),xx=cx+(bw-w)/2,on=S.em.sel===x.m;
+    let bar="",lab="";
+    if(x.v!=null){const y=Y(x.v),h=Math.max(1,Math.abs(y-y0));bar=`<rect x="${xx.toFixed(1)}" y="${Math.min(y,y0).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${x.v>=0?CU:CD}" opacity="${S.em.sel==="ytd"||on?1:.45}"/>`;
+      lab=`<text x="${(cx+bw/2).toFixed(1)}" y="${(x.v>=0?y-5:y+13).toFixed(1)}" font-size="${bw<30?12.1:13}" font-weight="700" text-anchor="middle" fill="${x.v>=0?CU:CD}">${pm(x.v,1)}</text>`;}
+    g+=`<g class="em-mbtn" data-emm="${x.m}"><rect class="bg" x="${cx.toFixed(1)}" y="${PT-20}" width="${bw.toFixed(1)}" height="${H-PT-PB+44}" fill="${on?"var(--surface-2)":"transparent"}"/>${bar}${lab}<text x="${(cx+bw/2).toFixed(1)}" y="${H-10}" font-size="${bw<30?12.1:13}" text-anchor="middle" fill="${on?"var(--ink)":C2}" font-weight="${on?700:400}">${+x.m.slice(5)}${bw<30?"":"월"}${x.m===cur?"*":""}</text></g>`;});
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${g}</svg>`;
+}
+function emStockRows(D){
+  const k=S.em.sel,L=D.st.map(x=>({...x,v:k==="ytd"?x.ytd:x.m[k]})).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v);
+  if(!L.length)return '<div class="load">자료 없음</div>';
+  const lo=Math.min(0,...L.map(x=>x.v)),hi=Math.max(0,...L.map(x=>x.v)),rg=(hi-lo)||1,zp=(-lo)/rg*100;
+  return `<div class="em-rows">${L.map(x=>{const a=x.v>=0?zp:zp+x.v/rg*100,w=Math.abs(x.v)/rg*100;
+    return `<div class="em-r"><a data-emgo="${escH(x.code)}" data-emkr="${x.kr?1:""}" title="${escH(x.code)}">${escH(x.nm)}</a><div class="bw"><s style="left:${zp.toFixed(1)}%"></s><i style="left:${a.toFixed(1)}%;width:${Math.max(.6,w).toFixed(1)}%;background:var(${x.v>=0?"--up":"--down"})"></i></div><span class="v ${sgn(x.v)}">${pm(x.v,1)}%</span></div>`;}).join("")}</div>`;
+}
+function emPaint(){
+  const host=$("#emBasket"),D=S.em.data;if(!host||!D)return;
+  const B=D.bm,last=B.at(-1),k=S.em.sel,cur=D.asOf&&D.asOf.slice(0,7);
+  const avg=k==="ytd"?(last?last.cum:null):(B.find(x=>x.m===k)||{}).v;
+  host.innerHTML=`<div class="card" style="margin-bottom:12px"><h3>이머징 마켓 펀드 주요 종목 <span class="r">2026년 월봉 · 현지 통화 · 기준 ${D.asOf?D.asOf.slice(5):""}</span></h3>
+    <div class="em-wrap">
+      <div><div class="em-sub"><span>합계 상승률(동일가중) · 월별</span><b>${D.st.length}종목</b></div>
+        <div class="em-kpi">연초 이후 누적 <b class="${sgn(last&&last.cum)}">${last?pm(last.cum,1)+"%":"–"}</b> <span class="faint">· 막대를 누르면 오른쪽이 그달 종목별로 바뀝니다</span></div>
+        ${emMonthChart(D)}</div>
+      <div><div class="em-sub"><span>종목별 상승률 · ${k==="ytd"?"연초 이후":`${+k.slice(5)}월${k===cur?"(진행 중)":""}`}</span>
+          <span class="em-tabs"><button data-emsel="ytd" aria-pressed="${k==="ytd"}">연초 이후</button>${k!=="ytd"?`<button data-emsel="${k}" aria-pressed="true">${+k.slice(5)}월</button>`:""}</span></div>
+        <div class="em-kpi">${k==="ytd"?"합계(월별 복리)":"그달 평균"} <b class="${sgn(avg)}">${avg!=null?pm(avg,1)+"%":"–"}</b></div>
+        ${emStockRows(D)}</div>
+    </div>
+    <div class="note" style="margin-top:8px">FT·Copley Fund Research 차트(2026년 연초~10월 액티브 이머징 펀드 수익 기여 상위·하위 종목) 중 우리가 받을 수 있는 10종목입니다. 미디어텍(대만)·BCA(인도네시아)·Naspers(남아공)는 수집 대상 시장이 아니라 빠졌고, TSMC·HDFC·트립닷컴·알리바바는 미국 ADR 기준입니다. 합계는 펀드 비중이 아닌 동일가중(그달 종목 수익률의 평균, 월마다 다시 맞춤)이고 연초 이후 누적은 월별 합계의 복리입니다. 1월 기준가: 국내 = 25년 말 종가, 해외 = 1월 첫 거래일 시가(해외 일봉이 26년 1월부터라). * = 진행 중인 달.</div></div>`;
+  $$("#emBasket [data-emm]").forEach(g=>g.onclick=()=>{S.em.sel=S.em.sel===g.dataset.emm?"ytd":g.dataset.emm;emPaint();});
+  $$("#emBasket [data-emsel]").forEach(b=>b.onclick=()=>{S.em.sel=b.dataset.emsel==="ytd"?"ytd":S.em.sel;emPaint();});
+  $$("#emBasket [data-emgo]").forEach(a=>a.onclick=e=>{e.preventDefault();if(a.dataset.emkr)go("detail",a.dataset.emgo);else go("ovs",a.dataset.emgo);});
+}
+function emMount(){
+  const host=$("#emBasket");if(!host)return;
+  if(S.em.data&&Date.now()-S.em.at<600e3)return emPaint();
+  host.innerHTML='<div class="card" style="margin-bottom:12px"><h3>이머징 마켓 펀드 주요 종목</h3><div class="load">불러오는 중…</div></div>';
+  emLoad().then(emPaint).catch(e=>{const h=$("#emBasket");if(h)h.innerHTML=`<div class="card" style="margin-bottom:12px"><h3>이머징 마켓 펀드 주요 종목</h3><div class="load">불러오지 못했습니다(${escH(e.message||e)})</div></div>`;});
+}
 /* 글로벌 주식 탭 맨 위: 모든 ETF를 기간 시작=100 으로 맞춘 비교 선차트 + 범례(기간 수익률 큰 순) */
 function gmCompare(p){
   const n=gmWin(p,S.gm.allN||126), keys=p.groups.flatMap(g=>g.keys), W=1100,H=300,PL=44,PR=10,PT=10,PB=22;
@@ -9627,7 +9715,7 @@ function renderGlobal(row){
   const G=Object.fromEntries(p.groups.map(g=>[g.id,g]));
   let h="";
   if(p.tiles&&p.tiles.length)h+=gmTiles(p);   /* 지수 2개 + 10일 박스 2개 타일 */
-  if(p.tab==="GL")h+=gmCompare(p);   /* 글로벌 주식: 전 국가 비교 차트 */
+  if(p.tab==="GL")h+='<div id="emBasket"></div>'+gmCompare(p);   /* 글로벌 주식: 맨 위 이머징 펀드 주요 종목 월별 + 전 국가 비교 차트 */
   if(G.index)h+=gmGrid(p,G.index);   /* 인덱스 차트를 맨 위로 */
   if(G.macro)h+=gmGrid(p,G.macro);   /* 금리·원자재·심리 */
   (p.summary||[]).forEach(id=>{if(G[id])h+=gmTable(p,G[id],p.tab==="KR"&&id==="theme"?{reps:true,rs:S.gm.rsKR||{}}:undefined);});
@@ -9636,6 +9724,7 @@ function renderGlobal(row){
   h+=`<div class="note" style="margin-top:8px">추세 ▲▲ = 50일선 위 + 50일선 상승 · ▲ = 50일선 위 · ▼ = 50일선 아래. 국면 = ${p.bench} 대비 1M·3M 초과수익 부호(주도 +/+ · 개선 1M+ 3M− · 약화 1M− 3M+ · 소외 −/−). 고점대비 = 최근 1년 최고 종가 대비.${p.tab==="KR"?" 차트는 ETF 종가(테마별로 묶고 ETF 시총 큰 순), 시총은 한국투자증권 현재가 기준 ETF 시가총액(억원), ADR은 상승종목수÷하락종목수 20일 합 ×100(2026-10-23부터 수집).":""}</div>`;
   if(p.tab==="GL"&&p.note)h+=`<div class="note" style="margin-top:8px">${p.note}</div>`;
   $("#gmBody").innerHTML=h;
+  if(p.tab==="GL")emMount();
   (p.summary||[]).forEach(id=>makeSortable("gmT_"+p.tab+"_"+id));
   $$("#gmBody [data-gmk2]").forEach(a=>a.onclick=e=>{   /* ETF명 클릭 → 그 ETF 차트 카드로 */
     e.preventDefault(); e.stopPropagation();
