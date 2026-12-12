@@ -11774,7 +11774,9 @@ async function renderGovCards(){
         <div style="font-size:12px;margin-top:3px">${own}${m.tenure_end&&m.tenure_end!=="-"?` <span class="faint">· 임기 ${escH(m.tenure_end)}</span>`:""}</div></div>`;}).join("");
   }
   // ── 주요주주
-  const base=ow.filter(r=>r.nm!=="계"&&r.stock_knd==="보통주"),tot=ow.find(r=>r.nm==="계"&&r.stock_knd==="보통주");
+  /* 주식 종류 표기가 회사마다 달라('보통주', '의결권 있는 주식', '보통주식' 등) 보통주(의결권 있는 주식)를 한 기준으로 묶음 */
+  const isCom=k=>{const x=String(k||"").replace(/\s+/g,"").replace("보퉁","보통");return /보통|의결권이?있/.test(x)&&!/의결권없|우선/.test(x);};
+  const base=ow.filter(r=>r.nm!=="계"&&isCom(r.stock_knd)),tot=ow.find(r=>r.nm==="계"&&isCom(r.stock_knd));
   {const ownNm=new Set(base.map(r=>r.nm.replace(/\s+/g,"")));mj=mj.filter(r=>!ownNm.has((r.repror||"").replace(/\s+/g,"")));}   // 최대주주·특수관계인 표와 중복되는 보고자는 5% 목록에서 제외
   oh=await ohP||[];
   const hasOwn=base.length||sm.length||oh.length,mcard=$("#dMajorCard");
@@ -11983,7 +11985,7 @@ async function aliStart(){
     /* 5% 이상 대량보유자(종목상세와 같은 gov_major, 최대주주·특수관계인과 겹치는 보고자는 제외) · 스마트머니 진단(smx_state, 종목상세와 같은 값) */
     const mj=[],ow=[];
     const pg=async(t,sel,extra,out)=>{for(let off=0;off<60000;off+=1000){const part=await q(t,`select=${sel}${extra}&limit=1000&offset=${off}`);out.push(...part);if(part.length<1000)break;}};
-    await Promise.all([pg("gov_major","code,repror,rate","&order=code.asc,rate.desc",mj).catch(e=>console.error("대량보유",e)),pg("gov_owner","code,nm","&stock_knd=eq."+encodeURIComponent("보통주")+"&order=code.asc,shares.desc.nullslast",ow).catch(e=>console.error("최대주주",e)),smxLoadMap().catch(e=>console.error("수급 진단",e))]);
+    await Promise.all([pg("gov_major","code,repror,rate","&order=code.asc,rate.desc",mj).catch(e=>console.error("대량보유",e)),pg("gov_owner","code,nm","&order=code.asc,shares.desc.nullslast",ow).catch(e=>console.error("최대주주",e)),smxLoadMap().catch(e=>console.error("수급 진단",e))]);
     const nm1=x=>String(x||"").replace(/\s+/g,""),ownBy={};ow.forEach(r=>{if(r.nm!=="계")(ownBy[r.code]=ownBy[r.code]||new Set()).add(nm1(r.nm));});
     const hdBy={};mj.forEach(r=>{if(r.rate==null||(ownBy[r.code]&&ownBy[r.code].has(nm1(r.repror))))return;(hdBy[r.code]=hdBy[r.code]||[]).push(r);});
     const by={};earn.forEach(r=>{(by[r.code]=by[r.code]||{})[r.period]=r;});
