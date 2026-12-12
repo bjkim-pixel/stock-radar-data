@@ -93,7 +93,6 @@ const wsClients = new Set();     // 접속 중인 프론트 웹소켓(구독 우
 let _subAlloc = { ws: new Set(), polled: new Set(), order: [] };   // 마지막 배분 결과(/sub-status 표시용)
 const _subPoll = { at: 0, n: 0, err: null };
 const currentKisSubs = new Set(); // 지금 KIS에 실제로 등록해둔 코드(H0STCNT0, 체결가)
-const currentProgramTradeSubs = new Set(); // 지금 KIS에 실제로 등록해둔 코드(H0STPGM0, 프로그램매매)
 
 const heldCodes = new Set();        // "보유 중" 종목 코드 (Supabase에서 주기적으로 갱신)
 const positionsByCode = new Map();  // code -> {avg_price, peak_price}
@@ -179,11 +178,6 @@ setInterval(() => {
 // ① 재배포 시 구/신 인스턴스가 잠깐 겹치는 구간, ② 사용자가 같은 계정으로 HTS·MTS
 // 실시간 시세를 볼 때 이 몫까지 함께 소모될 수 있어, 41에 딱 맞추지 않고 여유를 둔다.
 const KIS_SUB_SLOT_LIMIT = 36;
-// 2026-11-10: 전략성과2(상따) 실시간 연동 일시 중단 — 내 종목(프론트 요청) 슬롯을 최대한 확보하기 위해
-// 상따 "후보" 시세·프로그램매매 구독을 하지 않는다(신규 진입 신호도 멈춤). 이미 보유 중인 상따 포지션은
-// 청산 판단이 필요하므로 시세·프로그램매매 구독을 유지한다. 재개: Render 환경변수 SANGTTA_LIVE_PAUSED=0.
-const SANGTTA_LIVE_PAUSED = process.env.SANGTTA_LIVE_PAUSED !== '0';
-const KIS_PROGRAM_SUB_RESERVE = 8;   // 여유가 있을 때 프로그램매매용으로 남겨두는 슬롯
 // 2026-11-13: 상따·전략성과 보유 종목은 구독 대상에서 제외(사용자 요청 — 실시간 시세는 프론트가 보는 화면에만 쓴다).
 // 프론트 요청 종목을 우선순위(매매 화면 → 최근 활동 접속 → 화면 순위)로 한도 안에서 배분하고, 넘친 종목은 REST 폴링으로 대체한다.
 let _subTrimLoggedAt = 0;
@@ -258,12 +252,12 @@ setInterval(() => { pollOverflowQuotes().catch(() => {}); }, SUB_POLL_MS);
 // 동작하는지(그리고 한도가 41이 맞는지) 로그로 검증할 수 있게 남겨둔다.
 let _subSlotWarnedAt = 0;
 function warnIfSubSlotsTight() {
-  const used = currentKisSubs.size + currentProgramTradeSubs.size;
+  const used = currentKisSubs.size;
   if (used < KIS_SUB_SLOT_LIMIT - 3) return;
   const nowMs = Date.now();
   if (nowMs - _subSlotWarnedAt < 5 * 60 * 1000) return; // 5분에 한 번만
   _subSlotWarnedAt = nowMs;
-  console.warn(`[구독] 실시간 등록 슬롯 ${used}/${KIS_SUB_SLOT_LIMIT} 사용 중(시세 ${currentKisSubs.size} + 프로그램매매 ${currentProgramTradeSubs.size})`);
+  console.warn(`[구독] 실시간 등록 슬롯 ${used}/${KIS_SUB_SLOT_LIMIT} 사용 중`);
 }
 
 const KIS_UNSUB_GRACE_MS = 20000;   // 필요 없어진 종목의 KIS 해지 유예(순위 출렁임·화면 왕복 시 해지/재등록 반복 방지)
@@ -299,9 +293,7 @@ const kisConn = require('./kis-ws-conn').createKisConn({
     kisWsReady = true;
     reconnectAttempt = 0;
     currentKisSubs.clear();          // 새 연결이라 KIS 쪽엔 아무것도 등록 안 된 상태
-    currentProgramTradeSubs.clear();
     reconcileKisSubscriptions();
-    reconcileProgramTradeSubscriptions();
   },
   onMessage: (raw) => handleKisMessage(raw.toString('utf-8')),
   onClose: (code, reason) => {
@@ -315,8 +307,7 @@ function connectKisWs() { kisConn.connect(); }
 
 function reconnectKisWs() { kisConn.reconnect(500); }
 
-// tr_type: '1' = 등록(구독), '2' = 해지. trId를 인자로 받도록 일반화해서
-// H0STCNT0(체결가) 뿐 아니라 H0STPGM0(프로그램매매) 구독/해지에도 재사용.
+// tr_type: '1' = 등록(구독), '2' = 해지.
 function sendKisSubscribe(code, subscribe, trId = 'H0STCNT0') {
   if (!kisWsReady || !approvalKey || !kisConn.isOpen()) return;
   const msg = {
@@ -332,156 +323,15 @@ function sendKisSubscribe(code, subscribe, trId = 'H0STCNT0') {
 }
 
 const F_CODE = 0, F_TIME = 1, F_PRICE = 2, F_SIGN = 3, F_DIFF = 4, F_RATE = 5;
-// H0STCNT0(주식체결) 전체 필드 — 상따 엔진이 체결강도/순간체결금액/거래대금을
-// 계산하려면 앞 6개 필드만으로는 부족해서 추가로 씀 (KIS 공식 필드 순서).
+// H0STCNT0(주식체결) 전체 필드 — 화면용 체결강도·체결량·누적 거래량/대금 (KIS 공식 필드 순서).
 const F_HIGH = 8, F_CNTG_VOL = 12, F_ACML_AMT = 14, F_CTTR = 18;
 const F_ACML_VOL = 13, F_CCLD_DVSN = 21;   // 누적거래량 · 체결구분(1 매수 · 5 매도 · 3 장전)
 
-// ----------------------------------------------------------------------------
-// 3-C) 프로그램매매(H0STPGM0) 실시간 구독 — 상따 매수 조건 신호
-// ----------------------------------------------------------------------------
-// 2026-09-09: 기존엔 "실제로 포지션을 보유 중인" 종목에만 구독을 걸었으나(구독
-// 슬롯 절약 목적), 후보 단계에서도 순매수 흐름을 보고 싶다는 요청으로 후보
-// 전체 + 보유 종목까지 구독 대상을 넓힘. 같은 날 추적 슬롯 수를
-// SANGTTA_MAX_TRACKED로 줄여둔 만큼 구독 슬롯 부족 문제는 크게 줄었지만,
-// 혹시 부족해지면 서버 로그의 "[프로그램매매 구독 추가/해제]" 빈도를 보고
-// SANGTTA_MAX_TRACKED를 더 줄이는 방향으로 조정할 것.
-const KIS_PROGRAM_TRADE_TR_ID = 'H0STPGM0';
-const SANGTTA_PROGRAM_TRADE_WINDOW_MS = 2 * 60 * 1000; // "최근 2분" 순매수 합산 윈도우(기존 5분→단축)
-
-// H0STPGM0 응답 Body 필드 순서(KIS Developers 포털 확정본).
-// ⚠ NTBY_CNQN/NTBY_TR_PBMN엔 ACML_(누적) 접두어가 없음 — H0STCNT0의
-//   CNTG_VOL(틱당,접두어없음) vs ACML_VOL(누적,ACML_ 접두어) 네이밍 패턴과
-//   같다고 보고 일단 "이번 체결 건 단독 값"으로 구현했음. 월요일 장 시작
-//   직후 실제 tick 로그("[프로그램매매 검증]")로 재검증 필요 — 만약 누적치로
-//   밝혀지면 updateProgramTradeStats()의 합산 로직만 델타 계산으로 바꾸면 됨.
-const P_CODE = 0, P_TIME = 1, P_SELN_CNQN = 2, P_SELN_AMT = 3,
-      P_SHNU_CNQN = 4, P_SHNU_AMT = 5, P_NTBY_CNQN = 6, P_NTBY_AMT = 7,
-      P_SELN_RSQN = 8, P_SHNU_RSQN = 9, P_WHOL_NTBY_QTY = 10;
-
-const sangttaProgramStats = new Map();     // code -> { ticks: [{t, ntbyCnqn, ntbyAmt}] }
-const programTradeVerifyLogged = new Map(); // code -> 검증 로그 출력 횟수(종목당 최대 3회)
-
-// 2026-09-15: 예전엔 후보 전원(최대 30종목)에 프로그램매매를 구독했는데, 종목당
-// 시세(H0STCNT0)+프로그램매매(H0STPGM0) 2슬롯을 쓰므로 후보가 30개로 차면 그것만으로
-// 60슬롯이 된다. KIS 실시간 등록 한도는 보통 41건이라, SCAN을 되살려 후보가 실제로
-// 가득 차는 순간 조용히 등록 실패가 나기 시작한다(등락률순위가 0건이라 후보가 2~5개
-// 뿐이던 동안은 드러나지 않았던 문제). 프로그램매매는 (1) 보유 종목 — 반전매도
-// 선제청산 판정에 반드시 필요 — 과 (2) 상위 소수 후보(진입 등급 A 보너스 판정용)
-// 에만 붙여 슬롯을 아낀다.
-const SANGTTA_PROGRAM_SUB_TOP_N = 8;
-function programTradeWantedCodes() {
-  // 시세 구독을 먼저 확정하고 "남은 슬롯"만 쓴다 — 프로그램매매는 등급 보너스와
-  // 반전 선제청산에만 쓰이므로, 없으면 아쉬운 정도지 판정이 불가능해지진 않는다.
-  // 2026-11-13: 보유 종목 구독 제외 방침에 따라 프로그램매매(H0STPGM0) 구독도 하지 않는다(슬롯은 전부 프론트 화면 시세에 배분).
-  const budget = 0;
-  const w = new Set();
-  for (const code of sangttaOpenPositions.keys()) { // 보유 종목 우선
-    if (w.size >= budget) break;
-    w.add(code);
-  }
-  let n = 0;
-  for (const code of (SANGTTA_LIVE_PAUSED ? [] : sangttaCandidates)) { // 그다음 상위 후보
-    if (w.size >= budget || n >= SANGTTA_PROGRAM_SUB_TOP_N) break;
-    if (!w.has(code)) { w.add(code); n++; }
-  }
-  return w;
-}
-
-function reconcileProgramTradeSubscriptions() {
-  const want = programTradeWantedCodes();
-  for (const code of want) {
-    if (!currentProgramTradeSubs.has(code)) {
-      currentProgramTradeSubs.add(code);
-      sendKisSubscribe(code, true, KIS_PROGRAM_TRADE_TR_ID);
-      console.log('[프로그램매매 구독 추가]', code);
-    }
-  }
-  for (const code of [...currentProgramTradeSubs]) {
-    if (!want.has(code)) {
-      currentProgramTradeSubs.delete(code);
-      sendKisSubscribe(code, false, KIS_PROGRAM_TRADE_TR_ID);
-      sangttaProgramStats.delete(code);
-      programTradeVerifyLogged.delete(code);
-      console.log('[프로그램매매 구독 해제]', code);
-    }
-  }
-  warnIfSubSlotsTight();
-}
-
-function getProgramStats(code) {
-  let st = sangttaProgramStats.get(code);
-  if (!st) { st = { ticks: [] }; sangttaProgramStats.set(code, st); }
-  return st;
-}
-
-// 프로그램매매 틱 1건을 반영하고 최근 5분 윈도우로 정리.
-function updateProgramTradeStats(code, ntbyCnqn, ntbyAmt, now) {
-  const st = getProgramStats(code);
-  st.ticks.push({ t: now, ntbyCnqn, ntbyAmt });
-  const cutoff = now - SANGTTA_PROGRAM_TRADE_WINDOW_MS;
-  while (st.ticks.length && st.ticks[0].t < cutoff) st.ticks.shift();
-}
-
-// 프론트/스냅샷용 — 최근 SANGTTA_PROGRAM_TRADE_WINDOW_MS(2분)간 순매수거래대금
-// 합계, 마지막 틱 값 등을 반환. 아직 틱이 한 번도 없었으면(프로그램매매
-// 자체가 없는 종목) null.
-function getProgramTradeSnapshot(code) {
-  const st = sangttaProgramStats.get(code);
-  if (!st || !st.ticks.length) return null;
-  const netBuyAmt = st.ticks.reduce((a, x) => a + x.ntbyAmt, 0);
-  const netBuyQty = st.ticks.reduce((a, x) => a + x.ntbyCnqn, 0);
-  const last = st.ticks[st.ticks.length - 1];
-  return {
-    netBuyAmt,
-    netBuyQty,
-    lastNtbyAmt: last.ntbyAmt,
-    lastTickAt: last.t,
-    tickCount: st.ticks.length,
-  };
-}
-
-// handleKisMessage에서 trId==='H0STPGM0'일 때 호출.
-function handleProgramTradeMessage(countStr, dataStr) {
-  const count = parseInt(countStr, 10) || 1;
-  const fields = dataStr.split('^');
-  const perRecord = Math.floor(fields.length / count);
-  if (perRecord <= 0) return;
-
-  for (let i = 0; i < count; i++) {
-    const rec = fields.slice(i * perRecord, (i + 1) * perRecord);
-    const code = rec[P_CODE];
-    if (!code) continue;
-    const ntbyCnqn = Number(rec[P_NTBY_CNQN]);
-    const ntbyAmt = Number(rec[P_NTBY_AMT]);
-    if (!Number.isFinite(ntbyAmt)) continue;
-    const now = Date.now();
-
-    // 검증용 로그 — 종목당 처음 3틱만. 값이 계속 커지기만 하면 "누적치",
-    // 오르내리면 "틱당 값" — 월요일에 이 로그로 확인.
-    const seenCount = programTradeVerifyLogged.get(code) || 0;
-    if (seenCount < 3) {
-      console.log(`[프로그램매매 검증] ${code} tick#${seenCount + 1} NTBY_CNQN=${rec[P_NTBY_CNQN]} NTBY_TR_PBMN=${rec[P_NTBY_AMT]}`);
-      programTradeVerifyLogged.set(code, seenCount + 1);
-    }
-
-    updateProgramTradeStats(code, ntbyCnqn, ntbyAmt, now);
-    // 별도 즉시 브로드캐스트는 하지 않음 — 프로그램매매 틱은 가격 틱보다 훨씬
-    // 드물어서, 다음 H0STCNT0 가격 틱이 올 때 sangttaLiveSnapshot()이 최신
-    // 통계를 실어 그대로 보내준다.
-  }
-}
 
 // ----------------------------------------------------------------------------
-// 3-A2) 전략성과2(상따) 후보 발굴 엔진 — PRE_MARKET/NXT/REGULAR/SCAN
+// 3-A2) KIS REST 공용 호출 — 속도 제한·토큰·순위 조회(실시간 화면·매매 감시가 함께 씀)
 // ----------------------------------------------------------------------------
-// GitHub Actions(intraday_sangtta_candidates.yml + 66_intraday_candidates.py)를
-// 완전히 대체합니다. 로직은 66_intraday_candidates.py와 1:1로 동일하니 각 단계의
-// 설계 근거(왜 등락률순위 API를 쓰는지, NXT market_div="NX" 미검증 이슈 등)는
-// 그 파일 상단 주석을 참고하세요. 차이점은 딱 하나 — SCAN 주기를 GitHub Actions
-// cron의 5분에서 1분으로 단축했습니다(상따는 초단타라 종목 편입/이탈을 더 빠르게
-// 반영해야 한다는 요청). 이 서버는 이미 상시 실행 중인 프로세스라 GitHub Actions
-// 무료 사용량(월 2,000분)과 완전히 무관하게 동작합니다.
+// 2026-12-12: 옛 상따(전략성과2) 후보 발굴·가상매매 엔진은 사용 중단으로 삭제(자료는 DB archive 스키마에 보관).
 // 2026-09-15: 70ms(≈14건/초) → 200ms(5건/초).
 // KIS의 "초당 20건"은 프로세스가 아니라 **앱키 단위** 한도다. 이 릴레이는 장중
 // 내내 떠 있고, 같은 앱키로 GitHub Actions 수집 워크플로(03_daily_collect.py 등)가
@@ -633,26 +483,9 @@ function safeNum(v, d = 0) {
   return Number.isFinite(n) ? n : d;
 }
 
-// FHKST01010100 (주식현재가 시세). marketDiv="NX"는 NXT 시도용 — 66_intraday_candidates.py와
-// 동일하게 실거래 미검증 상태이니 최초 NXT 개장 시간대 로그(snapshot.market_div_tried)를 확인하세요.
-async function fetchKisPrice(code, marketDiv = 'J') {
-  await kisRestThrottle();
-  try {
-    const token = await getKisRestToken();
-    const url = `${KIS_REST_BASE}/uapi/domestic-stock/v1/quotations/inquire-price?FID_COND_MRKT_DIV_CODE=${marketDiv}&FID_INPUT_ISCD=${code}`;
-    const res = await fetch(url, { headers: kisRestHeaders(token, 'FHKST01010100') });
-    if (!res.ok) return null;
-    const json = await res.json();
-    if (json.rt_cd !== '0') return null;
-    return json.output || null;
-  } catch (err) {
-    console.error(`[상따후보] ${code} 시세 조회 실패(${marketDiv}):`, err.message);
-    return null;
-  }
-}
 
 // FHPST01700000 (국내주식 등락률 순위, 상승율순) — SCAN 단계 전용. 거래대금순위가
-// 아니라 등락률순위를 쓰는 이유는 66_intraday_candidates.py 상단 주석 참고
+// 아니라 등락률순위를 쓰는 이유는 archive/scripts/66_intraday_candidates.py 상단 주석 참고
 // (시가총액 큰 종목이 거래대금 상위를 독점하는 문제를 피하기 위함).
 // 2026-09-10: 5.0% 기준으로는 09:15~정오까지 KIS 등락률순위 응답이 계속
 // 0건이라(로그 확인 결과 오류가 아니라 "조건 만족 종목 없음"으로 판단됨),
@@ -660,16 +493,6 @@ async function fetchKisPrice(code, marketDiv = 'J') {
 // 로그(바로 아래 ranked.length===0 분기)로 이후에도 0건이 반복되는지
 // 계속 관찰 가능.
 const SCAN_MIN_CHANGE_PCT = 3.0, SCAN_MIN_PRICE = 1000, SCAN_MIN_VOL = 10000;
-// 2026-09-15: 거래대금순위를 보조 소스로 붙이면서, 등락률은 3%대인데 시가총액이
-// 커서 거래대금만 항상 최상위인 대형주가 다시 후보로 들어오는 문제가 생겼다
-// (오늘 삼성SDI가 +3%대에 진입 — 사용자가 계속 지적해온 대형주 편향의 재발).
-// 등락률순위로 들어온 종목은 이미 "오늘 가장 많이 오른 30개"라 그대로 두고,
-// 거래대금순위로 들어온 종목에만 더 높은 등락률 기준을 요구한다.
-const SCAN_MIN_CHANGE_PCT_AMT = 6.0;
-// 상한가(±30%) 근처에 잠긴 종목 판정 기준 — 매도 물량이 없어 매수가 불가능하므로
-// 추적 슬롯을 점유하지 않도록 순위를 뒤로 미룬다(refreshSangttaCandidates 참고).
-const SANGTTA_LIMIT_UP_PCT = 29.0;
-const PREFERRED_OR_SPAC_RE = /(\d?우[A-Z]?$|스팩|기업인수목적)/;
 
 // 2026-09-10: SCAN이 상위 15개를 고를 때 "등락률 단순 내림차순" 대신 "무게
 // (weight = 등락률 × 누적거래량 ÷ 상장주식수)" 기준으로 재정렬하기 위한
@@ -686,9 +509,9 @@ async function loadListedSharesCache() {
   try {
     const rows = await sbGet('stocks?select=code,listed_shares&listed_shares=not.is.null');
     rows.forEach(r => listedSharesMap.set(r.code, Number(r.listed_shares)));
-    console.log(`[상따후보] 상장주식수 캐시 로드 완료: ${listedSharesMap.size}종목`);
+    console.log(`[상장주식수] 캐시 로드 완료: ${listedSharesMap.size}종목`);
   } catch (err) {
-    console.error('[상따후보] 상장주식수 캐시 로드 실패:', err.message);
+    console.error('[상장주식수] 캐시 로드 실패:', err.message);
   }
 }
 
@@ -735,13 +558,13 @@ async function callChangeRateRank(preset, sort = '0', iscd = '0000') {
     const res = await fetch(`${KIS_REST_BASE}/uapi/domestic-stock/v1/ranking/fluctuation?${buildRankParams(preset, sort, iscd)}`, {
       headers: kisRestHeaders(token, 'FHPST01700000'),
     });
-    if (!res.ok) { console.warn(`[상따후보] SCAN 등락률순위 응답코드 ${res.status} (${preset.label}) — 스킵`); return { rows: null, msg: `HTTP ${res.status}` }; }
+    if (!res.ok) { console.warn(`[순위조회] 등락률순위 응답코드 ${res.status} (${preset.label}) — 스킵`); return { rows: null, msg: `HTTP ${res.status}` }; }
     const json = await res.json();
-    if (json.rt_cd !== '0') { console.warn(`[상따후보] SCAN 등락률순위 rt_cd=${json.rt_cd} msg=${json.msg1} (${preset.label})`); return { rows: null, msg: json.msg1 }; }
+    if (json.rt_cd !== '0') { console.warn(`[순위조회] 등락률순위 rt_cd=${json.rt_cd} msg=${json.msg1} (${preset.label})`); return { rows: null, msg: json.msg1 }; }
     const list = json.output || json.output2 || json.output1 || [];
     return { rows: list, msg: json.msg1 || '' };
   } catch (err) {
-    console.error(`[상따후보] SCAN 등락률순위 조회 실패 (${preset.label}):`, err.message);
+    console.error(`[순위조회] 등락률순위 조회 실패 (${preset.label}):`, err.message);
     return { rows: null, msg: err.message };
   }
 }
@@ -765,7 +588,7 @@ async function fetchChangeRateRank(limit = 30, iscd = '0000') {
   // 잘 되던 프리셋을 엉뚱한 것으로 바꿔버릴 수 있다(실제로 오늘 그 로그가 찍힘).
   // 호출 실패는 그냥 이번 주기를 건너뛰고 다음 1분 뒤에 재시도한다.
   if (first.rows === null) {
-    console.warn(`[상따후보] SCAN 등락률순위 호출 실패 (${primary.label}) — 파라미터 문제가 아니므로 프리셋 탐색 없이 다음 주기 재시도: ${first.msg}`);
+    console.warn(`[순위조회] 등락률순위 호출 실패 (${primary.label}) — 파라미터 문제가 아니므로 프리셋 탐색 없이 다음 주기 재시도: ${first.msg}`);
     return [];
   }
 
@@ -773,23 +596,23 @@ async function fetchChangeRateRank(limit = 30, iscd = '0000') {
   // 10분에 한 번만 탐색하고, 그 사이에는 기본 프리셋 결과(0건)를 그대로 쓴다.
   const nowMs = Date.now();
   if (nowMs - _rankPresetProbedAt < 10 * 60 * 1000) {
-    console.warn(`[상따후보] SCAN 등락률순위 0건 (${primary.label}) msg1="${first.msg}" — 프리셋 재탐색은 10분 간격으로만 수행`);
+    console.warn(`[순위조회] 등락률순위 0건 (${primary.label}) msg1="${first.msg}" — 프리셋 재탐색은 10분 간격으로만 수행`);
     return [];
   }
   _rankPresetProbedAt = nowMs;
-  console.warn(`[상따후보] SCAN 등락률순위 0건 (${primary.label}) msg1="${first.msg}" — 파라미터 프리셋 전수 탐색 시작`);
+  console.warn(`[순위조회] 등락률순위 0건 (${primary.label}) msg1="${first.msg}" — 파라미터 프리셋 전수 탐색 시작`);
   for (let i = 0; i < RANK_PARAM_PRESETS.length; i++) {
     if (i === _rankPresetIdx) continue;
     const p = RANK_PARAM_PRESETS[i];
     const r = await callChangeRateRank(p);
-    console.log(`[상따후보] SCAN 프리셋 시도 [${p.label}] → ${r.rows ? r.rows.length + '건' : '호출실패(파라미터 무관)'} msg1="${r.msg}"`);
+    console.log(`[순위조회] 프리셋 시도 [${p.label}] → ${r.rows ? r.rows.length + '건' : '호출실패(파라미터 무관)'} msg1="${r.msg}"`);
     if (r.rows && r.rows.length) {
       _rankPresetIdx = i;
-      console.log(`[상따후보] SCAN 파라미터 프리셋 확정: [${p.label}] — 이후 이 조합을 사용`);
+      console.log(`[순위조회] 파라미터 프리셋 확정: [${p.label}] — 이후 이 조합을 사용`);
       return r.rows.slice(0, limit);
     }
   }
-  console.warn('[상따후보] SCAN: 모든 파라미터 프리셋에서 0건 — 거래대금순위(보조 소스)로 대체 시도');
+  console.warn('[순위조회] SCAN: 모든 파라미터 프리셋에서 0건 — 거래대금순위(보조 소스)로 대체 시도');
   return [];
 }
 
@@ -811,23 +634,18 @@ async function fetchVolumeRank(limit = 30, iscd = '0000') {
     const res = await fetch(`${KIS_REST_BASE}/uapi/domestic-stock/v1/quotations/volume-rank?${params}`, {
       headers: kisRestHeaders(token, 'FHPST01710000'),
     });
-    if (!res.ok) { console.warn(`[상따후보] SCAN 거래대금순위 응답코드 ${res.status} — 스킵`); return []; }
+    if (!res.ok) { console.warn(`[순위조회] 거래대금순위 응답코드 ${res.status} — 스킵`); return []; }
     const json = await res.json();
-    if (json.rt_cd !== '0') { console.warn(`[상따후보] SCAN 거래대금순위 rt_cd=${json.rt_cd} msg=${json.msg1}`); return []; }
+    if (json.rt_cd !== '0') { console.warn(`[순위조회] 거래대금순위 rt_cd=${json.rt_cd} msg=${json.msg1}`); return []; }
     const list = json.output || json.output1 || [];
-    if (!list.length) console.warn(`[상따후보] SCAN 거래대금순위 0건 — msg1="${json.msg1 || ''}"`);
+    if (!list.length) console.warn(`[순위조회] 거래대금순위 0건 — msg1="${json.msg1 || ''}"`);
     return list.slice(0, limit);
   } catch (err) {
-    console.error('[상따후보] SCAN 거래대금순위 조회 실패:', err.message);
+    console.error('[순위조회] 거래대금순위 조회 실패:', err.message);
     return [];
   }
 }
 
-// intraday_candidates UPSERT — PostgREST on_conflict+merge-duplicates로
-// SQL의 "ON CONFLICT (trade_date, code, source) DO UPDATE"와 동등하게 동작.
-// created_at을 매번 명시적으로 채우는 이유: refreshSangttaCandidates()가
-// "최근 갱신순" 정렬에 의존하는데, merge-duplicates UPDATE 경로에는 DB 기본값이
-// 자동 적용되지 않기 때문(INSERT 시에만 default now()가 붙음).
 // 2026-09-16: KRX 휴장일. 2026-10-25부터 단일 출처는 저장소의 .github/holidays.txt 입니다 — 서버가 시작할 때와
 // 6시간마다 GitHub raw에서 읽어 아래 Set을 갱신하고, 읽기에 실패하면 이 안에 적어 둔 값(폴백)을 그대로 씁니다.
 // (폴백도 holidays.txt와 같게 맞춰 두세요. 2027 값은 예상치라 KRX 공지와 대조 필요)
@@ -856,610 +674,6 @@ async function refreshKrxHolidays() {
 refreshKrxHolidays();
 setInterval(refreshKrxHolidays, 6 * 3600 * 1000);
 
-// 주어진 KST 날짜(기본: 오늘)의 "다음 거래일"을 YYYY-MM-DD로 반환.
-// 주말·휴장일을 건너뛴다. 휴장일 목록이 낡아 실제로는 휴장인 날을 반환하더라도
-// 그날 후보가 그냥 안 쓰이고 끝나므로(다음 거래일 아침 폴백이 다시 생성) 치명적이지 않다.
-function nextTradingDayStr(fromStr = kstDateStr()) {
-  const d = new Date(`${fromStr}T00:00:00Z`);
-  for (let i = 0; i < 14; i++) {
-    d.setUTCDate(d.getUTCDate() + 1);
-    const s = d.toISOString().slice(0, 10);
-    const dow = d.getUTCDay();                 // 0=일, 6=토
-    if (dow === 0 || dow === 6) continue;
-    if (KRX_HOLIDAYS.has(s)) continue;
-    return s;
-  }
-  return null;
-}
-
-async function upsertCandidates(rows, source, tradeDate) {
-  if (!rows.length) { console.log(`[상따후보] ${source}: 후보 없음 — 저장 생략`); return; }
-  const today = tradeDate || kstDateStr();
-  const nowIso = new Date().toISOString();
-  const payload = rows.map(r => ({
-    trade_date: today, code: r.code, source, rank: r.rank, snapshot: r.snapshot, created_at: nowIso,
-  }));
-  try {
-    await sbWrite('intraday_candidates?on_conflict=trade_date,code,source', 'POST', payload);
-    console.log(`[상따후보] ${source}: ${rows.length}건 저장 완료 (거래일 ${today})`);
-  } catch (err) {
-    console.error(`[상따후보] ${source} 저장 실패:`, err.message);
-  }
-}
-
-async function fetchCandidateCodesBySource(sources) {
-  const today = kstDateStr();
-  const rows = await sbGet(`intraday_candidates?select=code&trade_date=eq.${today}&source=in.(${sources.join(',')})`);
-  return [...new Set(rows.map(r => r.code))];
-}
-
-async function fetchAllKnownCandidateCodes() {
-  const today = kstDateStr();
-  const rows = await sbGet(`intraday_candidates?select=code&trade_date=eq.${today}`);
-  return new Set(rows.map(r => r.code));
-}
-
-const CANDIDATE_POOL_LIMIT = 40, CANDIDATE_TOP_N = 10, SCAN_TOP_N = 15;
-const SCAN_START_MIN = 9 * 60 + 15, SCAN_END_MIN = 15 * 60 + 20; // 09:15~15:20 KST
-// 2026-09-13: REGULAR 단계 재선별에서 거래대금을 정렬 기준으로 쓰면(과거 방식)
-// 삼성전자·SK하이닉스급 대형주가 등락률과 무관하게 항상 상위를 차지하는 문제가
-// 있음 — SCAN 단계가 거래대금순위→등락률순위로 이미 교체했던 것과 같은 이유.
-// 그래서 거래대금은 "최소 유동성 통과선"으로만 쓰고(이 밑이면 아예 후보 제외),
-// 실제 순위는 등락률로 매긴다(stageRegular() 참고).
-const REGULAR_MIN_ACC_AMT = 500_000_000; // 누적거래대금 5억원↑ (유동성 최소선, 조정 가능)
-
-// ── 1) PRE_MARKET — 순수 DB 기반(전략3단계 신호 + 무게상위), API 불필요 ──────
-// 2026-09-13: 추세추종(V4_CAND_TREND_3)은 여러 날에 걸친 추세 지속 전략이라
-// "오늘 하루 빠르게 오를 종목"과 무관한 대형 우량주(KB금융·하나금융지주 등)가
-// 자주 섞여 들어와 NXT/REGULAR 단계까지 오염시키는 문제가 있어(사용자가 실제
-// NXT 후보 화면에서 확인) 제외. 종가베팅(V4_CAND_CLOSEBET_3)만 사용하고(2026-11-06 종가베팅2 폐지), 어느 전략에서
-// 통과됐는지 프론트에서 구분해 보여줄 수 있도록 signal_type을 그대로
-// snapshot.sources에 남긴다(프론트 I2_SOURCE_LABEL 매핑 참고).
-// 2026-09-16: targetDate(후보를 배치할 거래일)를 인자로 받는다. 예전에는 항상
-// "오늘"에 배치해서, 장전 배치가 당일 아침 07:50에야 만들어졌다 — 사용자가 전날
-// 저녁에 미리 보고 준비할 수 없다는 문제. 이제 장 마감 후 그날의 신호가 확정되는
-// 즉시 **다음 거래일** 앞으로 만들어 두고, 아침 07:50 실행은 (밤새 서버가 잠들어
-// 있었던 경우를 대비한) 폴백으로만 남긴다. runEveningPreMarket() 참고.
-async function stagePreMarket(targetDate) {
-  const latestRows = await sbGet('signals?select=trade_date&signal_type=like.V4_CAND_*&order=trade_date.desc&limit=1');
-  const latest = latestRows[0]?.trade_date;
-  if (!latest) { console.log('[상따후보] PRE_MARKET: V4_CAND_* 신호가 없음 — 후보 생성 불가'); return; }
-
-  const [swingRows, weightRows] = await Promise.all([
-    sbGet(`signals?select=code,signal_type,score,reason&trade_date=eq.${latest}&signal_type=eq.V4_CAND_CLOSEBET_3`),
-    sbGet(`daily_metrics?select=code,weight_rank,pick_score&trade_date=eq.${latest}&weight_rank=not.is.null&order=weight_rank.asc&limit=${CANDIDATE_TOP_N}`),
-  ]);
-
-  const codes = new Set([...swingRows.map(r => r.code), ...weightRows.map(r => r.code)]);
-  const nameOf = new Map();
-  if (codes.size) {
-    const nameRows = await sbGet(`stocks?select=code,name&code=in.(${[...codes].join(',')})`);
-    nameRows.forEach(r => nameOf.set(r.code, r.name));
-  }
-
-  const merged = new Map();
-  for (const r of swingRows) {
-    const m = merged.get(r.code) || { code: r.code, name: nameOf.get(r.code) || null, sources: [], score: null };
-    m.sources.push(r.signal_type);
-    m.reason = r.reason;
-    if (r.score != null) m.score = Math.max(m.score ?? 0, +r.score);
-    merged.set(r.code, m);
-  }
-  for (const r of weightRows) {
-    const m = merged.get(r.code) || { code: r.code, name: nameOf.get(r.code) || null, sources: [], score: null };
-    m.sources.push(`WEIGHT_TOP10(#${r.weight_rank})`);
-    m.weight_rank = r.weight_rank;
-    m.pick_score = r.pick_score != null ? +r.pick_score : null;
-    merged.set(r.code, m);
-  }
-
-  const ordered = [...merged.values()].sort((a, b) => {
-    const as = a.score ?? -1, bs = b.score ?? -1;
-    if (as !== bs) return bs - as;
-    return (a.weight_rank ?? 999) - (b.weight_rank ?? 999);
-  });
-
-  const rows = ordered.map((m, i) => ({
-    code: m.code,
-    rank: i + 1,
-    snapshot: {
-      name: m.name, base_date: latest, sources: m.sources,
-      score: m.score ?? null, weight_rank: m.weight_rank ?? null, pick_score: m.pick_score ?? null,
-    },
-  }));
-  const target = targetDate || kstDateStr();
-  console.log(`[상따후보] PRE_MARKET: 기준일 ${latest} → 배치 거래일 ${target}, `
-    + `종가베팅 ${swingRows.length}건 + 무게상위 ${weightRows.length}건 → 유니크 ${rows.length}건`);
-  await upsertCandidates(rows, 'PRE_MARKET', target);
-}
-
-// ── 1-b) 장 마감 후 "다음 거래일 장전 배치" 선생성 (2026-09-16 신설) ──────────
-// 사용자 요청: "장전 배치가 당일 아침에야 반영돼서 미리 준비하기 어렵다."
-//
-// 배치의 재료(종가베팅 V4_CAND_CLOSEBET_3 + 무게상위 daily_metrics.weight_rank)는
-// 일일 파이프라인의 계산 단계(16시대)에서 확정된다.
-// (2026-11-06: 종가베팅2 폐지로, NXT 참고 반영용이던 2차 배치를 없앴다.)
-//
-// 고정 시각 대신 **데이터가 들어왔는지**로 판정하는 이유: GitHub Actions의 schedule은
-// 20분 이상 밀리는 일이 흔해서(실측 16:35 예정 → 16:57 시작) 시각을 박아두면
-// 아직 안 만들어진 신호를 보고 빈 배치를 만들게 된다. 하트비트(15초)마다
-// "오늘자 해당 신호가 DB에 있는가"를 확인하다가 들어온 순간 1회 실행한다.
-//
-// ⚠ 2026-09-17 수정: 1차 판정 신호를 V4_CAND_CLOSEBET_3 → (V4_CAND_TREND_1 또는
-// V4_CAND_CLOSEBET_1) 존재 여부로 교체. CLOSEBET_3은 rs_rank<=8 AND 전고점 근접
-// AND 외국인+기관+프로그램 동시 순매수를 모두 만족해야 하는 가장 까다로운
-// 마지막 단계라 "그날 통과 종목이 0건"인 날이 드물지 않다(06_signals.sql 주석 참고
-// — 실제로 조건 완화 전엔 15거래일 연속 0건이었음). 이 신호를 판정 기준으로 쓰면
-// compute.yml이 정상적으로 끝났어도 "신호가 없다"고 오판해 매일 밤 폴백(아침
-// 07:50)으로 새는 게 실측 확인됨(배포 첫날 2026-09-15 저녁, CLOSEBET_3 0건으로
-// 1차가 끝내 못 돎). TREND_1/CLOSEBET_1은 진입 문턱이 훨씬 낮아 사실상 매 거래일
-// 채워지므로 "compute.yml 16:30 실행이 끝났다"는 신호로 이 둘을 대신 쓴다.
-// 실제 후보 내용(stagePreMarket 안의 candidateQuery)은 CLOSEBET_3
-// 만 사용 — 이 부분은 그대로 둔다(그날 후보가 적어지는 것과 "언제
-// 실행할지 판정"은 별개 문제).
-const _eveningPreMarketDone = { stage1: null };
-const EVENING_PREMARKET_FROM_MIN = 16 * 60 + 35;  // 16:35 KST 이후부터 감시 시작
-// (2026-11-06: 2차 배치 폐지 — 1차만 남았지만, 단계 배열 구조는 그대로 둔다.)
-const EVENING_PREMARKET_STAGES = [
-  { key: 'stage1', fromMin: EVENING_PREMARKET_FROM_MIN, needTypes: ['V4_CAND_TREND_1', 'V4_CAND_CLOSEBET_1'], label: '1차(종가베팅·무게상위)' },
-];
-
-async function runEveningPreMarket() {
-  const minutesNow = kstMinutesNow();
-  if (minutesNow < EVENING_PREMARKET_FROM_MIN) return;
-  const today = kstDateStr();
-  if (KRX_HOLIDAYS.has(today)) return;
-  const dow = new Date(`${today}T00:00:00Z`).getUTCDay();
-  if (dow === 0 || dow === 6) return;
-
-  for (const stage of EVENING_PREMARKET_STAGES) {
-    if (minutesNow < stage.fromMin) continue;
-    if (_eveningPreMarketDone[stage.key] === today) continue;
-
-    // 필요한 신호가 오늘자로 들어왔는지 확인 — 없으면 다음 하트비트에 다시 본다.
-    // stage1은 까다로운 최종 단계(CLOSEBET_3) 대신 훨씬 덜 까다로운 1단계 신호로
-    // "compute.yml이 오늘자를 끝냈는지"만 확인한다(둘 중 하나라도 있으면 충분).
-    let ready = false;
-    try {
-      const probe = await sbGet(`signals?select=code&trade_date=eq.${today}&signal_type=in.(${stage.needTypes.join(',')})&limit=1`);
-      ready = probe.length > 0;
-    } catch (err) {
-      console.error(`[상따후보] 저녁 장전배치 신호 확인 실패(${stage.key}):`, err.message);
-      continue;
-    }
-    if (!ready) continue;
-
-    const target = nextTradingDayStr(today);
-    if (!target) { console.warn('[상따후보] 다음 거래일을 계산하지 못해 저녁 장전배치를 건너뜁니다'); continue; }
-
-    _eveningPreMarketDone[stage.key] = today;
-    try {
-      console.log(`[상따후보] 저녁 장전배치 ${stage.label} — ${today} 신호로 ${target} 후보 생성`);
-      await stagePreMarket(target);
-    } catch (err) {
-      console.error(`[상따후보] 저녁 장전배치 실패(${stage.key}, 다음 하트비트에 재시도):`, err.message);
-      _eveningPreMarketDone[stage.key] = null;
-    }
-  }
-}
-
-// 아침 07:50 폴백 — 저녁에 이미 만들어 뒀으면 건너뛴다. 밤새 서버가 잠들어
-// 저녁 배치를 못 만든 날만 여기서 만들어진다(그때는 예전과 동일한 동작).
-async function stagePreMarketMorningFallback() {
-  const today = kstDateStr();
-  try {
-    const existing = await sbGet(`intraday_candidates?select=code&trade_date=eq.${today}&source=eq.PRE_MARKET&limit=1`);
-    if (existing.length) {
-      console.log('[상따후보] PRE_MARKET: 전날 저녁에 이미 생성됨 — 아침 재생성 건너뜀');
-      return;
-    }
-  } catch (err) {
-    console.error('[상따후보] 기존 장전배치 확인 실패 — 그대로 생성합니다:', err.message);
-  }
-  await stagePreMarket(today);
-}
-
-// ── 2) NXT (08:00~08:45) ────────────────────────────────────────────────────
-async function stageNxt() {
-  const pool = (await fetchCandidateCodesBySource(['PRE_MARKET'])).slice(0, CANDIDATE_POOL_LIMIT);
-  if (!pool.length) { console.log('[상따후보] NXT: PRE_MARKET 후보가 없어 조회 유니버스가 비어있음 — 스킵'); return; }
-
-  const scored = [];
-  for (const code of pool) {
-    const out = await fetchKisPrice(code, 'NX');
-    if (!out) continue;
-    scored.push({ code, change_pct: safeNum(out.prdy_ctrt), price: safeNum(out.stck_prpr) });
-  }
-  if (!scored.length) { console.log('[상따후보] NXT: 유효 응답 없음(market_div=NX 파라미터 재검증 필요) — 스킵'); return; }
-
-  scored.sort((a, b) => b.change_pct - a.change_pct);
-  const top = scored.slice(0, CANDIDATE_TOP_N);
-  const rows = top.map((r, i) => ({ code: r.code, rank: i + 1, snapshot: { change_pct: r.change_pct, price: r.price, market_div_tried: 'NX' } }));
-  console.log(`[상따후보] NXT: 조회 ${pool.length}건 중 유효 ${scored.length}건 → Top${rows.length} 저장`);
-  await upsertCandidates(rows, 'NXT');
-}
-
-// ── 3) 정규장 초반 재선별 (09:10~09:15) ──────────────────────────────────────
-async function stageRegular() {
-  const pool = (await fetchCandidateCodesBySource(['PRE_MARKET', 'NXT'])).slice(0, CANDIDATE_POOL_LIMIT);
-  if (!pool.length) { console.log('[상따후보] REGULAR: 이전 단계 후보가 없어 조회 유니버스가 비어있음 — 스킵'); return; }
-
-  const scored = [];
-  for (const code of pool) {
-    const out = await fetchKisPrice(code, 'J');
-    if (!out) continue;
-    const price = safeNum(out.stck_prpr), high = safeNum(out.stck_hgpr);
-    scored.push({
-      code, price, acc_amt: safeNum(out.acml_tr_pbmn), change_pct: safeNum(out.prdy_ctrt),
-      is_new_high: price > 0 && price >= high,
-    });
-  }
-  if (!scored.length) { console.log('[상따후보] REGULAR: 유효 응답 없음 — 스킵'); return; }
-
-  // 2026-09-13: 거래대금은 유동성 최소선(REGULAR_MIN_ACC_AMT)만 통과시키는 필터로
-  // 쓰고, 실제 순위는 등락률로 매긴다 — 신고가 돌파 종목을 그중에서도 앞으로 당김.
-  const liquid = scored.filter(r => r.acc_amt >= REGULAR_MIN_ACC_AMT);
-  const dropped = scored.length - liquid.length;
-  if (!liquid.length) { console.log(`[상따후보] REGULAR: 유동성 최소선(${REGULAR_MIN_ACC_AMT.toLocaleString('ko-KR')}원) 통과 종목 없음 — 스킵`); return; }
-  liquid.sort((a, b) => (Number(b.is_new_high) - Number(a.is_new_high)) || (b.change_pct - a.change_pct));
-  const top = liquid.slice(0, CANDIDATE_TOP_N);
-  const rows = top.map((r, i) => ({ code: r.code, rank: i + 1, snapshot: { price: r.price, acc_amt: r.acc_amt, change_pct: r.change_pct, is_new_high: r.is_new_high } }));
-  console.log(`[상따후보] REGULAR: 조회 ${pool.length}건 중 유효 ${scored.length}건(유동성 미달 ${dropped}건 제외) → Top${rows.length} 저장 (등락률 우선, 신고가 ${top.filter(r => r.is_new_high).length}건)`);
-  await upsertCandidates(rows, 'REGULAR');
-}
-
-// ── 4) 장중 연속 스캔 (SCAN, 09:15~15:20) ────────────────────────────────────
-// GitHub Actions cron은 5분 간격이었으나, 상따는 초단타라 종목 편입/이탈을 더
-// 빠르게 반영해야 한다는 요청에 따라 1분 간격으로 단축(SCAN_INTERVAL_MS 참고).
-//
-// 2026-09-09: 기존엔 "이미 한 번이라도 후보였던 종목(known)"은 매번 skip해서
-// 다시는 건드리지 않았음 — 그 결과 09:15 REGULAR까지 정해진 리스트가 사실상
-// 하루종일 고정되고(추가만 되고 교체는 안 됨), 이미 모멘텀이 식은 종목도
-// 실시간 추적 대상에 계속 남아있는 문제가 있었음. 이제는 "지금도 등락률
-// 상위권(top 30)에 남아있는 종목"은 이미 알던 종목이어도 매번 새 SCAN 행으로
-// upsert해서 created_at을 갱신함 — refreshSangttaCandidates()가 이 데이터를
-// 가지고 실시간 추적 대상을 뽑으므로, 상위권에서 계속 밀려나 갱신이 끊긴 예전
-// 후보는 자연스럽게 추적 대상에서 빠지고 지금 뜨거운 종목이 그 자리를 대체함.
-// 2026-09-09 2차 개선: SANGTTA_MAX_TRACKED를 40→소수로 줄이고
-// refreshSangttaCandidates()의 정렬 기준도 "단순 최신순"에서 "최신순 + 동일
-// 배치 내에서는 등락률순위(rank) 우선"으로 바꿔서, 지금 가장 강하게 오르는
-// 종목이 확실히 앞자리를 차지하도록 함 — 교체가 더 자주, 더 확실하게 일어남.
-// 보유 중인 포지션은 wantedCodes()에서 항상 별도로 포함되므로 이 로테이션으로
-// 추적이 끊기지 않음.
-async function stageScan() {
-  const minutesNow = kstMinutesNow();
-  if (minutesNow < SCAN_START_MIN || minutesNow > SCAN_END_MIN) return;
-
-  // 2026-09-15: 등락률순위 하나에만 의존하던 구조를 이중화 — 등락률순위가 0건이면
-  // 거래대금순위로 대체하고, 둘 다 오면 합쳐서 본다(같은 종목은 등락률순위 쪽
-  // 순위를 우선). 서버측 필터를 모두 끈 대신 여기서 우리가 직접 거른다.
-  const [byChange, byAmount] = await Promise.all([fetchChangeRateRank(30), fetchVolumeRank(30)]);
-  const rawMerged = [];
-  const seenRaw = new Set();
-  for (const out of byChange) {
-    const c = out.stck_shrn_iscd || out.mksc_shrn_iscd || out.code;
-    if (!c || seenRaw.has(c)) continue;
-    seenRaw.add(c); rawMerged.push({ out, src: 'CHG' });
-  }
-  for (const out of byAmount) {
-    const c = out.stck_shrn_iscd || out.mksc_shrn_iscd || out.code;
-    if (!c || seenRaw.has(c)) continue;
-    seenRaw.add(c); rawMerged.push({ out, src: 'AMT' });
-  }
-  if (!rawMerged.length) {
-    console.log('[상따후보] SCAN: 등락률순위·거래대금순위 모두 0건 — 스킵(위 진단 로그의 msg1 확인 필요)');
-    return;
-  }
-  const ranked = rawMerged;
-
-  const known = await fetchAllKnownCandidateCodes();
-  let skippedPref = 0, skippedFilter = 0;
-  const nowKstStr = new Intl.DateTimeFormat('en-GB', { timeZone: KST_TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(new Date());
-
-  // 2026-09-10: 위 loadListedSharesCache() 주석 참고 — 등락률순위 30건(이미
-  // 등락률 기준으로 걸러진 집합) "안에서" 무게(weight) 기준으로 재정렬함.
-  // KIS 등락률순위 API 자체가 상위 30건만 주는 구조라, 등락률 30위 밖에
-  // 있지만 회전율이 극단적인 종목까지 새로 찾아내진 못함 — 그러려면 별도의
-  // 거래량/회전율 순위 API가 필요해서 이번엔 범위 밖으로 둠(추후 검토 가능).
-  const eligible = [];
-  for (let i = 0; i < ranked.length; i++) {
-    const { out, src } = ranked[i];
-    const code = out.stck_shrn_iscd || out.mksc_shrn_iscd || out.code;
-    const name = out.hts_kor_isnm || '';
-    if (!code) continue;
-    if (PREFERRED_OR_SPAC_RE.test(name)) { skippedPref++; continue; }
-    const price = safeNum(out.stck_prpr);
-    const changePct = safeNum(out.prdy_ctrt);
-    const accVol = safeNum(out.acml_vol);
-    // 서버측(KIS) 필터를 껐으므로 여기서 직접 거른다 — 값이 안 오면(null) 통과시켜
-    // 필드명 변경 때문에 전부 탈락하는 일이 없게 함.
-    if (Number.isFinite(price) && price < SCAN_MIN_PRICE) { skippedFilter++; continue; }
-    if (Number.isFinite(accVol) && accVol < SCAN_MIN_VOL) { skippedFilter++; continue; }
-    const minChange = src === 'AMT' ? SCAN_MIN_CHANGE_PCT_AMT : SCAN_MIN_CHANGE_PCT;
-    if (Number.isFinite(changePct) && changePct < minChange) { skippedFilter++; continue; }
-    const listedShares = listedSharesMap.get(code);
-    const weight = (Number.isFinite(changePct) && Number.isFinite(accVol) && listedShares > 0)
-      ? changePct * accVol / listedShares : null;
-    eligible.push({ code, name, price, changePct, accVol, accAmt: safeNum(out.acml_tr_pbmn), weight, origRank: i + 1, src });
-  }
-
-  if (!eligible.length) {
-    console.log(`[상따후보] SCAN: 순위 ${ranked.length}건 중 저장할 종목 없음(우선주/스팩 ${skippedPref}건·조건미달 ${skippedFilter}건 제외)`);
-    return;
-  }
-  // 2026-09-15: 이전엔 weight가 없는 종목을 -Infinity로 정렬해 맨 뒤로 보냈는데,
-  // 상장주식수 캐시가 유니버스(376종목)만 담고 있어 "진짜 급등한 코스닥 중소형주"가
-  // 대부분 weight=null → 항상 뒤로 밀리는 역차별이 있었음. weight가 있는 종목은
-  // weight로, 없는 종목은 원래 순위(등락률/거래대금 순위)로 각각 줄을 세운 뒤
-  // 번갈아 섞어서 어느 쪽도 일방적으로 밀리지 않게 한다.
-  const withW = eligible.filter(e => e.weight != null).sort((a, b) => b.weight - a.weight);
-  const noW = eligible.filter(e => e.weight == null).sort((a, b) => a.origRank - b.origRank);
-  const top = [];
-  for (let i = 0; top.length < SCAN_TOP_N && (i < withW.length || i < noW.length); i++) {
-    if (i < withW.length && top.length < SCAN_TOP_N) top.push(withW[i]);
-    if (i < noW.length && top.length < SCAN_TOP_N) top.push(noW[i]);
-  }
-
-  let newCount = 0, refreshedCount = 0;
-  const rows = top.map((e, i) => {
-    if (known.has(e.code)) refreshedCount++; else newCount++;
-    return {
-      code: e.code, rank: i + 1,
-      snapshot: { name: e.name || null, price: e.price, change_pct: e.changePct, acc_amt: e.accAmt, weight: e.weight, rank_src: e.src, detected_at: nowKstStr },
-    };
-  });
-  console.log(`[상따후보] SCAN: 순위 ${ranked.length}건(등락률 ${byChange.length}·거래대금 ${byAmount.length}) 중 신규 ${newCount}건 + 갱신 ${refreshedCount}건 반영(우선주/스팩 ${skippedPref}·조건미달 ${skippedFilter} 제외)`);
-  await upsertCandidates(rows, 'SCAN');
-}
-
-// ── 스케줄러 — GitHub Actions cron을 대신해 이 프로세스 안에서 시각을 감시 ────
-// PRE_MARKET/NXT/REGULAR는 하루 1회, 지정 시각을 지나면 실행하고 당일 재실행하지
-// 않음(실패 시 다음 하트비트에 재시도하도록 상태를 되돌림). SCAN은 유효 시간대
-// 안에서 SCAN_INTERVAL_MS(1분)마다 반복 실행.
-const _candidateStageDoneFor = { preMarket: null, nxt: null, regular: null };
-async function runCandidateStageOnce(stageKey, minuteThreshold, fn) {
-  const today = kstDateStr();
-  if (_candidateStageDoneFor[stageKey] === today) return;
-  if (kstMinutesNow() < minuteThreshold) return;
-  _candidateStageDoneFor[stageKey] = today;
-  try {
-    await fn();
-  } catch (err) {
-    console.error(`[상따후보] ${stageKey} 실행 실패(다음 하트비트에 재시도):`, err.message);
-    _candidateStageDoneFor[stageKey] = null;
-  }
-}
-
-// 2026-09-14: _candidateStageDoneFor는 메모리 상태라 서버가 장중에 재시작되면
-// (Render 메모리 한도 초과 등으로 자주 발생하는 것으로 확인됨) 초기화된다.
-// 그러면 하트비트가 "오늘 아직 실행 안 함"으로 착각해 PRE_MARKET/NXT/REGULAR를
-// 즉시 재실행하는데, 이 세 단계는 "가장 최근 거래일"의 신호를 기준으로 하므로
-// (주말을 낀 월요일이면 지난 금요일 데이터) 재시작마다 며칠 지난 대형주 후보를
-// 새 created_at으로 다시 찍어 refreshSangttaCandidates()의 "최신순" 정렬
-// 맨 위로 되돌려놓는 문제가 있었다 — 사용자가 실시간 조건 트래킹 화면에서
-// 종목이 며칠째 그대로인데 계속 "방금 갱신된 것처럼" 보인다고 확인해준 문제의
-// 핵심 원인. 서버 기동 시 오늘자 DB 행이 이미 있으면 "이미 실행됨"으로 간주해
-// 재실행을 막는다(원인인 재시작 자체를 막는 건 아니지만, 재시작이 일어나도
-// 같은 후보를 반복해서 재주입하는 증상은 사라진다).
-async function primeCandidateStageFlags() {
-  const STAGE_SOURCE = { preMarket: 'PRE_MARKET', nxt: 'NXT', regular: 'REGULAR' };
-  try {
-    const today = kstDateStr();
-    const rows = await sbGet(`intraday_candidates?select=source&trade_date=eq.${today}`);
-    const sources = new Set(rows.map(r => r.source));
-    const restored = [];
-    for (const [stageKey, source] of Object.entries(STAGE_SOURCE)) {
-      if (sources.has(source)) { _candidateStageDoneFor[stageKey] = today; restored.push(source); }
-    }
-    if (restored.length) {
-      console.log(`[상따후보] 재시작 감지 — 오늘 이미 실행된 단계 복원(중복 재실행 방지): ${restored.join(', ')}`);
-    }
-  } catch (err) {
-    console.error('[상따후보] 단계 완료 상태 복원 실패(재시작 시 중복 실행될 수 있음):', err.message);
-  }
-}
-
-let _lastScanRunAt = 0;
-const SCAN_INTERVAL_MS = 60 * 1000;
-const CANDIDATE_HEARTBEAT_MS = 15 * 1000;
-
-async function candidateEngineHeartbeat() {
-  if (!LEGACY_STRATEGY_MONITOR) return;   // 2026-11-16 상따 후보 발굴(REST 순위·시세 조회) 중지
-  // 장 마감 후 "다음 거래일" 장전배치 선생성 (2026-09-16 신설)
-  await runEveningPreMarket().catch(err => console.error('[상따후보] 저녁 장전배치 오류:', err.message));
-
-  await runCandidateStageOnce('preMarket', 7 * 60 + 50, stagePreMarketMorningFallback);
-  await runCandidateStageOnce('nxt', 8 * 60 + 40, stageNxt);
-  await runCandidateStageOnce('regular', 9 * 60 + 12, stageRegular);
-
-  const minutesNow = kstMinutesNow();
-  if (minutesNow >= SCAN_START_MIN && minutesNow <= SCAN_END_MIN && Date.now() - _lastScanRunAt >= SCAN_INTERVAL_MS) {
-    _lastScanRunAt = Date.now();
-    stageScan().catch(err => console.error('[상따후보] SCAN 실행 실패:', err.message));
-  }
-}
-setInterval(candidateEngineHeartbeat, CANDIDATE_HEARTBEAT_MS);
-
-// ----------------------------------------------------------------------------
-// 3-B) 전략성과2(상따) 실시간 엔진 — sangtta_virtual_trading_spec.md 4~7절
-// ----------------------------------------------------------------------------
-// 기존 "전략 성과"(VIRTUAL 스윙 포트폴리오)와 완전히 분리된 별도 엔진입니다.
-// intraday_positions(portfolio='INTRADAY_SANGTTA') 테이블만 다루고,
-// positions(portfolio='VIRTUAL') 쪽 로직(위 1~2절)에는 손대지 않습니다.
-// 2026-09-15: 09:15 이전 진입 금지는 상따에서 변동이 가장 큰 09:00~09:15를 통째로
-// 포기하는 설정이었음. 09:05로 앞당기되, 09:15 이전에는 보조 조건 3개를 전부
-// 요구하는 엄격 모드로 운영해 관망 취지를 유지한다.
-const SANGTTA_ENTRY_START_MIN = 9 * 60 + 5;    // 09:05부터 진입 허용(단 09:15까진 엄격 모드)
-const SANGTTA_ENTRY_STRICT_UNTIL_MIN = 9 * 60 + 15; // 이 시각 전까지는 보조 조건 3개 모두 요구
-const SANGTTA_FORCE_CLOSE_MIN = 15 * 60 + 19;  // 15:19 이후 보유분 강제 청산(동시호가 직전)
-const SANGTTA_MARKET_END_MIN  = 15 * 60 + 30;  // 이 시각 이후엔 신규 체결 자체가 없다고 보고 정산 트리거
-
-// 2026-09-09 6차: 사용자가 직접 지정한 기준으로 확정.
-// "진입 조건 전반을 완화했습니다(오늘 하루 다양한 표본을 쌓아 승률/평균
-// 수익률을 보고 다시 조율하려는 목적)"는 방침은 유지하되, 구체적인 값은
-// 아래처럼 사용자가 다시 명시한 값으로 고정:
-//  · 체결강도 150%
-//  · 대량체결 2회, 3천만원
-//  · 분당거래대금비율 150%
-//  · 분당 평균거래대금(유동성) 3천만원
-//  · 실제 등락률 3%
-//  · 프로그램 순매수 → 일단 제외
-const SANGTTA_CTTR_MIN            = 150;         // 체결강도 150%↑
-const SANGTTA_LARGE_PRINT_KRW     = 30_000_000;  // 순간체결금액 상한 문턱(3천만원) — 이 이상은 요구하지 않음
-const SANGTTA_LARGE_PRINT_COLLECT_KRW = 10_000_000; // 기록 시작 문턱(1천만원) — 동적 판정을 위해 낮게 수집
-const SANGTTA_LARGE_PRINT_RATIO   = 0.25;        // 동적 문턱 = 분당평균거래대금 × 25%
-const SANGTTA_LARGE_PRINT_WINDOW_MS = 60_000;    // "최근 1분 내"
-const SANGTTA_LARGE_PRINT_MIN_COUNT = 2;         // 2회 이상
-const SANGTTA_MINUTE_VOL_RATIO_MIN  = 1.5;       // 분당거래대금 최근5분평균 대비 150%↑
-const SANGTTA_MINUTE_HISTORY_MIN    = 5;         // "최근 5분" 평균에 쓸 과거 분봉 수
-const SANGTTA_MINUTE_HISTORY_MIN_REQUIRED = 3;   // 최소 3분치만 있어도 평균을 냄(장 초반 진입 가능하게)
-// 2026-09-15: 5개 조건 AND라 오늘 하루 진입이 1건뿐이었음. 필수 2개(등락률·유동성)
-// 는 그대로 요구하되, 나머지 3개(체결강도·대량체결·분당거래대금비율)는 그중
-// N개 이상이면 통과시키는 점수제로 바꿔 거래 빈도를 올린다. 단, 변동성이 큰
-// 장 초반(SANGTTA_ENTRY_STRICT_UNTIL_MIN 이전)에는 3개 전부를 요구해 보수적으로 간다.
-const SANGTTA_OPTIONAL_COND_MIN     = 2;         // 보조 조건 3개 중 최소 충족 개수
-// 2026-09-09 6차: 프로그램 순매수는 "일단 제외" — 진입을 막거나 허용하는
-// 판단에 더 이상 쓰지 않음(아래 maybeEnterSangtta()에 있던 차단 로직 제거).
-// 다만 데이터 구독·표시는 계속 유지하고(실시간 조건 트래킹 표의 "프로그램
-// 순매수(2분)" 컬럼은 그대로 참고용으로 보임), 등급(A/B) 산정의 보너스
-// 조건과 보유 중 반전매도 선제청산(PROGRAM_REVERSAL)에는 계속 쓰고 있음 —
-// 이 부분도 빼길 원하면 알려줄 것. 아래 상수는 더는 진입 차단에 쓰이지
-// 않지만, 나중에 다시 켤 수 있도록 남겨둠(현재 미사용).
-const SANGTTA_PROGRAM_NET_SELL_BLOCK_KRW = -50_000_000; // (현재 미사용) 프로그램 순매수(2분) -5천만원 이하 기준값
-const SANGTTA_MIN_CHANGE_PCT_ENTRY = 3;          // 현재 등락률 3%↑
-// 2026-09-15: 진입 등락률 상한. 국내 상한가가 +30%라 이미 많이 오른 종목은 남은
-// 상승 여력이 몇 %p뿐인데 하락 여력은 제한이 없어 손익비가 나쁘고, 상한가에
-// 잠기면 팔지도 못한다. 실제로 오늘(2026-09-15) 진입 19건을 진입 등락률 구간별로
-// 갈라보니 경계가 뚜렷했다:
-//    0~10%  5건 4승 +768,228원 / 10~15% 6건 4승 +220,427원
-//    20~22% 1건 1승 +204,002원 (하이젠알앤엠 20.7% 진입, 당일 2위 성과)
-//    22%↑   5건 0승 -552,900원 (전부 손실)
-// 22% 이상을 막았다면 당일 손익이 +520,497 → +1,073,397원이 됐을 것.
-// 하루치 표본(19건)이라 과최적화 위험은 있으나, "+22%면 상한가까지 8%p 남는데
-// 부분익절 목표가 +5%"라는 구조적 근거와도 맞아떨어져 22%로 잡는다. 표본이
-// 쌓이면 재조정할 것.
-const SANGTTA_MAX_CHANGE_PCT_ENTRY = 22;         // 현재 등락률 22% 이상이면 신규 진입 금지
-// 매수 잔량(실제 체결 가능성) 문제 — 현재 엔진은 체결(H0STCNT0) 틱만 보고
-// 실시간 호가(매도잔량)는 구독하지 않아 진짜 주문가능한 잔량을 보진 못함.
-// 완전한 호가잔량 체크는 별도 KIS 호가 구독(추가 구독 슬롯 필요)이 있어야
-// 정확함(추후 검토). 1차 조치로 "직전 5분 평균 분당거래대금"을 대리지표로
-// 씀 — 시각과 무관하게 "지금 이 순간 실제로 거래가 활발한지"만 보므로
-// 09:15든 14:00든 동일한 기준이 적용됨.
-const SANGTTA_MIN_MINUTE_AMT_ENTRY = 30_000_000; // 직전 5분 평균 분당거래대금 3천만원↑
-// 2026-09-09 2차 개선: 실제 전략은 하루 중 가장 강하게 오르는 1~3종목을 짧게
-// 사고파는 단타 회전매매라, 40개씩이나 되는 넓은 후보 풀을 유지할 필요가
-// 없음(오히려 교체가 뜸해지고 "지금 가장 뜨거운 종목"에 집중하기 어려워짐).
-// 40 → 12로 축소해 추적 대상을 좁히고, 아래 refreshSangttaCandidates()의
-// 정렬 로직도 "최신순 + 동률이면 등락률순위 우선"으로 바꿔 진짜 지금 강한
-// 종목이 상위에 남도록 함. 너무 좁아서 매수 기회를 자주 놓친다면 다시 늘릴 것.
-// 2026-09-13: 사용자 확인 후 12 → 30으로 재확대. 웹소켓 구독 슬롯은 "전략성과
-// (VIRTUAL) 보유 종목(보통 4~10개 이내)"과 공유되는데 그쪽 보유 종목 수가 적어
-// 슬롯 여유가 있다고 판단해 상향(코드당 시세+프로그램매매 2슬롯 소비 — 30종목이면
-// 상따만으로 최대 60슬롯 + 보유/조회 종목 몫 별도). 구독 로그("[구독 추가/해제]",
-// "[프로그램매매 구독 추가/해제]")에서 실패·재시도가 잦아지면 이 값을 다시
-// 낮추거나, 프로그램매매 구독 대상을 후보 전체가 아니라 보유 종목 위주로
-// 좁히는 것을 고려할 것.
-const SANGTTA_MAX_TRACKED           = 30;        // 실시간 추적(=웹소켓 구독) 대상 상위 N개
-// 2026-09-10 3차 개선: "최신 갱신순" 정렬만으로는 회전이 느렸음 — 등락률 5%+
-// 신규 종목이 드문드문 나오는 날엔 새 후보가 충분히 안 들어와서, 이미
-// 마이너스로 전환된 예전 후보가 며칠이고 화면에 "후보"로 계속 남아있는 문제가
-// 있었음(사용자 스크린샷으로 확인: 대한광통신 -3.48%, 우리기술 -5.87%,
-// 가온전선 -7.72% 등이 계속 후보에 떠 있었음). 단타 전략 특성상 방향이
-// 꺾인 종목을 계속 들고 감시할 이유가 없으므로, 실시간 등락률이 이 값
-// 밑으로 떨어지면 즉시 후보 목록에서 제외한다(보유 중인 포지션은 청산
-// 판단을 계속 해야 하므로 예외 — wantedCodes()가 별도로 구독을 유지함).
-const SANGTTA_CANDIDATE_STALE_FLOOR_PCT = 0;
-// 프로그램 순매수 규모가 이 이상이면 "강한 프로그램 매수세 동반"으로 보고
-// 진입 등급을 A(풀사이즈)로 올림(기존엔 신고가 돌파 여부만 봤음) — 사용자
-// 지적대로 프로그램 매수가 붙으면 상승 추세가 더 오래/가파르게 이어질 수
-// 있다고 보고 사이징에 반영.
-const SANGTTA_PROGRAM_NET_BUY_STRONG = 150_000_000; // 프로그램 순매수(2분) 1.5억원↑
-// 보유 중 어느 정도 수익(peakRet)이 난 뒤, 프로그램매매가 순매수→순매도로
-// 뚜렷하게 전환되면 "큰손/프로그램이 물량을 넘기기 시작"한 신호로 보고
-// 트레일링 손절선에 닿기 전에 선제적으로 청산 — 사용자가 설명한 "초반 상승
-// 후 고수 매도 물량이 상승을 꺾는" 패턴에 대응.
-const SANGTTA_PROGRAM_REVERSAL_MIN_GAIN_PCT = 3;      // 최고수익 3%↑ 구간에서만 반전 신호 체크(노이즈 방지)
-const SANGTTA_PROGRAM_REVERSAL_NET_SELL_KRW = -50_000_000; // 최근 2분 순매도 5천만원↑ 전환 시 선제 청산
-const SANGTTA_MAX_ENTRIES_PER_CODE  = 2;         // 3번째 진입 시도부터는 등급 C(배제)로 간주
-// 2026-09-15: 상따 엔진에는 비용 계산이 전혀 없어서 가상성과가 실제보다 낙관적으로
-// 잡히고 있었음(추세추종은 왕복 0.24%를 이미 반영 중). 회전이 잦은 전략이라 영향이
-// 크므로 왕복 비용을 명시하고 실현손익·수익률에 반영한다.
-//   매수수수료 0.015% + 매도수수료 0.015% + 증권거래세 0.15%(코스닥 기준) ≈ 0.18%
-//   여기에 호가 슬리피지 여유를 더해 0.35%로 보수적으로 잡음.
-const SANGTTA_ROUND_TRIP_COST_PCT   = 0.35;
-const SANGTTA_HARD_STOP_PCT         = 2.0;       // 진입가 대비 하드캡 손절 -2%
-const SANGTTA_BREAKEVEN_RAMP_START_PCT = 1.0;    // 고점수익 1%부터 손절선을 서서히 끌어올림
-const SANGTTA_BREAKEVEN_ARM_PCT     = 2.5;       // 고점수익 2.5%에서 손익분기 보호선 완성
-const SANGTTA_TRAIL_START_PCT       = 5.0;       // 고점수익 5%↑부터 고점 기준 트레일링
-// 부분 익절 — 고점이 아니라 "현재가"가 이 수익률에 처음 닿으면 보유 수량의 절반을
-// 먼저 실현해 이익을 확정하고, 나머지 절반은 트레일링으로 끝까지 끌고 간다.
-// (급등 후 급락형에서 고점 대비 -2%까지 전량 반납하던 문제 대응)
-const SANGTTA_PARTIAL_TP_PCT        = 5.0;
-const SANGTTA_PARTIAL_TP_FRACTION   = 0.5;
-
-// 진입 등급별 가상매수 금액(스펙 4-1절 — 절대금액은 스펙에 없어 임의 기본값,
-// 필요시 조정하세요). A=풀사이즈, B=1/2, C=진입 배제.
-// 2026-09-17: 사용자 실제 자산 규모와 괴리가 커 종목당 500만원으로 통일(등급 구분 없음).
-const SANGTTA_SIZE_KRW = { A: 5_000_000, B: 5_000_000 };
-
-// 6-1절 단계형 트레일링 손절표 — 진입가 대비 "고점 기준" 최고수익률 구간별로
-// 손절선을 좁혀감. 0~5% 구간만 예외적으로 "진입가" 기준 하드캡(-2%).
-// 2026-09-15: 기존 구간표는 고점수익 5% 경계에서 손절선이 "진입가 -2%"에서
-// "고점 -2%(=진입가 +2.9%)"로 순간 점프해, 고점 4.9%면 -2%로 끝나고 5.1%면 +2.9%로
-// 끝나는 절벽이 있었다(0.2%p 차이로 결과가 5%p 갈림). 이를 연속 함수로 바꾸고,
-// 추세추종 전략에 이미 있는 손익분기 보호선 개념을 상따에도 도입한다.
-//  · 기본: 진입가 -2% 하드캡
-//  · 고점수익 2%↑: 왕복 거래비용을 덮는 손익분기 보호선(진입가 +비용+0.1%)
-//  · 고점수익 5%↑: 고점 대비 트레일링, 폭은 5%→2.0%, 20%→1.5%, 그 이상 1.0%로
-//    선형 보간해 구간 경계에서 튀지 않게 함
-// 세 값 중 가장 높은(=가장 보수적인) 선을 택한다.
-// 트레일링 폭(고점 대비 %)을 고점수익률의 연속 함수로 정의한다. 시작점(고점수익
-// 5%)의 폭을 4.3%로 잡은 이유: 그 지점에서 트레일링 손절선이 손익분기 보호선과
-// 거의 같아져(둘 다 진입가 +0.45% 부근) 이어 붙는 순간의 점프가 사라지기 때문.
-// 이후 수익이 쌓일수록 폭을 좁혀 이익을 지킨다.
-// 시작 폭은 상수에서 직접 유도한다 — 고점수익이 SANGTTA_TRAIL_START_PCT일 때
-// 트레일링 손절선이 손익분기 보호선과 "정확히" 같아지는 폭을 계산해서 쓰므로,
-// 나중에 비용(SANGTTA_ROUND_TRIP_COST_PCT)을 바꿔도 이음매에 틈이 생기지 않는다.
-const SANGTTA_TRAIL_START_WIDTH_PCT =
-  (1 - (1 + (SANGTTA_ROUND_TRIP_COST_PCT + 0.1) / 100) / (1 + SANGTTA_TRAIL_START_PCT / 100)) * 100;
-const SANGTTA_TRAIL_ANCHORS = [
-  [SANGTTA_TRAIL_START_PCT, SANGTTA_TRAIL_START_WIDTH_PCT], // 고점 +5% → 손익분기 보호선과 정확히 연속
-  [10, 2.5],  // 고점 +10% → -2.5%
-  [20, 1.5],  // 고점 +20% → -1.5%
-  [30, 1.0],  // 고점 +30% 이상 → -1.0%
-];
-function sangttaTrailPct(peakRet) {
-  const A = SANGTTA_TRAIL_ANCHORS;
-  if (peakRet <= A[0][0]) return A[0][1];
-  for (let i = 1; i < A.length; i++) {
-    const [x0, y0] = A[i - 1], [x1, y1] = A[i];
-    if (peakRet <= x1) return y0 + (peakRet - x0) * (y1 - y0) / (x1 - x0);
-  }
-  return A[A.length - 1][1];
-}
-// 손익분기 보호선도 "특정 수익률에서 갑자기 켜지는" 방식이면 그 지점에 또 절벽이
-// 생긴다(고점 1.99%면 -2%, 2.01%면 +0.45%). 그래서 고점수익 1%까지는 하드캡 -2%를
-// 그대로 두고(그 아래는 노이즈 구간이라 굳이 조이지 않음), 1%→2.5% 구간에서 손절선을
-// 선형으로 끌어올려 비용 커버선(+0.45%)에 자연스럽게 도달시킨다.
-function sangttaBreakevenStopPct(peakRet) {
-  const lo = SANGTTA_BREAKEVEN_RAMP_START_PCT;
-  const hi = SANGTTA_BREAKEVEN_ARM_PCT;
-  const target = SANGTTA_ROUND_TRIP_COST_PCT + 0.1; // 왕복비용 + 여유 0.1%
-  if (peakRet <= lo) return -SANGTTA_HARD_STOP_PCT;
-  if (peakRet >= hi) return target;
-  return -SANGTTA_HARD_STOP_PCT + (peakRet - lo) * (target + SANGTTA_HARD_STOP_PCT) / (hi - lo);
-}
-function sangttaStopLine(entryPrice, peakPrice) {
-  const peakRet = (peakPrice - entryPrice) / entryPrice * 100;
-  const bePct = sangttaBreakevenStopPct(peakRet);
-  let line = entryPrice * (1 + bePct / 100);
-  let type = bePct < 0 ? 'HARD_STOP' : 'BREAKEVEN_STOP';
-  if (peakRet >= SANGTTA_TRAIL_START_PCT) {
-    const trail = peakPrice * (1 - sangttaTrailPct(peakRet) / 100);
-    if (trail > line) { line = trail; type = 'TRAILING_STOP'; }
-  }
-  return { line, type };
-}
 
 function kstMinutesNow() {
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -1470,85 +684,6 @@ function kstMinutesNow() {
   return h * 60 + m;
 }
 
-const sangttaCandidates   = new Set();               // 오늘의 후보 코드 (intraday_candidates)
-const sangttaOpenPositions = new Map();               // code -> {id, entryPrice, peakPrice, peakTime, qty, grade}
-const sangttaEntriesToday  = new Map();               // code -> 오늘 누적 진입 시도 횟수 (등급 C 판정용)
-const sangttaTickStats     = new Map();               // code -> {minuteBuckets:Map, largePrints:number[]}
-// 2026-09-10: 손절/선제청산 후 "거래량은 진정됐지만 가격이 이전 고점을 다시
-// 뚫고 재상승"하는 경우를 잡기 위한 재진입 완화 조건용 — 청산 시점의
-// peakPrice를 기억해뒀다가, 현재가가 이 값을 다시 넘는 순간 분당거래대금비율
-// 조건(SANGTTA_MINUTE_VOL_RATIO_MIN)만 면제하고 나머지 조건은 그대로 요구함.
-// (에스투더블유 재구성 분석에서, 최초 급등 이후 5분평균이 높아진 채 유지돼
-// "평균 대비 150% 폭증"이 다시는 안 나와 재진입 기회가 원천봉쇄됐던 문제 대응.)
-// 장마감 강제청산(MARKET_CLOSE)은 어차피 그날 재진입 여지가 없으므로 기록 안 함.
-const sangttaExitPeaks     = new Map();               // code -> 청산 시점 peakPrice
-const _gradeCLoggedAt      = new Map();               // code -> 등급C 스킵 로그를 마지막으로 남긴 시각(로그 폭주 방지)
-const _overheatLoggedAt    = new Map();               // code -> 진입 상한 초과 로그를 마지막으로 남긴 시각
-// code -> {pct, date} 마지막으로 관측된 실시간 등락률. lastPrice와 달리 구독이
-// 해제돼도 남아 있어야 모멘텀 순위가 안정된다(플래핑 방지 — handleKisMessage 주석 참고).
-const sangttaLastChangePct = new Map();
-let sangttaDailySummaryDoneFor = null;                // 오늘 이미 정산했으면 날짜 문자열
-
-function getSangttaStats(code) {
-  let st = sangttaTickStats.get(code);
-  if (!st) { st = { minuteBuckets: new Map(), largePrints: [] }; sangttaTickStats.set(code, st); }
-  return st;
-}
-
-// 틱마다 분당 누적거래대금 버킷과 "대량체결(5천만원↑)" 발생 시각을 갱신.
-// minuteBuckets는 최근 SANGTTA_MINUTE_HISTORY_MIN+1분치만 남기고 정리.
-function updateSangttaTickStats(code, price, cntgVol, now) {
-  const st = getSangttaStats(code);
-  const minuteKey = Math.floor(now / 60000);
-  const amt = price * (Number.isFinite(cntgVol) ? cntgVol : 0);
-
-  st.minuteBuckets.set(minuteKey, (st.minuteBuckets.get(minuteKey) || 0) + amt);
-  const cutoffMinute = minuteKey - (SANGTTA_MINUTE_HISTORY_MIN + 1);
-  for (const k of st.minuteBuckets.keys()) if (k < cutoffMinute) st.minuteBuckets.delete(k);
-
-  // 2026-09-15: 예전엔 "3천만원 이상 체결"만 시각(now)으로 기록했는데, 고정 금액
-  // 기준이라 중소형주에선 사실상 절대 안 걸리고 대형주에선 너무 쉽게 걸렸다(진입
-  // 조건 5개 AND 중 최대 병목). 이제 수집 문턱을 낮춰(1천만원) 체결금액까지 함께
-  // 저장해두고, 판정 시점에 그 종목의 분당거래대금에 비례한 동적 문턱을 적용한다.
-  if (amt >= SANGTTA_LARGE_PRINT_COLLECT_KRW) st.largePrints.push({ t: now, amt });
-  const cutoffMs = now - SANGTTA_LARGE_PRINT_WINDOW_MS;
-  while (st.largePrints.length && st.largePrints[0].t < cutoffMs) st.largePrints.shift();
-
-  return { minuteKey, st };
-}
-
-// 종목 규모에 비례한 "대량체결" 문턱 — 직전 5분 평균 분당거래대금의 25%를 한 건에
-// 몰아 넣는 체결이면 그 종목 기준으론 확실한 대량체결로 본다. 하한은 노이즈를
-// 거르기 위한 1천만원, 상한은 기존 기준인 3천만원(그 이상은 요구하지 않음).
-function largePrintThreshold(minuteAvgAmt) {
-  if (!Number.isFinite(minuteAvgAmt) || minuteAvgAmt <= 0) return SANGTTA_LARGE_PRINT_KRW;
-  return Math.max(SANGTTA_LARGE_PRINT_COLLECT_KRW, Math.min(SANGTTA_LARGE_PRINT_KRW, minuteAvgAmt * SANGTTA_LARGE_PRINT_RATIO));
-}
-function countLargePrints(st, minuteAvgAmt) {
-  const th = largePrintThreshold(minuteAvgAmt);
-  let n = 0;
-  for (const p of st.largePrints) if (p.amt >= th) n++;
-  return n;
-}
-
-// 현재 진행 중인 분(minuteKey)의 누적거래대금 ÷ 그 직전 완결된 최근 N분 평균,
-// 그리고 그 평균값(avg) 자체도 함께 돌려줌 — avg는 "지금 이 종목이 시각과
-// 무관하게 분당 얼마나 거래되고 있는지"를 보여주는 유동성 지표로도 쓰임
-// (SANGTTA_MIN_MINUTE_AMT_ENTRY 진입 조건). 과거 분봉 데이터가 부족하면
-// (장 시작 직후 등) null을 돌려주고 진입 조건에서 스킵.
-function sangttaMinuteVolumeStats(st, minuteKey) {
-  const cur = st.minuteBuckets.get(minuteKey) || 0;
-  const prevKeys = [];
-  for (let k = minuteKey - 1; k >= minuteKey - SANGTTA_MINUTE_HISTORY_MIN; k--) prevKeys.push(k);
-  const prevAmts = prevKeys.map(k => st.minuteBuckets.get(k)).filter(v => v != null);
-  // 2026-09-15: 5분치가 전부 모여야만 값을 돌려주던 탓에 장 초반(09:00~09:20)은
-  // 사실상 계속 판정 불가였음 — 진입 시작을 09:05로 앞당기려면 3분치만 있어도
-  // 평균을 낼 수 있어야 한다(표본이 적은 만큼 partial 플래그로 알려줌).
-  if (prevAmts.length < SANGTTA_MINUTE_HISTORY_MIN_REQUIRED) return null;
-  const partial = prevAmts.length < SANGTTA_MINUTE_HISTORY_MIN;
-  const avg = prevAmts.reduce((a, b) => a + b, 0) / prevAmts.length;
-  return { ratio: avg > 0 ? cur / avg : null, avg, cur, partial };
-}
 
 // service_role 키로 쓰기 + INSERT 결과 반환(대기 중인 id를 바로 알아야 해서
 // 기존 sbWrite의 Prefer:return=minimal 대신 return=representation 사용).
@@ -1567,633 +702,6 @@ async function sbWriteReturning(path, method, body) {
   if (!res.ok) throw new Error(`${method} ${path} ${res.status} ${await res.text().catch(() => '')}`);
   return res.json();
 }
-
-async function refreshSangttaCandidates() {
-  if (!LEGACY_STRATEGY_MONITOR) return;   // 2026-11-16 상따 후보 추적 중지
-  try {
-    const today = kstDateStr();
-    // created_at desc로 정렬해 "가장 최근에 (재)선정된" 순서를 얻되, 동일한
-    // SCAN 배치는 upsertCandidates()가 created_at을 한 번에 같은 값으로
-    // 채우므로(같은 분 안에서는 사실상 동시각) rank(등락률순위, 1이 가장 강함)
-    // 오름차순을 2차 정렬 기준으로 둬서 "같은 시각에 갱신된 종목들 중에서도
-    // 지금 진짜 더 강하게 오르는 종목"이 앞자리를 차지하도록 함. 이렇게 뽑은
-    // 상위 SANGTTA_MAX_TRACKED개만 실시간 추적 대상으로 남긴다. 오래 갱신되지
-    // 않은(=더 이상 조건에 안 걸리는) 후보는 자연스럽게 밀려나 제외된다.
-    // 2026-09-15: snapshot도 함께 읽는다 — 유니버스(stocks 테이블 376종목) 밖의
-    // 급등주는 codeNames에 이름이 없어 진입 기록·로그·화면에 6자리 코드로만
-    // 남았는데(오늘 071200·160190 진입 건에서 확인), SCAN 스냅샷에는 KIS가 준
-    // 종목명(hts_kor_isnm)이 이미 들어있으므로 그걸 이름 캐시에 채워 넣는다.
-    const rows = await sbGet(
-      `intraday_candidates?select=code,rank,created_at,snapshot&trade_date=eq.${today}&order=created_at.desc,rank.asc`
-    );
-    for (const r of rows) {
-      const snapName = r.snapshot && r.snapshot.name;
-      if (snapName && !codeNames.has(r.code)) codeNames.set(r.code, snapName);
-    }
-    const seen = new Set();
-    const allOrdered = [];
-    for (const r of rows) {
-      if (seen.has(r.code)) continue;
-      seen.add(r.code);
-      allOrdered.push(r.code);
-    }
-    // 2026-09-15: 예전에는 "실시간 등락률이 0% 밑이면 즉시 후보에서 제외"하는
-    // 하드 컷이었는데, 신규 유입(SCAN)이 막힌 상태와 겹치면서 13개 후보 중
-    // 10~11개가 매 20초마다 잘려나가 추적 종목이 2~5개로 고갈됐고, 0% 근처
-    // 종목은 제외·복귀를 반복(플래핑)했다. 또 잠깐 -1% 눌렀다가 +10% 가는
-    // 전형적인 상따 패턴을 영구 배제하는 부작용도 있었음.
-    // → 하드 컷을 없애고 "실시간 모멘텀 순위제"로 바꾼다. 실시간 등락률
-    // 내림차순으로 줄을 세워 상위 N개만 추적하면, 약해진 종목은 자연히 밀려나고
-    // 목록은 항상 가득 차며, 회복하면 스스로 다시 올라온다.
-    // 아직 틱을 못 받은 신규 후보는 판단 근거가 없으므로 "0%"로 간주해 중간
-    // 순위에 두되, DB 최신순(=방금 SCAN에 걸린 순서)을 동점 기준으로 써서
-    // 지금 막 포착된 종목이 오래된 후보보다 앞에 서게 한다.
-    const dbRankOf = new Map(allOrdered.map((c, i) => [c, i]));
-    // 실시간 시세가 있으면 그 값을, 구독이 끊겨 사라졌으면 "오늘 마지막으로 본 값"을,
-    // 그것도 없으면(오늘 한 번도 틱을 못 받은 신규 후보) 0%를 중립값으로 쓴다.
-    const momentumOf = code => {
-      const live = lastPrice.get(code);
-      if (live && Number.isFinite(live.changePct)) return live.changePct;
-      const cached = sangttaLastChangePct.get(code);
-      if (cached && cached.date === today && Number.isFinite(cached.pct)) return cached.pct;
-      return 0;
-    };
-    // 2026-09-15: 상한가에 잠긴 종목은 매도 물량이 없어 애초에 살 수 없는데,
-    // 등락률이 +29.9%라 모멘텀 순위에서는 항상 최상위를 차지해 추적 슬롯
-    // (SANGTTA_MAX_TRACKED, KIS 실시간 등록 한도와도 직결)을 계속 점유했다.
-    // 오늘 28종목 중 5~6개가 상한가 잠김 상태였음. 하드 제외 대신 순위 맨
-    // 뒤로 미뤄서, 다른 후보가 부족할 때만 슬롯을 쓰게 한다(상한가가 풀려
-    // 등락률이 내려오면 다음 주기에 스스로 제자리를 찾아 올라온다).
-    const isLimitUp = code => momentumOf(code) >= SANGTTA_LIMIT_UP_PCT;
-    const ranked = [...allOrdered].sort((a, b) => {
-      const al = isLimitUp(a), bl = isLimitUp(b);
-      if (al !== bl) return al ? 1 : -1;  // 상한가 잠김은 뒤로
-      const am = momentumOf(a), bm = momentumOf(b);
-      if (am !== bm) return bm - am;
-      return dbRankOf.get(a) - dbRankOf.get(b);
-    });
-    // 보유 중인 종목은 청산 판단이 계속 필요하므로 순위와 무관하게 항상 포함.
-    const held = ranked.filter(c => sangttaOpenPositions.has(c));
-    const rest = ranked.filter(c => !sangttaOpenPositions.has(c));
-    const ordered = [...held, ...rest].slice(0, SANGTTA_MAX_TRACKED);
-    const prev = new Set(sangttaCandidates);
-    sangttaCandidates.clear();
-    ordered.forEach(c => sangttaCandidates.add(c));
-    const addedIn = ordered.filter(c => !prev.has(c));
-    const droppedOut = [...prev].filter(c => !sangttaCandidates.has(c));
-    if (addedIn.length || droppedOut.length) {
-      const fmt = c => `${c}(${momentumOf(c).toFixed(1)}%)`;
-      console.log(`[상따후보] 추적 ${sangttaCandidates.size}종목 · 편입 ${addedIn.length ? addedIn.map(fmt).join(', ') : '없음'} · 편출 ${droppedOut.length ? droppedOut.map(fmt).join(', ') : '없음'}`);
-    }
-    const missingNames = [...sangttaCandidates].filter(c => !codeNames.has(c));
-    if (missingNames.length) {
-      const nameRows = await sbGet(`stocks?select=code,name&code=in.(${missingNames.join(',')})`);
-      nameRows.forEach(r => codeNames.set(r.code, r.name));
-    }
-    reconcileKisSubscriptions();
-    reconcileProgramTradeSubscriptions(); // 후보 목록이 바뀌었으므로 프로그램매매 구독도 재조정
-  } catch (err) {
-    console.error('[상따] 후보 갱신 실패:', err.message);
-  }
-}
-// stageScan()의 신규 후보 발굴 자체는 KIS API 호출이 있어 1분 간격을 유지하지만,
-// 여기(refreshSangttaCandidates)는 DB 조회 + 로컬 lastPrice 캐시 비교뿐이라
-// 비용이 거의 없음. 마이너스 전환된 후보를 더 빨리 걸러내라는 요청(2026-09-10)에
-// 따라 60초 → 20초로 단축 — "수시로" 후보 목록이 갱신되도록 함.
-const SANGTTA_CANDIDATE_POLL_MS = 20 * 1000;
-setInterval(refreshSangttaCandidates, SANGTTA_CANDIDATE_POLL_MS);
-
-// 이미 CLOSED된 오늘자 포지션을 서버 재시작 후에도 "몇 번째 진입인지" 알 수 있게
-// 시작 시 한 번 채워둠(sangttaEntriesToday는 메모리 상태라 재시작하면 0부터
-// 다시 셀 위험이 있어서, 서버 켤 때 오늘자 기존 포지션 수로 보정).
-async function primeSangttaEntryCounts() {
-  try {
-    const today = kstDateStr();
-    const rows = await sbGet(`intraday_positions?select=code,entry_reason&portfolio=eq.INTRADAY_SANGTTA&trade_date=eq.${today}`);
-    // 2026-09-15: 부분익절로 생기는 행(entry_reason.partial_of_position_id 보유)은
-    // 별도의 "진입"이 아니라 같은 진입의 절반을 떼어낸 것이므로 횟수에서 제외한다.
-    // 그렇지 않으면 재시작 후 1회 진입이 2회로 집계돼 재진입이 막힌다.
-    rows
-      .filter(r => !(r.entry_reason && r.entry_reason.partial_of_position_id))
-      .forEach(r => sangttaEntriesToday.set(r.code, (sangttaEntriesToday.get(r.code) || 0) + 1));
-  } catch (err) {
-    console.error('[상따] 진입횟수 초기화 실패:', err.message);
-  }
-}
-
-async function primeSangttaOpenPositions() {
-  try {
-    const rows = await sbGet('intraday_positions?select=*&portfolio=eq.INTRADAY_SANGTTA&status=eq.OPEN');
-    rows.forEach(p => {
-      sangttaOpenPositions.set(p.code, {
-        id: p.id,
-        entryPrice: +p.entry_price,
-        peakPrice: +p.peak_price || +p.entry_price,
-        entryTime: p.entry_time ? new Date(p.entry_time).getTime() : Date.now(),
-        peakTime: p.peak_at ? new Date(p.peak_at).getTime() : Date.now(),
-        qty: (p.entry_reason && p.entry_reason.quantity) || 0,
-        grade: (p.entry_reason && p.entry_reason.entry_grade) || null,
-        entryReason: p.entry_reason || null,
-        // 이미 절반을 실현한 포지션이면 재시작 후 또 부분익절하지 않도록 복원
-        // (부분익절 시 OPEN 행의 entry_reason에 partial_taken_qty를 남겨둔다)
-        partialTaken: !!(p.entry_reason && p.entry_reason.partial_taken_qty),
-      });
-    });
-    if (rows.length) {
-      reconcileKisSubscriptions();
-      reconcileProgramTradeSubscriptions(); // 서버 재시작 시에도 기존 보유분에 H0STPGM0 구독 복원
-    }
-  } catch (err) {
-    console.error('[상따] 보유 포지션 초기화 실패:', err.message);
-  }
-}
-
-// 2026-09-09: 신고가 돌파 여부만 보던 A/B 등급 판정에 프로그램 순매수 강도를
-// 추가 — 신고가 돌파가 아니어도 프로그램 매수세가 강하면(SANGTTA_PROGRAM_NET_BUY_STRONG↑)
-// 상승이 더 이어질 가능성이 높다고 보고 A등급(풀사이즈)을 부여.
-function sangttaGradeFor(code, isNewHigh, programNetBuy) {
-  const tries = (sangttaEntriesToday.get(code) || 0) + 1; // 이번 시도 포함
-  if (tries >= SANGTTA_MAX_ENTRIES_PER_CODE + 1) return 'C';   // 3번째 시도부터 배제
-  const strongProgram = Number.isFinite(programNetBuy) && programNetBuy >= SANGTTA_PROGRAM_NET_BUY_STRONG;
-  if (tries === 1) return (isNewHigh || strongProgram) ? 'A' : 'B'; // 최초 진입: 신고가 돌파 or 강한 프로그램 매수면 A
-  return 'B';                                                   // 재진입은 B(1/2 사이즈)
-}
-
-async function enterSangttaPosition(code, price, grade, ctx) {
-  const sizeKrw = SANGTTA_SIZE_KRW[grade];
-  const qty = Math.max(1, Math.floor(sizeKrw / price));
-  const now = new Date();
-  const programNetBuyManwon = Number.isFinite(ctx.programNetBuy) ? Math.round(ctx.programNetBuy / 10000) : null;
-  const minuteAvgAmtManwon = Number.isFinite(ctx.minuteAvgAmt) ? Math.round(ctx.minuteAvgAmt / 10000) : null;
-  // 2026-09-15: 점수제 도입으로 보조 조건(체결강도·분당비율)이 미충족이어도 진입할
-  // 수 있게 되면서 해당 값이 NaN/null일 수 있음 — toFixed() 직접 호출은 터지므로 가드.
-  const num = (v, d) => (Number.isFinite(v) ? v.toFixed(d) : '–');
-  const largePrintManwon = Number.isFinite(ctx.largePrintThreshold) ? Math.round(ctx.largePrintThreshold / 10000) : null;
-  const reasonText = `등락률 ${num(ctx.changePct, 1)}% · 체결강도 ${num(ctx.cttr, 0)}% · `
-    + `1분내 대량체결 ${ctx.largePrints}회(기준 ${largePrintManwon != null ? largePrintManwon + '만원' : '–'}) · `
-    + `분당거래대금 ${num(ctx.minuteRatio, 1)}배(평균 ${minuteAvgAmtManwon != null ? minuteAvgAmtManwon + '만원/분' : '–'}) · `
-    + `보조조건 ${ctx.optionalMet ?? '–'}/${ctx.requiredOptional ?? '–'} 충족 · `
-    + `프로그램순매수 ${programNetBuyManwon != null ? programNetBuyManwon + '만원' : '–'} · 등급${grade} (${ctx.source})`;
-  const entry_reason = {
-    entry_grade: grade,
-    source: ctx.source,
-    execution_strength: ctx.cttr,
-    large_prints_1min: ctx.largePrints,
-    minute_volume_ratio: ctx.minuteRatio,
-    minute_avg_amt_krw: ctx.minuteAvgAmt != null ? Math.round(ctx.minuteAvgAmt) : null,
-    large_print_threshold_krw: Number.isFinite(ctx.largePrintThreshold) ? Math.round(ctx.largePrintThreshold) : null,
-    optional_conditions_met: ctx.optionalMet ?? null,
-    optional_conditions_required: ctx.requiredOptional ?? null,
-    program_net_buy_krw: ctx.programNetBuy != null ? Math.round(ctx.programNetBuy) : null,
-    change_pct_at_entry: ctx.changePct,
-    entry_amount_krw: sizeKrw,
-    quantity: qty,
-    reason_text: reasonText,
-  };
-
-  sangttaEntriesToday.set(code, (sangttaEntriesToday.get(code) || 0) + 1);
-  // 낙관적으로 먼저 메모리에 반영 — DB insert가 늦게 끝나는 사이 다음 틱이
-  // 같은 종목을 중복 진입시키지 않도록 함(placeholder id는 insert 성공 시 교체).
-  sangttaOpenPositions.set(code, { id: null, entryPrice: price, peakPrice: price, entryTime: now.getTime(), peakTime: now.getTime(), qty, grade, entryReason: entry_reason, partialTaken: false });
-
-  try {
-    const rows = await sbWriteReturning('intraday_positions', 'POST', [{
-      portfolio: 'INTRADAY_SANGTTA', code, name: codeNames.get(code) || null,
-      trade_date: kstDateStr(), entry_time: now.toISOString(), entry_price: Math.round(price),
-      entry_reason, peak_price: Math.round(price), peak_time: now.toISOString(), status: 'OPEN',
-    }]);
-    const row = rows && rows[0];
-    if (row) {
-      const pos = sangttaOpenPositions.get(code);
-      if (pos) pos.id = row.id;
-      insertSangttaDecisionEvent(row.id, 'ENTRY', { price, ...entry_reason }).catch(() => {});
-      console.log(`[상따] 진입 ${codeNames.get(code) || code}(${code}) ${grade}등급 @${price} — ${reasonText}`);
-    }
-  } catch (err) {
-    console.error(`[상따] ${code} 진입 기록 실패:`, err.message);
-  }
-  reconcileKisSubscriptions();
-  reconcileProgramTradeSubscriptions(); // 방금 보유 종목이 됐으므로 H0STPGM0 구독 추가
-}
-
-async function exitSangttaPosition(code, price, exitType, extra = {}) {
-  const pos = sangttaOpenPositions.get(code);
-  if (!pos) return;
-  sangttaOpenPositions.delete(code); // 중복 청산 방지를 위해 먼저 제거
-  // 재진입 완화 조건(위 sangttaExitPeaks 선언부 주석 참고)용 — 장마감 강제청산은 제외.
-  if (exitType !== 'MARKET_CLOSE') sangttaExitPeaks.set(code, pos.peakPrice);
-
-  const now = new Date();
-  const holdMinutes = Math.round((now.getTime() - (pos.entryTime || pos.peakTime)) / 60000);
-  // 2026-09-15: 왕복 거래비용(수수료+거래세+슬리피지) 반영 — 이전에는 전혀 반영되지
-  // 않아 가상성과가 실제보다 낙관적이었다. 비용은 "진입금액 기준"으로 차감한다.
-  const grossPnl = pos.qty * (price - pos.entryPrice);
-  const costKrw = pos.qty * pos.entryPrice * (SANGTTA_ROUND_TRIP_COST_PCT / 100);
-  const realized_pnl = Math.round(grossPnl - costKrw);
-  const return_pct = (price - pos.entryPrice) / pos.entryPrice * 100 - SANGTTA_ROUND_TRIP_COST_PCT;
-  const peakRet = (pos.peakPrice - pos.entryPrice) / pos.entryPrice * 100;
-  const reasonText = exitType === 'MARKET_CLOSE'
-    ? `장마감 강제청산 · 최고수익 ${peakRet >= 0 ? '+' : ''}${peakRet.toFixed(1)}%에서 마감`
-    : exitType === 'PROGRAM_REVERSAL'
-    ? `프로그램 매도 전환 감지 · 최고수익 ${peakRet >= 0 ? '+' : ''}${peakRet.toFixed(1)}%에서 선제청산`
-    : exitType === 'BREAKEVEN_STOP'
-    ? `손익분기 보호선 청산 · 최고수익 ${peakRet >= 0 ? '+' : ''}${peakRet.toFixed(1)}%에서 반락(비용 커버선 유지)`
-    : `${exitType === 'HARD_STOP' ? '하드캡' : '트레일링'} 손절 · 최고수익 ${peakRet >= 0 ? '+' : ''}${peakRet.toFixed(1)}%에서 반락`;
-  const exit_reason = {
-    exit_type: exitType,
-    peak_price: Math.round(pos.peakPrice),
-    peak_time: new Date(pos.peakTime).toISOString(),
-    hold_minutes: holdMinutes,
-    round_trip_cost_pct: SANGTTA_ROUND_TRIP_COST_PCT,
-    round_trip_cost_krw: Math.round(costKrw),
-    gross_return_pct: (price - pos.entryPrice) / pos.entryPrice * 100,
-    partial_taken: !!pos.partialTaken,
-    reason_text: reasonText,
-  };
-
-  try {
-    await sbWrite(`intraday_positions?id=eq.${pos.id}`, 'PATCH', {
-      status: 'CLOSED', exit_time: now.toISOString(), exit_price: Math.round(price),
-      exit_reason, realized_pnl, return_pct,
-    });
-    insertSangttaDecisionEvent(pos.id, 'EXIT', { price, ...exit_reason, realized_pnl, return_pct }).catch(() => {});
-    console.log(`[상따] 청산 ${codeNames.get(code) || code}(${code}) ${exitType} @${price} — ${reasonText}`);
-  } catch (err) {
-    console.error(`[상따] ${code} 청산 기록 실패:`, err.message);
-  }
-  reconcileKisSubscriptions();
-  reconcileProgramTradeSubscriptions(); // 더 이상 보유 종목이 아니므로 H0STPGM0 구독 해제
-}
-
-// ── 부분 익절 (2026-09-15 신설) ──────────────────────────────────────────────
-// 기존엔 트레일링 손절 하나뿐이라 "급등 후 급락"형 종목에서 고점 대비 -2%까지
-// 전량을 반납했다. 현재가가 SANGTTA_PARTIAL_TP_PCT에 처음 닿으면 보유 수량의
-// 절반을 먼저 실현해 이익을 확정하고, 나머지는 트레일링으로 끝까지 끌고 간다.
-// intraday_positions에 부분청산 전용 컬럼이 없으므로, 판 절반을 "별도의 CLOSED
-// 행"으로 새로 기록하고 남은 절반은 기존 OPEN 행에 수량만 줄여 유지한다
-// (스키마 변경 없이 일간 집계와도 자연스럽게 맞물림).
-async function takePartialProfitSangtta(code, price, now) {
-  const pos = sangttaOpenPositions.get(code);
-  if (!pos || pos.partialTaken || pos.partialInFlight) return;
-  const soldQty = Math.floor(pos.qty * SANGTTA_PARTIAL_TP_FRACTION);
-  const remainQty = pos.qty - soldQty;
-  if (soldQty < 1 || remainQty < 1) return;
-  pos.partialInFlight = true; // 다음 틱이 중복 실행하지 않도록 즉시 잠금
-
-  const nowDate = new Date(now || Date.now());
-  const grossPnl = soldQty * (price - pos.entryPrice);
-  const costKrw = soldQty * pos.entryPrice * (SANGTTA_ROUND_TRIP_COST_PCT / 100);
-  const realized_pnl = Math.round(grossPnl - costKrw);
-  const return_pct = (price - pos.entryPrice) / pos.entryPrice * 100 - SANGTTA_ROUND_TRIP_COST_PCT;
-  const reasonText = `부분 익절 ${Math.round(SANGTTA_PARTIAL_TP_FRACTION * 100)}% · +${SANGTTA_PARTIAL_TP_PCT}% 도달 시 ${soldQty}주 실현(잔여 ${remainQty}주는 트레일링 유지)`;
-
-  try {
-    await sbWriteReturning('intraday_positions', 'POST', [{
-      portfolio: 'INTRADAY_SANGTTA', code, name: codeNames.get(code) || null,
-      trade_date: kstDateStr(),
-      entry_time: new Date(pos.entryTime).toISOString(), entry_price: Math.round(pos.entryPrice),
-      entry_reason: { ...(pos.entryReason || {}), quantity: soldQty, partial_of_position_id: pos.id },
-      peak_price: Math.round(pos.peakPrice), peak_time: new Date(pos.peakTime).toISOString(),
-      status: 'CLOSED', exit_time: nowDate.toISOString(), exit_price: Math.round(price),
-      exit_reason: {
-        exit_type: 'PARTIAL_TAKE_PROFIT',
-        peak_price: Math.round(pos.peakPrice),
-        hold_minutes: Math.round((nowDate.getTime() - pos.entryTime) / 60000),
-        round_trip_cost_pct: SANGTTA_ROUND_TRIP_COST_PCT,
-        round_trip_cost_krw: Math.round(costKrw),
-        gross_return_pct: (price - pos.entryPrice) / pos.entryPrice * 100,
-        reason_text: reasonText,
-      },
-      realized_pnl, return_pct,
-    }]);
-    // 남은 절반만 계속 보유 — 메모리와 DB(OPEN 행)의 수량을 함께 줄인다.
-    pos.qty = remainQty;
-    pos.partialTaken = true;
-    if (pos.entryReason) pos.entryReason = { ...pos.entryReason, quantity: remainQty, partial_taken_qty: soldQty };
-    if (pos.id) {
-      await sbWrite(`intraday_positions?id=eq.${pos.id}`, 'PATCH', {
-        entry_reason: pos.entryReason || undefined,
-      }).catch(() => {});
-      insertSangttaDecisionEvent(pos.id, 'PARTIAL_EXIT', { price, soldQty, remainQty, realized_pnl, return_pct }).catch(() => {});
-    }
-    console.log(`[상따] 부분익절 ${codeNames.get(code) || code}(${code}) @${price} — ${reasonText}`);
-  } catch (err) {
-    console.error(`[상따] ${code} 부분익절 기록 실패:`, err.message);
-  } finally {
-    pos.partialInFlight = false;
-  }
-}
-
-async function insertSangttaDecisionEvent(positionId, eventType, metrics) {
-  if (!positionId) return;
-  try {
-    await sbWrite('intraday_decision_events', 'POST', [{
-      position_id: positionId, event_type: eventType,
-      event_time: new Date().toISOString(), metrics,
-    }]);
-  } catch (err) {
-    console.error('[상따] decision_event 기록 실패:', err.message);
-  }
-}
-
-// 진입 조건 판정 (스펙 4절) — 후보 목록에 있거나, 목록 밖이라도 대량체결이
-// 반복되면(3-3절 "장중 신규 편입") 조건 검사 대상에 포함.
-function maybeEnterSangtta(code, price, rec, now) {
-  if (sangttaOpenPositions.has(code)) return;              // 이미 보유 중
-  // 통계(분당거래대금 버킷·대량체결 카운트)는 진입 허용 시각과 무관하게 09:00
-  // 장 시작 틱부터 계속 쌓아둬야, 09:15에 진입이 열리는 순간 바로 "최근 5분
-  // 평균"을 계산할 수 있음(그렇지 않으면 09:15~09:20은 항상 데이터 부족으로
-  // 진입 불가능해짐).
-  const { minuteKey, st } = updateSangttaTickStats(code, price, Number(rec[F_CNTG_VOL]), now);
-
-  const minutesNow = kstMinutesNow();
-  if (minutesNow < SANGTTA_ENTRY_START_MIN || minutesNow >= SANGTTA_FORCE_CLOSE_MIN) return;
-
-  const isCandidate = sangttaCandidates.has(code);
-  const isNewDetected = !isCandidate && st.largePrints.length >= SANGTTA_LARGE_PRINT_MIN_COUNT;
-  if (!isCandidate && !isNewDetected) return;
-
-  const cttr = Number(rec[F_CTTR]);
-  const changePct = Number(rec[F_RATE]);
-  const high = Number(rec[F_HIGH]);
-  // 2026-09-10: 이전에 이 종목에서 손절/선제청산된 적이 있고, 지금 그 청산
-  // 시점의 고점(peakPrice)을 다시 넘어서는 "재돌파" 순간이면 분당거래대금
-  // 비율(SANGTTA_MINUTE_VOL_RATIO_MIN) 조건만 면제한다. 최초 급등 이후
-  // "최근 5분 평균"이 이미 높아진 채로 유지되면 그 평균 대비 150% 폭증이
-  // 다시는 안 나와서 재진입 기회가 원천봉쇄되는 문제 대응(위 sangttaExitPeaks
-  // 선언부 주석 참고). 등락률·체결강도·대량체결·분당평균거래대금 조건은
-  // 그대로 요구하므로, "가격만 슬쩍 올랐다"가 아니라 실제로 거래가 받쳐주는
-  // 재상승에서만 트리거된다.
-  const exitPeak = sangttaExitPeaks.get(code);
-  const reboundReclaim = exitPeak != null && Number.isFinite(price) && price > exitPeak;
-  const mv = sangttaMinuteVolumeStats(st, minuteKey);
-  if (mv == null) return; // 직전 이력 부족 — 재진입이어도 유동성 판단 근거가 없으면 스킵
-  const minuteRatio = mv.ratio, minuteAvgAmt = mv.avg;
-  const largePrints = countLargePrints(st, minuteAvgAmt);
-  // 2026-09-09 3차 개선: "지금 실제로 오늘 뜨는 종목인지"를 직접 확인하되,
-  // 상따는 "이미 많이 오른 종목"이 아니라 "오를 기미가 보이는 종목을 초반에"
-  // 잡는 전략이므로 등락률 기준은 완전 평평한 노이즈만 거르는 낮은 값(3%)만
-  // 씀. 유동성은 "오늘 09:00부터 누적거래대금"이 아니라 "지금 이 순간의
-  // 분당 평균 거래대금"으로 봐서 09:15 초반 진입을 불리하게 만들지 않음.
-  // ── 필수 조건 2개 — 이건 어떤 경우에도 면제하지 않는다 ────────────────────
-  if (!Number.isFinite(changePct) || changePct < SANGTTA_MIN_CHANGE_PCT_ENTRY) return;
-  if (minuteAvgAmt < SANGTTA_MIN_MINUTE_AMT_ENTRY) return;
-  // 이미 너무 오른 종목은 진입 금지(위 SANGTTA_MAX_CHANGE_PCT_ENTRY 주석 참고).
-  // 재돌파 재진입(reboundReclaim)도 예외 없이 적용한다 — 상한가 부근에서 재돌파는
-  // 더 위험하기 때문.
-  if (changePct >= SANGTTA_MAX_CHANGE_PCT_ENTRY) {
-    const lastAt = _overheatLoggedAt.get(code) || 0;
-    if (Date.now() - lastAt > 10 * 60 * 1000) {
-      _overheatLoggedAt.set(code, Date.now());
-      console.log(`[상따] ${codeNames.get(code) || code}(${code}) 등락률 ${changePct.toFixed(1)}% — 진입 상한(${SANGTTA_MAX_CHANGE_PCT_ENTRY}%) 초과로 진입 보류`);
-    }
-    return;
-  }
-  // ── 보조 조건 3개 — 점수제 ────────────────────────────────────────────────
-  // 재돌파(reboundReclaim) 상황에서는 기존처럼 분당거래대금 비율 조건만 면제한다.
-  const okCttr    = Number.isFinite(cttr) && cttr >= SANGTTA_CTTR_MIN;
-  const okPrints  = largePrints >= SANGTTA_LARGE_PRINT_MIN_COUNT;
-  const okRatio   = reboundReclaim || (minuteRatio != null && minuteRatio >= SANGTTA_MINUTE_VOL_RATIO_MIN);
-  const optionalMet = [okCttr, okPrints, okRatio].filter(Boolean).length;
-  const strictWindow = minutesNow < SANGTTA_ENTRY_STRICT_UNTIL_MIN;
-  const requiredOptional = strictWindow ? 3 : SANGTTA_OPTIONAL_COND_MIN;
-  if (optionalMet < requiredOptional) return;
-  // 2026-09-09 6차: 프로그램 순매수는 "일단 제외" — 더 이상 진입을 막는
-  // 조건으로 쓰지 않음(이전엔 뚜렷한 순매도 전환 시 차단했었음). 데이터는
-  // 계속 받아서 아래 등급(A등급 보너스) 판정에만 참고용으로 씀.
-  const pt = getProgramTradeSnapshot(code);
-
-  const isNewHigh = Number.isFinite(high) && price >= high;
-  const grade = sangttaGradeFor(code, isNewHigh, pt ? pt.netBuyAmt : null);
-  if (grade === 'C') {
-    // 2026-09-15: 이미 2회 진입한 종목은 조건을 충족할 때마다 매 틱 이 로그를
-    // 남겨서(오늘 036540이 1초에 수 건씩) 로그가 묻혔음 — 종목당 5분에 한 번만.
-    const lastAt = _gradeCLoggedAt.get(code) || 0;
-    if (Date.now() - lastAt > 5 * 60 * 1000) {
-      _gradeCLoggedAt.set(code, Date.now());
-      console.log(`[상따] ${codeNames.get(code) || code}(${code}) 조건 충족했으나 등급C(오늘 ${SANGTTA_MAX_ENTRIES_PER_CODE}회 진입 한도 초과) — 진입 스킵`);
-    }
-    return;
-  }
-  enterSangttaPosition(code, price, grade, {
-    source: reboundReclaim ? 'REBOUND_RECLAIM' : (isCandidate ? 'CANDIDATE' : 'NEW_DETECTED'),
-    cttr, largePrints, minuteRatio, minuteAvgAmt, changePct, programNetBuy: pt ? pt.netBuyAmt : null,
-    optionalMet, requiredOptional, largePrintThreshold: largePrintThreshold(minuteAvgAmt),
-  });
-}
-
-// 보유 중인 상따 포지션의 고점 갱신 + 트레일링 손절 판정 (스펙 6-1절) +
-// 장마감 강제청산 (6-2절)
-function checkSangttaExit(code, price, now) {
-  const pos = sangttaOpenPositions.get(code);
-  if (!pos) return;
-  if (price > pos.peakPrice) { pos.peakPrice = price; pos.peakTime = now; }
-
-  const minutesNow = kstMinutesNow();
-  if (minutesNow >= SANGTTA_FORCE_CLOSE_MIN) {
-    exitSangttaPosition(code, price, 'MARKET_CLOSE');
-    return;
-  }
-
-  // 2026-09-09: 프로그램 반전 매도 선제 청산 — 어느 정도 수익(peakRet)이 난
-  // 뒤 프로그램매매가 순매수→뚜렷한 순매도로 돌아서면, 트레일링 손절선에
-  // 닿기 전에 먼저 빠져나옴. "초반 상승 후 고수 물량이 상승을 꺾는" 패턴을
-  // 트레일링 손절보다 한 박자 빠르게 잡아내기 위한 leading-indicator 성격의
-  // 청산으로, 아래 일반 손절 판정보다 먼저 체크한다.
-  const peakRet = (pos.peakPrice - pos.entryPrice) / pos.entryPrice * 100;
-  if (peakRet >= SANGTTA_PROGRAM_REVERSAL_MIN_GAIN_PCT) {
-    const pt = getProgramTradeSnapshot(code);
-    if (pt && pt.netBuyAmt <= SANGTTA_PROGRAM_REVERSAL_NET_SELL_KRW) {
-      exitSangttaPosition(code, price, 'PROGRAM_REVERSAL');
-      return;
-    }
-  }
-
-  // 2026-09-15: 부분 익절 — 손절 판정보다 먼저 본다. 현재가가 +5%에 처음 닿으면
-  // 절반을 실현하고(비동기), 나머지 절반은 아래 트레일링 판정을 계속 받는다.
-  if (!pos.partialTaken && !pos.partialInFlight && pos.id) {
-    const curRet = (price - pos.entryPrice) / pos.entryPrice * 100;
-    if (curRet >= SANGTTA_PARTIAL_TP_PCT && pos.qty >= 2) {
-      takePartialProfitSangtta(code, price, now).catch(() => {});
-    }
-  }
-
-  const { line, type } = sangttaStopLine(pos.entryPrice, pos.peakPrice);
-  if (price <= line) exitSangttaPosition(code, price, type);
-}
-
-// 프론트 "실시간 조건 트래킹" 표용 스냅샷. 후보/보유 종목이 아니면 null을
-// 반환해 관계없는 종목(기존 VIRTUAL 보유분 등)의 페이로드를 부풀리지 않는다.
-// handleSangttaTick() 호출(통계 갱신 + 진입/청산 판정) 이후에 불러야 그 틱의
-// 최신 상태(방금 갱신된 largePrints/minuteRatio, 방금 발생한 진입/청산 등)가
-// 반영된다. 기존 websocket 'price' 메시지에 sangtta 필드만 추가하는 방식이라
-// 새 메시지 타입/프로토콜 변경 없이, 이미 그 종목을 구독 중인 클라이언트가
-// 그대로 이 필드를 받는다.
-function sangttaLiveSnapshot(code, rec, price, now) {
-  const isCandidate = sangttaCandidates.has(code);
-  const pos = sangttaOpenPositions.get(code);
-  const isOpenPosition = !!pos;
-  if (!isCandidate && !isOpenPosition) return null;
-
-  const st = getSangttaStats(code);
-  const minuteKey = Math.floor(now / 60000);
-  const cttr = Number(rec[F_CTTR]);
-  const high = Number(rec[F_HIGH]);
-  const changePct = Number(rec[F_RATE]);
-  const mv = sangttaMinuteVolumeStats(st, minuteKey);
-  const minuteRatio = mv ? mv.ratio : null;
-  const minuteAvgAmt = mv ? mv.avg : null;
-  const largePrints = countLargePrints(st, minuteAvgAmt); // 종목 규모에 비례한 동적 문턱 적용
-  const isNewHigh = Number.isFinite(high) && Number.isFinite(price) && price >= high;
-  // 2026-09-09 6차: 프로그램 순매수는 진입 조건에서 "일단 제외"했으므로
-  // 아래 conditions(=진입 필수조건 5개)에는 더 이상 포함하지 않음. 다만
-  // 후보 단계까지 구독은 계속 유지해 snap.programTrade로 참고용 표시는
-  // 계속하고, 등급(A등급 보너스) 판정에도 그대로 씀.
-  const pt = getProgramTradeSnapshot(code);
-
-  const conditions = {
-    changePctMin: {
-      ok: Number.isFinite(changePct) && changePct >= SANGTTA_MIN_CHANGE_PCT_ENTRY,
-      value: Number.isFinite(changePct) ? changePct : null,
-      threshold: SANGTTA_MIN_CHANGE_PCT_ENTRY,
-      label: '실제 등락률',
-    },
-    cttr: {
-      ok: Number.isFinite(cttr) && cttr >= SANGTTA_CTTR_MIN,
-      value: Number.isFinite(cttr) ? cttr : null,
-      threshold: SANGTTA_CTTR_MIN,
-      label: '체결강도',
-    },
-    largePrints: {
-      ok: largePrints >= SANGTTA_LARGE_PRINT_MIN_COUNT,
-      value: largePrints,
-      threshold: SANGTTA_LARGE_PRINT_MIN_COUNT,
-      // 2026-09-15: 라벨이 "5천만원"으로 적혀 있었지만 실제 상수는 3천만원이었음(표시
-      // 오류). 이제 문턱 자체가 종목별로 달라지므로 실제 적용 금액을 함께 내려보낸다.
-      amountThreshold: Math.round(largePrintThreshold(minuteAvgAmt)),
-      label: '순간 대량체결(1분내)',
-    },
-    minuteRatio: {
-      ok: minuteRatio != null && minuteRatio >= SANGTTA_MINUTE_VOL_RATIO_MIN,
-      value: minuteRatio,
-      threshold: SANGTTA_MINUTE_VOL_RATIO_MIN,
-      label: '분당거래대금 비율',
-    },
-    liquidity: {
-      ok: minuteAvgAmt != null && minuteAvgAmt >= SANGTTA_MIN_MINUTE_AMT_ENTRY,
-      value: minuteAvgAmt,
-      threshold: SANGTTA_MIN_MINUTE_AMT_ENTRY,
-      label: '분당거래대금(유동성)',
-    },
-  };
-  const metConditions = Object.values(conditions).filter(c => c.ok).length;
-  // 2026-09-15: 진입 판정이 "5개 AND"에서 "필수 2개 + 보조 3개 중 N개"로 바뀌었으므로
-  // 화면에도 그 기준을 그대로 내려보낸다(몇 개를 더 채워야 매수되는지 바로 보이게).
-  const requiredOptional = kstMinutesNow() < SANGTTA_ENTRY_STRICT_UNTIL_MIN ? 3 : SANGTTA_OPTIONAL_COND_MIN;
-  const optionalMet = [conditions.cttr.ok, conditions.largePrints.ok, conditions.minuteRatio.ok].filter(Boolean).length;
-  // 진입 상한(과열) 초과 여부도 화면에 내려보낸다 — 조건을 다 채웠는데도 매수가
-  // 안 되는 이유가 "이미 너무 올라서"라는 걸 표에서 바로 알 수 있게.
-  const overheated = Number.isFinite(changePct) && changePct >= SANGTTA_MAX_CHANGE_PCT_ENTRY;
-  const requiredMet = conditions.changePctMin.ok && conditions.liquidity.ok && !overheated;
-
-  const snap = {
-    isCandidate,
-    isOpenPosition,
-    requiredMet,
-    optionalMet,
-    requiredOptional,
-    overheated,
-    maxChangePct: SANGTTA_MAX_CHANGE_PCT_ENTRY,
-    entryReady: requiredMet && optionalMet >= requiredOptional,
-    entriesToday: sangttaEntriesToday.get(code) || 0,
-    isNewHigh,
-    changePct: Number.isFinite(changePct) ? changePct : null,
-    conditions,
-    metConditions,
-    totalConditions: Object.keys(conditions).length,
-  };
-  if (pt) snap.programTrade = pt;
-
-  if (isOpenPosition) {
-    const { line, type } = sangttaStopLine(pos.entryPrice, pos.peakPrice);
-    snap.position = {
-      entryPrice: pos.entryPrice,
-      peakPrice: pos.peakPrice,
-      grade: pos.grade,
-      returnPct: (price - pos.entryPrice) / pos.entryPrice * 100,
-      netReturnPct: (price - pos.entryPrice) / pos.entryPrice * 100 - SANGTTA_ROUND_TRIP_COST_PCT,
-      peakReturnPct: (pos.peakPrice - pos.entryPrice) / pos.entryPrice * 100,
-      stopLine: line,
-      stopType: type,
-      partialTaken: !!pos.partialTaken,
-      qty: pos.qty,
-    };
-  }
-  return snap;
-}
-
-// handleKisMessage의 체결 틱 루프에서 매 틱 호출 — 후보/보유 종목이 아니면
-// 즉시 리턴하므로 관계없는 종목(기존 VIRTUAL 보유분 등) 처리에 부담을 주지 않음.
-function handleSangttaTick(code, price, rec, now) {
-  if (!LEGACY_STRATEGY_MONITOR) return;   // 2026-11-16 상따 진입·청산 판정 중지
-  now = now || Date.now();
-  if (sangttaOpenPositions.has(code)) {
-    checkSangttaExit(code, price, now);
-    return;
-  }
-  if (!sangttaCandidates.has(code)) {
-    // 후보 목록 밖이라도 대량체결 누적 여부는 계속 추적해야 "장중 신규 편입"을
-    // 감지할 수 있으므로, 통계 갱신 자체는 스킵하지 않고 진행.
-  }
-  maybeEnterSangtta(code, price, rec, now);
-}
-
-// intraday_daily_summary는 trade_date가 PK라 그냥 POST하면 이미 있을 때 실패함 —
-// POST 먼저 시도하고 충돌 나면 PATCH로 덮어써서 upsert처럼 동작시킴(재정산 시에도 안전).
-async function upsertSangttaDailySummary(row) {
-  try {
-    await sbWrite('intraday_daily_summary', 'POST', [row]);
-  } catch (_) {
-    await sbWrite(`intraday_daily_summary?trade_date=eq.${row.trade_date}`, 'PATCH', row);
-  }
-}
-
-async function computeAndSaveSangttaDailySummary() {
-  const today = kstDateStr();
-  if (sangttaDailySummaryDoneFor === today) return;
-  try {
-    const closed = await sbGet(`intraday_positions?select=entry_price,exit_price,entry_reason,realized_pnl&portfolio=eq.INTRADAY_SANGTTA&status=eq.CLOSED&trade_date=eq.${today}`);
-    if (!closed.length) { sangttaDailySummaryDoneFor = today; return; }
-    const qtyOf = p => (p.entry_reason && p.entry_reason.quantity) || 0;
-    const total_buy_amt  = closed.reduce((a, p) => a + (+p.entry_price || 0) * qtyOf(p), 0);
-    const total_sell_amt = closed.reduce((a, p) => a + (+p.exit_price  || 0) * qtyOf(p), 0);
-    const realized_pnl = closed.reduce((a, p) => a + (+p.realized_pnl || 0), 0);
-    const win_count = closed.filter(p => +p.realized_pnl > 0).length;
-    const loss_count = closed.filter(p => +p.realized_pnl <= 0).length;
-    const return_pct = total_buy_amt > 0 ? realized_pnl / total_buy_amt * 100 : null;
-    await upsertSangttaDailySummary({
-      trade_date: today, total_buy_amt, total_sell_amt, realized_pnl, return_pct,
-      trade_count: closed.length, win_count, loss_count,
-    });
-    sangttaDailySummaryDoneFor = today;
-    console.log(`[상따] 일별 정산 완료 (${today}) — ${closed.length}건, 손익 ${realized_pnl.toLocaleString('ko-KR')}원`);
-  } catch (err) {
-    console.error('[상따] 일별 정산 실패:', err.message);
-  }
-}
-
-// 15:19~15:25 KST 사이, 남아있는 상따 보유분을 마지막 시세로 강제 청산하고
-// 정산을 트리거. setInterval 주기(30초) 안에서 매번 체크하되 하루 한 번만 동작.
-setInterval(() => {
-  const minutesNow = kstMinutesNow();
-  if (minutesNow < SANGTTA_FORCE_CLOSE_MIN || minutesNow > SANGTTA_MARKET_END_MIN) return;
-  for (const code of [...sangttaOpenPositions.keys()]) {
-    const cached = lastPrice.get(code);
-    const price = cached ? cached.price : sangttaOpenPositions.get(code).peakPrice;
-    exitSangttaPosition(code, price, 'MARKET_CLOSE');
-  }
-  computeAndSaveSangttaDailySummary();
-}, 30_000);
 
 
 function handleKisMessage(text) {
@@ -2214,7 +722,6 @@ function handleKisMessage(text) {
   const parts = text.split('|');
   if (parts.length < 4) return;
   const [encFlag, trId, countStr, dataStr] = parts;
-  if (trId === KIS_PROGRAM_TRADE_TR_ID) { handleProgramTradeMessage(countStr, dataStr); return; }
   if (trId !== 'H0STCNT0') return;
 
   const count = parseInt(countStr, 10) || 1;
@@ -2232,7 +739,6 @@ function handleKisMessage(text) {
 
     const dayHigh = trackDayHighLow(code, price); // 보유 종목이면 당일 고가/저가를 틱마다 갱신(트레일링·화면표시 공용)
     const tickNow = Date.now();
-    handleSangttaTick(code, price, rec, tickNow); // 전략성과2(상따) 실시간 진입/청산 판정 — 스냅샷 생성 전에 먼저 실행해야 이번 틱 결과가 반영됨
 
     const payload = {
       type: 'price',
@@ -2257,15 +763,7 @@ function handleKisMessage(text) {
       payload.dayHigh = dayHigh.high;
       payload.dayHighAt = dayHigh.highAt;
     }
-    const sangttaSnap = sangttaLiveSnapshot(code, rec, price, tickNow); // 전략성과2 "실시간 조건 트래킹" 표용 — 후보/보유 종목이 아니면 null
-    if (sangttaSnap) payload.sangtta = sangttaSnap;
     lastPrice.set(code, payload);
-    // 2026-09-15: lastPrice는 구독이 해제되면 삭제되는데(reconcileKisSubscriptions),
-    // refreshSangttaCandidates의 모멘텀 순위가 그 값을 쓰기 때문에 "추적에서 빠진
-    // 종목 = 등락률 0%"로 읽혀 중간 순위로 되살아나는 플래핑이 생겼다(오늘 로그에서
-    // 상한가 종목이 20초마다 편입·편출을 반복하고 KIS에 UNSUBSCRIBE ERROR까지 남김).
-    // 구독 해제와 무관하게 "마지막으로 본 등락률"을 당일 기준으로 따로 기억해둔다.
-    if (Number.isFinite(rate)) sangttaLastChangePct.set(code, { pct: rate, date: kstDateStr() });
     broadcastToSubscribers(code, payload);
     try { tradeTickHook(code, price, tickNow); } catch (_) {}   // 매매 보유 종목: 손절·트레일링 선에 닿으면 엔진 즉시 점검
     checkAlerts(code, price);
@@ -3479,7 +1977,7 @@ function handleSubStatus(req, res) {
   res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
   res.end(JSON.stringify({
     ok: true, ts: Date.now(), kisWsReady, limit: KIS_SUB_SLOT_LIMIT, kisHardLimit: 41,
-    used: currentKisSubs.size + currentProgramTradeSubs.size, price: currentKisSubs.size, program: currentProgramTradeSubs.size,
+    used: currentKisSubs.size, price: currentKisSubs.size, program: 0,
     clients: wsClients.size, requested: reqCnt.size,
     live: [...currentKisSubs].map(row), polled: [..._subAlloc.polled].map(row),
     tradeKick: { ..._kickStat, held: [..._tradeHeld] },
@@ -4199,49 +2697,6 @@ const server = http.createServer((req, res) => {
       .catch(err => { console.error('[보안 요약] 실패:', err.message); res.writeHead(500, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: err.message })); });
     return;
   }
-  if (req.url && req.url.startsWith('/trigger-intraday-summary')) {
-    const u = new URL(req.url, 'http://internal');
-    const token = u.searchParams.get('token');
-    if (DAILY_SUMMARY_TOKEN && token !== DAILY_SUMMARY_TOKEN) {
-      res.writeHead(403, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ ok: false, error: 'forbidden' }));
-      return;
-    }
-    sangttaDailySummaryDoneFor = null; // 강제 트리거는 이미 정산했어도 다시 계산
-    computeAndSaveSangttaDailySummary()
-      .then(() => {
-        res.writeHead(200, { 'content-type': 'application/json' });
-        res.end(JSON.stringify({ ok: true }));
-      })
-      .catch(err => {
-        res.writeHead(500, { 'content-type': 'application/json' });
-        res.end(JSON.stringify({ ok: false, error: err.message }));
-      });
-    return;
-  }
-  // 2026-09-10: 프론트("전략성과2" 화면)가 지금까지는 intraday_candidates
-  // 테이블을 직접 다시 읽어서 "표시할 후보"를 자체적으로 근사 추정했음
-  // (source.asc,rank.asc 정렬 — PRE_MARKET/NXT/REGULAR가 알파벳순으로 항상
-  // SCAN보다 앞에 와서, 정작 장중 실시간으로 새로 뜨는 SCAN 후보가 상위
-  // 18개 표시 슬롯에 거의 못 들어가는 문제가 있었음). 게다가 relay-server가
-  // 이미 실시간 시세로 마이너스 전환된 종목을 걸러낸 "진짜 지금 추적 중인"
-  // sangttaCandidates Set을 따로 들고 있는데, 프론트는 그 결과를 전혀 못
-  // 받아서 자체 근사치(DB 원본)를 계속 보여주고 있었음. 이 엔드포인트로
-  // 그 실제 목록을 그대로 노출해서 프론트가 근사 대신 이 값을 쓰게 함.
-  if (req.url === '/sangtta-candidates') {
-    const origin = req.headers.origin;
-    const corsOrigin = (origin && ALLOWED_ORIGINS.includes(origin)) ? origin : ALLOWED_ORIGINS[0];
-    res.setHeader('Access-Control-Allow-Origin', corsOrigin);
-    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-    if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
-    res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({
-      ok: true,
-      candidates: [...sangttaCandidates],
-      openPositions: [...sangttaOpenPositions.keys()],
-    }));
-    return;
-  }
   if (req.url === '/health/engine' || req.url.startsWith('/health/engine?')) {
     // 외부 크론(cron-job.org)이 1분마다 부르는 "손절 감시가 살아 있나" 확인. 정상 200 / 감시 중단 503(크론이 실패로 보고 → 알림).
     // 잠든 서버를 깨우는 역할도 겸한다(07:50 부터 부르면 08:00 전에 깨어 감시를 시작). 보유 종목 코드는 노출하지 않고 개수만 낸다.
@@ -4261,7 +2716,7 @@ const server = http.createServer((req, res) => {
       ok: true,
       kisWsReady,
       subscribedCodes: [...currentKisSubs],
-      programTradeSubscribedCodes: [...currentProgramTradeSubs],
+      programTradeSubscribedCodes: [],
       heldCodes: [...heldCodes],
       targetPrices: Object.fromEntries([...targetPrices].map(([c, t]) => [c, t.price])),
       targetPricesPersisted: !!SUPABASE_SERVICE_KEY,
@@ -4272,16 +2727,7 @@ const server = http.createServer((req, res) => {
       pushSubscriptionCount: pushSubscriptions.size,
       alertsPaused,
       approvalKeyAgeMs: approvalKey ? Date.now() - approvalKeyIssuedAt : null,
-      sangtta: {
-        candidateCount: sangttaCandidates.size,
-        openPositionCount: sangttaOpenPositions.size,
-        dailySummaryDoneFor: sangttaDailySummaryDoneFor,
-      },
-      candidateEngine: {
-        preMarketDoneFor: _candidateStageDoneFor.preMarket,
-        nxtDoneFor: _candidateStageDoneFor.nxt,
-        regularDoneFor: _candidateStageDoneFor.regular,
-        lastScanAt: _lastScanRunAt ? new Date(_lastScanRunAt).toISOString() : null,
+      kisRest: {
         kisRestTokenAgeMs: kisAccessToken ? Date.now() - (kisAccessTokenExpiresAt - 86400 * 1000) : null,
       },
     }));
@@ -4427,14 +2873,7 @@ issueApprovalKey()
     refreshHoldings();
     loadTargetPrices();
     loadPushSubscriptions();
-    if (LEGACY_STRATEGY_MONITOR) { primeSangttaEntryCounts(); primeSangttaOpenPositions(); }
-    loadListedSharesCache(); // SCAN 무게(weight) 재정렬용 상장주식수 캐시
-    refreshSangttaCandidates();
-    // 2026-09-14: primeCandidateStageFlags()가 오늘자 기존 후보를 확인해 완료
-    // 플래그를 복원하기 전에 candidateEngineHeartbeat()가 먼저 돌면 복원이
-    // 늦어 재시작 시 중복 재실행을 못 막으므로, 완료를 기다린 뒤 첫 하트비트를
-    // 실행한다(그 다음부터는 기존처럼 15초 간격 setInterval이 계속 돈다).
-    primeCandidateStageFlags().then(() => candidateEngineHeartbeat()); // 서버 재시작이 장중 시간대에 일어나도 그 즉시 해당 단계를 따라잡음(단, 오늘 이미 실행된 단계는 제외)
+    loadListedSharesCache(); // 상장주식수 캐시(순위·실시간 화면 계산용)
     server.listen(PORT, () => {
       console.log(`[server] 릴레이 서버 실행 중 (port ${PORT})`);
       orderLock.start();
@@ -4456,12 +2895,10 @@ let _shuttingDown = false;
 function gracefulShutdown(signal) {
   if (_shuttingDown) return;
   _shuttingDown = true;
-  console.log(`[server] ${signal} 수신 — KIS 실시간 등록 해제 후 종료합니다(구독 ${currentKisSubs.size} + 프로그램매매 ${currentProgramTradeSubs.size})`);
+  console.log(`[server] ${signal} 수신 — KIS 실시간 등록 해제 후 종료합니다(구독 ${currentKisSubs.size})`);
   try {
     for (const code of [...currentKisSubs]) sendKisSubscribe(code, false);
-    for (const code of [...currentProgramTradeSubs]) sendKisSubscribe(code, false, KIS_PROGRAM_TRADE_TR_ID);
     currentKisSubs.clear();
-    currentProgramTradeSubs.clear();
   } catch (err) {
     console.error('[server] 종료 중 구독 해제 실패(무시하고 계속):', err.message);
   }

@@ -339,29 +339,6 @@ th{position:sticky;top:var(--stick-top,0px);z-index:2;background:var(--surface-2
 th.l,td.l{text-align:left}
 /* 2026-09-16: 줄바꿈되면 읽기 나쁜 칸(시각·기간 등)에 붙이는 공용 클래스 */
 .nw{white-space:nowrap}
-/* 전략성과2 — 매수/매도 사유는 한 줄이 아주 길어 가로 스크롤의 주범이었다.
-   스크롤을 없애는 대신(모바일 규칙 참고) 데스크톱에서도 줄바꿈시켜 표가
-   카드 밖으로 삐져나가지 않게 한다. */
-/* 2026-09-17: min-width을 안 주면 좁은 화면에서 table-layout:auto가 이 칸을
-   nowrap 칸들에게 공간을 다 내주고 남는 부스러기 폭까지 짜부라뜨려서 칸이
-   지나치게 좁아지는 문제가 있어 최소 폭을 보장한다. 그런데 min-width을 줘도
-   "체결강도"가 "체결강"+"도"로 쪼개지는 문제는 안 없어졌는데, 원인은 min-width가
-   아니라 word-break:break-word였다 — 한글/한자/일어 같은 CJK 텍스트는
-   word-break:normal(그리고 그 별칭인 break-word)에서 유니코드 줄바꿈 규칙상
-   글자 사이 어디서나 줄바꿈 후보가 생긴다(공백 유무와 무관, 서양 언어의
-   "단어 하나가 폭보다 길 때만 쪼갠다"는 동작과 다름). word-break:keep-all이
-   CJK 글자 사이 줄바꿈을 막고 공백/문장부호에서만 줄바꾸게 한다 — 그래서
-   "체결강도 82%"가 "체결강도"와 "82%" 경계에서만 줄바뀌게 된다.
-   overflow-wrap:break-word는 혹시 공백 없는 토큰(숫자 등)이 칸보다 길 때를
-   대비한 안전장치로 남겨둔다. */
-#v-perf2 td.l.faint{white-space:normal;word-break:keep-all;overflow-wrap:break-word;line-height:1.45;min-width:112px}
-/* 2026-09-17: 충족조건·매수사유를 세로로 쌓인 배지 목록 대신 가로로 흐르게
-   표시 — 배지를 flex-wrap 컨테이너에 담아 필요한 만큼만 줄바꿈되게 한다.
-   전역 td 규칙(white-space:nowrap)이 상속돼도 flex-wrap 자체는 영향받지
-   않지만, 안전하게 wrapcell 칸은 normal로 되돌려둔다. */
-#v-perf2 td.wrapcell,#v-perf2 th.wrapcell{white-space:normal}
-#v-perf2 .badges{display:flex;flex-wrap:wrap;gap:4px 8px}
-#v-perf2 .badges>span{white-space:nowrap}
 th.sortable{cursor:pointer;user-select:none} th.sortable:hover{color:var(--ink)}
 th.sortable.active{color:var(--ink);font-weight:700}
 /* 2026-12-12 화면 통일 2단계: 정렬 표시를 모든 표에서 같게 — 정렬 가능 ↕(옅게), 정렬 중 ▼/▲(강조색).
@@ -792,29 +769,6 @@ html.hg-g1 .g-g1,html.hg-g2 .g-g2,html.hg-g3 .g-g3,html.hg-g4 .g-g4,html.hg-g5 .
   #flowTrendWrap table{font-size:10px}
   #flowTrendWrap th,#flowTrendWrap td{padding:3px 3px;font-size:10px;white-space:nowrap}
   #flowTrendWrap th:first-child,#flowTrendWrap td:first-child{position:sticky;left:0;background:var(--surface);z-index:2}
-  /* 전략성과2(상따) 표 — 2026-09-16 신설, 09-17 수정.
-     사용자 요청: "표에 스크롤은 모두 없애줘. 모바일에서도 확대해서 전체를 볼 수
-     있도록." 처음엔 모든 셀에 word-break:break-word + width:100%를 걸었는데,
-     종목/상태/시세/등락률처럼 원래 짧은 라벨·숫자 칸까지 강제로 줄바꿈 대상이 되면서
-     칸이 좁아지는 순간 "종목" 같은 두 글자 단어도 한 글자씩 세로로 쪼개져 표 헤더
-     전체가 세로 줄무늬처럼 되어버리는 문제가 있었다(2026-09-17 실사용 스크린샷으로
-     확인). 원래 줄바꿈이 필요한 건 내용이 원래 긴 칸(매수/매도사유 — td.l.faint,
-     충족조건·매수사유 배지 목록 — td.wrapcell)뿐이므로, 기본값은 desktop과 동일한
-     nowrap으로 되돌리고 이 칸들만 줄바꿈 예외로 남긴다. 표 너비도 100% 강제 대신
-     auto로 둬서 nowrap 칸들이 필요한 만큼만 차지하고, 남는 공간을 긴 칸이 흡수한다. */
-  #v-perf2 .tw{overflow:visible}
-  #v-perf2 table{width:auto;min-width:100%;table-layout:auto}
-  #v-perf2 th,#v-perf2 td{padding:4px 5px;font-size:10px}
-  #v-perf2 th{font-size:9px}
-  /* 매수/매도사유(td.l.faint)는 137행 규칙이 항상 적용됨(word-break:keep-all
-     포함). 충족조건·매수사유 배지 목록도 keep-all을 줘서 배지 라벨(한글)
-     자체가 글자 단위로 쪼개지는 걸 막는다.
-     2026-09-17: 예전엔 배지 하나당 한 줄로 강제(display:block)해서 5~6개
-     배지가 세로로 길게 쌓여 한 종목이 화면을 다 차지하는 문제가 있었음 —
-     사용자 피드백으로 flex-wrap 가로 배치로 교체(위 149행 근처 .badges
-     규칙). 모바일에서는 폭이 좁으니 최소폭만 보장하고 나머지는 자동 줄바꿈. */
-  #v-perf2 th.wrapcell,#v-perf2 td.wrapcell{word-break:keep-all;min-width:100px}
-  #v-perf2 .nw{white-space:nowrap}
   /* 종목후보 표 — 2026-10-21: 가로 스크롤 + 첫 2열 sticky 방식으로 복구.
      동일한 "스크롤 없이 화면을 확대해서 전체 보기" 방식으로 전환(사용자 요청 —
      "스크롤 걸지 말고 화면 확대하면 다 볼 수 있도록 틀고정 풀어줘"). overflow:visible +
@@ -1461,7 +1415,6 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <button data-v="journal">투자일지</button>
       <button data-v="review">복기</button>
       <button data-v="perf">전략 성과</button>
-      <button data-v="perf2">전략 성과 · 상따</button>
       <button data-v="pushlog">알림 모음</button>
       <button data-v="seclog">보안 로그</button></div></div>
   </nav>
@@ -3036,68 +2989,6 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   </div>
 </section>
 
-<!-- ═══════════ 전략 성과2 (상따 가상매매) ═══════════ -->
-<section id="v-perf2" class="hide">
-  <div class="card" style="margin-top:16px"><h3>당일 요약 <span class="r">가상매매 · 상한가 따라잡기(상따)</span></h3>
-    <div class="tiles" id="i2Summary"><div class="load sk"></div></div>
-  </div>
-
-  <!-- 2026-09-15: "며칠에 걸쳐 얼마를 사고팔았는지"가 어디에도 안 나온다는 요청 반영 —
-       intraday_daily_summary(일자별 정산 결과)를 누적 합계와 함께 표로 보여준다. -->
-  <div class="card"><h3>기간 누적 가상매매 <span class="r" id="i2CumNote"></span></h3>
-    <div class="tiles" id="i2CumTiles"><div class="load sk"></div></div>
-    <div class="tw" style="margin-top:10px"><table><thead><tr>
-      <th class="l">일자</th><th>매수금액</th><th>매도금액</th><th>실현손익</th><th>수익률</th><th>거래</th><th>승/패</th><th>승률</th>
-    </tr></thead><tbody id="i2DailyBody"><tr><td colspan="8" class="load sk"></td></tr></tbody></table></div>
-    <div class="faint" style="font-size:11px;margin:8px 0 0">매수금액은 진입가×수량의 합, 매도금액은 청산가×수량의 합입니다. 실현손익에는 왕복 거래비용 0.35%(수수료+증권거래세+슬리피지)가 반영되어 있어 매도금액−매수금액과는 그만큼 차이가 납니다. 장중에는 아직 청산되지 않은 보유분이 빠져 있어 마감 후 확정됩니다.</div>
-  </div>
-
-  <div class="card"><h3>오늘의 후보 <span class="r" id="i2StageNote">단계별 갱신</span></h3>
-    <div class="faint" style="font-size:11px;margin:0 0 8px">진행 순서: 장전(<b>전 거래일 장 마감 후</b> 미리 생성 — 16:35 이후 종가베팅·무게상위) → NXT(08:00~08:45) → 정규장 초반(09:10~09:15 관망 후 재선별) → 장중 신규 포착(1분마다 등락률순위 + 거래대금순위 스캔)</div>
-    <div id="i2CandWrap"><div class="load sk"></div></div>
-  </div>
-
-  <div class="card"><h3>매수 조건</h3>
-    <div class="cond-common">
-      <b>① 매수 진입조건(2026-09-15 점수제로 변경 — 필수 2개 + 보조 3개 중 2개):</b>
-      <b>필수</b> 실제 등락률 3%↑<b>이면서 22% 미만</b>(2026-09-15 추가 — 상한가 +30%까지 여력이 얼마 안 남은 과열 구간은 손익비가 나빠 진입 금지. 당일 실측: 22%↑ 진입 5건 전부 손실 −55만원, 20~22% 구간은 +20만원) &nbsp;·&nbsp; 분당 평균거래대금 3천만원↑(유동성) &nbsp;/&nbsp;
-      <b>보조(2개 이상)</b> 체결강도 150%↑ &nbsp;·&nbsp; 1분 내 대량체결 2회↑(건당 문턱은 종목의 분당거래대금 25%, 1천만~3천만원 사이에서 자동 조정) &nbsp;·&nbsp; 분당거래대금 최근5분 평균 대비 150%↑ &nbsp;/&nbsp;
-      진입 가능 시각 09:05~(단 09:15 전까지는 보조 3개를 모두 요구하는 엄격 모드)<br>
-      <b>② 프로그램 순매수:</b> <u>일단 진입조건에서 제외</u>했습니다 — 진입을 막거나 허용하는 판단에는 더 이상 쓰지 않습니다. 데이터는 계속 받아서 표에 참고용으로만 보여주고, 등급(A등급 보너스) 산정과 보유 중 반전매도 선제청산에는 그대로 씁니다<br>
-      <b>③ 등급(사이즈):</b> 신고가 돌파 <b>또는</b> 프로그램 순매수(2분) 1.5억원↑이면 A등급(풀사이즈), 그 외 B등급(1/2사이즈)<br>
-      <b>④ 매도(청산) — 2026-09-15 연속화:</b> 진입가 -2% 하드캡에서 시작해, 최고수익 1%→2.5% 구간에서 손절선을 <b>손익분기 보호선</b>(왕복 거래비용 0.35%를 덮는 진입가 +0.45%)까지 선형으로 끌어올리고, 최고수익 5%↑부터는 고점 대비 트레일링(폭 4.3%→2.5%→1.5%→1.0%로 연속적으로 축소). 예전처럼 최고수익 5% 경계에서 손절선이 갑자기 점프하는 구간이 없습니다 &nbsp;·&nbsp; <b>부분 익절</b>: 현재가가 +5%에 닿으면 보유 수량의 절반을 먼저 실현하고 나머지는 트레일링 유지 &nbsp;·&nbsp; 최고수익 3%↑ 구간에서 프로그램 순매수가 5천만원↑ 순매도로 전환되면 선제청산 &nbsp;·&nbsp; 15:19 장마감 전 강제청산<br>
-      <b>⑤ 거래비용:</b> 왕복 0.35%(매수·매도 수수료 + 증권거래세 + 슬리피지 여유)를 실현손익과 수익률에 반영합니다 — 이전에는 전혀 반영하지 않아 가상성과가 실제보다 낙관적이었습니다(2026-09-15 수정).<br>
-      <span class="faint">(2026-09-09 6차: 진입 조건 전반을 완화했던 값들을 원래 기준으로 되돌리고(체결강도 150%, 대량체결 2회·3천만원, 분당거래대금비율 150%, 분당유동성 3천만원, 등락률 3%), 프로그램 순매수는 진입 판단에서 일단 제외 — 오늘 하루 다양한 표본을 쌓아 승률/평균수익률을 보고 다시 조율할 예정입니다.)</span>
-    </div>
-  </div>
-
-  <!-- 2026-09-17: 사용자 요청으로 화면 배치를 보유중 → 실시간 종목 트래킹 →
-       청산이력 순으로 조정(원래는 실시간 트래킹이 맨 위였음). -->
-  <div class="card"><h3>보유 중 <span class="r" id="i2OpenCount"></span></h3>
-    <div class="tw"><table><thead><tr>
-      <th class="l">종목</th><th>진입가</th><th title="한국투자증권 실시간 웹소켓 시세">시세</th><th>수익률</th><th class="l wrapcell">매수사유</th><th>진입시각</th>
-    </tr></thead><tbody id="i2OpenBody"><tr><td colspan="6" class="load sk"></td></tr></tbody></table></div>
-  </div>
-
-  <div class="card"><h3>실시간 조건 트래킹 <span class="r" id="i2LiveCount"></span></h3>
-    <div class="faint" style="font-size:11px;margin:0 0 8px">지금 추적 중인 후보/보유 종목이 매수 조건을 실시간으로 얼마나 충족하고 있는지 보여줍니다(체결 틱마다 갱신, 최대 30종목). 20초마다 후보를 <b>실시간 등락률 순으로 다시 줄 세워</b> 상위 30종목만 남깁니다 — 약해진 종목은 순위에서 밀려 자연스럽게 빠지고, 회복하면 다시 올라옵니다(보유 중인 포지션은 청산 판단을 위해 순위와 무관하게 항상 유지). 2026-09-15 이전에는 "마이너스로 전환되면 즉시 제외"하는 방식이었는데, 0% 근처 종목이 제외·복귀를 반복하고 신규 유입이 막히면 추적 종목이 몇 개로 고갈되는 문제가 있어 순위제로 바꿨습니다. 조건 배지의 <b>*</b>는 필수 조건, 나머지는 보조 조건이며 초록 배지가 지금 충족 중이라는 뜻입니다.
-    </div>
-    <!-- 2026-09-17: 체결강도·대량체결·분당거래대금비율은 충족조건 배지에 이미
-         같은 값이 나오므로(각각 라벨 "체결강도"·"대량체결"·"분당거래대금") 중복
-         컬럼을 없애고, 충족조건을 등락률 바로 오른쪽으로 옮겼습니다. 신고가·
-         프로그램순매수는 배지에 없는 정보라 그대로 남겨둡니다. -->
-    <div class="tw"><table><thead><tr>
-      <th class="l">종목</th><th>상태</th><th>시세</th><th>등락률</th><th class="l wrapcell">충족조건</th><th>신고가</th><th title="진입조건 아님(참고용 표시) — 일단 매수/청산 판단에서 제외했습니다. 등급 A 보너스(1.5억↑) 산정에만 참고로 씀">프로그램순매수(2분, 참고용)</th>
-    </tr></thead><tbody id="i2LiveBody"><tr><td colspan="7" class="load sk"></td></tr></tbody></table></div>
-  </div>
-
-  <div class="card"><h3>청산 이력 <span class="r" id="i2PerfCount"></span></h3>
-    <div class="tw"><table><thead><tr>
-      <th class="l">종목</th><th>매수시각</th><th>매도시각</th><th>보유</th><th>진입가</th><th>청산가</th><th>수익률</th><th class="l wrapcell">매수사유</th><th class="l">매도사유</th><th>실현손익(원)</th>
-    </tr></thead><tbody id="i2PerfBody"><tr><td colspan="10" class="load">청산 이력 없음</td></tr></tbody></table></div>
-  </div>
-</section>
-
 </div>
 
 <!-- ── 스크리닝 조건 팝업 ── -->
@@ -3435,8 +3326,8 @@ const S={date:null,sectors:[],sector:null,stocks:[],market:[],flowCache:{},chart
   pairStockSort:"change_pct",
   liveWs:null,liveSubscribed:new Set(),livePrices:{},liveReconnectTimer:null,liveReconnectDelay:2000,
   dbPeak:{},
-  swingWanted:new Set(),sangttaWanted:new Set(),favWanted:new Set(),   // "전략성과"/"전략성과2" 탭이 각각 원하는 실시간 구독 코드 — reconcileLiveSubscription()이 합쳐서 실제 구독
-  i2Live:{},i2NameOf:{},i2LiveRenderPending:false,curTab:null};
+  swingWanted:new Set(),favWanted:new Set(),   // "전략성과" 탭 등이 각각 원하는 실시간 구독 코드 — reconcileLiveSubscription()이 합쳐서 실제 구독
+  curTab:null};
 
 /* ══ KIS 실시간 시세 릴레이 연결 (보유 중 표 전용) ═══════════════════════ */
 function liveCellHtml(code){
@@ -3569,7 +3460,6 @@ function ensureLiveConn(){
     if(S.swLiveWanted&&S.swLiveWanted.has(m.code)) updateSwLive(m.code,m);
     if(S.liveTopWanted&&S.liveTopWanted.has(m.code)) liveTick(m.code,m);
     if(S.trdWanted&&S.trdWanted.has(m.code)&&typeof trdOnTick==="function") trdOnTick(m);
-    if(m.sangtta) updateI2Live(m.code,m);
   };
   ws.onclose=()=>{
     if(S.liveWs===ws) S.liveWs=null;
@@ -3588,9 +3478,9 @@ function ensureLiveConn(){
 // — 매매 화면 종목(hi) → 지금 보는 화면(화면 순위순) → 나머지. 릴레이는 한도(36) 안에서 배분하고 넘친 종목은 멀티시세 폴링으로 보내준다.
 function liveWantOrdered(){
   if(document.hidden)return [];
-  const g={trade:S.trdWanted,live:S.liveTopWanted,fav:S.favWanted,sw:S.swLiveWanted,perf:S.swingWanted,perf2:S.sangttaWanted};
+  const g={trade:S.trdWanted,live:S.liveTopWanted,fav:S.favWanted,sw:S.swLiveWanted,perf:S.swingWanted};
   const dw=(S.curTab==="detail"&&S.detWanted)?S.detWanted:null;
-  const seq=[S.trdWanted,dw,g[S.curTab],S.liveTopWanted,S.favWanted,S.swLiveWanted,S.swingWanted,S.sangttaWanted];
+  const seq=[S.trdWanted,dw,g[S.curTab],S.liveTopWanted,S.favWanted,S.swLiveWanted,S.swingWanted];
   const out=[],seen=new Set();seq.forEach(x=>{if(x)for(const c of x)if(!seen.has(c)){seen.add(c);out.push(c);}});
   return out;
 }
@@ -3605,7 +3495,7 @@ function reconcileLiveSubscription(){
   const toAdd=[...want].filter(c=>!cur.has(c));
   const toRemove=[...cur].filter(c=>!want.has(c));
   S.liveSubscribed=want;
-  toRemove.forEach(c=>{delete S.livePrices[c]; delete S.i2Live[c];});
+  toRemove.forEach(c=>{delete S.livePrices[c];});
   if(!toAdd.length && !toRemove.length){liveSendPrio();return;}
   ensureLiveConn();
   const ws=S.liveWs;
@@ -4159,8 +4049,6 @@ function updateSwLive(code,m){
   $$(`#v-sw td[data-sclose="${code}"]`).forEach(c=>{c.textContent=N(+m.price,0);c.title="KIS 실시간 체결가";});
   $$(`#v-sw td[data-schg="${code}"]`).forEach(c=>{if(m.changePct==null)return;c.className=sgn(+m.changePct);c.textContent=pm(+m.changePct,1)+"%";c.title="KIS 실시간 등락률";});
 }
-const SANGTTA_LIVE_PAUSED=true;   // 2026-11-10: 전략성과2 실시간 웹소켓 연동 일시 중단(내 종목 우선) — false로 바꾸면 재개
-function setSangttaLiveCodes(codes){ S.sangttaWanted=new Set(SANGTTA_LIVE_PAUSED?[]:codes); reconcileLiveSubscription(); }
 
 /* ══ 종목 추세 (2026-11-14): 실시간 종목과 같은 상단 조건을 종가(또는 장중 업데이트 잠정) 일봉에 적용해 추세 좋은 종목을 본다 ══
    데이터는 v_screener(기준일 전 종목) 한 번 조회 — 릴레이·웹소켓 사용 없음. 행을 누르면 종목상세와 같은 가격·이평선 차트가 펼쳐진다. */
@@ -6049,7 +5937,6 @@ function go(v,detailCode){
   if(S.curTab==='sw'&&v!=='sw'&&S.swLiveWanted&&S.swLiveWanted.size)setSwLiveCodes([]);
   if(S.curTab==='live'&&v!=='live')liveStop();
   if(S.curTab==='perf'&&v!=='perf'&&S.swingWanted.size)setSwingLiveCodes([]);       // 2026-11-13: 보이는 화면만 구독
-  if(S.curTab==='perf2'&&v!=='perf2'&&S.sangttaWanted.size)setSangttaLiveCodes([]);
   if(S.curTab==='trade'&&v!=='trade'){trdStop();trdDetailDetach();}
   S.curTab=v;
   if(!S._keepBack)S.backAI=false;
@@ -6058,7 +5945,7 @@ function go(v,detailCode){
    $$("#tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.v===sel));
    if(typeof navCount==="function")navCount(sel);}
   if(typeof navSync==="function")navSync();
-  ["proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","perf","perf2","ai","journal","sw","live","lall","pushlog","fw","semi","trade","trend","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","f13","divinv","lt","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
+  ["proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","perf","ai","journal","sw","live","lall","pushlog","fw","semi","trade","trend","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","f13","divinv","lt","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
   wideSet(v==="scr"||v==="trend"||v==="allinfo"||v==="wtrec"||v==="dart"||v==="today"||v==="fav"||v==="sm"||v==="pe"||v==="acc"||(v==="trade"&&(TRD.pane==="plan"||TRD_ORDER_P.includes(TRD.pane))));setPageW();setTimeout(setPageW,400);   // 폭 넓은 표 화면에서만 가로 숨김 해제
   scrollTo(0,0);
   // 2026-09-19: 다른 메뉴에서 종목명을 클릭하면 예전엔 go("detail") 안에서
@@ -6107,7 +5994,6 @@ function go(v,detailCode){
   renderAsOf();
   if(!_hashNav)setHash(v==="etf"?"etf":vOrig,v==="detail"?S.chart.code:v==="etf"?(detailCode||S.etf.code):v==="ovs"?encodeURIComponent(detailCode||S.ovs.code||"NVDA"):null);
   if(v==="perf")loadPerf();
-  if(v==="perf2")loadPerf2();
   if(v==="journal")jrOpen();
   if(v==="review")rvOpen();
   if(v==="pe")peOpen();
@@ -6138,11 +6024,6 @@ function go(v,detailCode){
 $("#dBack").onclick=()=>go(S.prevView||"proc");
 $("#dBackTop").onclick=()=>go(S.prevView||"proc");
 $("#eBack").onclick=$("#eBackTop").onclick=()=>go(S.etfBack||"proc");
-// 전략성과2 탭이 열려있는 동안 30초마다 후보/보유/청산 목록을 새로 불러와
-// 장중 계속 바뀌는 후보(SCAN 신규 편입 등)와 방금 일어난 매수/매도를 반영.
-// 틱 단위 실시간 갱신(체결강도 등)은 웹소켓이 담당하고, 이 폴링은 그보다
-// 느리게 바뀌는 목록 자체(누가 후보인지/보유인지/청산됐는지)를 갱신한다.
-setInterval(()=>{ if(S.curTab==="perf2") loadPerf2().catch(()=>{}); }, 30000);
 // 표 헤더가 sticky로 붙는 위치(--stick-top)를 전역 헤더의 실제 렌더 높이로
 // 맞춥니다. 고정폭을 하드코딩하면 모바일에서 헤더 줄바꿈 등으로 어긋나므로,
 // 항상 실측치를 씁니다. 표는 안쪽 스크롤 없이 페이지 스크롤을 그대로 씁니다.
@@ -13035,358 +12916,6 @@ function setupPairCarouselNav(pageCount){
   update();
 }
 
-/* ══ 전략 성과2 (상따 가상매매) ══ */
-const I_EXIT_LABEL={HARD_STOP:"하드캡 손절 -2%",TRAILING_STOP:"트레일링 손절",MARKET_CLOSE:"장마감 강제청산",PROGRAM_REVERSAL:"프로그램 매도전환 선제청산",
-  // 2026-09-15 신설 — 손절선 연속화 + 부분익절 도입
-  BREAKEVEN_STOP:"손익분기 보호선 청산",PARTIAL_TAKE_PROFIT:"부분 익절(절반)"};
-const I_STAGE_LABEL={PRE_MARKET:"장전(전날 배치)",NXT:"NXT(08:00~08:45)",REGULAR:"정규장 초반(09:10~09:15)",NEW_DETECTED:"장중 신규 포착"};
-// 2026-09-13: 장전(PRE_MARKET) 후보가 어느 전략에서 통과됐는지 구분해 보여달라는
-// 요청 반영 — intraday_candidates.snapshot.sources(원본 signal_type 문자열)를
-// 사람이 읽을 라벨로 매핑. NXT/REGULAR/SCAN 후보는 sources가 없어 태그 없이
-// 이름만 표시됨(원래 그대로).
-// 2026-09-16: 라벨 뒤 숫자는 "전략 버전"이 아니라 **스크리닝 단계 번호**였다.
-// V4_CAND_CLOSEBET_3 = 종가베팅 전략의 3단계(최종) 통과. 그런데 화면에는 단계
-// 번호가 그대로 붙어 "종가베팅3"처럼 존재하지 않는 전략명으로 보였다(사용자 확인).
-// (종가베팅2는 2026-11-06 폐지)
-// 장전 배치에 들어오는 건 어차피 각 전략의 최종 단계 통과분뿐이라 단계 번호는
-// 정보가 없으므로 뗀다.
-const I2_SOURCE_LABEL={V4_CAND_TREND_3:"추세추종",V4_CAND_CLOSEBET_3:"종가베팅"};
-function i2SourceTag(sources){
-  if(!sources||!sources.length) return "";
-  // "WEIGHT_TOP10(#3)" → "무게상위(#3)". WEIGHT_TOP10은 12글자라 slice(12)가 맞는데
-  // 기존엔 slice(11)이라 "10"의 "0" 한 글자가 안 잘려 "무게상위0(#3)"으로 표시되던 버그.
-  return sources.map(s=>s.startsWith("WEIGHT_TOP10")?"무게상위"+s.slice(12):(I2_SOURCE_LABEL[s]||s)).join("·");
-}
-
-// 체결 틱마다 날아오는 sangtta 스냅샷을 저장하고, 너무 잦은 재렌더(초당
-// 수십 회 가능)를 막기 위해 requestAnimationFrame으로 한 프레임에 몰아서 그림.
-function updateI2Live(code,m){
-  S.i2Live[code]={code,price:m.price,changePct:m.changePct,...m.sangtta};
-  if(S.i2LiveRenderPending) return;
-  S.i2LiveRenderPending=true;
-  requestAnimationFrame(()=>{ S.i2LiveRenderPending=false; renderI2LiveFromState(); });
-}
-// loadPerf2()가 만들어둔 최근 표시 대상(wanted)·보유종목(openCodes) 기준으로
-// 다시 그릴 때 씀 — 틱이 와서 재렌더할 때는 그 목록을 S에 저장해뒀다가 재사용.
-function renderI2LiveFromState(){
-  renderI2Live(S.i2LiveWanted||[], S.i2LiveOpenCodes||[]);
-}
-const I2_COND_LABEL={changePctMin:"실제 등락률",cttr:"체결강도",largePrints:"대량체결",minuteRatio:"분당거래대금",liquidity:"분당유동성"};
-// 2026-09-17: 위 라벨은 title 툴팁용 전체 문구. 배지 자체엔 이 짧은 라벨을 써서
-// 한 줄에 여러 배지가 들어가게 한다(아래 condValueTextShort와 세트).
-const I2_COND_LABEL_SHORT={changePctMin:"등락률",cttr:"체결강도",largePrints:"대량체결",minuteRatio:"거래대금",liquidity:"유동성"};
-// 2026-09-15: 진입 판정이 "5개 전부 AND"에서 "필수 2개(등락률·분당유동성) +
-// 보조 3개 중 N개"로 바뀌었음 — 어느 쪽인지 화면에서 구분되게 표시한다.
-const I2_REQUIRED_CONDS=new Set(["changePctMin","liquidity"]);
-// 2026-09-09: 배지에 라벨만 있고 실제 값이 없어 "충족조건"만 보고는 왜 충족/
-// 미충족인지 알 수 없다는 피드백 반영 — 배지 자체에 "현재값(기준값)"을 같이
-// 표시해서 좌우로 스크롤해서 다른 열과 대조하지 않아도 바로 확인 가능하게 함.
-function condValueText(k,c){
-  if(c.value==null) return "–";
-  switch(k){
-    case "changePctMin": return `${N(c.value,1)}%(${c.threshold}%↑)`;
-    case "cttr":         return `${N(c.value,0)}(${c.threshold}↑)`;
-    // 2026-09-15: 대량체결 문턱이 종목별 동적값이 됐으므로 실제 적용 금액을 함께 표시
-    case "largePrints":  return `${c.value}회(${c.threshold}회↑${c.amountThreshold?` · 건당 ${N(c.amountThreshold/10000,0)}만원↑`:""})`;
-    case "minuteRatio":  return `${N(c.value,1)}x(${c.threshold}x↑)`;
-    case "liquidity":    return `${N(c.value/10000,0)}만원/분(${N(c.threshold/10000,0)}만원↑)`;
-    default:              return `${c.value}`;
-  }
-}
-// 2026-09-17: 위 condValueText(기준값까지 포함한 전체 표기)는 title 툴팁으로만
-// 쓰고, 배지에는 현재값만 짧게 보여준다 — 모바일 좁은 칸에서 배지 하나가
-// "실제 등락률* 14.9%(3%↑)"처럼 길면 칸 폭을 거의 다 차지해 한 줄에 하나씩만
-// 들어가고, 결과적으로 flex-wrap을 걸어놔도 사용자 눈엔 "여전히 세로"로 보임
-// (2026-09-17 재현 스크린샷). 기준값(괄호 안)을 빼면 배지가 짧아져 한 줄에
-// 2개 이상 들어갈 여지가 생긴다. 전체 정보는 title 속성으로 그대로 유지.
-function condValueTextShort(k,c){
-  if(c.value==null) return "–";
-  switch(k){
-    case "changePctMin": return `${N(c.value,1)}%`;
-    case "cttr":         return `${N(c.value,0)}`;
-    case "largePrints":  return `${c.value}회`;
-    case "minuteRatio":  return `${N(c.value,1)}x`;
-    case "liquidity":    return `${N(c.value/10000,0)}만`;
-    default:              return `${c.value}`;
-  }
-}
-function condBadges(conds){
-  if(!conds) return '<span class="faint">–</span>';
-  // 2026-09-17: 배지를 개별 span으로 텍스트 join하던 방식(공백으로 줄바꿈
-  // 지점을 만들던 편법 포함)을 버리고, flex-wrap 컨테이너(.badges, CSS 참고)에
-  // 담아 진짜 가로 배치 + 자동 줄바꿈이 되도록 함 — 배지 하나당 한 줄로
-  // 세로로 쌓이던 문제(2026-09-17 실사용 스크린샷)의 근본 수정.
-  const items=Object.entries(conds).map(([k,c])=>{
-    const shortLabel=I2_COND_LABEL_SHORT[k]||I2_COND_LABEL[k]||k;
-    const fullLabel=I2_COND_LABEL[k]||k;
-    const req=I2_REQUIRED_CONDS.has(k);
-    const cls=c.ok?"good":"faint";
-    const vtFull=condValueText(k,c);
-    const vtShort=condValueTextShort(k,c);
-    const mark=req?"필수":"보조";
-    return `<span class="${cls}" style="font-size:10px" title="${mark} 조건 · ${fullLabel}: 현재 ${vtFull}">${c.ok?"●":"○"} ${shortLabel}${req?"*":""} ${vtShort}</span>`;
-  }).join("");
-  return `<div class="badges">${items}</div>`;
-}
-// 2026-09-17: 청산 이력·보유 중 표의 "매수사유"는 reason_text 한 줄 문자열에
-// " · "로 여러 조건이 이어붙어 있어, 충족조건 배지와 같은 이유(세로로 길게
-// 쌓여 한 종목이 화면을 다 차지)로 가독성이 나빴다. condBadges와 같은
-// .badges flex-wrap 컨테이너를 재사용해 조건별로 칩처럼 가로 배치한다.
-function reasonBadges(text){
-  if(!text) return '<span class="faint">–</span>';
-  const parts=text.split(/\s*·\s*/).map(s=>s.trim()).filter(Boolean);
-  if(parts.length<=1) return `<span class="faint">${text}</span>`;
-  // 2026-09-17: 괄호 안 부연설명("(기준 3000만원)", "(평균 17162만원/분)" 등)이
-  // 배지를 길게 만들어 좁은 모바일 칸에서 한 줄에 하나씩만 들어가는 원인이었다
-  // (condBadges와 동일한 문제 — 2026-09-17 재현 스크린샷). 화면엔 핵심 문구만
-  // 남기고, 괄호 안 내용을 포함한 원문 전체는 title 툴팁으로 유지한다.
-  return `<div class="badges">${parts.map(p=>{
-    const short=p.replace(/\s*\([^)]*\)\s*/g," ").trim();
-    return `<span class="faint" style="font-size:10px" title="${p}">${short||p}</span>`;
-  }).join("")}</div>`;
-}
-// 2026-09-09: 프로그램매매 구독을 후보 단계까지 확장 — "후보"든 "보유중"이든
-// 값이 없으면 구독은 됐지만 아직 체결 틱이 없었다는 뜻(프로그램매매 자체가
-// 뜸한 종목일 수 있음).
-function programTradeCell(live){
-  const pt=live?.programTrade;
-  if(!pt) return '<span class="faint">체결 없음</span>';
-  const amt=pt.netBuyAmt;
-  const cls=amt>0?"good":(amt<0?"down":"faint");
-  const sign=amt>0?"+":"";
-  return `<span class="${cls}" title="최근 2분 순매수거래대금 합계 · 틱 ${pt.tickCount}건">${sign}${N(amt/10000,0)}만</span>`;
-}
-// wanted: 지금 표에 보여야 할 코드 목록(후보+보유), openCodes: 그중 보유중인 것.
-// 정렬: 보유중 먼저(진입가 대비 손절선까지 여유가 핵심 관심사), 그 다음
-// 후보는 "충족 조건 개수 desc → 등락률 desc" 순 — 매수 임박도가 높은 순.
-function renderI2Live(wanted,openCodes){
-  S.i2LiveWanted=wanted; S.i2LiveOpenCodes=openCodes;
-  const openSet=new Set(openCodes||[]);
-  $("#i2LiveCount").innerHTML = wanted.length?`<b>${wanted.length}</b>종목 추적 중`:"";
-  if(!wanted.length){
-    $("#i2LiveBody").innerHTML='<tr><td colspan="7" class="load">추적 중인 종목 없음</td></tr>';
-    return;
-  }
-  const rows=wanted.map(code=>{
-    const live=S.i2Live[code];
-    return {code, live, isOpen:openSet.has(code)};
-  });
-  rows.sort((a,b)=>{
-    if(a.isOpen!==b.isOpen) return a.isOpen?-1:1;
-    const am=a.live?.metConditions??-1, bm=b.live?.metConditions??-1;
-    if(am!==bm) return bm-am;
-    const ac=a.live?.changePct??-999, bc=b.live?.changePct??-999;
-    return bc-ac;
-  });
-  $("#i2LiveBody").innerHTML = rows.map(({code,live,isOpen})=>{
-    const name=S.i2NameOf[code]||code;
-    if(!live){
-      return `<tr><td class="l"><a class="lk nm" data-code="${code}">${name}</a></td>
-        <td class="faint">${isOpen?"보유중":"후보"}</td>
-        <td class="dim">–</td><td class="dim">–</td>
-        <td class="l faint">체결 대기 중…</td>
-        <td class="dim">–</td><td class="dim">–</td></tr>`;
-    }
-    // 2026-09-15: 진입 기준이 점수제로 바뀜 — "5개 중 몇 개"가 아니라 "필수 충족
-    // 여부 + 보조 N개 중 몇 개"로 표시해야 실제로 매수까지 뭐가 남았는지 보인다.
-    const statusLabel=isOpen
-      ? `보유중${live.position?` <span class="faint">(${live.position.grade}등급${live.position.partialTaken?" · 절반익절":""})</span>`:""}`
-      : (live.entryReady?'<span class="good">매수 임박</span>'
-        // 2026-09-15: 진입 상한(기본 22%)을 넘은 종목은 조건을 다 채워도 매수하지
-        // 않으므로, 왜 안 사는지 표에서 바로 보이도록 따로 표시한다.
-        : live.overheated?`<span class="faint" title="등락률 ${live.maxChangePct}% 이상은 손익비가 나빠 신규 진입하지 않습니다">과열(${live.maxChangePct}%↑) 진입보류</span>`
-        : live.optionalMet!=null
-          ? `후보(${live.requiredMet?"필수✓":"필수✗"} 보조 ${live.optionalMet}/${live.requiredOptional})`
-          : `후보(${live.metConditions??0}/${live.totalConditions??5})`);
-    // 2026-09-17: 체결강도·대량체결·분당거래대금비율 컬럼은 충족조건 배지에
-    // 이미 같은 값이 나오므로(condBadges) 중복 제거. 충족조건은 등락률
-    // 바로 오른쪽으로 옮김(사용자 요청).
-    return `<tr><td class="l"><a class="lk nm" data-code="${code}">${name}</a></td>
-      <td class="l">${statusLabel}</td>
-      <td class="num">${N(live.price)}</td>
-      <td class="${sgn(live.changePct)}">${live.changePct==null?"–":pm(live.changePct,2)+"%"}</td>
-      <td class="l wrapcell">${condBadges(live.conditions)}</td>
-      <td class="${live.isNewHigh?"good":"faint"}">${live.isNewHigh?"신고가":"–"}</td>
-      <td>${programTradeCell(live)}</td></tr>`;
-  }).join("");
-  $$("#i2LiveBody a.lk").forEach(a=>a.onclick=()=>{go("detail",a.dataset.code);});
-}
-
-// 2026-09-15 신설 — 전략성과2의 기간 누적 가상매매 현황.
-// intraday_daily_summary는 매일 장마감(15:19) 정산 때 한 행씩 쌓인다.
-async function renderI2Cumulative(){
-  const body=$("#i2DailyBody"), tiles=$("#i2CumTiles"), note=$("#i2CumNote");
-  try{
-    const rows=await q("intraday_daily_summary","select=*&order=trade_date.desc&limit=120");
-    if(!rows.length){
-      tiles.innerHTML='<div class="load">아직 정산된 날이 없습니다</div>';
-      body.innerHTML='<tr><td colspan="8" class="load">자료 없음</td></tr>';
-      note.textContent="";
-      return;
-    }
-    const sum=k=>rows.reduce((a,r)=>a+(+r[k]||0),0);
-    const buy=sum("total_buy_amt"), sell=sum("total_sell_amt"), pnl=sum("realized_pnl");
-    const trades=sum("trade_count"), wins=sum("win_count");
-    const retPct=buy>0?pnl/buy*100:null;
-    const first=rows.at(-1).trade_date, last=rows[0].trade_date;
-    note.innerHTML=`${first} ~ ${last} · <b>${rows.length}</b>거래일`;
-    tiles.innerHTML=`
-      <div class="tile"><div class="lb">누적 매수금액</div><div class="vl">${N(buy/EOK,2)}억</div></div>
-      <div class="tile"><div class="lb">누적 매도금액</div><div class="vl">${N(sell/EOK,2)}억</div></div>
-      <div class="tile"><div class="lb">누적 실현손익</div><div class="vl ${sgn(pnl)}">${pm(pnl/1e4,0)}만원</div></div>
-      <div class="tile"><div class="lb">누적 수익률</div><div class="vl ${sgn(retPct||0)}">${retPct==null?"–":pm(retPct,2)+"%"}</div></div>
-      <div class="tile"><div class="lb">총 거래</div><div class="vl">${N(trades,0)}건</div></div>
-      <div class="tile"><div class="lb">누적 승률</div><div class="vl">${trades?N(wins/trades*100,1)+"%":"–"}</div></div>`;
-    body.innerHTML=rows.map(r=>{
-      const b=+r.total_buy_amt||0, sl=+r.total_sell_amt||0, p=+r.realized_pnl||0;
-      const tc=+r.trade_count||0, w=+r.win_count||0, l=+r.loss_count||0;
-      const rp=r.return_pct!=null?+r.return_pct:(b>0?p/b*100:null);
-      return `<tr>
-        <td class="l">${r.trade_date}</td>
-        <td>${N(b/1e4,0)}만</td>
-        <td>${N(sl/1e4,0)}만</td>
-        <td class="${sgn(p)}">${pm(p/1e4,0)}만</td>
-        <td class="${sgn(rp||0)}">${rp==null?"–":pm(rp,2)+"%"}</td>
-        <td>${tc}건</td>
-        <td><span class="up">${w}</span>/<span class="down">${l}</span></td>
-        <td>${tc?N(w/tc*100,0)+"%":"–"}</td>
-      </tr>`;
-    }).join("");
-  }catch(e){
-    tiles.innerHTML='<div class="load">불러오기 실패</div>';
-    body.innerHTML='<tr><td colspan="8" class="load">불러오기 실패</td></tr>';
-  }
-}
-
-async function loadPerf2(){
-  try{
-    const today = S.date;
-    // 2026-09-15: "오늘의 후보"(PRE_MARKET/NXT/REGULAR/NEW_DETECTED)는 relay-server가
-    // 실시간 캘린더 날짜(kstDateStr())로 trade_date를 찍어 저장하는데, 여기서 그동안
-    // 써온 S.date는 v_market_overview의 "마지막으로 확정된 종가 거래일"이라 장 시작
-    // 전~당일 확정 전까지는 하루 전 날짜를 가리킨다. 그 결과 아침에는 "오늘의 후보"에
-    // 실제로는 어제 아침에 만들어진 배치가 그대로 표시되는 문제가 있었음(사용자가
-    // 전략성과2 화면에서 "전날 종목과 다르게 배치돼 있다"고 확인). 이 두 쿼리만은
-    // 실제 달력상 오늘(KST) 날짜로 조회한다.
-    const todayReal = kstTodayStr() || today;
-    const cl = await q("intraday_positions","select=*&portfolio=eq.INTRADAY_SANGTTA&status=eq.CLOSED&order=exit_time.desc&limit=500");
-    const op = await q("intraday_positions","select=*&portfolio=eq.INTRADAY_SANGTTA&status=eq.OPEN&order=entry_time.asc");
-    S.perf2Upd=Date.now();
-    const cand = await q("intraday_candidates",`select=*&trade_date=eq.${todayReal}&order=source.asc,rank.asc`);
-    const sumRows = await q("intraday_daily_summary",`select=*&trade_date=eq.${todayReal}`);
-    const nameOf={}; S.codes.forEach(c=>nameOf[c.code]=c.name);
-
-    // ── 오늘의 후보 (단계별) ──────────────────────────────────────────
-    const bySource={};
-    cand.forEach(c=>{(bySource[c.source]=bySource[c.source]||[]).push(c);});
-    const stageOrder=["PRE_MARKET","NXT","REGULAR","NEW_DETECTED"];
-    $("#i2CandWrap").innerHTML = stageOrder.filter(s=>bySource[s]?.length).map(s=>{
-      const rows=bySource[s];
-      const lastTs=rows.reduce((mx,c)=>(c.created_at&&c.created_at>mx)?c.created_at:mx,"");
-      const baseDate=rows.find(c=>c.snapshot?.base_date)?.snapshot?.base_date;
-      const baseNote=(s==="PRE_MARKET"&&baseDate&&baseDate!==todayReal)?` <span class="faint" style="font-weight:400">(전일 종가 ${baseDate} 기준)</span>`:"";
-      const tsNote=lastTs?` <span class="faint" style="font-weight:400">· 갱신 ${fmtKstDateTime(lastTs)}</span>`:"";
-      return `
-      <div style="margin-bottom:10px">
-        <div class="faint" style="font-size:11px;font-weight:700;margin:0 0 6px">${I_STAGE_LABEL[s]}${baseNote}${tsNote}</div>
-        <div>${rows.map(c=>{
-          const tag=i2SourceTag(c.snapshot?.sources);
-          return `<span class="fchip" style="margin:0 4px 4px 0">${nameOf[c.code]||c.code}${tag?` <small class="faint">(${tag})</small>`:""}</span>`;
-        }).join("")}</div>
-      </div>`;
-    }).join("") || `<div class="load">아직 후보 없음</div>`;
-
-    // ── 당일 요약 카드 ────────────────────────────────────────────────
-    const s = sumRows[0]||{};
-    $("#i2Summary").innerHTML = `
-      <div class="tile"><div class="lb">보유중</div><div class="vl">${op.length}건</div></div>
-      <div class="tile"><div class="lb">청산</div><div class="vl">${cl.length}건</div></div>
-      <div class="tile"><div class="lb">당일 실현손익</div><div class="vl ${sgn(+s.realized_pnl||0)}">${pm((+s.realized_pnl||0)/EOK,3)}억</div></div>
-      <div class="tile"><div class="lb">승률</div><div class="vl">${s.trade_count?N(s.win_count/s.trade_count*100,1)+"%":"–"}</div></div>`;
-
-    // ── 기간 누적 가상매매 ────────────────────────────────────────────
-    // 2026-09-15: "며칠에 걸쳐 얼마를 사고팔았는지"를 볼 곳이 없다는 요청 반영.
-    // 일자별 정산(intraday_daily_summary)을 최근순으로 받아 누적 합계와 함께 보여준다.
-    renderI2Cumulative().catch(()=>{});
-
-    // ── 실시간 조건 트래킹 대상 선정 ────────────────────────────────────
-    // 2026-09-10 이전: intraday_candidates를 source.asc,rank.asc로 받아와
-    // 등장 순서를 "최근성" 근사치로 썼는데, source 알파벳순이 NXT<PRE_MARKET
-    // <REGULAR<SCAN이라 장중 실시간으로 계속 새로 올라오는 SCAN 후보가 항상
-    // 맨 뒤로 밀려 상위 I2_LIVE_DISPLAY_MAX(18)개 표시 슬롯에 거의 못 들어가는
-    // 문제가 있었음(+마이너스로 꺾인 예전 후보가 relay-server 내부적으로는
-    // 이미 제외됐어도 화면엔 계속 보이는 문제도 겹침). relay-server가 실시간
-    // 시세로 걸러낸 "진짜 지금 추적 중인" 목록을 /sangtta-candidates로 그대로
-    // 받아와 쓰고, relay-server 응답이 없을 때만 예전 근사치로 대체한다.
-    const I2_LIVE_DISPLAY_MAX=18;
-    const opCodes=[...new Set(op.map(p=>p.code))];
-    let liveCandidates=null;
-    try{
-      const rc=await fetch(`${RELAY_HTTP_BASE}/sangtta-candidates`);
-      if(rc.ok){ const rj=await rc.json(); if(rj&&Array.isArray(rj.candidates)) liveCandidates=rj.candidates; }
-    }catch(_){ /* relay-server 응답 없음 — 아래 DB 근사치로 대체 */ }
-    const candCodesOrdered=[...new Set(cand.map(c=>c.code))];
-    const candDisplay = liveCandidates
-      ? liveCandidates.filter(c=>!opCodes.includes(c))
-      : candCodesOrdered.filter(c=>!opCodes.includes(c)).slice(0,I2_LIVE_DISPLAY_MAX);
-    const liveWanted=[...new Set([...opCodes,...candDisplay])];
-    setSangttaLiveCodes(liveWanted);
-    S.i2NameOf={...nameOf};
-    // 2026-09-15: SCAN이 살아나면서 유니버스(stocks 테이블) 밖의 급등주가 후보로
-    // 들어오기 시작했는데, 그런 종목은 nameOf에 이름이 없어 표에 6자리 코드로만
-    // 표시됐음. SCAN 스냅샷에 KIS가 준 종목명(hts_kor_isnm)이 이미 들어있으므로
-    // 그걸 우선 쓰고, 그것도 없을 때만 코드를 그대로 보여준다.
-    cand.forEach(c=>{ if(!S.i2NameOf[c.code]) S.i2NameOf[c.code]=c.snapshot?.name||c.code; });
-    // 더 이상 추적 대상이 아닌 종목은 표에서도 지움
-    Object.keys(S.i2Live).forEach(c=>{ if(!liveWanted.includes(c)) delete S.i2Live[c]; });
-    renderI2Live(liveWanted, opCodes);
-    S.i2LastClose={};
-    if(opCodes.length){
-      const cRows=await q("v_screener",`select=code,close&trade_date=eq.${today}&code=in.(${opCodes.join(",")})`);
-      cRows.forEach(r=>S.i2LastClose[r.code]=+r.close);
-    }
-
-    $("#i2OpenCount").innerHTML=`<b>${op.length}</b>건`;
-    // 2026-09-15: 표 헤더는 "실시간 웹소켓 시세"라고 되어 있는데 실제로는
-    // S.i2Live(체결 틱마다 갱신되는 실시간가)를 전혀 안 쓰고 항상 S.i2LastClose
-    // (v_screener의 전일 확정 종가, today=S.date 기준이라 장중엔 하루 전 값)로만
-    // 수익률을 계산하고 있었음 — 그 결과 실시간으로는 손절선(-2%)에 한참 못
-    // 미치는 종목이 "보유 중" 표에는 전일 종가 대비로 계산된 엉뚱한 마이너스
-    // 수익률로 표시되는 문제가 있었다(사용자가 실시간 조건 트래킹표에선 +7.84%인
-    // 종목이 보유중 표에는 -3.99%로 뜬다고 확인). 실시간가가 있으면 그걸 우선
-    // 쓰고, 아직 틱이 없을 때만 전일 종가→진입가 순으로 대체한다.
-    $("#i2OpenBody").innerHTML = op.length ? op.map(p=>{
-      const live=S.i2Live[p.code];
-      const isLive=live&&live.price!=null;
-      const close=isLive?live.price:(S.i2LastClose[p.code]||+p.entry_price);
-      const ret=(close-+p.entry_price)/+p.entry_price*100;
-      const reason=(p.entry_reason&&p.entry_reason.reason_text)||"–";
-      return `<tr>
-        <td class="l"><a class="lk nm" data-code="${p.code}">${p.name||nameOf[p.code]||S.i2NameOf[p.code]||p.code}</a></td>
-        <td>${N(+p.entry_price)}</td><td>${N(close)}${isLive?"":' <small class="faint" title="아직 실시간 체결 없음 — 전일 종가로 대체 표시">(전일종가)</small>'}</td>
-        <td class="${sgn(ret)}">${pm(ret)}%</td>
-        <td class="l wrapcell">${reasonBadges(reason)}</td>
-        <td>${fmtKstHm(p.entry_time)}</td>
-      </tr>`;
-    }).join("") : '<tr><td colspan="6" class="load">보유중 없음</td></tr>';
-
-    $("#i2PerfCount").innerHTML=`<b>${cl.length}</b>건`;
-    $("#i2PerfBody").innerHTML = cl.length ? cl.map(p=>{
-      const er=p.exit_reason||{};
-      return `<tr>
-      <td class="l"><a class="lk nm" data-code="${p.code}">${p.name||nameOf[p.code]||S.i2NameOf[p.code]||p.code}</a></td>
-      <td class="nw">${fmtTradeAt(p.entry_time)}</td><td class="nw">${fmtTradeAt(p.exit_time)}</td>
-      <td class="nw faint">${holdLabel(p.entry_time,p.exit_time)}</td>
-      <td>${N(+p.entry_price)}</td><td>${N(+p.exit_price)}</td>
-      <td class="${sgn(+p.return_pct)}">${pm(+p.return_pct)}%</td>
-      <td class="l wrapcell">${reasonBadges((p.entry_reason&&p.entry_reason.reason_text)||"")}</td>
-      <td class="l faint">${I_EXIT_LABEL[er.exit_type]||er.reason_text||"–"}</td>
-      <td class="${sgn(+p.realized_pnl)}">${pm(+p.realized_pnl,0)}</td>
-    </tr>`;
-    }).join("") : '<tr><td colspan="10" class="load">청산 이력 없음</td></tr>';
-  }catch(e){ console.error("loadPerf2 실패", e); }
-}
-
 /* ══ 전략 성과 ══ */
 const STRAT_LABEL={TREND:"추세추종",CLOSEBET:"종가베팅",AIPICK:"AI추천",null:"–"};
 const STRAT_BADGE_CLS={TREND:"up",CLOSEBET:"down",AIPICK:"warn"};
@@ -17816,7 +17345,7 @@ document.addEventListener("click",e=>{
   const tr=t.closest("tr.ltr");if(tr){LT.open=LT.open===tr.dataset.c?null:tr.dataset.c;ltRender();}
 });
 document.addEventListener("input",e=>{if(e.target.id==="ltQ"){LT.q=e.target.value;LT.open=null;ltRender();}});
-const VIEW_IDS=["lall","pushlog","review","semi","seclog","etfhub","etf","ovs","grk","f13","divinv","lt","trend","allinfo","wtrec","gapbet","wtgap","dart","proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","perf","perf2","ai","journal","trade","trplan","trhold","trhist","trauto"];
+const VIEW_IDS=["lall","pushlog","review","semi","seclog","etfhub","etf","ovs","grk","f13","divinv","lt","trend","allinfo","wtrec","gapbet","wtgap","dart","proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","perf","ai","journal","trade","trplan","trhold","trhist","trauto"];
 function setHash(v,code){
   const h="#"+(DESK_V.test(v)?v.replace("-","/"):v)+(code?"/"+code:"");   // 매매 화면: #paper/order · #real/auto
   if(location.hash!==h)history.pushState(null,"",h);
@@ -18456,8 +17985,6 @@ function renderAsOf(){
     parts.push(S.aiCur?`AI 브리핑 <b>${S.aiCur.trade_date}</b> ${S.aiCur.round===0?"장중(수동)":S.aiCur.round===1?"16시":"18시"} 데이터 · 생성 <b>${fmtKst(S.aiCur.created_at)}</b>`:"AI 브리핑 불러오는 중");
   }else if(v==="journal"){
     parts.push("나만 보는 일지 · 토큰으로 보호됨");
-  }else if(v==="perf2"){
-    parts.push(S.perf2Upd?`실시간 목록 조회 <b>${fmtKst(S.perf2Upd,true)}</b> (30초마다 자동 갱신)`:"조회 중");
   }else{
     if(date)parts.push(`데이터 기준일 <b>${date}</b>`);
     if(S.asOf)parts.push(`수집 <b>${fmtKst(S.asOf)}</b> ${S.asOfPartial?'<span style="color:var(--warn-ink)">잠정</span>':'<span style="color:var(--good)">확정</span>'}`);
