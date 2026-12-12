@@ -135,6 +135,17 @@ body.nav-open #sideNav{transform:none;visibility:visible}
 #tabs button{display:block;width:100%;text-align:left;padding:9px 12px 9px 16px;font-size:13px;font-weight:550;border:0;border-radius:8px;margin:1px 0;
   color:var(--ink-2);white-space:nowrap;background:none;cursor:pointer;font-family:inherit;border-bottom:0}
 #tabs button:hover{background:var(--surface-2)}
+/* 2026-12-12 화면 통일 4단계: 메뉴 정리 — 즐겨찾기(☆ 고정, 없으면 자주 연 화면) · 줄 간격 조금 좁게 */
+#tabs button{position:relative;padding-top:7px;padding-bottom:7px;padding-right:30px;overflow:hidden;text-overflow:ellipsis}
+#tabs .pin{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:22px;height:22px;display:flex;align-items:center;justify-content:center;
+  font-size:12px;line-height:1;color:var(--ink-3);opacity:0;border-radius:6px;cursor:pointer}
+#tabs .pin:hover{background:var(--surface);color:var(--ink)}
+#tabs button:hover .pin,#tabs .pin.on,#tabs .pin:focus-visible{opacity:1}
+#tabs .pin.on{color:#d99a00}
+@media(hover:none){#tabs .pin{opacity:.5}#tabs .pin.on{opacity:1}}
+#tabs .ng-pin .ngh{color:var(--ink-2)}
+#tabs .pin-real{color:#b71c1c}:root[data-theme="dark"] #tabs .pin-real{color:#ff8a80}
+#tabs .pin-note{padding:3px 12px 6px 16px;font-size:11px;line-height:1.45;color:var(--ink-3);white-space:normal}
 #tabs button[aria-selected=true]{background:color-mix(in srgb,var(--up) 9%,var(--surface));color:var(--ink);font-weight:700;box-shadow:inset 3px 0 0 var(--up);border-bottom:0}
 .navopen{display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:16px}
 body.nav-open .navopen{display:none}
@@ -148,7 +159,7 @@ body.nav-open .navopen{display:none}
 @media(max-width:960px){
   body.nav-open #navScrim{display:block}
   #sideNav{width:min(240px,78vw);box-shadow:4px 0 18px rgba(0,0,0,.18)}
-  #tabs button{padding:12px 14px 12px 18px;font-size:14px}
+  #tabs button{padding:10px 34px 10px 18px;font-size:14px}
   #navToggle{padding:15px 14px}
 }
 
@@ -1369,6 +1380,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 <aside id="sideNav" aria-label="메뉴">
   <button id="navToggle" type="button" aria-expanded="true" title="메뉴 접기"><span class="ni">☰</span><span class="nt">메뉴</span><span class="nc">접기 ◀</span></button>
   <nav id="tabs">
+    <div class="ng ng-pin" data-g="pin"><div class="ngh" role="button" tabindex="0" aria-expanded="true">즐겨찾기</div><div class="ngi" id="navPin"></div></div>
     <div class="ng ng-paper" data-g="paper"><div class="ngh" role="button" tabindex="0" aria-expanded="true">가상매매</div><div class="ngi">
       <button data-v="paper-order">주식주문</button>
       <button data-v="paper-plan">매도 계획</button>
@@ -1381,50 +1393,49 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <button data-v="real-hold">보유현황 · 계좌</button>
       <button data-v="real-hist">거래내역</button>
       <button data-v="real-auto">자동매매</button></div></div>
-    <div class="ng" data-g="trade"><div class="ngh" role="button" tabindex="0" aria-expanded="true">실시간</div><div class="ngi">
-      <button data-v="live">실시간 종목</button>
-      <button data-v="lall">노필터 종목</button></div></div>
-    <div class="ng" data-g="sum"><div class="ngh" role="button" tabindex="0" aria-expanded="true">요약</div><div class="ngi">
+    <div class="ng" data-g="g4mkt"><div class="ngh" role="button" tabindex="0" aria-expanded="true">시황 · 요약</div><div class="ngi">
       <button data-v="ai">AI 브리핑</button>
       <button data-v="fav">★ 내 종목</button>
-      <button data-v="journal">투자일지</button>
-      <button data-v="review">복기</button></div></div>
-    <div class="ng" data-g="mkt"><div class="ngh" role="button" tabindex="0" aria-expanded="true">시황</div><div class="ngi">
-      <button aria-selected="true" data-v="proc">시장</button>
+      <button data-v="proc" aria-selected="true">시장</button>
       <button data-v="gm">글로벌 시황</button>
       <button data-v="sector">업종·테마</button></div></div>
-    <div class="ng" data-g="stock"><div class="ngh" role="button" tabindex="0" aria-expanded="true">종목</div><div class="ngi">
-      <button data-v="grk">글로벌 종목</button>
+    <div class="ng" data-g="g4find"><div class="ngh" role="button" tabindex="0" aria-expanded="true">종목 찾기</div><div class="ngi">
+      <button data-v="live">실시간 종목</button>
+      <button data-v="lall">노필터 종목</button>
       <button data-v="today">오늘의 종목</button>
       <button data-v="scr">종목 후보</button>
       <button data-v="trend">종목 추세</button>
       <button data-v="allinfo">전 종목 정보</button>
-      <button data-v="wtrec">주식무게수 종목(세력 종목)</button>
-      <button data-v="gapbet">종가베팅 종목</button>
+      <button data-v="grk">글로벌 종목</button></div></div>
+    <div class="ng" data-g="g4wt"><div class="ngh" role="button" tabindex="0" aria-expanded="true">세력 · 종가베팅</div><div class="ngi">
       <button data-v="wtgap">무게수·종가베팅 종합</button>
-      <button data-v="etfhub">ETF</button>
-      <button data-v="divinv">배당 투자</button>
-      <button data-v="pair">짝꿍매매</button>
-      <button data-v="sw">국면 전략</button></div></div>
-    <div class="ng" data-g="disc"><div class="ngh" role="button" tabindex="0" aria-expanded="true">공시</div><div class="ngi">
-      <button data-v="dart">공시 동향</button>
-      <button data-v="f13">미국 13F 공시</button></div></div>
-    <div class="ng" data-g="info"><div class="ngh" role="button" tabindex="0" aria-expanded="true">종목 정보</div><div class="ngi">
-      <button data-v="detail">한국 종목 상세</button>
-      <button data-v="etf">한국 ETF 상세</button>
-      <button data-v="ovs">해외 종목 상세</button>
-      <button data-v="ovse">해외 ETF 상세</button></div></div>
+      <button data-v="wtrec">주식무게수 종목(세력 종목)</button>
+      <button data-v="gapbet">종가베팅 종목</button></div></div>
     <div class="ng" data-g="flow"><div class="ngh" role="button" tabindex="0" aria-expanded="true">수급</div><div class="ngi">
       <button data-v="sm">스마트머니</button>
       <button data-v="fw">외국인 추종</button>
       <button data-v="semi">반도체 추종</button>
       <button data-v="pe">사모 추종</button>
       <button data-v="acc">매집 종목</button></div></div>
-    <div class="ng" data-g="mgmt"><div class="ngh" role="button" tabindex="0" aria-expanded="true">관리</div><div class="ngi">
+    <div class="ng" data-g="g4way"><div class="ngh" role="button" tabindex="0" aria-expanded="true">투자 방법</div><div class="ngi">
+      <button data-v="etfhub">ETF</button>
+      <button data-v="divinv">배당 투자</button>
+      <button data-v="pair">짝꿍매매</button>
+      <button data-v="sw">국면 전략</button></div></div>
+    <div class="ng" data-g="g4info"><div class="ngh" role="button" tabindex="0" aria-expanded="true">종목 정보 · 공시</div><div class="ngi">
+      <button data-v="detail">한국 종목 상세</button>
+      <button data-v="etf">한국 ETF 상세</button>
+      <button data-v="ovs">해외 종목 상세</button>
+      <button data-v="ovse">해외 ETF 상세</button>
+      <button data-v="dart">공시 동향</button>
+      <button data-v="f13">미국 13F 공시</button></div></div>
+    <div class="ng" data-g="g4log"><div class="ngh" role="button" tabindex="0" aria-expanded="true">기록 · 관리</div><div class="ngi">
+      <button data-v="journal">투자일지</button>
+      <button data-v="review">복기</button>
       <button data-v="perf">전략 성과</button>
-      <button data-v="perf2">전략 성과2</button>
-      <button data-v="seclog">보안 로그</button>
-      <button data-v="pushlog">알림 모음</button></div></div>
+      <button data-v="perf2">전략 성과 · 상따</button>
+      <button data-v="pushlog">알림 모음</button>
+      <button data-v="seclog">보안 로그</button></div></div>
   </nav>
 </aside>
 <div id="navScrim"></div>
@@ -5894,6 +5905,40 @@ function navSync(){
   $$("#tabs .ng").forEach(g=>g.classList.toggle("has-cur",!!(cur&&g.querySelector(`button[data-v="${cur.v}"]`))));
 }
 
+/* 2026-12-12 화면 통일 4단계: 즐겨찾기 — 메뉴 이름 옆 ☆로 맨 위에 고정(이 기기에 저장).
+   고정한 게 없으면 자주 연 화면 5개를 대신 보여 줌. 화면 이동 방식(data-v)은 그대로 */
+const NAV_PIN_K="sr_pin",NAV_CNT_K="sr_navcnt";
+function navLS(k,d){try{const v=JSON.parse(localStorage.getItem(k)||"null");return v==null?d:v;}catch(e){return d;}}
+function navLSset(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function navSrc(v){return document.querySelector(`#tabs .ng:not(.ng-pin) button[data-v="${v}"]`);}
+function navLabel(b){if(!b)return "";if(b.dataset.label)return b.dataset.label;const t=b.firstChild;return ((t&&t.nodeType===3)?t.textContent:b.textContent).trim();}
+function navPinRender(){
+  const box=document.getElementById("navPin");if(!box)return;
+  const pins=navLS(NAV_PIN_K,[]).filter(v=>navSrc(v));
+  let list=pins,auto=false;
+  if(!pins.length){const c=navLS(NAV_CNT_K,{});list=Object.keys(c).filter(v=>c[v]>=2&&navSrc(v)).sort((x,y)=>c[y]-c[x]).slice(0,5);auto=true;}
+  const cb=$$("#tabs .ng:not(.ng-pin) button").find(x=>x.getAttribute("aria-selected")==="true"),cur=cb&&cb.dataset.v;
+  box.innerHTML="";
+  list.forEach(v=>{const b=document.createElement("button");b.dataset.v=v;{const sb=navSrc(v),gk=sb.closest(".ng").dataset.g;b.dataset.label=(gk==="paper"?"가상 · ":gk==="real"?"실전 · ":"")+navLabel(sb);if(gk==="real")b.classList.add("pin-real");}b.textContent=b.dataset.label;
+    if(v===cur)b.setAttribute("aria-selected","true");
+    b.onclick=()=>{go(v);if(matchMedia("(max-width:960px)").matches)navSet(false);};box.appendChild(b);});
+  if(auto||!list.length){const n=document.createElement("div");n.className="pin-note";
+    n.textContent=list.length?"자주 연 화면이에요. 메뉴 이름 옆 ☆를 누르면 원하는 화면을 고정할 수 있어요.":"메뉴 이름 옆 ☆를 누르면 여기에 고정돼요.";box.appendChild(n);}
+  navPinMarks(box);
+  const set=new Set(pins);
+  $$("#tabs .pin").forEach(p=>{const on=set.has(p.parentNode.dataset.v);p.classList.toggle("on",on);p.textContent=on?"★":"☆";
+    p.title=on?"즐겨찾기에서 빼기":"즐겨찾기에 고정";p.setAttribute("aria-label",p.title);});
+  if(typeof navSync==="function")navSync();
+}
+function navPinMarks(root){(root?root.querySelectorAll("button[data-v]"):$$("#tabs button[data-v]")).forEach(b=>{
+  if(b.querySelector(".pin"))return;if(!b.dataset.label)b.dataset.label=navLabel(b);
+  const p=document.createElement("span");p.className="pin";p.setAttribute("role","button");p.tabIndex=0;p.textContent="☆";
+  const tg=e=>{e.stopPropagation();e.preventDefault();const v=b.dataset.v;let pins=navLS(NAV_PIN_K,[]);
+    pins=pins.includes(v)?pins.filter(x=>x!==v):pins.concat(v);navLSset(NAV_PIN_K,pins);navPinRender();};
+  p.onclick=tg;p.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")tg(e);};b.appendChild(p);});}
+function navCount(v){if(!v||!navSrc(v))return;const c=navLS(NAV_CNT_K,{});c[v]=(c[v]||0)+1;navLSset(NAV_CNT_K,c);
+  if(!navLS(NAV_PIN_K,[]).length)navPinRender();}
+
 /* 각 페이지 맨 위에 페이지 이름 표시(좌측 내비 라벨과 동일) */
 $$("#tabs button[data-v]").forEach(b=>{const sec=document.getElementById("v-"+b.dataset.v);
   if(sec&&!sec.querySelector(":scope>.pg-title")){const h=document.createElement("h1");h.className="pg-title";h.textContent=b.textContent.trim();sec.prepend(h);}});
@@ -5912,6 +5957,7 @@ $$("#tabs button[data-v]").forEach(b=>{const sec=document.getElementById("v-"+b.
   addEventListener("keydown",e=>{if(e.key==="Escape"&&matchMedia("(max-width:960px)").matches&&document.body.classList.contains("nav-open"))navSet(false);});
   let saved=null;try{saved=localStorage.getItem("sr_nav");}catch(e){}
   navSet(!matchMedia("(max-width:960px)").matches&&saved!=="0",false);
+  navPinMarks();navPinRender();
   navSync();
 })();
 /* 화면에 가까워졌을 때(스크롤로 근처까지 내려왔을 때) 한 번만 불러오는 도우미 — 무거운 카드를 첫 화면 로딩에서 빼기 위함.
@@ -5966,7 +6012,8 @@ function go(v,detailCode){
   if(!S._keepBack)S.backAI=false;
   if(typeof aiBackShow==="function")aiBackShow();
   {let sel=vOrig;if(v==="ovs"){const c=detailCode||S.ovs.code;sel=((S.ovs.list||[]).find(x=>x.code===c)||{}).is_etf||(!S.ovs.list&&vOrig==="ovse")?"ovse":"ovs";}
-   $$("#tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.v===sel));}
+   $$("#tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.v===sel));
+   if(typeof navCount==="function")navCount(sel);}
   if(typeof navSync==="function")navSync();
   ["proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","perf","perf2","ai","journal","sw","live","lall","pushlog","fw","semi","trade","trend","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","f13","divinv","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
   wideSet(v==="scr"||v==="trend"||v==="allinfo"||v==="wtrec"||v==="dart"||v==="today"||v==="fav"||v==="sm"||v==="pe"||v==="acc"||(v==="trade"&&(TRD.pane==="plan"||TRD_ORDER_P.includes(TRD.pane))));setPageW();setTimeout(setPageW,400);   // 폭 넓은 표 화면에서만 가로 숨김 해제
