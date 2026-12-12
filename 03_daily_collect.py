@@ -398,6 +398,76 @@ def log_result(job, status, row_count, duration_ms, message=""):
     except Exception as ex:
         print(f"  ⚠ ingest_log 기록 실패: {ex}")
 
+# ── 2026-12-12: 장 없는 날 저장 방지 (market_day.py 참고) ─────────────────────
+# 10/5·10/9 휴장일에 전날 값이 그날 날짜로 저장된 사고 재발 방지.
+NO_PRICE = False   # True면 가격(daily_price)은 저장하지 않음 — 날짜 지정 재수집인데 그 뒤로 장이 또 열린 경우
+
+def fetch_trade_dates(token, target_ymd, today_ymd):
+    """KIS 일봉(삼성전자)으로 실제 거래일 목록을 받는다. 실패하면 None."""
+    t = datetime.datetime.strptime(target_ymd, "%Y%m%d")
+    d1 = (t - datetime.timedelta(days=10)).strftime("%Y%m%d")
+    d2 = min(today_ymd, (t + datetime.timedelta(days=10)).strftime("%Y%m%d"))
+    for attempt in range(3):
+        _rate.acquire()
+        try:
+            r = requests.get(
+                f"{KIS_BASE}/uapi/domestic-stock/v1/quotations/inquire-daily-itemchartprice",
+                headers=kis_headers(token, "FHKST03010100"),
+                params={"FID_COND_MRKT_DIV_CODE": "J", "FID_INPUT_ISCD": "005930",
+                        "FID_INPUT_DATE_1": d1, "FID_INPUT_DATE_2": d2,
+                        "FID_PERIOD_DIV_CODE": "D", "FID_ORG_ADJ_PRC": "0"},
+                timeout=15)
+            d = r.json()
+        except Exception:
+            time.sleep(1); continue
+        if r.status_code == 200 and d.get("rt_cd") == "0":
+            ds = {str(x.get("stck_bsop_date", "")).strip() for x in (d.get("output2") or [])}
+            ds.discard("")
+            return ds or None
+        time.sleep(1)
+    return None
+
+GATE_CODES = ("005930", "000660", "005380")   # 거래가 끊기지 않는 대형주
+
+def unchanged_since_last_day(token):
+    """오늘 현재가의 누적 거래량이 대형주 3개 모두 직전 저장일 거래량과 똑같으면 True(=오늘 장이 안 열림).
+    종가는 저장 경로에 따라 1틱 다를 수 있어(10/5 SK하이닉스 1,842,000 vs 1,841,000) 거래량만 비교한다.
+    하나라도 다르면 False, 확인 못 하면 None."""
+    try:
+        with psycopg2.connect(DB_URL) as c, c.cursor() as cur:
+            cur.execute("""select code, volume from daily_price
+                           where code = any(%s) and trade_date = (select max(trade_date) from daily_price
+                                                                   where code = '005930' and trade_date < %s)""",
+                        (list(GATE_CODES), TARGET_DATE_ISO))
+            prev = {r[0]: int(r[1] or 0) for r in cur.fetchall()}
+    except Exception as ex:
+        print(f"   ⚠ 직전 저장일 조회 실패: {ex}")
+        return None
+    if len(prev) < len(GATE_CODES):
+        return None
+    for code in GATE_CODES:
+        pi = fetch_price(token, code)
+        if not pi:
+            return None
+        if safe_int(pick(pi, "acml_vol")) != prev[code]:
+            return False
+    return True
+
+def market_gate(token):
+    """반환: (action, reason) — market_day.decide() 참고.
+    오늘 수집이면 대형주 현재가가 직전 저장일과 똑같은지로, 지난 날짜면 KIS 일봉의 거래일 목록으로 확인한다."""
+    import market_day
+    today_iso = _KST_NOW.strftime("%Y-%m-%d")
+    if market_day.calendar_closed(TARGET_DATE_ISO):
+        return market_day.decide(TARGET_DATE_ISO, today_iso, None)
+    if TARGET_DATE_ISO >= today_iso:
+        same = unchanged_since_last_day(token)
+        if same:
+            return "skip", "대형주 누적 거래량이 직전 거래일과 똑같음 — 오늘 장이 열리지 않음(임시 휴장 등)"
+        return "run", "거래일 확인" if same is False else "현재가 비교 실패 — 달력 기준으로 진행"
+    probe = fetch_trade_dates(token, TARGET_DATE, _KST_NOW.strftime("%Y%m%d"))
+    return market_day.decide(TARGET_DATE_ISO, today_iso, probe)
+
 # ── 종목 1개 수집 (워커 함수) ──────────────────────────────────────────────────
 def collect_stock(token, code):
     """반환: (price_row | None, flow_row | None, program_row | None, status)"""
@@ -427,7 +497,7 @@ def collect_stock(token, code):
             safe_float(pick(pi, "prdy_ctrt")),
             "KIS",
             PARTIAL,
-        ) if pi else None
+        ) if (pi and not NO_PRICE) else None
 
         # ── daily_flow ─────────────────────────────────────────────────
         # 2026-08-19 실제 응답으로 확정된 필드명. 금액은 모두 '백만원' 단위라
@@ -523,6 +593,16 @@ def main():
 
     print("① KIS 토큰 발급...")
     token = get_token()
+
+    # 2026-12-12: 주말·휴장일(달력)과 KIS 일봉의 실제 거래일을 확인해 장 없는 날엔 아무것도 저장하지 않는다
+    global NO_PRICE
+    action, why = market_gate(token)
+    print(f"   거래일 확인: {why}")
+    if action == "skip":
+        log_result("price", "SKIP_HOLIDAY", 0, 0, why)
+        print("📅 장 없는 날 — 아무것도 저장하지 않고 끝냅니다")
+        return
+    NO_PRICE = (action == "no_price")
 
     print("② 종목 목록 조회...")
     stocks = load_stocks()

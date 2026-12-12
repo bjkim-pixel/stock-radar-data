@@ -35,7 +35,8 @@ jobs:
         run: |
           TODAY=$(TZ=Asia/Seoul date +%F)
           HOLIDAYS="$(bash .github/scripts/holidays.sh)"
-          if [ -z "${{ github.event.inputs.date }}" ] && echo " $HOLIDAYS " | grep -q " $TODAY "; then echo "::notice::휴장일($TODAY) — 건너뜀"; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+          DOW=$(TZ=Asia/Seoul date +%u)   # 2026-12-12: 토·일 수동 실행도 건너뜀(12/12 토요일 가짜 시간봉 사고)
+          if [ -z "${{ github.event.inputs.date }}" ] && { [ "$DOW" -ge 6 ] || echo " $HOLIDAYS " | grep -q " $TODAY "; }; then echo "::notice::휴장일($TODAY) — 건너뜀"; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-python@v5
         if: steps.day.outputs.skip != '1'
         with: {python-version: "3.11"}

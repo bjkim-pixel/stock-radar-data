@@ -15,6 +15,8 @@ KST = datetime.timezone(datetime.timedelta(hours=9))
 H = {"Content-Type": "application/json; charset=utf-8", "authorization": "Bearer " + os.environ["KIS_TOKEN"],
      "appkey": os.environ["KIS_APP_KEY"], "appsecret": os.environ["KIS_APP_SECRET"], "tr_id": "FHKST03010200", "custtype": "P"}
 
+TARGET_YMD = ""   # main()에서 수집 날짜(YYYYMMDD)로 설정
+
 def log(*a): print(*a, flush=True)
 def num(v):
     try: return float(str(v).replace(",", ""))
@@ -31,6 +33,9 @@ def fetch(code, t, mkt):
         if r.status_code == 200 and j.get("rt_cd") == "0":
             out = []
             for x in j.get("output2") or []:
+                # 2026-12-12: 장 없는 날 실행하면 KIS가 마지막 거래일 분봉을 돌려준다 → 날짜가 다른 분봉은 버림
+                bd = str(x.get("stck_bsop_date") or "").strip()
+                if bd and TARGET_YMD and bd != TARGET_YMD: continue
                 c = num(x.get("stck_prpr"))
                 if c and c > 0: out.append((sec(x.get("stck_cntg_hour")), num(x.get("stck_oprc")), num(x.get("stck_hgpr")), num(x.get("stck_lwpr")), c, num(x.get("cntg_vol")) or 0))
             return out
@@ -67,7 +72,13 @@ def bar_for(code, hour):
     return None, None
 
 def main():
+    global TARGET_YMD
     now = datetime.datetime.now(KST); date = os.environ.get("DATE") or now.strftime("%Y-%m-%d")
+    # 2026-12-12: 12/12(토) 수동 실행이 금요일 값을 토요일 날짜로 1,788건 저장한 사고 재발 방지 — 주말·휴장일엔 수동 실행도 저장하지 않음
+    import market_day
+    why = market_day.calendar_closed(date)
+    if why: log(f"{why} — 수집하지 않음"); return
+    TARGET_YMD = date.replace("-", "")
     nowsec = now.hour * 3600 + now.minute * 60 + now.second if date == now.strftime("%Y-%m-%d") else 99 * 3600
     only = [int(x) for x in os.environ.get("ONLY_HOURS", "").split(",") if x.strip()]
     due = [h for h in (only or HOURS) if nowsec >= (h + 1) * 3600 + DELAY]
