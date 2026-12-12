@@ -1,0 +1,42 @@
+name: "[수집] 장기 투자 데이터(시총 100종목 분기말 종가·배당) | 매주 토 | KIS"
+# 기존 daily_price·stock_dividends 는 건드리지 않고 lt_* 테이블에만 씁니다. 수정주가라 분할 등이 생기면 매주 다시 받아 과거값을 고칩니다.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'all / prices / div'
+        default: 'all'
+      limit:
+        description: '테스트용 종목 수 제한(0=전체)'
+        default: '0'
+      refresh_list:
+        description: '1이면 100종목 목록을 최신 시총으로 다시 만듦(기본: 고정 유지)'
+        default: ''
+  schedule:
+    - cron: '30 12 * * 6'   # 토 21:30 KST
+permissions:
+  contents: write
+concurrency:
+  group: kis-rest-batch
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      KIS_APP_KEY: ${{ secrets.KIS_APP_KEY }}
+      KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      REFRESH_LIST: ${{ github.event.inputs.refresh_list }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install psycopg2-binary requests
+      - run: python 414_lt_collect.py "${{ github.event.inputs.mode || 'all' }}" "${{ github.event.inputs.limit || '0' }}"
+      - name: Publish report
+        if: always()
+        uses: ./.github/actions/publish-report
+        with:
+          branch: lt-report
+          file: lt_report.md
