@@ -32,7 +32,7 @@ notify pgrst, 'reload schema';""")
 cur.execute("select count(*) from lt_stock"); have = cur.fetchone()[0]
 if have == 0 or os.environ.get("REFRESH_LIST") == "1":
     cur.execute("select max(trade_date) from daily_price where volume>0"); bd = cur.fetchone()[0]
-    cur.execute("""select code,name,sector,market_cap/1e8 from v_screener where trade_date=%s and code ~ '^[0-9A-Z]{6}$' and market_cap is not null order by market_cap desc limit 100""", (bd,))
+    cur.execute("""select code,name,sector,market_cap/1e8 from v_screener where trade_date=%s and code ~ '^[0-9A-Z]{6}$' and code not in ('000880','009830') and market_cap is not null order by market_cap desc limit 100""", (bd,))
     rows = cur.fetchall()
     if os.environ.get("REFRESH_LIST") == "1": cur.execute("delete from lt_stock")
     execute_values(cur, "insert into lt_stock(code,name,sector,rank,cap_eok,base_date) values %s on conflict(code) do update set name=excluded.name,sector=excluded.sector,rank=excluded.rank,cap_eok=excluded.cap_eok,base_date=excluded.base_date,updated_at=now()",
