@@ -527,6 +527,10 @@ select,input[type=date],input[type=number],input[type=text]{width:100%;backgroun
 .grk-t th.l,.grk-t td.l{text-align:left}
 .grk-t td.rk{color:var(--ink-3);font-size:11px;white-space:nowrap}
 .grk-t td.rk b{color:var(--ink);font-size:13px}
+.lt-t{min-width:780px}
+.lt-t th:nth-child(1),.lt-t td.rk{position:sticky;left:0;z-index:2;width:34px;min-width:34px;max-width:34px;background:var(--surface,#fff)}
+.lt-t th:nth-child(2),.lt-t td.l:nth-child(2){position:sticky;left:34px;z-index:2;min-width:118px;max-width:150px;background:var(--surface,#fff);box-shadow:2px 0 3px -2px rgba(0,0,0,.25)}
+.lt-t thead th:nth-child(1),.lt-t thead th:nth-child(2){z-index:5;background:var(--surface-2,#f4f4f4)}
 .grk-t .mb{display:inline-block;font-size:9px;padding:0 4px;border-radius:4px;margin-left:4px;background:var(--axis);color:var(--ink-2);vertical-align:1px}
 .grk-t .mb.lv{background:color-mix(in srgb,var(--up) 22%,transparent);color:var(--up)}
 .grk-t .mb.iv{background:color-mix(in srgb,var(--down) 22%,transparent);color:var(--down)}
