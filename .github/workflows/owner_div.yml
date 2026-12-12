@@ -1,0 +1,42 @@
+name: "[시즌] DART 지분 추이·배당 3년 | 분기 공시 후 자동 | 종목상세 주요주주·배당"
+on:
+  schedule:
+    - cron: "0 5 16-31 5,8,11 *"     # 분기 보고서 공시 후 (KST 14:00)
+    - cron: "0 5 31 3 *"
+    - cron: "0 5 1-15 4 *"            # 사업보고서
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check(점검만) 또는 apply(저장)"
+        default: 'check'
+      step:
+        description: "종목코드(쉼표, 비우면 전체)"
+        default: ""
+      force:
+        description: "1이면 이미 저장된 것도 다시"
+        default: ""
+permissions:
+  contents: write
+concurrency:
+  group: owner-div
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      DART_API_KEY: ${{ secrets.DART_API_KEY }}
+      FORCE: ${{ github.event.inputs.force }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install psycopg2-binary requests
+      - run: python 209_owner_div.py "${{ github.event.inputs.mode || 'apply' }}" "${{ github.event.inputs.step }}"
+      - name: Publish report
+        if: always()
+        uses: ./.github/actions/publish-report
+        with:
+          branch: owner-div-report
+          file: owner_div.md
