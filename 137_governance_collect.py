@@ -26,10 +26,15 @@ def d10(s):
     try: return dt.date.fromisoformat(str(s)[:10])
     except: return None
 def nm_key(s): return re.sub(r"\s+","",s or "")
+def is_common(k):   # 주식 종류 표기가 회사마다 다름('보통주', '의결권 있는 주식', '보통주식' 등) → 보통주(의결권 있는 주식)로 묶음
+    x=re.sub(r"\s+","",k or "").replace("보퉁","보통")
+    return bool(re.search(r"보통|의결권이?있",x)) and not re.search(r"의결권없|우선",x)
 conn=psycopg2.connect(os.environ["SUPABASE_DB_URL"]); conn.autocommit=True; cur=conn.cursor()
 cur.execute(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"137_governance.sql"),encoding="utf-8").read())
 cur.execute("select code from stocks where is_active and security_type='STOCK' order by code"); codes=[r[0] for r in cur.fetchall()]
 if LIMIT: codes=codes[:LIMIT]
+FORCE_CODES=[c for a in sys.argv if a.startswith("--codes=") for c in a[8:].split(",") if c]   # 이 종목만, 같은 보고서여도 다시 저장
+if FORCE_CODES: codes=[c for c in codes if c in FORCE_CODES]
 z=zipfile.ZipFile(io.BytesIO(api("corpCode.xml").content)); x=ET.fromstring(z.read(z.namelist()[0]))
 CC={(e.findtext("stock_code") or "").strip():e.findtext("corp_code") for e in x.iter("list")}
 cur.execute("select code,rcept_no from gov_summary"); seen=dict(cur.fetchall())
@@ -71,7 +76,7 @@ for ci,code in enumerate(codes):
           (code,it.get("repror"),d10(it.get("rcept_dt")),it.get("rcept_no"),it.get("report_tp"),num(it.get("stkqy")),rt,num(it.get("stkrt_irds")),(it.get("report_resn") or "")[:300]))
     if not ex: n_nodata+=1; continue
     yr,rc,EL=ex; rno=EL[0].get("rcept_no")
-    if seen.get(code)==rno: n_skip+=1; continue
+    if seen.get(code)==rno and not FORCE_CODES: n_skip+=1; continue
     hs=js("hyslrSttus",corp_code=cc,bsns_year=yr,reprt_code=rc)
     ml=js("mrhlSttus",corp_code=cc,bsns_year=yr,reprt_code=rc)
     ts=js("tesstkAcqsDspsSttus",corp_code=cc,bsns_year=yr,reprt_code=rc)
@@ -79,7 +84,7 @@ for ci,code in enumerate(codes):
     stl=d10(EL[0].get("stlm_dt"))
     own={}
     for h in hs:
-        if h.get("stock_knd")!="보통주": continue
+        if not is_common(h.get("stock_knd")): continue
         own[nm_key(h.get("nm"))]=(num(h.get("trmend_posesn_stock_co")),num(h.get("trmend_posesn_stock_qota_rt")))
     cur.execute("delete from gov_board where code=%s",(code,)); cur.execute("delete from gov_owner where code=%s",(code,))
     for e in EL:
@@ -94,7 +99,7 @@ for ci,code in enumerate(codes):
           (code,nmx,h.get("relate"),h.get("stock_knd") or "",rno,stl,num(h.get("trmend_posesn_stock_co")),num(h.get("trmend_posesn_stock_qota_rt")),num(h.get("bsis_posesn_stock_co")),num(h.get("bsis_posesn_stock_qota_rt")),isCorp(nmx) and nmx!="계"))
     sm=next((m for m in ml if "소액" in (m.get("se") or "")),ml[0] if ml else {})
     issued=num(sm.get("stock_tot_co")) if sm else None
-    t1=next((t for t in ts if (t.get("stock_knd") or "")=="보통주" and (t.get("acqs_mth1") or "")=="총계"),None) or next((t for t in ts if (t.get("stock_knd") or "")=="보통주"),None)
+    t1=next((t for t in ts if is_common(t.get("stock_knd")) and (t.get("acqs_mth1") or "")=="총계"),None) or next((t for t in ts if is_common(t.get("stock_knd"))),None)
     tq=num(t1.get("trmend_qy")) if t1 else None
     cur.execute("""insert into gov_summary(code,rcept_no,stlm_dt,board_rcept,small_holders,small_holders_rate,small_shares_rate,issued_shares,treasury_shares,treasury_rate,checked_at)
       values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,now()) on conflict(code) do update set rcept_no=excluded.rcept_no,stlm_dt=excluded.stlm_dt,board_rcept=excluded.board_rcept,small_holders=excluded.small_holders,

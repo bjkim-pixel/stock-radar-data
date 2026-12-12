@@ -18,6 +18,9 @@ def num(v):
     try: return float(str(v).replace(",", "").replace("%", "").strip())
     except Exception: return None
 def nz(s): return re.sub(r"\s", "", s or "")
+def is_common(k):   # '보통주', '의결권 있는 주식', '보통주식', '기명식 보통주' 등 → 보통주(의결권 있는 주식)
+    x = nz(k).replace("보퉁", "보통")
+    return bool(re.search(r"보통|의결권이?있", x)) and not re.search(r"의결권없|우선", x)
 TODAY = (dt.datetime.utcnow() + dt.timedelta(hours=9)).date()
 def due(y, rc): return {"11013": dt.date(y, 5, 16), "11012": dt.date(y, 8, 15), "11014": dt.date(y, 11, 15), "11011": dt.date(y + 1, 3, 31)}[rc]
 END = {"11013": "03-31", "11012": "06-30", "11014": "09-30", "11011": "12-31"}
@@ -25,7 +28,7 @@ OREP = [(2024, "11011")] + [(y, rc) for y in range(2025, TODAY.year + 1) for rc 
 DY = max(y for y, rc in OREP if rc == "11011")   # 최신 사업보고서 연도
 def owner(rows):
     """보통주(또는 의결권 있는 주식) 기준 합계 지분율과 최대 보유자"""
-    com = [r for r in rows if nz(r.get("stock_knd")) in ("보통주", "의결권있는주식", "의결권있는보통주")]
+    com = [r for r in rows if is_common(r.get("stock_knd"))]
     if not com: return None
     tot = next((r for r in com if nz(r.get("nm")) in ("계", "합계")), None)
     ppl = [r for r in com if nz(r.get("nm")) not in ("계", "합계") and num(r.get("trmend_posesn_stock_qota_rt")) is not None]
