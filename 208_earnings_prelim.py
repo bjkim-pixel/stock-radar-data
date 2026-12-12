@@ -12,7 +12,7 @@ def api(ep, **p):
         except Exception: time.sleep(1.5)
     raise RuntimeError("DART 요청 실패 " + ep)
 def nz(s): return re.sub(r"[\s·ㆍ]", "", s or "")
-def is_prelim(nm): return "(잠정)실적" in nz(nm)
+def is_prelim(nm): n = nz(nm); return "(잠정)실적" in n and "자회사" not in n   # 자회사 실적을 모회사가 대신 낸 공시는 제외
 def val(s):
     s = (s or "").strip().replace(",", "").replace(" ", "")
     neg = s.startswith(("△", "-", "(")) and s not in ("-",)
@@ -54,15 +54,21 @@ def parse(raw, rcept_dt):
             d.setdefault(item, {})["q"] = val(rest[0])
     # 기간: 표 머리 '당해실적 (2026.3Q)' 같은 글자, 없으면 접수일 직전 분기말
     per = None
-    m = re.search(r"당해\s*실적\s*\(?\s*(20\d\d)\s*[.년\s]*\s*([1-4])\s*(Q|분기|/4)", text)
-    if m: per = f"{m.group(1)}{int(m.group(2)) * 3:02d}"
+    if re.search(r"당해\s*실적\s*\(?\s*'?\d{2,4}\s*[.년]\s*\d{1,2}\s*월", text): return d, unit, None, False   # 월별 실적 공시
+    m = re.search(r"당해\s*실적\s*\(?\s*'?((?:20)?\d\d)\s*[.년\s]*\s*([1-4])\s*(Q|분기|/4)", text)
+    if m: per = f"{2000 + int(m.group(1)[-2:])}{int(m.group(2)) * 3:02d}"
     else:
         m = re.search(r"당해\s*실적\s*\(?\s*(20\d\d)\s*[.년\s]*\s*(반기|상반기|연간|4분기)", text)
         if m: per = f"{m.group(1)}{'06' if '반' in m.group(2) else '12'}"
     if not per:
         y, mo = rcept_dt.year, rcept_dt.month; q = (mo - 1) // 3
         per = f"{y}{q * 3:02d}" if q else f"{y - 1}12"
-    return d, unit, per
+    cons = bool(re.search(r"연결\s*실적\s*내용|연결\s*재무제표\s*기준|연결\s*기준", text[:4000]))
+    return d, unit, per, cons
+def in_window(per, rdt):
+    """분기 잠정실적은 분기말 뒤 75일 안에 나옴 — 그 밖(월별 매출·판매 공시 등)은 분기 실적으로 보지 않음"""
+    y, m = int(per[:4]), int(per[4:]); end = dt.date(y, m, 30 if m in (6, 9) else 31)
+    return 0 <= (rdt - end).days <= 75
 if __name__ == "__main__":
     import psycopg2
     from psycopg2.extras import execute_values
@@ -89,11 +95,11 @@ if __name__ == "__main__":
         try:
             zz = zipfile.ZipFile(io.BytesIO(api("document.xml", rcept_no=d["rcept_no"]).content))
             raw = " ".join(zz.read(n).decode("utf-8", "ignore") for n in zz.namelist() if n.lower().endswith((".xml", ".html", ".htm")))
-            v, unit, per = parse(raw, rdt); cons = "연결" in nz(d["report_nm"])
+            v, unit, per, cb = parse(raw, rdt); cons = "연결" in nz(d["report_nm"]) or cb
         except Exception as e: v, unit, per, cons = {}, None, None, None; bad.append((d["stock_code"], d["corp_name"], d["report_nm"], f"{type(e).__name__}"))
         f = UNIT.get(unit or "", None)
         g = lambda k, s: (None if f is None or v.get(k, {}).get(s) is None else round(v[k][s] * f / 1e8, 1))
-        ok = f is not None and (g("sales", "q") is not None or g("op", "q") is not None)
+        ok = f is not None and per is not None and in_window(per, rdt) and g("op", "q") is not None   # 분기 잠정실적은 영업이익을 늘 적음
         if not ok: bad.append((d["stock_code"], d["corp_name"], d["report_nm"], unit, list(v)[:5]))
         out.append((d["rcept_no"], d["stock_code"].strip(), rdt, d["report_nm"].strip(), per, cons, g("sales", "q"), g("op", "q"), g("ni", "q"), g("ni_parent", "q"),
                     g("sales", "cum"), g("op", "cum"), g("ni", "cum"), unit, ok))
@@ -104,7 +110,7 @@ if __name__ == "__main__":
         same = diff = 0; ex = []
         for o in out:
             c = CF.get((o[1], o[4]))
-            if c and o[7] is not None and c[0] is not None:
+            if c and o[-1] and o[7] is not None and c[0] is not None:
                 if abs(float(c[0]) - o[7]) <= max(1.0, 0.01 * abs(float(c[0]))): same += 1
                 else: diff += 1; ex.append((o[1], o[4], o[3][:30], "잠정 영업", o[7], "확정", float(c[0]), "잠정 매출", o[6], "확정", c[1]))
         log(f"확정 실적과 대조(영업이익 ±1억·1%): 같음 {same} · 다름 {diff}")
