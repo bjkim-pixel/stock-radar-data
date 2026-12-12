@@ -2548,12 +2548,14 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     </div>
     <div class="tw tw-scroll"><table class="earn-t"><thead id="dEarnHead"></thead><tbody id="dEarnBody"></tbody></table></div>
     <div class="note">2024년 4분기~2026년 3분기 확정 실적(EPS·BPS·ROE 포함)은 DART 공시 기준(EPS=기본주당이익, BPS·ROE는 지배주주지분 기준 계산값), 이후 확정치와 <b>예상(E)</b>은 네이버 증권 기준입니다. 분기는 단일 분기 값이며 매출액·영업이익·순이익은 억원(1만억원 이상은 조원) 단위입니다.
-      네이버가 제공하는 예상치는 올해 연간과 다음 분기 1개입니다. 증감률은 연간은 전년 대비, 분기 표의 매출액·영업이익·EPS는 전분기 대비입니다.</div>
+      네이버가 제공하는 예상치는 올해 연간과 다음 분기 1개입니다. 증감률은 연간은 전년 대비, 분기 표의 매출액·영업이익·EPS는 전분기 대비입니다.
+      <b>잠정</b> = 정기보고서가 나오기 전 회사가 낸 영업(잠정)실적 공시 값(연결 우선)이며, 정기보고서가 나오면 확정 값으로 바뀝니다. 부채비율·영업현금흐름·FCF(영업현금흐름 − 유형·무형자산 취득)는 DART 재무상태표·현금흐름표 기준이고, 분기는 그 분기 3개월 값입니다.</div>
   </div>
 
   <div class="card" id="dDivCard" style="display:none"><h3>배당<span class="r" id="dDivSrc"></span></h3>
     <div id="dDivBody"></div>
-    <div class="note">확정 = 한국투자증권(예탁원) 배당일정, <b>예상(E)</b> = 네이버 증권 연간 예상 주당배당금 − 확정분. 시가배당률 = 최근 12개월 기준일 지급 합계 ÷ 현재가, 예상배당률 = 올해 예상 합계 ÷ 현재가, 배당성향 = 최근 12개월 주당배당금 ÷ 최근 4분기 EPS 합입니다. 특별배당이 섞이면 예상 값이 크게 나올 수 있습니다.</div>
+    <div class="note">확정 = 한국투자증권(예탁원) 배당일정, <b>예상(E)</b> = 네이버 증권 연간 예상 주당배당금 − 확정분. 시가배당률 = 최근 12개월 기준일 지급 합계 ÷ 현재가, 예상배당률 = 올해 예상 합계 ÷ 현재가, 배당성향 = 최근 12개월 주당배당금 ÷ 최근 4분기 EPS 합입니다. 특별배당이 섞이면 예상 값이 크게 나올 수 있습니다.
+      "사업보고서 기준(DART)" 표는 회사가 사업보고서에 적은 연간 값(배당성향은 연결 순이익 기준, 시가배당률은 회사 계산)입니다.</div>
   </div>
 
   <div class="card" id="dBoardCard" style="display:none"><h3>이사회 <span class="r" id="dBoardSub">사내이사·기타비상무이사 · DART</span></h3>
@@ -2563,7 +2565,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 
   <div class="card" id="dOwnCard" style="display:none"><h3>주요주주 <span class="r" id="dOwnSub">DART</span></h3>
     <div id="dOwnBody"></div>
-    <div class="note">최대주주 및 특수관계인 = 정기보고서 기준(기준일 표시). 5% 이상 대량보유자 = 대량보유상황보고서 중 보고자별 최신 건(5% 미만으로 내려간 보고자는 제외). 소액주주 = 발행주식 총수의 1% 미만 보유 주주. 자기주식 = 보통주 기말 보유수량 ÷ 발행주식 총수.</div>
+    <div class="note">최대주주 및 특수관계인 = 정기보고서 기준(기준일 표시). 5% 이상 대량보유자 = 대량보유상황보고서 중 보고자별 최신 건(5% 미만으로 내려간 보고자는 제외). 소액주주 = 발행주식 총수의 1% 미만 보유 주주. 자기주식 = 보통주 기말 보유수량 ÷ 발행주식 총수. 지분 추이 = 분기·반기·사업보고서마다 적힌 최대주주와 특수관계인의 보통주 합계 지분율입니다.</div>
   </div>
 
   <div class="card" id="dMajorCard" style="display:none"><h3>5% 이상 대량보유자 <span class="r" id="dMajorSub">DART 대량보유상황보고</span></h3>
@@ -10535,6 +10537,7 @@ async function loadDetail(code){
       <div class="faint num" style="font-size:12px">${sum.market_cap!=null?N(+sum.market_cap/JO,1)+"조":"–"}</div>
       ${isEtf?"":`<div class="faint num" data-etfn="${code}" data-fmt="1" style="font-size:12px" title="이 종목을 구성종목(상위 30)에 담은 ETF 수 · 우리 DB 등록 ETF 기준"></div>`}
       ${isEtf?"":'<div class="faint num" id="dPer" style="font-size:12px;display:none"></div>'}
+      ${isEtf?"":'<div class="faint num" id="dFin" style="font-size:12px;display:none"></div>'}
       <div class="faint num" id="dKw" style="font-size:12px" title="키움증권 회원 보유 계좌수: 최근 ÷ 6월(8월) 기준일. 낮을수록 개인 물량 감소(매집 가능성)"></div>
     </div>
     ${hl.H?`<div style="display:flex;flex-direction:column;gap:2px" title="이력 ${rows[0].trade_date} ~ ${last.trade_date} 중 장중 최고가·최저가">
@@ -10549,6 +10552,7 @@ async function loadDetail(code){
     <div id="dLead" style="display:none;flex-direction:column;gap:2px;font-size:12px"></div>`;
   S.detWanted=new Set([code]);if(S.livePrices[code])updateDetLive(S.livePrices[code]);reconcileLiveSubscription();
   if(!isEtf)perFill(code,+last.close,$("#dPer"));
+  if(!isEtf)finFill(code,$("#dFin")).catch(()=>{});
   {const e=$("#dKw");kwLoadMap().then(m=>{const v=m[code];if(e&&v)e.innerHTML=`매집 6월 <b style="${kwStyle(v.r6)}">${kwFmt(v.r6)}</b> · 8월 <b style="${kwStyle(v.r8)}">${kwFmt(v.r8)}</b>`;});}
   const cpb=$("#dCopyName");
   if(cpb)cpb.onclick=async()=>{
@@ -11542,6 +11546,45 @@ async function perFill(code,close,el){
     el.title="PER = 현재 종가 ÷ 연간 예상 EPS · PBR = 현재 종가 ÷ 연간 예상 BPS (26E: 네이버 컨센서스 / 27E: 한국투자증권 API) · 26E 값이 없으면 확정 분기 실적(최근 4분기 합 EPS·최근 분기 BPS) 기준으로 대체하고 기준을 표시 · 그래도 없으면 –"+by;
     el.style.display="";}catch(e){el.style.display="none";}
 }
+/* 2026-12-12 재무 건전성(DART 재무상태표·현금흐름, stock_fin_bs 억원) · 잠정실적(stock_earnings_prelim) */
+S.finCache=S.finCache||{};S.prelimCache=S.prelimCache||{};
+async function finRows(code){
+  if(!S.finCache[code]){try{S.finCache[code]=await q("stock_fin_bs",`select=period,fs_div,liab,equity,cur_assets,cur_liab,cash,debt,ocf,capex,ocf_ttm,capex_ttm&code=eq.${code}&order=period.asc`);}catch(e){S.finCache[code]=[];}}
+  return S.finCache[code];
+}
+const finNum=v=>v==null?null:+v;
+function finCalc(r){
+  if(!r)return null;
+  const L=finNum(r.liab),E=finNum(r.equity),CA=finNum(r.cur_assets),CL=finNum(r.cur_liab),C=finNum(r.cash),D=finNum(r.debt);
+  const f=(a,b)=>a!=null&&b!=null?a-b:null;
+  return {debtR:L!=null&&E>0?L/E*100:null,curR:CA!=null&&CL>0?CA/CL*100:null,netCash:CL!=null?f(C,D):null,   // 유동부채가 없는 금융사는 순현금 표시 안 함
+    ocf:finNum(r.ocf),fcf:f(finNum(r.ocf),finNum(r.capex)),ocfT:finNum(r.ocf_ttm),fcfT:f(finNum(r.ocf_ttm),finNum(r.capex_ttm))};
+}
+async function finFill(code,el){
+  if(!el)return;const rows=await finRows(code);if(!rows.length||S.chart&&S.chart.code!==code){el.style.display="none";return;}
+  const r=rows.at(-1),c=finCalc(r),pc=v=>v==null?"–":N(v,0)+"%";
+  const it=[`부채비율 <b>${pc(c.debtR)}</b>`];
+  if(c.curR!=null)it.push(`유동비율 <b>${pc(c.curR)}</b>`);
+  if(c.netCash!=null)it.push(`순현금 <b>${earnEok(c.netCash)}</b>`);
+  if(c.fcfT!=null)it.push(`FCF <b>${earnEok(c.fcfT)}</b><span class="faint" style="font-size:10px"> (최근 4분기)</span>`);
+  el.innerHTML=it.join(" · ")+`<span class="faint" style="font-size:10px"> · ${r.period.slice(2,4)}.${r.period.slice(4)} 기준</span>`;
+  el.title="DART 정기보고서 기준("+(r.fs_div==="OFS"?"별도":"연결")+") · 부채비율 = 부채총계 ÷ 자본총계 · 유동비율 = 유동자산 ÷ 유동부채 · 순현금(추정) = 현금및현금성자산 + 단기금융상품 − 차입금·사채(리스부채 제외) · FCF = 영업현금흐름 − 유형·무형자산 취득(최근 4분기 합)";
+  el.style.display="";
+}
+async function prelimRows(code){
+  if(!S.prelimCache[code]){try{S.prelimCache[code]=await q("stock_earnings_prelim",`select=rcept_no,rcept_dt,period,cons,sales,op,ni&code=eq.${code}&parsed=is.true&order=rcept_dt.asc`);}catch(e){S.prelimCache[code]=[];}}
+  return S.prelimCache[code];
+}
+/* 확정(정기보고서) 분기가 아직 없는 분기만 잠정실적으로 채움 — 확정 실적과 같은 기준(연결/별도)만, 같은 분기면 늦게 접수된 것(정정 포함) */
+function mergePrelim(rows,pre,fsDiv){
+  if(!pre||!pre.length)return rows;
+  const conf=new Set(rows.filter(r=>r.freq==="Q"&&!r.is_est).map(r=>r.period)),by={};
+  if(fsDiv)pre=pre.filter(p=>!!p.cons===(fsDiv==="CFS"));
+  pre.forEach(p=>{if(!p.period||conf.has(p.period))return;const o=by[p.period];if(!o||(p.cons&&!o.cons)||(p.cons===o.cons&&p.rcept_dt>=o.rcept_dt))by[p.period]=p;});
+  const add=Object.values(by);if(!add.length)return rows;
+  const keep=rows.filter(r=>!(r.freq==="Q"&&by[r.period]));
+  return keep.concat(add.map(p=>({freq:"Q",period:p.period,is_est:false,prelim:true,sales:p.sales,op_profit:p.op,net_income:p.ni,eps:null,bps:null,roe:null,src:"prelim",rcept_dt:p.rcept_dt}))).sort((a,b)=>a.period<b.period?-1:a.period>b.period?1:0);
+}
 async function earnRows(code){
   let rows=S.earnCache[code];
   if(!rows){
@@ -11552,7 +11595,7 @@ async function earnRows(code){
   return rows;
 }
 /* 실적 표(종목상세 카드·짝꿍매매 카드 공용) — {head,body,est} 반환. maxQ=분기 표시 개수 */
-function earnTable(rows,freq,maxQ){
+function earnTable(rows,freq,maxQ,fin){
   const A=freq==="A";
   const all=rows.filter(r=>r.freq===freq).map(r=>({...r,sales:r.sales==null?null:+r.sales,op_profit:r.op_profit==null?null:+r.op_profit,
     net_income:r.net_income==null?null:+r.net_income,eps:r.eps==null?null:+r.eps,bps:r.bps==null?null:+r.bps,roe:r.roe==null?null:+r.roe}));
@@ -11563,16 +11606,26 @@ function earnTable(rows,freq,maxQ){
   /* 2026-12-03: 분기 표의 매출액·영업이익·EPS 증감률은 전분기 대비(영업이익 증가율 차트와 같은 기준) */
   const qoq=(r,k)=>{const m=+r.period.slice(4),pp=m>3?r.period.slice(0,4)+String(m-3).padStart(2,"0"):(+r.period.slice(0,4)-1)+"12",p=byP[pp];return p?earnPct(r[k],p[k]):null;};
   const g=(v)=>v==null?"":`<div class="${v>=0?"up":"down"}" style="font-size:10px">${pm(v,0)}%</div>`;
-  const head="<tr><th class=\"l\">항목</th>"+list.map(r=>`<th>${r.period.slice(0,4)}.${r.period.slice(4)}${r.is_est?' <span class="tag-d b"'+(r.src==="kis_est"?' title="증권사 1곳(KIS) 추정"':'')+'>E</span>':""}${r.src==="kis_est"?'<div class="faint" style="font-size:9px;font-weight:400">1곳 추정</div>':""}</th>`).join("")+"</tr>";
+  const head="<tr><th class=\"l\">항목</th>"+list.map(r=>`<th>${r.period.slice(0,4)}.${r.period.slice(4)}${r.prelim?' <span class="tag-d" title="정기보고서 전 회사가 낸 영업(잠정)실적 공시 '+(r.rcept_dt||"")+'">잠정</span>':""}${r.is_est?' <span class="tag-d b"'+(r.src==="kis_est"?' title="증권사 1곳(KIS) 추정"':'')+'>E</span>':""}${r.src==="kis_est"?'<div class="faint" style="font-size:9px;font-weight:400">1곳 추정</div>':""}</th>`).join("")+"</tr>";
   const row=(lb,k,f,withG)=>"<tr><td class=\"l\">"+lb+"</td>"+list.map(r=>`<td class="num"${r.is_est?' style="background:var(--surface-2)"':""}>${r[k]==null?"–":f(r[k])}${withG?g(!A&&(k==="sales"||k==="op_profit"||k==="eps")?qoq(r,k):yoy(r,k)):""}</td>`).join("")+"</tr>";
   const mrg=list.map(r=>r.sales>0&&r.op_profit!=null?r.op_profit/r.sales*100:null);
   const body=row("매출액","sales",earnEok,true)+row("영업이익","op_profit",earnEok,true)+
     "<tr><td class=\"l\">영업이익률</td>"+mrg.map((v,i)=>`<td class="num"${list[i].is_est?' style="background:var(--surface-2)"':""}>${v==null?"–":N(v,1)+"%"}</td>`).join("")+"</tr>"+
-    row("순이익","net_income",earnEok,false)+row("EPS(원)","eps",v=>N(v,0),true)+row("BPS(원)","bps",v=>N(v,0),false)+row("ROE","roe",v=>N(v,1)+"%",false);
+    row("순이익","net_income",earnEok,false)+row("EPS(원)","eps",v=>N(v,0),true)+row("BPS(원)","bps",v=>N(v,0),false)+row("ROE","roe",v=>N(v,1)+"%",false)+finTableRows(list,A,fin);
   const ests=list.filter(r=>r.is_est&&r.updated_at).map(r=>r.updated_at).sort();
   const k=list.find(r=>r.src==="kis_est");
   const kisNote=k?`${k.period.slice(0,4)}E = 증권사 1곳(KIS) 추정${k.est_by?" · "+k.est_by:""}${k.est_date?" "+k.est_date.slice(2).replace(/-/g,"."):""}`:"";
   return {head,body,est:list.some(r=>r.is_est),n:list.length,estAt:ests.length?ests.at(-1):null,kisNote};
+}
+/* 실적 표 아래 재무 건전성 3행 — 연간은 12월 말 부채비율·연간 현금흐름, 분기는 분기말 부채비율·그 분기 3개월 현금흐름 */
+function finTableRows(list,A,fin){
+  if(!fin||!fin.length)return "";
+  const by={};fin.forEach(r=>by[r.period]=finCalc(r));
+  const cells=(f)=>list.map(r=>{const c=r.is_est?null:by[r.period],v=c?f(c):null;return `<td class="num"${r.is_est?' style="background:var(--surface-2)"':""}>${v==null?"–":v}</td>`;}).join("");
+  if(!list.some(r=>by[r.period]))return "";
+  return `<tr><td class="l" title="부채총계 ÷ 자본총계(기말)">부채비율</td>${cells(c=>c.debtR==null?null:N(c.debtR,0)+"%")}</tr>`+
+    `<tr><td class="l" title="${A?"연간":"그 분기 3개월"} 영업활동현금흐름">영업현금흐름</td>${cells(c=>{const v=A?c.ocfT:c.ocf;return v==null?null:earnEok(v);})}</tr>`+
+    `<tr><td class="l" title="영업현금흐름 − 유형·무형자산 취득">FCF</td>${cells(c=>{const v=A?c.fcfT:c.fcf;return v==null?null:earnEok(v);})}</tr>`;
 }
 /* ══ 배당(종목상세 카드·짝꿍매매 카드 공용): 확정 = KIS 예탁원(stock_dividends), 예상 = 네이버 연간 예상 − 확정분 ══ */
 S.divCache=S.divCache||{};
@@ -11696,7 +11749,8 @@ const escH=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;"
 async function renderGovCards(){
   const code=S.chart&&S.chart.code,bc=$("#dBoardCard"),oc=$("#dOwnCard");
   if(!code){bc.style.display="none";oc.style.display="none";$("#dMajorCard").style.display="none";return;}
-  let bd=[],ow=[],mj=[],sm=[];
+  let bd=[],ow=[],mj=[],sm=[],oh=[];
+  const ohP=q("gov_owner_hist",`select=stlm_dt,rate,top_nm,top_rate&code=eq.${code}&order=stlm_dt.asc`).catch(()=>[]);
   try{[bd,ow,mj,sm]=await Promise.all([
     q("gov_board",`select=nm,birth_ym,ofcps,kind,fte,chrg_job,main_career,tenure_end,own_shares,own_rate,stlm_dt&code=eq.${code}&order=nm.asc`),
     q("gov_owner",`select=nm,relate,stock_knd,shares,rate,shares_beg,rate_beg,is_corp,stlm_dt&code=eq.${code}&order=shares.desc.nullslast`),
@@ -11722,7 +11776,8 @@ async function renderGovCards(){
   // ── 주요주주
   const base=ow.filter(r=>r.nm!=="계"&&r.stock_knd==="보통주"),tot=ow.find(r=>r.nm==="계"&&r.stock_knd==="보통주");
   {const ownNm=new Set(base.map(r=>r.nm.replace(/\s+/g,"")));mj=mj.filter(r=>!ownNm.has((r.repror||"").replace(/\s+/g,"")));}   // 최대주주·특수관계인 표와 중복되는 보고자는 5% 목록에서 제외
-  const hasOwn=base.length||sm.length,mcard=$("#dMajorCard");
+  oh=await ohP||[];
+  const hasOwn=base.length||sm.length||oh.length,mcard=$("#dMajorCard");
   mcard.style.display=mj.length?"":"none";oc.style.display=hasOwn?"":"none";
   if(!hasOwn&&!mj.length)return;
   $("#dOwnSub").textContent=`DART · 기준 ${sy||"–"}`;
@@ -11737,6 +11792,10 @@ async function renderGovCards(){
   if(base.length)h+=`<div class="tw tw-scroll" style="margin-bottom:8px"><table class="earn-t"><thead><tr><th class="l">최대주주 및 특수관계인</th><th>관계</th><th>주식수</th><th>지분율</th></tr></thead><tbody>`+
     base.map(r=>`<tr><td class="l">${escH(r.nm)}${r.is_corp?' <span class="faint">법인</span>':""}</td><td>${escH(r.relate||"")}</td><td class="num">${N(r.shares,0)}</td><td class="num">${N(r.rate,2)}%</td></tr>`).join("")+
     (tot?`<tr style="border-top:2px solid var(--border);font-weight:700"><td class="l">합계(보통주)</td><td></td><td class="num">${N(tot.shares,0)}</td><td class="num">${N(tot.rate,2)}%</td></tr>`:"")+`</tbody></table></div>`;
+  if(oh.length>=2){const L=oh.slice(-8);
+    h+=`<div class="tw tw-scroll" style="margin-bottom:8px"><table class="earn-t"><thead><tr><th class="l">지분 추이(보고서 기준일)</th>${L.map(r=>`<th>${r.stlm_dt.slice(2,7).replace("-",".")}</th>`).join("")}</tr></thead><tbody>`+
+      `<tr><td class="l">특수관계인 합계</td>${L.map(r=>`<td class="num">${r.rate==null?"–":N(+r.rate,2)+"%"}</td>`).join("")}</tr>`+
+      `<tr><td class="l">직전 대비</td>${L.map((r,i)=>{const p=i?L[i-1]:oh[oh.length-L.length-1];const v=p&&p.rate!=null&&r.rate!=null?+r.rate-+p.rate:null;return `<td class="num ${v==null||Math.abs(v)<0.005?"":sgn(v)}" style="font-size:11px">${v==null?"–":Math.abs(v)<0.005?"0":pm(v,2)+"%p"}</td>`;}).join("")}</tr></tbody></table></div>`;}
   if(mj.length)hm+=`<div class="tw tw-scroll"><table class="earn-t"><thead><tr><th class="l">보유자</th><th>지분율</th><th>변동</th><th>주식수</th><th>보고일</th><th class="l">사유</th></tr></thead><tbody>`+
     mj.map(r=>`<tr><td class="l">${escH(r.repror)}</td><td class="num">${N(r.rate,2)}%</td><td class="num ${sgn(r.rate_chg)}">${r.rate_chg==null?"–":pm(r.rate_chg,2)+"%p"}</td><td class="num">${N(r.shares,0)}</td><td>${escH(r.rcept_dt||"")}</td><td class="l" style="white-space:normal;min-width:120px">${escH((r.reason||"").slice(0,40))}</td></tr>`).join("")+`</tbody></table></div>`;
   $("#dOwnBody").innerHTML=h;$("#dMajorBody").innerHTML=hm;
@@ -12314,16 +12373,25 @@ function smxDrawB(rows,E,cp,CW){
     const tg=()=>c.classList.toggle("collapsed");h.addEventListener("click",tg);h.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tg();}});}});
 $("#dSmxWin").addEventListener("seg-change",e=>{S.smxWin=e.detail;try{renderSmx();}catch(err){console.error(err);}});
 
+/* 2026-12-12 DART 사업보고서 '배당에 관한 사항' 3년(stock_div_dart) */
+function divDartHtml(dd){
+  if(!dd||!dd.length)return "";
+  const ys=dd.slice().sort((a,b)=>a.year-b.year),f=(v,d,u)=>v==null?"–":N(+v,d)+u;
+  const row=(lb,fn)=>`<tr><td class="l">${lb}</td>${ys.map(r=>`<td class="num">${fn(r)}</td>`).join("")}</tr>`;
+  return `<div class="tw tw-scroll" style="margin-bottom:8px"><table class="earn-t"><thead><tr><th class="l">사업보고서 기준(DART)</th>${ys.map(r=>`<th>${r.year}</th>`).join("")}</tr></thead><tbody>`+
+    row("주당배당금(원)",r=>r.dps==null?"–":(+r.dps===0?"무배당":N(+r.dps,0)))+row("배당성향",r=>f(r.payout,1,"%"))+row("시가배당률",r=>f(r.yield,2,"%"))+row("배당총액",r=>r.total==null?"–":earnEok(+r.total))+`</tbody></table></div>`;
+}
 async function renderDivCard(){
   const card=$("#dDivCard"),code=S.chart&&S.chart.code;
   if(!code||S.chart.etf){card.style.display="none";return;}
-  const [rows,er]=await Promise.all([divRows(code),earnRows(code)]);
+  const [rows,er,dd]=await Promise.all([divRows(code),earnRows(code),q("stock_div_dart",`select=year,dps,payout,yield,total&code=eq.${code}&order=year.asc`).catch(()=>[])]);
   if(S.chart.code!==code)return;
   const close=+(S.chart.rows&&S.chart.rows.at(-1)||{}).close;
   const m=divModel(rows,er,close,S.date||new Date().toISOString().slice(0,10));
-  if(!m.D.length&&!m.exp){card.style.display="none";return;}
+  const dh=divDartHtml(dd);
+  if(!m.D.length&&!m.exp&&!dh){card.style.display="none";return;}
   card.style.display="";
-  $("#dDivBody").innerHTML=divSummaryHtml(m)+divYearHtml(m)+divSchedHtml(m)+divTableHtml(m,24,true);
+  $("#dDivBody").innerHTML=(m.D.length||m.exp?divSummaryHtml(m)+divYearHtml(m):"")+dh+(m.D.length||m.exp?divSchedHtml(m)+divTableHtml(m,24,true):"");
   $("#dDivSrc").textContent=m.exp?"E = 네이버 예상":"";
 }
 S.pcSmx=S.pcSmx||{};
@@ -12371,12 +12439,13 @@ async function pcDivRender(code,close){
 async function renderEarnCard(){
   const card=$("#dEarnCard"),code=S.chart&&S.chart.code;
   if(!code||S.chart.etf){card.style.display="none";return;}
-  const rows=await earnRows(code);
+  const [rows0,fin,pre]=await Promise.all([earnRows(code),finRows(code),prelimRows(code)]);
   if(S.chart.code!==code)return;   // 그 사이 다른 종목으로 바뀐 경우
-  if(!rows.length){card.style.display="none";return;}
+  if(!rows0.length){card.style.display="none";return;}
   card.style.display="";
   $$("#dEarnSet button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.earnFreq)));
-  const t=earnTable(rows,S.earnFreq,9);
+  const rows=S.earnFreq==="Q"?mergePrelim(rows0,pre,(fin.at(-1)||{}).fs_div):rows0;
+  const t=earnTable(rows,S.earnFreq,9,fin);
   $("#dEarnHead").innerHTML=t.head;$("#dEarnBody").innerHTML=t.body;
   $("#dEarnSrc").textContent=t.est?"E = 컨센서스 예상"+(t.estAt?" · "+fmtKst(t.estAt)+" 기준":"")+(t.kisNote?" · "+t.kisNote:""):"";
 }
