@@ -64,11 +64,37 @@ def monthly(code, adj):
         return out
     raise RuntimeError("월봉 조회 실패")
 CURYM = TODAY.strftime("%Y%m"); QM = {3, 6, 9, 12}
+# 월봉 수정주가 보정이 이상한 종목은 분기말 일봉(마지막 거래일 종가)으로 직접 받는다 (DAILY_CODES 환경변수, 쉼표 구분)
+DAILY = set(x for x in os.environ.get("DAILY_CODES", "207940").split(",") if x)
+def qdaily(code, adj):
+    out = {}
+    for y in range(2021, TODAY.year + 1):
+        for m in (3, 6, 9, 12):
+            ym = f"{y}{m:02d}"
+            if ym > CURYM: continue
+            end = min(dt.date(y + (m == 12), m % 12 + 1, 1) - dt.timedelta(days=1), TODAY)
+            for _ in range(4):
+                time.sleep(0.13)
+                try:
+                    j = requests.get(BASE + "/uapi/domestic-stock/v1/quotations/inquire-daily-itemchartprice", timeout=30, headers=hdr("FHKST03010100"),
+                        params={"FID_COND_MRKT_DIV_CODE": "J", "FID_INPUT_ISCD": code, "FID_INPUT_DATE_1": (end - dt.timedelta(days=12)).strftime("%Y%m%d"), "FID_INPUT_DATE_2": end.strftime("%Y%m%d"), "FID_PERIOD_DIV_CODE": "D", "FID_ORG_ADJ_PRC": str(adj)}).json()
+                except Exception: time.sleep(1.5); continue
+                if j.get("rt_cd") != "0": time.sleep(1.5); continue
+                rows = [(r["stck_bsop_date"], num(r.get("stck_clpr"))) for r in (j.get("output2") or []) if r.get("stck_bsop_date") and num(r.get("stck_clpr"))]
+                if rows: d, c = max(rows); out[ym] = (dt.datetime.strptime(d, "%Y%m%d").date(), c)
+                break
+    # 현재월이 분기말이 아니면 최신 일봉 한 건 추가
+    if CURYM not in out:
+        j = requests.get(BASE + "/uapi/domestic-stock/v1/quotations/inquire-daily-itemchartprice", timeout=30, headers=hdr("FHKST03010100"),
+            params={"FID_COND_MRKT_DIV_CODE": "J", "FID_INPUT_ISCD": code, "FID_INPUT_DATE_1": (TODAY - dt.timedelta(days=12)).strftime("%Y%m%d"), "FID_INPUT_DATE_2": TODAY.strftime("%Y%m%d"), "FID_PERIOD_DIV_CODE": "D", "FID_ORG_ADJ_PRC": str(adj)}).json()
+        rows = [(r["stck_bsop_date"], num(r.get("stck_clpr"))) for r in (j.get("output2") or []) if r.get("stck_bsop_date") and num(r.get("stck_clpr"))]
+        if rows: d, c = max(rows); out[CURYM] = (dt.datetime.strptime(d, "%Y%m%d").date(), c)
+    return out
 bad = []; split = []; nq = 0; first = {}
 if MODE in ("all", "prices"):
     for i, (code, name) in enumerate(STK, 1):
         try:
-            a = monthly(code, 0); r = monthly(code, 1)
+            a = qdaily(code, 0) if code in DAILY else monthly(code, 0); r = qdaily(code, 1) if code in DAILY else monthly(code, 1)
             rows = []
             for ym, (d, ca) in a.items():
                 if int(ym[4:]) in QM or ym == CURYM:
