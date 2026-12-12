@@ -289,11 +289,12 @@ function reconcileKisSubscriptions() {
   notifySubStatus();
 }
 
-function connectKisWs() {
-  kisWs = new WebSocket(KIS_WS_URL);
-  kisWsReady = false;
-
-  kisWs.on('open', () => {
+// 2026-12-12: 연결 관리는 kis-ws-conn.js로 옮김(12/9 서버 다운 원인 수정 — 그 파일 주석 참고).
+const kisConn = require('./kis-ws-conn').createKisConn({
+  WebSocket,
+  url: KIS_WS_URL,
+  onSocket: (ws) => { kisWs = ws; kisWsReady = false; },
+  onOpen: () => {
     console.log('[KIS WS] 연결됨');
     kisWsReady = true;
     reconnectAttempt = 0;
@@ -301,39 +302,23 @@ function connectKisWs() {
     currentProgramTradeSubs.clear();
     reconcileKisSubscriptions();
     reconcileProgramTradeSubscriptions();
-  });
-
-  kisWs.on('message', (raw) => {
-    handleKisMessage(raw.toString('utf-8'));
-  });
-
-  kisWs.on('close', (code, reason) => {
+  },
+  onMessage: (raw) => handleKisMessage(raw.toString('utf-8')),
+  onClose: (code, reason) => {
     kisWsReady = false;
     notifySubStatus();   // 끊긴 동안은 전 종목 폴링으로 대체된다는 것을 화면에 알림
     console.warn(`[KIS WS] 연결 종료 (code=${code}, reason=${reason}) — 재연결 예약`);
-    scheduleReconnect();
-  });
+  },
+});
 
-  kisWs.on('error', (err) => {
-    console.error('[KIS WS] 에러:', err.message);
-  });
-}
+function connectKisWs() { kisConn.connect(); }
 
-function scheduleReconnect() {
-  reconnectAttempt += 1;
-  const delay = Math.min(30000, 1000 * 2 ** Math.min(reconnectAttempt, 5));
-  setTimeout(() => connectKisWs(), delay);
-}
-
-function reconnectKisWs() {
-  try { kisWs && kisWs.close(); } catch (_) {}
-  setTimeout(() => connectKisWs(), 500);
-}
+function reconnectKisWs() { kisConn.reconnect(500); }
 
 // tr_type: '1' = 등록(구독), '2' = 해지. trId를 인자로 받도록 일반화해서
 // H0STCNT0(체결가) 뿐 아니라 H0STPGM0(프로그램매매) 구독/해지에도 재사용.
 function sendKisSubscribe(code, subscribe, trId = 'H0STCNT0') {
-  if (!kisWsReady || !approvalKey) return;
+  if (!kisWsReady || !approvalKey || !kisConn.isOpen()) return;
   const msg = {
     header: {
       approval_key: approvalKey,
@@ -343,7 +328,7 @@ function sendKisSubscribe(code, subscribe, trId = 'H0STCNT0') {
     },
     body: { input: { tr_id: trId, tr_key: code } },
   };
-  kisWs.send(JSON.stringify(msg));
+  kisConn.send(JSON.stringify(msg));
 }
 
 const F_CODE = 0, F_TIME = 1, F_PRICE = 2, F_SIGN = 3, F_DIFF = 4, F_RATE = 5;
@@ -2217,7 +2202,7 @@ function handleKisMessage(text) {
     try { json = JSON.parse(text); } catch (_) { return; }
     const trId = json.header && json.header.tr_id;
     if (trId === 'PINGPONG') {
-      if (kisWs && kisWs.readyState === WebSocket.OPEN) kisWs.send(text);
+      kisConn.send(text);
       return;
     }
     if (json.body && json.body.rt_cd && json.body.rt_cd !== '0') {
@@ -4487,10 +4472,24 @@ function gracefulShutdown(signal) {
     try { const d = trade.live && trade.live.drain ? await trade.live.drain(12000) : null; if (d) console.log(`[server] 실전 엔진 정리 ${d.ms}ms (보내는 중 주문 ${d.idle ? '없음' : '남음'})`); } catch (e) { console.error('[server] 실전 엔진 정리 실패:', e.message); }
     try { await orderLock.release(); } catch (_) {}
     setTimeout(() => {
-      try { kisWs && kisWs.close(); } catch (_) {}
+      try { kisConn.close(); } catch (_) {}
       process.exit(0);
     }, Math.max(200, 1200 - (Date.now() - t0)));
   })();
 }
+// 2026-12-12: 예상 못 한 오류로 죽을 때 텔레그램으로 먼저 알린 뒤 지금처럼 종료한다(Render가 자동으로 다시 띄움).
+//   12/9 07:56 다운은 로그에만 남고 알림이 없어 아침에야 알았다. 오류를 삼키고 계속 돌리면
+//   상태가 꼬인 채 실전 주문이 나갈 수 있어, 계속 돌리지 않고 재시작하는 기존 동작은 그대로 둔다.
+let _fatalOnce = false;
+function onFatal(kind, err) {
+  console.error(`[server] ${kind}:`, err && (err.stack || err));
+  if (_fatalOnce) return;
+  _fatalOnce = true;
+  const text = `⚠️ STOCK RADAR 서버가 예상 못 한 오류로 재시작합니다 (${kind})\n${String((err && err.message) || err).slice(0, 300)}`;
+  const t = setTimeout(() => process.exit(1), 3000);
+  Promise.resolve().then(() => sendTelegram(text)).catch(() => {}).finally(() => { clearTimeout(t); process.exit(1); });
+}
+process.on('uncaughtException', (err) => onFatal('uncaughtException', err));
+process.on('unhandledRejection', (err) => onFatal('unhandledRejection', err));
 process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
 process.on('SIGINT', () => gracefulShutdown('SIGINT'));
