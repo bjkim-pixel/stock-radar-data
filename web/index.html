@@ -17648,12 +17648,15 @@ const LT_P=["1","2","3","4","5","f","c"];
 function ltCalc(s,qs,ds){
   const a=qs.slice().sort((x,y)=>x.ym<y.ym?-1:1).map(r=>({ym:r.ym,d:String(r.price_date),p:+r.close_adj,raw:r.close_raw==null?null:+r.close_raw})).filter(r=>r.p>0);
   if(a.length<3)return null;
+  /* KIS 수정주가가 원주가보다 크게 '높아지는' 종목(분할·합병 보정이 거꾸로인 것으로 보임: 삼성바이오로직스·한화 등)은 원주가로 계산 */
+  const useRaw=a.some(r=>r.raw&&r.p/r.raw>1.02);
+  if(useRaw)a.forEach(r=>{if(r.raw)r.p=r.raw;});
   const now=a.reduce((m,r)=>r.d>m.d?r:m,a[0]),Y=+now.d.slice(0,4),by={};a.forEach(r=>by[r.ym]=r);
-  const dv=ds.map(d=>({ex:String(d.ex_date||d.record_date),v:(+d.dps||0)*(+d.adj_factor||1)}));
+  const dv=ds.map(d=>({ex:String(d.ex_date||d.record_date),v:(+d.dps||0)*(useRaw?1:(+d.adj_factor||1))}));
   const ret=b=>{if(!b||b.d>=now.d)return null;let sum=0;dv.forEach(x=>{if(x.ex>b.d&&x.ex<=now.d)sum+=x.v;});
     return {px:now.p/b.p-1,tot:(now.p+sum)/b.p-1,yrs:(Date.parse(now.d)-Date.parse(b.d))/31557600000};};
   const o={code:s.code,name:s.name,sector:s.sector||"기타",cap:+s.cap_eok,rank:+s.rank,now:now.p,nowD:now.d,ser:a,
-    adjBig:a.some(r=>r.raw&&Math.abs(r.p/r.raw-1)>0.05)};
+    adjBig:useRaw||a.some(r=>r.raw&&Math.abs(r.p/r.raw-1)>0.05),useRaw};
   for(let n=1;n<=5;n++)o["r"+n]=ret(by[(Y-n)+"12"]);
   o.rf=ret(a[0]);o.firstYm=a[0].ym;
   if(o.rf&&o.rf.yrs>=1){o.cpx=Math.pow(1+o.rf.px,1/o.rf.yrs)-1;o.ctot=Math.pow(1+o.rf.tot,1/o.rf.yrs)-1;}
@@ -17716,7 +17719,7 @@ function ltRender(){
     return v==null?`<td${c}><span class="rr">–</span></td>`:`<td${c}><span class="${sgn(v)}">${pm(v*100,1)}%</span><br><span class="rr${rk&&rk<=10?" top":""}">${rk}위</span></td>`;};
   $("#ltBody").innerHTML=list.length?list.map((o,i)=>{
     const op=LT.open===o.code;
-    const bd=(o.steady?'<span class="mb lv" title="분기말 주가가 꾸준히 우상향(R²≥0.75)">꾸준</span>':"")+(o.adjBig?'<span class="mb" title="분할·합병 등으로 수정주가가 크게 조정된 종목 — 체감 수익률과 다를 수 있음">조정↯</span>':"");
+    const bd=(o.steady?'<span class="mb lv" title="분기말 주가가 꾸준히 우상향(R²≥0.75)">꾸준</span>':"")+(o.adjBig?`<span class="mb" title="${o.useRaw?"KIS 수정주가 보정이 이상해 원주가로 계산(분할·합병 효과 미반영)":"분할·합병 등으로 수정주가가 크게 조정된 종목 — 체감 수익률과 다를 수 있음"}">${o.useRaw?"원주가":"조정↯"}</span>`:"");
     return `<tr class="ltr" data-c="${o.code}" style="cursor:pointer"><td class="l rk"><b>${i+1}</b></td><td class="l"><a class="lk" data-ltgo="${o.code}">${escH(o.name)}</a><br><span class="rr">${o.code} · ${escH(o.sector)} · ${fmtJo1(o.cap)}${o.firstYm>"202103"?" · "+o.firstYm.slice(0,4)+"."+o.firstYm.slice(4)+"~":""}</span></td>${LT_P.map(p=>cell(o,p)).join("")}<td>${ltSpark(o)}</td><td>${bd||"<span class='rr'>–</span>"}<br><span class="rr">R² ${N(o.rsq,2)}</span></td></tr>`
       +(op?`<tr class="ltd"><td colspan="11">${ltDetail(o)}</td></tr>`:"");}).join(""):'<tr><td colspan="11" class="load">조건에 맞는 종목이 없습니다</td></tr>';
   $$("#v-lt thead th[data-p]").forEach(th=>th.classList.toggle("sel",th.dataset.p===per));
@@ -17724,7 +17727,7 @@ function ltRender(){
   const pl={1:"1년",2:"2년",3:"3년",4:"4년",5:"5년",f:"전체",c:"연평균"}[per];
   $("#ltSum").innerHTML=`<div class="faint" style="font-size:11px">${pl} 기준 ${N(total)}종목 중 ${LT.top==="100"?"전체":"TOP "+LT.top} · 상승 ${ups}종목 · 중앙값 <b class="${sgn(med)}">${med==null?"–":pm(med*100,1)+"%"}</b> · ${LT.basis==="tot"?"배당 포함":"주가만"} · 순위는 100종목 전체 기준</div>`;
   $("#ltSub").textContent=`기준일 ${LT.asof} · 분기말 ${A[0].ser.length>0?"2021-03~":""}`;
-  $("#ltNote").innerHTML=`<b>꾸준</b> = 분기말 주가의 로그 추세선 설명력(R²)이 0.75 이상이고 기울기가 양수(8개 분기 이상). 수익률이 높아도 한두 번의 급등이면 꾸준으로 보지 않습니다. <b>조정↯</b> = 분할·합병·유상증자 등으로 수정주가가 5% 넘게 조정된 적이 있는 종목(실제 보유 수익과 다를 수 있음). 현재가는 KIS 월봉의 가장 최근 종가라 다른 화면의 종가와 1~2% 다를 수 있습니다(대체거래소 포함 여부 차이). 종목을 누르면 분기별 종가·배당이 펼쳐지고, 종목명을 누르면 종목상세로 갑니다. 분기말 값만 있어 중간의 고점·저점은 반영되지 않습니다.`;
+  $("#ltNote").innerHTML=`<b>꾸준</b> = 분기말 주가의 로그 추세선 설명력(R²)이 0.75 이상이고 기울기가 양수(8개 분기 이상). 수익률이 높아도 한두 번의 급등이면 꾸준으로 보지 않습니다. <b>조정↯</b> = 분할·합병·유상증자 등으로 수정주가가 5% 넘게 조정된 적이 있는 종목(실제 보유 수익과 다를 수 있음). 그중 KIS 수정주가가 원주가보다 오히려 높아지는 종목(삼성바이오로직스·한화 등)은 보정 오류로 보고 <b>원주가</b>로 계산했으므로 분할·합병 효과가 빠져 실제와 차이가 있을 수 있습니다. 현재가는 KIS 월봉의 가장 최근 종가라 다른 화면의 종가와 1~2% 다를 수 있습니다(대체거래소 포함 여부 차이). 종목을 누르면 분기별 종가·배당이 펼쳐지고, 종목명을 누르면 종목상세로 갑니다. 분기말 값만 있어 중간의 고점·저점은 반영되지 않습니다.`;
 }
 document.addEventListener("click",e=>{
   const t=e.target;if(!t.closest||!t.closest("#v-lt"))return;
