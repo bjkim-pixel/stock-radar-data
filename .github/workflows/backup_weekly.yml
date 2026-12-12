@@ -1,0 +1,45 @@
+name: "[자동] 주간 백업 | 토 10:00 | 거래 기록 등 잠금 보관 90일"
+
+# 2026-12-12: 다시 받을 수 없는 기록(가상·실전 주문·체결, 전략, 일지, G 기록 등)을 주 1회 백업.
+# 저장소가 공개라 파일은 BACKUP_PASSWORD로 잠근 뒤에만 올린다(비밀번호가 없으면 아무것도 올리지 않고 실패).
+# 받기: Actions › 이 작업 › 실행 기록 › Artifacts. 푸는 법은 413_backup.py 맨 위 설명.
+on:
+  schedule:
+    - cron: "0 1 * * 6"    # 토 10:00 KST
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install psycopg2-binary
+      - name: 백업 만들기·확인
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+          BACKUP_OUT: backup_out
+        run: python 413_backup.py
+      - name: 잠긴 백업 보관(90일)
+        uses: actions/upload-artifact@v4
+        with:
+          name: stock-radar-backup-${{ github.run_number }}
+          path: backup_out/*.enc
+          retention-days: 90
+          if-no-files-found: error
+          compression-level: 0
+      - name: 실패 알림
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID:   ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          MSG="⚠️ STOCK RADAR 주간 백업 실패 — GitHub Actions 로그를 확인하세요."
+          echo "::error::$MSG"
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" -d chat_id="${TELEGRAM_CHAT_ID}" --data-urlencode text="$MSG" >/dev/null || true
+          fi
