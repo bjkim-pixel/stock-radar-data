@@ -65,7 +65,7 @@ def monthly(code, adj):
     raise RuntimeError("월봉 조회 실패")
 CURYM = TODAY.strftime("%Y%m"); QM = {3, 6, 9, 12}
 # 월봉 수정주가 보정이 이상한 종목은 분기말 일봉(마지막 거래일 종가)으로 직접 받는다 (DAILY_CODES 환경변수, 쉼표 구분)
-DAILY = set(x for x in os.environ.get("DAILY_CODES", "207940").split(",") if x)
+DAILY = set(x for x in os.environ.get("DAILY_CODES", "").split(",") if x)
 def qdaily(code, adj):
     out = {}
     for y in range(2021, TODAY.year + 1):
