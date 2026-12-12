@@ -4019,6 +4019,8 @@ const trade = require('./trade').createTrade({
   env: { ...process.env, SUPABASE_URL, SUPABASE_ANON_KEY }, sbWrite, sbGet: SUPABASE_SERVICE_KEY ? sbGet : null, allowedOrigins: ALLOWED_ORIGINS,
   authority: () => orderLock.hasAuthority(),
   notify: (text, opts) => notifyAll(text, opts),
+  // 주말·휴장일 기동 알림 생략용
+  isTradingDay: () => { const d = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); const dow = new Date(`${d}T00:00:00Z`).getUTCDay(); return dow !== 0 && dow !== 6 && !KRX_HOLIDAYS.has(d); },
   // KIS 시세 조회(읽기 전용): 기존 REST 토큰·호출 간격 제한을 그대로 사용
   /* 2026-11-16: 읽기 전용이라 일시 오류(한도 초과·타임아웃·네트워크)는 짧게 한 번 더 시도하고, 실패하면 원인을 로그에 남긴다 */
   kisGet: async (path, trId, params, opts) => {   // opts.trCont: 연속 조회 'N' — 응답의 tr_cont 머리말은 j.__trCont 로 돌려줌

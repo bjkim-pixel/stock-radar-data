@@ -282,6 +282,8 @@ function createTrade(deps = {}) {
   }
   async function announce() {
     if (deps.skipLoop || !deps.notify) return;
+    /* 주말·휴장일 기동(휴면 후 깨어남 등)은 알리지 않음(사용자 요청 2026-12-12) */
+    try { if (deps.isTradingDay && !deps.isTradingDay()) { console.log('[trade] 휴장일 기동 — 시작 알림 생략'); return; } } catch (_) {}
     await alert(`🔁 서버 시작${BUILD ? ' (' + BUILD + ')' : ''}\n매매 ${cfg.enabled ? 'ON' : 'OFF'} · 실전 스위치(환경변수) ${cfg.realEnabled ? '🚨 ON' : 'OFF'} · 사이트 실전 주문 ${cfg.realEnabled ? (state.realOn ? '🚨 ON(유지)' : 'OFF') : '—'} · 긴급정지 ${state.halted ? 'ON(유지)' : '해제'} · 실전잠금 ${state.realLock ? '🔒 ON(유지)' : '해제'}`, '서버 상태');
   }
   if (deps.sbGet && !deps.skipRestore) ready = restore().then(announce, announce);
