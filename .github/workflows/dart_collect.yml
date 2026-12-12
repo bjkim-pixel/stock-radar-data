@@ -7,7 +7,7 @@ on:
         description: '조회 일수(백필은 30)'
         default: '4'
       only:
-        description: '종류 한정(비우면 전체, HOLD5 = 5% 대량보유만 — 긴 기간 백필용)'
+        description: '종류 한정(비우면 전체, HOLD5 = 5% 대량보유만 — 긴 기간 백필용, PRELIM = 잠정실적만)'
         default: ''
   schedule:
     - cron: '40 11 * * 1-5'   # 20:40 KST 평일 (KIS 배치 뒤)
@@ -28,10 +28,21 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: pip install psycopg2-binary requests
-      - run: python 134_dart_collect.py "${{ github.event.inputs.days || '4' }}" "${{ github.event.inputs.only || '' }}"
+      - if: ${{ github.event.inputs.only != 'PRELIM' }}
+        run: python 134_dart_collect.py "${{ github.event.inputs.days || '4' }}" "${{ github.event.inputs.only || '' }}"
+      - name: 잠정실적(영업(잠정)실적 공시만)
+        if: ${{ always() && (github.event.inputs.only == '' || github.event.inputs.only == null || github.event.inputs.only == 'PRELIM') }}
+        continue-on-error: true
+        run: python 208_earnings_prelim.py "${{ github.event.inputs.days || '4' }}" apply
       - name: Publish report
-        if: always()
+        if: ${{ always() && github.event.inputs.only != 'PRELIM' }}
         uses: ./.github/actions/publish-report
         with:
           branch: dart-report
           file: dart_report.md
+      - name: Publish prelim report
+        if: ${{ always() && hashFiles('dart_prelim.md') != '' }}
+        uses: ./.github/actions/publish-report
+        with:
+          branch: dart-prelim-report
+          file: dart_prelim.md
