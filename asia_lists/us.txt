@@ -125,3 +125,7 @@ AMS SCHD 슈왑 미국 배당주 ETF
 AMS VYM 뱅가드 고배당수익률 ETF
 AMS HDV 아이쉐어즈 코어 고배당 ETF
 AMS SPYD SPDR 포트폴리오 S&P500 고배당 ETF
+
+# 2026-12-12 FT 이미지(신흥국 펀드 수익 기여) 종목 중 KIS로 받을 수 있는 것
+NYS NU 누홀딩스
+NYS HDB HDFC뱅크(ADR)
