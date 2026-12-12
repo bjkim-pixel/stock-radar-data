@@ -11560,14 +11560,17 @@ function finCalc(r){
   return {debtR:L!=null&&E>0?L/E*100:null,curR:CA!=null&&CL>0?CA/CL*100:null,netCash:CL!=null?f(C,D):null,   // 유동부채가 없는 금융사는 순현금 표시 안 함
     ocf:finNum(r.ocf),fcf:f(finNum(r.ocf),finNum(r.capex)),ocfT:finNum(r.ocf_ttm),fcfT:f(finNum(r.ocf_ttm),finNum(r.capex_ttm))};
 }
+/* 우선주 → 같은 회사 보통주(재무·잠정실적·지배구조는 회사 단위라 보통주 값을 씀, 배당은 우선주 값) */
+const PREF_BASE={"005935":["005930","삼성전자"]};
+const baseCode=c=>(PREF_BASE[c]||[c])[0];
 async function finFill(code,el){
-  if(!el)return;const rows=await finRows(code);if(!rows.length||S.chart&&S.chart.code!==code){el.style.display="none";return;}
+  if(!el)return;const rows=await finRows(baseCode(code));if(!rows.length||S.chart&&S.chart.code!==code){el.style.display="none";return;}
   const r=rows.at(-1),c=finCalc(r),pc=v=>v==null?"–":N(v,0)+"%";
   const it=[`부채비율 <b>${pc(c.debtR)}</b>`];
   if(c.curR!=null)it.push(`유동비율 <b>${pc(c.curR)}</b>`);
   if(c.netCash!=null)it.push(`순현금 <b>${earnEok(c.netCash)}</b>`);
   if(c.fcfT!=null)it.push(`FCF <b>${earnEok(c.fcfT)}</b><span class="faint" style="font-size:10px"> (최근 4분기)</span>`);
-  el.innerHTML=it.join(" · ")+`<span class="faint" style="font-size:10px"> · ${r.period.slice(2,4)}.${r.period.slice(4)} 기준</span>`;
+  el.innerHTML=it.join(" · ")+`<span class="faint" style="font-size:10px"> · ${r.period.slice(2,4)}.${r.period.slice(4)} 기준${PREF_BASE[code]?" · 회사("+PREF_BASE[code][1]+") 기준":""}</span>`;
   el.title="DART 정기보고서 기준("+(r.fs_div==="OFS"?"별도":"연결")+") · 부채비율 = 부채총계 ÷ 자본총계 · 유동비율 = 유동자산 ÷ 유동부채 · 순현금(추정) = 현금및현금성자산 + 단기금융상품 − 차입금·사채(리스부채 제외) · FCF = 영업현금흐름 − 유형·무형자산 취득(최근 4분기 합)";
   el.style.display="";
 }
@@ -11749,18 +11752,19 @@ const escH=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;"
 async function renderGovCards(){
   const code=S.chart&&S.chart.code,bc=$("#dBoardCard"),oc=$("#dOwnCard");
   if(!code){bc.style.display="none";oc.style.display="none";$("#dMajorCard").style.display="none";return;}
+  const gc=baseCode(code),gNote=PREF_BASE[code]?` · ${PREF_BASE[code][1]}(보통주) 기준`:"";
   let bd=[],ow=[],mj=[],sm=[],oh=[];
-  const ohP=q("gov_owner_hist",`select=stlm_dt,rate,top_nm,top_rate&code=eq.${code}&order=stlm_dt.asc`).catch(()=>[]);
+  const ohP=q("gov_owner_hist",`select=stlm_dt,rate,top_nm,top_rate&code=eq.${gc}&order=stlm_dt.asc`).catch(()=>[]);
   try{[bd,ow,mj,sm]=await Promise.all([
-    q("gov_board",`select=nm,birth_ym,ofcps,kind,fte,chrg_job,main_career,tenure_end,own_shares,own_rate,stlm_dt&code=eq.${code}&order=nm.asc`),
-    q("gov_owner",`select=nm,relate,stock_knd,shares,rate,shares_beg,rate_beg,is_corp,stlm_dt&code=eq.${code}&order=shares.desc.nullslast`),
-    q("gov_major",`select=repror,rcept_dt,shares,rate,rate_chg,reason&code=eq.${code}&order=rate.desc`),
-    q("gov_summary",`select=*&code=eq.${code}`)]);}catch(e){console.error("지배구조",e);}
+    q("gov_board",`select=nm,birth_ym,ofcps,kind,fte,chrg_job,main_career,tenure_end,own_shares,own_rate,stlm_dt&code=eq.${gc}&order=nm.asc`),
+    q("gov_owner",`select=nm,relate,stock_knd,shares,rate,shares_beg,rate_beg,is_corp,stlm_dt&code=eq.${gc}&order=shares.desc.nullslast`),
+    q("gov_major",`select=repror,rcept_dt,shares,rate,rate_chg,reason&code=eq.${gc}&order=rate.desc`),
+    q("gov_summary",`select=*&code=eq.${gc}`)]);}catch(e){console.error("지배구조",e);}
   if(S.chart.code!==code)return;
   const sy=(sm[0]||{}).stlm_dt;
   // ── 이사회
   if(!bd.length)bc.style.display="none";else{
-    bc.style.display="";$("#dBoardSub").textContent=`사내이사·기타비상무이사 ${bd.length}명 · 기준 ${sy||"–"}`;
+    bc.style.display="";$("#dBoardSub").textContent=`사내이사·기타비상무이사 ${bd.length}명 · 기준 ${sy||"–"}${gNote}`;
     const rank=m=>/대표|회장/.test(m.ofcps||"")?0:/부회장|사장/.test(m.ofcps||"")?1:2;
     $("#dBoardBody").innerHTML=bd.slice().sort((a,b)=>rank(a)-rank(b)||(a.birth_ym||"").localeCompare(b.birth_ym||"")).map(m=>{
       const car=(m.main_career||"").split(/\n+/).map(x=>x.trim()).filter(Boolean),yr=(m.birth_ym||"").match(/\d{4}/);
@@ -11782,7 +11786,7 @@ async function renderGovCards(){
   const hasOwn=base.length||sm.length||oh.length,mcard=$("#dMajorCard");
   mcard.style.display=mj.length?"":"none";oc.style.display=hasOwn?"":"none";
   if(!hasOwn&&!mj.length)return;
-  $("#dOwnSub").textContent=`DART · 기준 ${sy||"–"}`;
+  $("#dOwnSub").textContent=`DART · 기준 ${sy||"–"}${gNote}`;$("#dMajorSub").textContent="DART 대량보유상황보고"+gNote;
   const top=base.find(r=>/최대주주/.test(r.relate||""))||base[0];
   const s0=sm[0]||{};
   let h="",hm="";
@@ -12441,7 +12445,7 @@ async function pcDivRender(code,close){
 async function renderEarnCard(){
   const card=$("#dEarnCard"),code=S.chart&&S.chart.code;
   if(!code||S.chart.etf){card.style.display="none";return;}
-  const [rows0,fin,pre]=await Promise.all([earnRows(code),finRows(code),prelimRows(code)]);
+  const [rows0,fin,pre]=await Promise.all([earnRows(code),finRows(baseCode(code)),prelimRows(baseCode(code))]);
   if(S.chart.code!==code)return;   // 그 사이 다른 종목으로 바뀐 경우
   if(!rows0.length){card.style.display="none";return;}
   card.style.display="";
