@@ -99,6 +99,19 @@ function createPaper(deps) {
     if (key) { const t = warned.get(key); if (t && now() - t < 600000) return; warned.set(key, now()); }
     try { deps.alert && deps.alert(text, LBL); } catch (_) {}
   }
+  /* 사람이 낸 지정가 주문 체결 알림(4-3, 2026-12-14): 기다리던 주문이 장중에 체결될 때만(누르자마자 체결된 시장가·즉시 체결 지정가는 화면에 바로 보여 제외).
+     자동매매(origin auto)·손절·익절 주문은 기존 알림 그대로. 가상 장부에서만 켬(deps.manualFillAlert) — 드라이런은 사람 주문이 없고 실전은 live.js.
+     새로 생긴 체결에서만 보내므로 재시작해도 지난 체결을 다시 보내지 않음. 일부 체결은 주문당 10분에 한 번, 전부 체결은 한 번 */
+  const MANUAL_ALERT = !!deps.manualFillAlert;
+  function manualFillAlert(o, f) {
+    const n = f.reduce((a, x) => a + x.qty, 0); if (!(n > 0)) return;
+    const won = v => Math.round(v).toLocaleString('ko-KR'), px = f.reduce((a, x) => a + x.price * x.qty, 0) / n, pl = f.reduce((a, x) => a + (x.realized || 0), 0);
+    const side = o.side === 'buy' ? '매수' : '매도', nm = o.name || o.code, done = o.filled >= o.qty;
+    const tail = o.side === 'sell' ? ` · 실현손익 ${pl >= 0 ? '+' : ''}${won(pl)}원` : '';
+    event('manual_fill', o.code, { orderId: o.id, side: o.side, qty: n, price: Math.round(px), filled: o.filled, total: o.qty, realized: o.side === 'sell' ? Math.round(pl) : null });
+    if (done) notify(`✅ ${LBL} ${side} 체결: ${nm} ${n === o.qty ? `${won(n)}주 ${won(px)}원` : `${won(o.qty)}주 모두 체결 · 이번 ${won(n)}주 ${won(px)}원`}${tail}`);
+    else notify(`◐ ${LBL} ${side} 일부 체결: ${nm} ${won(o.filled)}/${won(o.qty)}주 · 이번 ${won(n)}주 ${won(px)}원 · 남은 ${won(o.qty - o.filled)}주 대기${tail}`, 'mfp|' + o.id);
+  }
   const QW = require('./quote-watch').createQuoteWatch({ tag: PFX, notify: (t, k) => notify(t, k), now: () => now() });
   function event(kind, code, detail) {
     W(TB.events, 'POST', [{ ts: new Date(now()).toISOString(), kind, code: code || null, detail: detail || null }]).catch(() => {});
@@ -586,7 +599,7 @@ function createPaper(deps) {
             const n = f.reduce((a, x) => a + x.qty, 0), pl = f.reduce((a, x) => a + (x.realized || 0), 0);
             event('stop_fill', code, { qty: n, price: o.price, realized: pl });
             notify(`손절 체결: ${o.name || code} ${n}주 ${o.price.toLocaleString('ko-KR')}원 (손익 ${Math.round(pl).toLocaleString('ko-KR')}원)`);
-          }
+          } else if (MANUAL_ALERT && o.reason === 'manual' && !o.origin) manualFillAlert(o, f);
         } else if (o.queueAhead !== before) dirty.orders.set(o.id, o);   // 대기 큐 위치가 줄었을 때만 저장(재시작 복구용)
       }
       const stopped = await stopCheck(code, q);

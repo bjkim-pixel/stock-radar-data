@@ -212,3 +212,71 @@ test('체결에 전략 ID(sid): 자동매매 매수와 그 보유분의 자동 �
   assert.ok([...db.t.paper_fills.values()].filter(f => f.code === '000660').every(f => !('sid' in f)));
   await c.close();
 });
+
+/* 4-3 수동 주문 체결 텔레그램 알림(2026-12-14) */
+const fillAlerts = c => c.st.alerts.filter(a => /가상매매 (매수|매도) (일부 )?체결/.test(a));
+
+test('체결 알림: 기다리던 지정가 매수가 체결되면 한 번 · 시장가 즉시 체결은 알림 없음', async () => {
+  const db = fakeDb(), c = await boot(db); await c.login();
+  await c.order({ code: '005930', name: '삼성전자', side: 'buy', type: 'market', qty: 5 });
+  assert.equal(fillAlerts(c).length, 0);
+  const r = await c.order({ code: '005930', name: '삼성전자', side: 'buy', type: 'limit', price: 9990, qty: 100 });
+  c.st.clock += 5000; c.st.price = 9990; c.st.vol += 300; await c.t.paper.tick();
+  assert.equal(fillAlerts(c).length, 0);
+  c.st.clock += 5000; c.st.vol += 250; await c.t.paper.tick();
+  assert.equal(db.t.paper_orders.get(r.body.order.id).status, 'filled');
+  assert.deepEqual(fillAlerts(c), ['✅ 가상매매 매수 체결: 삼성전자 100주 9,990원']);
+  assert.ok(db.t.paper_events.some(e => e.kind === 'manual_fill' && e.detail.orderId === r.body.order.id && e.detail.filled === 100));
+  c.st.clock += 5000; c.st.vol += 500; await c.t.paper.tick();
+  assert.equal(fillAlerts(c).length, 1);                                    // 끝난 주문은 다시 안 보냄
+  await c.close();
+});
+
+test('체결 알림: 일부 체결은 주문당 10분에 한 번, 전부 체결은 따로 한 번', async () => {
+  const db = fakeDb(), c = await boot(db); await c.login();
+  await c.order({ code: '005930', name: '삼성전자', side: 'buy', type: 'limit', price: 9990, qty: 100 });   // 앞 잔량 400
+  c.st.clock += 5000; c.st.price = 9990; c.st.vol += 450; await c.t.paper.tick();   // 50주
+  c.st.clock += 5000; c.st.vol += 20; await c.t.paper.tick();                       // 70주 — 10분 안이라 알림 없음
+  c.st.clock += 5000; c.st.vol += 100; await c.t.paper.tick();                      // 100주 전부
+  assert.deepEqual(fillAlerts(c), [
+    '◐ 가상매매 매수 일부 체결: 삼성전자 50/100주 · 이번 50주 9,990원 · 남은 50주 대기',
+    '✅ 가상매매 매수 체결: 삼성전자 100주 모두 체결 · 이번 30주 9,990원',
+  ]);
+  await c.close();
+});
+
+test('체결 알림: 직접 낸 지정가 매도는 실현손익 포함 · 자동매매가 낸 주문은 이 알림을 쓰지 않음', async () => {
+  let db = fakeDb(), c = await boot(db); await c.login();
+  await c.order({ code: '005930', name: '삼성전자', side: 'buy', type: 'market', qty: 50 });   // 10,010원
+  await c.order({ code: '005930', name: '삼성전자', side: 'sell', type: 'limit', price: 10050, qty: 20 });
+  c.st.clock += 5000; c.st.price = 10050; c.st.high = 10050; c.st.vol += 1000; await c.t.paper.tick();
+  assert.deepEqual(fillAlerts(c), ['✅ 가상매매 매도 체결: 삼성전자 20주 10,050원 · 실현손익 +800원']);
+  await c.close();
+  db = fakeDb(); c = await boot(db); await c.login();
+  const a = await c.t.paper.place({ code: '005930', name: '삼성전자', side: 'buy', type: 'limit', price: 9990, qty: 10, origin: 'auto:t1' });
+  assert.equal(a.ok, true); assert.equal(a.order.origin, 'auto:t1');
+  c.st.clock += 5000; c.st.price = 9990; c.st.vol += 1000; await c.t.paper.tick();
+  assert.equal(db.t.paper_orders.get(a.order.id).status, 'filled');
+  assert.equal(fillAlerts(c).length, 0);
+  await c.close();
+});
+
+test('체결 알림: 재시작해도 지난 체결은 다시 보내지 않고, 새 체결만 보냄 · PAPER_FILL_ALERT=0 이면 끔', async () => {
+  const db = fakeDb(); let c = await boot(db); await c.login();
+  const r = await c.order({ code: '005930', name: '삼성전자', side: 'buy', type: 'limit', price: 9990, qty: 100 });
+  c.st.clock += 5000; c.st.price = 9990; c.st.vol += 450; await c.t.paper.tick();
+  assert.equal(fillAlerts(c).length, 1);
+  await c.close();
+  const c2 = await boot(db, { clock: T0 + 60000 }); await c2.login();
+  c2.st.price = 9990; c2.st.clock += 5000; await c2.t.paper.tick();            // 첫 시세는 기준만
+  assert.equal(fillAlerts(c2).length, 0);
+  c2.st.vol += 2000; c2.st.clock += 5000; await c2.t.paper.tick();
+  assert.equal(db.t.paper_orders.get(r.body.order.id).status, 'filled');
+  assert.deepEqual(fillAlerts(c2), ['✅ 가상매매 매수 체결: 삼성전자 100주 모두 체결 · 이번 50주 9,990원']);
+  await c2.close();
+  const db3 = fakeDb(), c3 = await boot(db3, { envExtra: { PAPER_FILL_ALERT: '0' } }); await c3.login();
+  await c3.order({ code: '005930', name: '삼성전자', side: 'buy', type: 'limit', price: 9990, qty: 10 });
+  c3.st.clock += 5000; c3.st.price = 9990; c3.st.vol += 1000; await c3.t.paper.tick();
+  assert.equal(fillAlerts(c3).length, 0);
+  await c3.close();
+});

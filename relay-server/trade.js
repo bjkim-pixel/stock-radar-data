@@ -548,6 +548,7 @@ function createTrade(deps = {}) {
       now, sbGet: deps.sbGet, sbWrite: deps.sbWrite, getQuote, guard, alert, isOpenDay,
       checkLimits: x => checkLimits(cfg.limits, x), limits: cfg.limits.VIRTUAL, enabled: () => cfg.enabled, authority: hasAuthority,
       fees: { buy: numEnv(env.PAPER_FEE_BUY_PCT, 0), sell: numEnv(env.PAPER_FEE_SELL_PCT, 0) }, ...extOpts,
+      manualFillAlert: env.PAPER_FILL_ALERT !== '0',   // 직접 낸 가상 지정가 체결 텔레그램 알림(4-3) — 끄려면 PAPER_FILL_ALERT=0
       capital: numEnv(env.PAPER_CAPITAL, 30000000),   // 가상 원금(2026-12-13): 예수금·총자산·계좌 수익률 표시용 — 주문 한도로 쓰지 않음(0 이면 끔)
     })
     : null;
