@@ -1049,6 +1049,49 @@ a.gm-tl{cursor:pointer;color:var(--ink);font-weight:650;text-decoration:underlin
 .trd-sr.five{grid-template-columns:62px 1fr 1fr 1fr 40px}
 #trdPaneOrder:not(.sellm) .trd-sellonly,#trdPaneOrder:not(.sellm) .trd-sellpick,#trdPaneOrder.sellm .trd-qcard,#trdPaneOrder.sellm .trd-sec.buy,#trdPaneOrder.sellm .trd-cb,#trdPaneOrder.sellm .trd-buyonly{display:none}
 #trdPaneOrder.sellm .trd-grid{grid-template-columns:1fr}
+/* 가상매매 한눈 주문 화면(mts) — DESKS.mts 켜진 쪽만 */
+.trd-mtop,.trd-mts,.trd-mtsfold,.trd-mtsblk,.trd-tabs .trd-mtsonly{display:none}
+#trdPaneOrder.mts .trd-grid,#trdPaneOrder.mts .trd-sumc{display:none}
+#trdPaneOrder.mts .trd-mts{display:grid;grid-template-columns:1fr;gap:0}
+#trdPaneOrder.mts .trd-mtsfold,#trdPaneOrder.mts .trd-mtsblk{display:block}
+#trdPaneOrder.mts .trd-tabs .trd-mtsonly{display:inline-block}
+#trdPaneOrder.mts #trdMtsB{display:none}
+#trdPaneOrder.mts.mts-mch #trdMtsB{display:block}
+#trdPaneOrder.mts #trdSecAuto{display:none}
+#trdPaneOrder.mts .trd-mtsh{font-size:12px;font-weight:700;color:var(--ink-3);margin:10px 0 4px;border-top:1px solid var(--grid);padding-top:8px}
+#trdPaneOrder.mts #trdMtsMkt{margin-top:8px}
+#trdPaneOrder.mts .trd-after{font-size:12px;color:var(--ink-3);margin:6px 0 4px;line-height:1.5}
+#trdPaneOrder.mts .trd-after b{color:var(--ink)}
+#trdPaneOrder.mts .trd-obs{display:none}
+#trdPaneOrder.mts .trd-fold>summary{cursor:pointer;font-size:13px;list-style:none;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#trdPaneOrder.mts .trd-fold>summary::-webkit-details-marker{display:none}
+#trdPaneOrder.mts .trd-fold>summary::before{content:"▸";color:var(--ink-3)}
+#trdPaneOrder.mts .trd-fold[open]>summary::before{content:"▾"}
+#trdPaneOrder.mts .trd-fold .fb>.card{box-shadow:none;border:0;padding:8px 0 0;margin:0}
+#trdPaneOrder.mts .trd-fold .fb>.trd-sec{margin-top:10px}
+#trdPaneOrder.mts.sellm #trdFoldRec{display:none}
+#trdPaneOrder.mts #trdHdCard #trdSum{margin-top:8px;border-top:1px solid var(--grid);padding-top:8px}
+.trd-mch .chart{min-height:220px}
+.trd-wq{width:100%;border-collapse:collapse;font-size:13px}
+.trd-wq th{font-size:11px;color:var(--ink-3);font-weight:600;text-align:right;padding:2px 6px;border-bottom:1px solid var(--grid)}
+.trd-wq th:first-child,.trd-wq td:first-child{text-align:left}
+.trd-wq td{padding:5px 6px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+.trd-wq tr.on td{background:var(--surface-2)}
+.trd-wq tr[data-code]{cursor:pointer}
+.trd-wq td .x{border:0;background:none;color:var(--ink-3);cursor:pointer;font-size:14px;padding:0 4px}
+.trd-wqbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px}
+@media(min-width:1200px){#trdPaneOrder.mts .trd-mts{grid-template-columns:minmax(300px,.9fr) minmax(380px,1.25fr) minmax(320px,.95fr);gap:12px;align-items:start}
+  #trdPaneOrder.mts #trdMtsB{display:block}#trdPaneOrder.mts .trd-tabs .trd-mtsonly{display:none}}
+@media(min-width:900px) and (max-width:1199px){#trdPaneOrder.mts .trd-mts{grid-template-columns:minmax(320px,1fr) 1fr;gap:12px;align-items:start}
+  #trdPaneOrder.mts #trdMtsA,#trdPaneOrder.mts #trdMtsB{grid-column:1}#trdPaneOrder.mts #trdMtsC{grid-column:2;grid-row:1 / span 2}}
+@media(max-width:899px){#trdPaneOrder.mts .trd-mtop{display:flex;position:sticky;top:var(--trd-top,0px);z-index:30;gap:8px;align-items:baseline;background:var(--surface);padding:6px 10px;border-bottom:1px solid var(--grid);font-size:13px}
+  #trdPaneOrder.mts .trd-mtop b{font-size:15px}
+  #trdPaneOrder.mts:not(.sellm){padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+  #trdPaneOrder.mts:not(.sellm) .card.trd-cb:has(#trdBtn){position:static;box-shadow:none;padding-bottom:inherit}
+  #trdPaneOrder.mts:not(.sellm) .trd-obar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);box-shadow:0 -4px 14px rgba(0,0,0,.16);padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
+  #trdPaneOrder.mts .trd-obs{display:block;font-size:12px;color:var(--ink-2)}
+  #trdPaneOrder.mts .trd-obar #trdBtnNote{display:none}
+  #trdPaneOrder.mts .trd-after{margin:2px 0 6px}}
 .btn.trd-sbtn:not(:disabled){background:var(--down);color:#fff}
 .trd-sec{display:flex;align-items:center;gap:8px;margin:14px 0 8px;padding:9px 12px;border-radius:8px;font-size:12px}
 .trd-sec b{font-size:14px;letter-spacing:.5px}.trd-sec span{font-size:11px;opacity:.85}
@@ -2838,15 +2881,25 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="trd-tabs hide" id="trdHistTabs" role="tablist"><button type="button" data-tp="rep">수익률</button><button type="button" data-tp="hist">주문·체결 내역</button></div>
     <div id="trdPaneOrder">
     <div class="card trd-sellpick"><h3>보유 종목 <span class="r faint" style="font-size:11px">매도할 종목을 고르세요</span></h3><div id="trdSellPick" class="trd-q"></div></div>
-    <div class="card trd-qcard"><h3>매매 대기 목록 <span class="r faint" style="font-size:11px">최대 10종목 · 이 브라우저에만 저장</span></h3><div id="trdQ" class="trd-q"></div></div>
+    <div class="card trd-qcard"><h3 id="trdQTitle">매매 대기 목록 <span class="r faint" style="font-size:11px">최대 10종목 · 이 브라우저에만 저장</span></h3><div id="trdQ" class="trd-q"></div></div>
     <div id="trdEmpty" class="card hide"><div class="load">종목 표에서 체크박스로 종목을 고른 뒤 "매매로 보내기"를 누르거나, 종목 상세 화면의 "매매로 보내기" 버튼을 쓰세요.</div></div>
     <div id="trdStock" class="hide">
-      <div class="card"><div id="trdHd"></div></div>
+      <div id="trdMtop" class="trd-mtop"></div>
+      <div class="card" id="trdHdCard"><div id="trdHd"></div></div>
       <div class="card trd-sumc"><div id="trdSum"></div></div>
+      <div id="trdMts" class="trd-mts"><div id="trdMtsA"></div>
+        <div id="trdMtsB"><div class="card trd-mch" id="trdMch"><h3>차트 <span class="r faint" id="trdMchSub" style="font-size:11px"></span></h3>
+          <div class="qf seg" id="trdMchWin" style="margin-bottom:6px"><button class="fchip" data-v="21" aria-pressed="false">1개월</button><button class="fchip" data-v="63" aria-pressed="true">3개월</button><button class="fchip" data-v="126" aria-pressed="false">6개월</button><button class="fchip" data-v="h" aria-pressed="false">시간봉 5일</button></div>
+          <div class="legend" id="trdMchLg"></div><div class="chart" id="trdMchC"></div><div class="faint" id="trdMchNote" style="font-size:11px;margin-top:4px"></div></div></div>
+        <div id="trdMtsC"></div></div>
+      <div id="trdMtsFold" class="trd-mtsfold">
+        <details class="card trd-fold" id="trdFoldRec"><summary><b>추천 매수가 · 목표 매도가</b> <span class="faint" id="trdFoldRecS"></span></summary><div class="fb"></div></details>
+        <details class="card trd-fold" id="trdFoldAuto"><summary><b>자동 매도 설정 · 목록</b> <span id="trdFoldAutoS"></span></summary><div class="fb"></div></details>
+        <details class="card trd-fold" id="trdFoldPf"><summary><b>매물대</b> <span class="faint">개인 · 외국인+기관 · 종목상세와 같은 기준</span></summary><div class="fb"></div></details></div>
       <div class="trd-grid">
         <div>
           <div class="card trd-bk">
-            <div class="trd-tabs" id="trdBkTabs" role="tablist"><button type="button" data-bt="book" class="on">호가</button><button type="button" data-bt="chart">차트</button><button type="button" data-bt="mem">거래원</button><button type="button" data-bt="inv">투자자</button></div>
+            <div class="trd-tabs" id="trdBkTabs" role="tablist"><button type="button" data-bt="book" class="on">호가</button><button type="button" data-bt="mch" class="trd-mtsonly">차트</button><button type="button" data-bt="chart" id="trdBtChart">차트</button><button type="button" data-bt="mem">거래원</button><button type="button" data-bt="inv">투자자</button></div>
             <div data-bp="book"><div id="trdAuNote"></div><div id="trdSes" class="trd-ses"></div><div class="faint" style="font-size:11px;margin:2px 0 6px" id="trdBkHint">호가 클릭 = 매수가 입력</div><div id="trdBook" class="trd-book"></div><div id="trdQp" class="faint" style="font-size:11px;margin-top:6px"></div>
               <details class="trd-cn"><summary>체결강도란? <span id="trdCnNow"></span></summary><div class="trd-cnb">
                 <p><b>정의</b> — 오늘 체결된 주식 중 <b>매수 쪽 체결량이 매도 쪽 체결량의 몇 %</b>인지 보여주는 값입니다. 체결강도 = 매수 체결량 ÷ 매도 체결량 × 100 (당일 누적).</p>
@@ -2870,30 +2923,32 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
             <div data-bp="mem" class="hide"><div id="trdMem"></div></div>
             <div data-bp="inv" class="hide"><div id="trdInv"></div></div>
           </div>
-          <div class="trd-sec sell trd-sellonly"><b>매도</b><span>주문 입력</span></div>
+          <div class="trd-sec sell trd-sellonly" id="trdSecSell"><b>매도</b><span>주문 입력</span></div>
           <div class="card trd-cs trd-sellonly" id="trdSellCard"></div>
-          <div class="trd-sec buy"><b>매수</b><span>주문 입력 · 진입 전 점검</span></div>
-          <div class="card trd-cb"><h3>주문 입력</h3>
+          <div class="trd-sec buy" id="trdSecBuy"><b>매수</b><span>주문 입력 · 진입 전 점검</span></div>
+          <div class="card trd-cb" id="trdOrdCard"><h3>주문 입력</h3>
             <div class="trd-form"><label>주문 유형<select id="trdType"><option value="limit">지정가</option><option value="market">시장가</option></select></label><label>매수가<input id="trdBuy" inputmode="numeric"></label><label>수량(주)<input id="trdQty" inputmode="numeric"></label><label>또는 금액(원)<input id="trdAmt" inputmode="numeric" placeholder="입력하면 수량 자동"></label></div>
             <div id="trdQk" class="trd-stp"></div>
-            <div class="faint" style="margin:6px 0">매수 금액 <b id="trdBuyAmt" class="num"></b> <span id="trdCashL"></span></div><div id="trdOrderW"></div></div>
-        <div class="card trd-cb"><h3>진입 전 점검표</h3><div id="trdCheck"></div></div>
-        <div class="card trd-cb"><div id="trdMkt"></div><button type="button" class="btn" id="trdBtn" disabled style="width:100%">매수 주문</button>
+            <div class="faint" style="margin:6px 0">매수 금액 <b id="trdBuyAmt" class="num"></b> <span id="trdCashL"></span></div><div id="trdOrderW"></div>
+            <div class="trd-mtsblk" id="trdMtsChk"><div class="trd-mtsh">진입 전 점검</div></div><div class="trd-mtsblk" id="trdMtsMkt"></div>
+            <div class="trd-mtsblk trd-obar" id="trdObar"><div class="trd-obs" id="trdObarS"></div><div class="trd-after" id="trdAfter"></div></div></div>
+        <div class="card trd-cb" id="trdChkCard"><h3>진입 전 점검표</h3><div id="trdCheck"></div></div>
+        <div class="card trd-cb" id="trdBtnCard"><div id="trdMkt"></div><button type="button" class="btn" id="trdBtn" disabled style="width:100%">매수 주문</button>
           <div id="trdBtnNote" class="faint" style="margin-top:6px;font-size:12px;text-align:center"></div></div>
         </div>
         <div class="trd-buyonly">
-          <div class="card"><h3>추천 매수가 <span class="r faint" id="trdRecAt" style="font-size:11px"></span></h3><div id="trdRec" class="trd-recs"></div>
+          <div class="card" id="trdRecCard"><h3>추천 매수가 <span class="r faint" id="trdRecAt" style="font-size:11px"></span></h3><div id="trdRec" class="trd-recs"></div>
             <h3 style="margin-top:12px">추천 목표 매도가 <button type="button" class="chip" id="trdRecalc" style="margin-left:auto">다시 계산</button></h3><div id="trdTgt"></div></div>
         </div>
       </div>
-      <div class="card"><h3>개인 매물대<span class="r" id="trdPfIR">종목상세와 같은 기준 · 억원</span></h3>
+      <div class="card" id="trdPfICard"><h3>개인 매물대<span class="r" id="trdPfIR">종목상세와 같은 기준 · 억원</span></h3>
         <div class="legend"><span><i style="background:var(--up)"></i>순매수 구간</span></div>
         <div class="chart" id="trdPfI"></div><div id="trdPfITop"></div></div>
-      <div class="card"><h3>외국인+기관 매물대<span class="r" id="trdPfCR">종목상세와 같은 기준 · 억원</span></h3>
+      <div class="card" id="trdPfCCard"><h3>외국인+기관 매물대<span class="r" id="trdPfCR">종목상세와 같은 기준 · 억원</span></h3>
         <div class="legend"><span><i style="background:var(--up)"></i>순매수 구간</span></div>
         <div class="chart" id="trdPfC"></div><div id="trdPfCTop"></div></div>
-      <div class="trd-sec sell"><b>매도</b><span>자동 매도 · 손절 / 트레일링 익절</span></div>
-      <div class="card trd-cs"><h3>자동 매도 설정</h3><div id="trdAutoMode"></div>
+      <div class="trd-sec sell" id="trdSecAuto"><b>매도</b><span>자동 매도 · 손절 / 트레일링 익절</span></div>
+      <div class="card trd-cs" id="trdAutoSetCard"><h3>자동 매도 설정</h3><div id="trdAutoMode"></div>
         <div class="trd-form"><label>손절 %<input id="trdStopPct" inputmode="decimal"></label></div>
         <div id="trdStopTx" style="margin:6px 0"></div><div id="trdRefs" class="trd-chips"></div>
         <button type="button" class="btn trd-act" id="trdStopSet">손절 설정</button>
@@ -2901,7 +2956,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
         <div id="trdTgtEst" style="margin:6px 0"></div>
         <button type="button" class="btn trd-act" id="trdTpSet">익절 설정</button>
         <div class="faint" style="font-size:11px;margin-top:6px">익절은 주문을 미리 걸지 않고 감시합니다 — 현재가가 익절가에 닿으면 감시를 시작하고, 그 뒤 고점 대비 트레일링 %만큼 내려오면 그 단계 수량을 매도합니다(정규장 시장가 · 시간외 지정가). 손절은 손절가에 닿으면 남은 수량 전부 매도.</div><div id="trdSteps" style="margin-top:10px"></div><div id="trdCalc" style="margin-top:10px"></div></div>
-      <div class="card trd-cs"><h3>자동 매도 목록</h3><div id="trdAutoHd"></div><div id="trdAuto"></div></div>
+      <div class="card trd-cs" id="trdAutoListCard"><h3>자동 매도 목록</h3><div id="trdAutoHd"></div><div id="trdAuto"></div></div>
       <button type="button" class="btn ghost" id="trdDetBtn" style="width:100%;margin:0 0 10px">종목 상세 펼치기 ▾</button>
       <div id="trdDetail"></div>
     </div>
@@ -3461,6 +3516,7 @@ function ensureLiveConn(){
     if(S.swLiveWanted&&S.swLiveWanted.has(m.code)) updateSwLive(m.code,m);
     if(S.liveTopWanted&&S.liveTopWanted.has(m.code)) liveTick(m.code,m);
     if(S.trdWanted&&S.trdWanted.has(m.code)&&typeof trdOnTick==="function") trdOnTick(m);
+    if(S.trdWatchWanted&&S.trdWatchWanted.has(m.code)&&typeof trdWatchTick==="function") trdWatchTick(m);
   };
   ws.onclose=()=>{
     if(S.liveWs===ws) S.liveWs=null;
@@ -3481,7 +3537,8 @@ function liveWantOrdered(){
   if(document.hidden)return [];
   const g={trade:S.trdWanted,live:S.liveTopWanted,fav:S.favWanted,sw:S.swLiveWanted,perf:S.swingWanted};
   const dw=(S.curTab==="detail"&&S.detWanted)?S.detWanted:null;
-  const seq=[S.trdWanted,dw,g[S.curTab],S.liveTopWanted,S.favWanted,S.swLiveWanted,S.swingWanted];
+  const tw=S.curTab==="trade"?S.trdWatchWanted:null;   // 매매 화면 관심종목 표(mts)
+  const seq=[S.trdWanted,tw,dw,g[S.curTab],S.liveTopWanted,S.favWanted,S.swLiveWanted,S.swingWanted];
   const out=[],seen=new Set();seq.forEach(x=>{if(x)for(const c of x)if(!seen.has(c)){seen.add(c);out.push(c);}});
   return out;
 }
@@ -13831,8 +13888,8 @@ const trdNm=c=>((S.codes||[]).find(x=>x.code===c)||{}).name||c;
 /* ── 쪽 설정표(2026-11-19 화면 분리): 가상매매·실전매매의 차이는 여기에만 둔다. 화면 코드는 하나이고 이 표로 두 쪽을 띄움 ──
    새 기능을 넣을 때: 두 쪽 모두 동작하게 만들고, 한쪽에만 있어야 하는 것은 이 표에 항목을 추가(시험 test/desk-parity 가 표 밖 분기를 셈) */
 const DESKS={
-  paper:{key:"paper",mode:"VIRTUAL",label:"가상매매",short:"가상",base:"/trade/paper",ledger:"paper",side:"paper",band:"virt",limitsKey:"VIRTUAL",realOnly:false,needPin:false,acctPlus:true},
-  real:{key:"real",mode:"REAL",label:"실전매매",short:"실전",base:"/trade/live",ledger:"live",side:"real",band:"real",limitsKey:"REAL",realOnly:true,needPin:true,acctPlus:false},
+  paper:{key:"paper",mode:"VIRTUAL",label:"가상매매",short:"가상",base:"/trade/paper",ledger:"paper",side:"paper",band:"virt",limitsKey:"VIRTUAL",realOnly:false,needPin:false,acctPlus:true,mts:true},
+  real:{key:"real",mode:"REAL",label:"실전매매",short:"실전",base:"/trade/live",ledger:"live",side:"real",band:"real",limitsKey:"REAL",realOnly:true,needPin:true,acctPlus:false,mts:false},
 };
 const DESK_V=/^(paper|real)-(order|plan|hold|hist|auto)$/;
 const DESK_LEGACY={trade:"paper-order",trplan:"paper-plan",trhold:"paper-hold",trhist:"paper-hist",trauto:"paper-auto"};
@@ -13840,9 +13897,42 @@ const trdDeskCfg=()=>TRD.mode==="REAL"?DESKS.real:DESKS.paper;   // desk-config:
 const trdBase=()=>trdDeskCfg().base;
 const trdOk=()=>!!TRD.sess||!trdDeskCfg().needPin;   // 가상매매는 PIN 없이(로그인만) · 실전매매는 PIN 세션 필요
 TRD.type="limit";TRD.ps=null;TRD.hq={};TRD.pe={};
-try{TRD.q=(JSON.parse(localStorage.getItem("sr_trade_q")||"[]")||[]).filter(c=>/^[0-9A-Z]{6}$/.test(c)).slice(0,10);}catch(_){}
+/* 매매 대기 목록 — 쪽마다 따로. mts 쪽(가상)은 서버에 저장되는 관심종목(최대 20 · 휴대폰·PC 공용), 다른 쪽은 이 브라우저(최대 10) */
+const trdQMax=d=>(d||trdDeskCfg()).mts?20:10;
+const trdQKey=d=>(d||trdDeskCfg()).mts?"sr_trade_wq":"sr_trade_q";
+const trdQRead=k=>{try{return (JSON.parse(localStorage.getItem(k)||"null")||null);}catch(_){return null;}};
+const trdQClean=(a,n)=>[...new Set((a||[]).map(c=>String(c||"").trim().toUpperCase()).filter(c=>/^[0-9A-Z]{6}$/.test(c)))].slice(0,n);
+TRD.qs={};
+for(const d of Object.values(DESKS)){const own=trdQRead(trdQKey(d));TRD.qs[d.key]=trdQClean(own||(d.mts?trdQRead("sr_trade_q"):null)||[],trdQMax(d));}
+TRD.q=TRD.qs[trdDeskCfg().key];
 try{TRD.sess=sessionStorage.getItem("sr_trade_sess");}catch(_){}
-function trdSaveQ(){try{localStorage.setItem("sr_trade_q",JSON.stringify(TRD.q));}catch(_){}}
+function trdSaveQ(d){
+  d=d||trdDeskCfg();if(d===trdDeskCfg())TRD.qs[d.key]=TRD.q;
+  try{localStorage.setItem(trdQKey(d),JSON.stringify(TRD.qs[d.key]));}catch(_){}
+  if(d.mts){TRD.wqDirty=1;clearTimeout(TRD.wqT);TRD.wqT=setTimeout(trdWqPush,800);}
+}
+/* 관심종목(mts 쪽) 서버 저장·불러오기 — 같은 계정이면 휴대폰·PC 가 같은 목록 */
+async function trdWqPush(){
+  if(!TRD.wqDirty||!trdDeskCfg().mts||!trdOk())return;
+  TRD.wqDirty=0;
+  try{const r=await trdApi(trdBase()+"/watch",{method:"POST",body:{codes:TRD.qs[trdDeskCfg().key]}});TRD.wqAt=r.at;TRD.wqErr=null;}
+  catch(e){TRD.wqDirty=1;TRD.wqErr=e.status||"net";}
+  trdRenderQ();
+}
+async function trdWqLoad(){
+  const d=trdDeskCfg();if(!d.mts)return;
+  let r;try{r=await trdApi(trdBase()+"/watch");}catch(e){TRD.wqErr=e.status||"net";trdRenderQ();return;}
+  if(trdDeskCfg()!==d)return;
+  TRD.wqErr=null;
+  if(r.saved===false){TRD.wqDirty=1;trdWqPush();return;}   // 서버에 아직 없음 → 이 기기 목록을 처음 올림
+  const mine=TRD.wqDirty?TRD.qs[d.key]:[];   // 서버에서 받기 전에 이 기기에서 담은 종목은 살림
+  const L=trdQClean([...(r.codes||[]),...mine],trdQMax(d));
+  TRD.qs[d.key]=L;TRD.q=L;TRD.wqAt=r.at;
+  try{localStorage.setItem(trdQKey(d),JSON.stringify(L));}catch(_){}
+  if(mine.length&&L.join()!==(r.codes||[]).join()){TRD.wqDirty=1;trdWqPush();}else TRD.wqDirty=0;
+  trdWqSeed();trdRenderQ();
+  if(!TRD.cur&&trdQAll().length)trdSelect(trdQAll()[0],true);
+}
 const trdFmtAmt=v=>v>=1e8?N(v/1e8,1)+"억":v>=1e4?N(v/1e4,0)+"만":N(v,0);
 const trdNow=()=>Date.now()+TRD.off;
 function trdNonce(){const a=new Uint8Array(12);crypto.getRandomValues(a);return [...a].map(x=>x.toString(36).padStart(2,"0")).join("").slice(0,20)+"x";}
@@ -13973,6 +14063,7 @@ function trdBandReal(st){
 }
 async function trdEnter(){
   TRD.mode=S.tradeMode==="REAL"?"REAL":"VIRTUAL";   // desk-config
+  TRD.q=TRD.qs[trdDeskCfg().key]||[];trdMtsApply();
   setTimeout(()=>trdTab(TRD.pane||"order"),0);
   $("#trdBand").className="trd-band "+trdDeskCfg().band;
   $("#v-trade").classList.toggle("desk-real",trdDeskCfg().realOnly);
@@ -14040,7 +14131,7 @@ function trdOpenMain(){
   $("#trdGate").classList.add("hide");$("#trdMain").classList.remove("hide");
   trdTab(TRD.pane||"order");
   trdRenderStatus();trdRenderQ();
-  trdAuSync();
+  trdAuSync();trdWqLoad();trdWqSeed();
   if(!TRD.cur||!TRD.q.includes(TRD.cur))TRD.cur=TRD.q[0]||null;
   if(TRD.cur)trdSelect(TRD.cur,true);else trdRenderEmpty();
   clearInterval(TRD.stPoll);TRD.stPoll=setInterval(()=>{
@@ -14072,7 +14163,7 @@ function trdDetailDetach(){
   src.querySelectorAll(".dfrow").forEach(r=>{r.style.display="";});
   const nx=$("#dNext");if(nx)nx.style.display="";
 }
-function trdStop(){if(S.trdWanted&&S.trdWanted.size){S.trdWanted=new Set();reconcileLiveSubscription();}clearInterval(TRD.poll);clearInterval(TRD.stPoll);clearInterval(TRD.psPoll);clearInterval(TRD.auPoll);TRD.poll=TRD.stPoll=TRD.psPoll=TRD.auPoll=null;}
+function trdStop(){if((S.trdWanted&&S.trdWanted.size)||(S.trdWatchWanted&&S.trdWatchWanted.size)){S.trdWanted=new Set();S.trdWatchWanted=new Set();reconcileLiveSubscription();}clearInterval(TRD.poll);clearInterval(TRD.stPoll);clearInterval(TRD.psPoll);clearInterval(TRD.auPoll);TRD.poll=TRD.stPoll=TRD.psPoll=TRD.auPoll=null;}
 function trdRenderStatus(){
   const st=TRD.st||{},h=$("#trdHalt");
   const why=[st.halted?"긴급 정지 중 — 신규 매수가 막혀 있습니다":"",!st.enabled?"매매 기능이 꺼져 있습니다(서버 TRADING_ENABLED=0) — 조회·계산만 가능":""].filter(Boolean).join(" / ");
@@ -14130,6 +14221,7 @@ function trdQAll(){
 const TRD_AUBD={wait:["체결 대기",""],part:["일부 체결",""],sell:["매도 대기","sell"],done:["체결 완료","ok"]};
 function trdRenderQ(){
   const b=$("#trdQ"),m=trdAuMap(),all=trdQAll();
+  if(TRD.mtsOn){b.innerHTML=trdWqHtml(all,m);trdRenderAuNote();return;}
   b.innerHTML=all.length?all.map(c=>{const a=m[c],bd=a?TRD_AUBD[a.st]:null;
     return `<span class="trd-chip${c===TRD.cur?" on":""}${a?" au":""}" data-code="${c}"><button type="button" class="trd-chip-n" data-pick="${c}"${a?` title="자동매매 · ${trdEsc(a.tx)}"`:""}>${trdEsc(trdNm(c)||(a&&a.name)||c)}</button>${bd?`<span class="bd ${bd[1]}">${bd[0]}</span>`:""}<button type="button" class="trd-chip-x" data-del="${c}" aria-label="대기 목록에서 빼기">×</button></span>`;}).join(""):'<span class="faint" style="font-size:12px">대기 목록이 비어 있습니다. 후보·종목상세에서 "주문 대기에 담기"를 누르면 여기에 쌓입니다.</span>';
   trdRenderAuNote();
@@ -14195,11 +14287,12 @@ async function trdAuSync(){
   if(had&&all.length){trdRenderQ();trdSelect(all[0],true);return;}
   trdRenderQ();
 }
-function trdQAdd(codes){
-  const before=TRD.q.length;
-  codes.forEach(c=>{if(/^[0-9A-Z]{6}$/.test(c)&&!TRD.q.includes(c))TRD.q.push(c);});
-  let cut=0;if(TRD.q.length>10){cut=TRD.q.length-10;TRD.q=TRD.q.slice(0,10);}
-  trdSaveQ();return {added:TRD.q.length-before,cut};
+function trdQAdd(codes,d){
+  d=d||trdDeskCfg();const max=trdQMax(d),L=[...(TRD.qs[d.key]||[])],before=L.length;
+  codes.forEach(c=>{if(/^[0-9A-Z]{6}$/.test(c)&&!L.includes(c))L.push(c);});
+  let cut=0;if(L.length>max){cut=L.length-max;L.length=max;}
+  TRD.qs[d.key]=L;if(d===trdDeskCfg())TRD.q=L;
+  trdSaveQ(d);if(d.mts)trdWqSeed();return {added:L.length-before,cut,max};
 }
 function trdRenderEmpty(){
   trdStop();$("#trdStock").classList.add("hide");$("#trdEmpty").classList.remove("hide");
@@ -14291,6 +14384,7 @@ function trdRenderHead(){
   const a=$("#trdHdPx"),b=$("#trdHdPc");
   if(a){a.className="num "+cls;a.textContent=N(px);}
   if(b){b.className="num "+cls;b.textContent=pm(pc,2)+"%";}
+  trdMtsTop();
 }
 /* 호가창(토스 방식): 매도 10단(왼쪽 잔량) 옆에 시세 요약, 매수 10단(오른쪽 잔량) 옆에 체결강도·실시간 체결 */
 /* 내 미체결 주문을 호가 가격별로 모음: {가격:{b:매수 남은수량, s:매도 남은수량}} */
@@ -14358,12 +14452,15 @@ function trdOnTick(m){
 /* 호가창 탭: 호가 · 차트(매집·이탈 진단) · 거래원 · 투자자 */
 TRD.bk=TRD.bk||"book";TRD.smxWin=TRD.smxWin||DET_PER_DEF;
 function trdBkShow(t){
+  if(t==="mch"&&!TRD.mtsOn)t="book";
+  {const p=$("#trdPaneOrder");if(p)p.classList.toggle("mts-mch",t==="mch");}
   TRD.bk=t;$$("#trdBkTabs button").forEach(b=>b.classList.toggle("on",b.dataset.bt===t));
   $$(".trd-bk [data-bp]").forEach(p=>p.classList.toggle("hide",p.dataset.bp!==t));
   trdBkRefresh(true);
 }
 function trdBkRefresh(force){
   const t=TRD.bk,D=TRD.data;if(!D)return;
+  if(TRD.mtsOn)trdMchDraw(force);
   if(t==="chart"&&(force||TRD.smxFor!==TRD.cur)){TRD.smxFor=TRD.cur;
     if(!D.rows||D.rows.length<10||D.rows[0].foreign_cum==null){$("#trdSmxStatus").innerHTML='<div class="faint">수급 이력이 부족해 진단할 수 없습니다.</div>';return;}
     try{trdDrawPrice(D.rows);}catch(e){console.error("trade price chart",e);}
@@ -14373,6 +14470,187 @@ function trdBkRefresh(force){
 }
 {const tb=$("#trdBkTabs");if(tb)tb.addEventListener("click",e=>{const b=e.target.closest("button[data-bt]");if(b)trdBkShow(b.dataset.bt);});
  const sw=$("#trdSmxWin");if(sw)sw.addEventListener("seg-change",e=>{TRD.smxWin=e.detail;TRD.smxFor=null;trdBkRefresh(true);});}
+/* ── 가상매매 한눈 주문 화면(mts · 2026-12-13 고도화 2단계) ──
+   DESKS.mts 가 켜진 쪽(지금은 가상)만: PC 3열(호가 | 차트 | 주문) · 휴대폰은 위 종목줄 고정 + 아래 주문 막대 고정.
+   기존 요소를 옮겨 쓰고(같은 함수가 그대로 그림) 꺼지면 원래 자리로 되돌려 실전 화면은 그대로. */
+const TRD_MTS_MOVES=[
+  ["trdSum","trdHdCard"],
+  [".trd-bk","trdMtsA"],
+  ["trdSecSell","trdMtsC"],["trdSellCard","trdMtsC"],["trdSecBuy","trdMtsC"],["trdOrdCard","trdMtsC"],
+  ["trdCheck","trdMtsChk"],["trdMkt","trdMtsMkt"],["trdBtn","trdObar"],["trdBtnNote","trdObar"],
+  ["trdRecCard","trdFoldRec .fb"],
+  ["trdAutoSetCard","trdFoldAuto .fb"],["trdAutoListCard","trdFoldAuto .fb"],
+  ["trdPfICard","trdFoldPf .fb"],["trdPfCCard","trdFoldPf .fb"],
+];
+function trdMtsMove(el,to){if(!el._mtsPh){const ph=document.createComment("mts");el.parentNode.insertBefore(ph,el);el._mtsPh=ph;}to.appendChild(el);}
+function trdMtsBack(el){const ph=el._mtsPh;if(!ph)return;if(ph.parentNode)ph.parentNode.insertBefore(el,ph);ph.remove();el._mtsPh=null;}
+function trdMtsApply(){
+  const on=!!trdDeskCfg().mts,pane=$("#trdPaneOrder");if(!pane||TRD.mtsOn===on)return;
+  TRD.mtsOn=on;pane.classList.toggle("mts",on);
+  for(const [id,to] of (on?TRD_MTS_MOVES:[...TRD_MTS_MOVES].reverse())){
+    const el=id[0]==="."?$(id):$("#"+id);if(!el)continue;
+    if(on){const t=$("#"+to);if(t)trdMtsMove(el,t);}else trdMtsBack(el);
+  }
+  const cb=$("#trdBtChart");if(cb)cb.textContent=on?"수급":"차트";
+  const h=$("#trdQTitle");if(h)h.innerHTML=on?'관심종목 <span class="r faint" style="font-size:11px">최대 20종목 · 휴대폰·PC 공용</span>':'매매 대기 목록 <span class="r faint" style="font-size:11px">최대 10종목 · 이 브라우저에만 저장</span>';
+  if(!on){pane.classList.remove("mts-mch");if(TRD.bk==="mch")trdBkShow("book");S.trdWatchWanted=new Set();reconcileLiveSubscription();}
+  trdMtsLayout();
+}
+/* 휴대폰: 위 종목줄이 사이트 머리글 바로 아래에 붙도록 높이를 잼 · 넓은 화면에선 차트가 늘 보이므로 「차트」 탭을 호가로 */
+function trdMtsLayout(){
+  const hd=document.querySelector("header");document.documentElement.style.setProperty("--trd-top",(hd?Math.round(hd.getBoundingClientRect().height):0)+"px");
+  if(TRD.mtsOn&&TRD.bk==="mch"&&innerWidth>=1200)trdBkShow("book");
+}
+addEventListener("resize",()=>{clearTimeout(TRD.mtsRz);TRD.mtsRz=setTimeout(()=>{trdMtsLayout();if(TRD.mtsOn)trdMchDraw(true);},200);});
+/* 휴대폰 위 고정 줄: 종목명 · 현재가 · 등락률 */
+function trdMtsTop(){
+  const e=$("#trdMtop");if(!e||!TRD.mtsOn)return;
+  const Q=TRD.quote,D=TRD.data;if(!Q||!D){e.innerHTML="";return;}
+  const px=TRD.live&&TRD.live.price?TRD.live.price:Q.price,pc=Q.prevClose>0?(px/Q.prevClose-1)*100:Q.changePct,c=sgn(pc);
+  e.innerHTML=`<b>${trdEsc((D.sum||{}).name||trdNm(TRD.cur))}</b><span class="num ${c}" style="font-weight:700">${N(px)}</span><span class="num ${c}">${pm(pc,2)}%</span>${Q.session&&!Q.session.open?`<span class="faint" style="margin-left:auto;font-size:11px">${trdEsc(Q.session.label||"장 마감")}</span>`:""}`;
+}
+/* 「이 주문 뒤」 한 줄 — 수수료 포함 매수 금액, 남는 주문가능금액, 이 종목 비중, 현금 비중(가상 원금 기준) */
+function trdMtsAfter(){
+  if(!TRD.mtsOn)return;
+  const a=$("#trdAfter"),s=$("#trdObarS"),Q=TRD.quote,P=TRD.ps;if(!a||!Q)return;
+  const price=trdBasis(Q),qty=Math.floor(TRD.qty)||0,A=P&&P.account,fee=A&&A.fees?(+A.fees.buy||0)/100:0;
+  const amt=price>0&&qty>0?Math.round(price*qty*(1+fee)):0;
+  s.innerHTML=amt?`${trdEsc((TRD.data&&TRD.data.sum&&TRD.data.sum.name)||trdNm(TRD.cur))} · ${TRD.type==="market"?"시장가":N(price)+"원"} × ${N(qty)}주 = <b>${N(amt)}원</b>`:'<span class="faint">수량을 정하면 주문 금액이 여기에 나옵니다</span>';
+  if(!A||A.cash==null){a.innerHTML="";return;}
+  const pxOf=p=>(p.code===TRD.cur?(TRD.live&&TRD.live.price)||Q.price:null)||p.last||p.avg;
+  let held=0,tot=+A.cash;for(const p of (P.positions||[])){const v=pxOf(p)*p.qty;tot+=v;if(p.code===TRD.cur)held=v;}
+  const left=(A.orderable!=null?+A.orderable:+A.cash)-amt,pct=v=>tot>0?N(v/tot*100,1)+"%":"–";
+  a.innerHTML=amt?`이 주문 뒤 · 주문가능 <b class="${left<0?"down":""}">${N(Math.round(left))}원</b>${left<0?" (부족)":""} · 이 종목 비중 <b>${pct(held+amt)}</b> · 현금 <b>${pct(Math.max(0,+A.cash-amt))}</b>`
+    :`지금 · 주문가능 <b>${N(Math.round(A.orderable!=null?+A.orderable:+A.cash))}원</b>${held?` · 이 종목 비중 <b>${pct(held)}</b>`:""} · 현금 <b>${pct(+A.cash)}</b>`;
+  trdMtsFoldS();trdMtsTop();
+}
+/* 접힌 카드 제목 옆에 지금 상태를 짧게 */
+function trdMtsFoldS(){
+  const e=$("#trdFoldAutoS");if(!e)return;
+  const h=trdHeld();let t="";
+  if(h){const pl=h.plan;t=pl?`<span class="trd-ok" style="padding:1px 6px">보유분 자동 매도 켜짐</span>`:`<span class="trd-wn" style="padding:1px 6px">보유분 자동 매도 없음</span>`;}
+  else{const ap=trdAutoPlan();t=ap.stop||ap.steps.length?`<span class="faint">${ap.stop?"손절 "+N(ap.stop.price)+"원":"손절 없음"}${ap.steps.length?` · 익절 ${ap.steps.length}단계`:""}</span>`:`<span class="trd-wn" style="padding:1px 6px">손절·익절 미설정</span>`;}
+  if(e.dataset.h!==t){e.dataset.h=t;e.innerHTML=t;}
+  const r=$("#trdFoldRecS");if(r){const v=TRD.buy>0?`매수가 ${N(TRD.buy)}원${TRD.target>0?" · 목표 "+N(TRD.target)+"원":""}`:"";if(r.textContent!==v)r.textContent=v;}
+}
+{const f=$("#trdFoldPf");if(f)f.addEventListener("toggle",()=>{if(f.open)try{trdRenderProf();}catch(e){}});}
+
+/* ── 관심종목 표(mts): 종목 · 현재가 · 등락 · 거래대금 — 실시간 시세는 S.trdWatchWanted 로 받음 ── */
+TRD.wqv=TRD.wqv||{};
+function trdWqSeed(){
+  if(!trdDeskCfg().mts)return;
+  const L=trdQAll(),need=L.filter(c=>!TRD.wqv[c]);
+  S.trdWatchWanted=new Set(L);reconcileLiveSubscription();
+  if(!need.length||TRD.wqSeeding)return;TRD.wqSeeding=1;
+  q("v_stock_summary",`select=code,name,close,change_pct,trade_amount,trade_date&code=in.(${need.join(",")})`).then(rs=>{
+    (rs||[]).forEach(r=>{TRD.wqv[r.code]=Object.assign({name:r.name,px:+r.close,pc:r.change_pct==null?null:+r.change_pct,amt:r.trade_amount==null?null:+r.trade_amount,d:r.trade_date},TRD.wqv[r.code]&&TRD.wqv[r.code].live?TRD.wqv[r.code]:{});});
+    need.forEach(c=>{TRD.wqv[c]=TRD.wqv[c]||{};});
+  }).catch(()=>{}).finally(()=>{TRD.wqSeeding=0;trdRenderQ();});
+}
+function trdWatchTick(m){
+  if(m.price==null)return;
+  const v=TRD.wqv[m.code]=TRD.wqv[m.code]||{};
+  v.px=+m.price;if(m.changePct!=null)v.pc=+m.changePct;if(m.accAmt)v.amt=+m.accAmt;v.live=1;
+  if(TRD.wqPaint)return;
+  TRD.wqPaint=setTimeout(()=>{TRD.wqPaint=0;if(S.curTab==="trade")trdRenderQ();},700);
+}
+function trdWqHtml(all,m){
+  const row=c=>{const v=TRD.wqv[c]||{},a=m[c],bd=a?TRD_AUBD[a.st]:null,cl=sgn(v.pc);
+    return `<tr class="${c===TRD.cur?"on":""}" data-code="${c}"><td data-pick="${c}"><b>${trdEsc(trdNm(c)!==c?trdNm(c):(v.name||(a&&a.name)||c))}</b>${bd?` <span class="bd ${bd[1]}" style="font-size:10px">${bd[0]}</span>`:""}</td><td class="num ${cl}" data-pick="${c}">${v.px?N(v.px):"–"}</td><td class="num ${cl}" data-pick="${c}">${v.pc!=null?pm(v.pc,2)+"%":"–"}</td><td class="num faint" data-pick="${c}">${v.amt?trdFmtAmt(v.amt):"–"}</td><td><button type="button" class="x" data-del="${c}" aria-label="관심종목에서 빼기">×</button></td></tr>`;};
+  const fav=favList().filter(c=>!all.includes(c)).length,max=trdQMax();
+  const st=TRD.wqErr?`<span class="trd-wn" style="padding:1px 6px">서버 저장 실패 · 이 기기에는 저장됨</span>`:TRD.wqDirty?'<span class="faint">저장 중…</span>':TRD.wqAt?'<span class="faint">서버에 저장됨</span>':"";
+  return (all.length?`<div class="trd-scroll"><table class="trd-wq"><thead><tr><th>종목</th><th>현재가</th><th>등락</th><th>거래대금</th><th></th></tr></thead><tbody>${all.map(row).join("")}</tbody></table></div>`
+    :'<span class="faint" style="font-size:12px">관심종목이 비어 있습니다. 후보·종목상세에서 "주문 대기에 담기"를 누르거나 아래 버튼으로 내 종목을 불러오세요.</span>')
+    +`<div class="trd-wqbar"><button type="button" class="chip" data-wqfav="1"${fav&&all.length<max?"":" disabled"}>내 종목 불러오기${fav?` (${fav})`:""}</button><span class="faint">${all.length}/${max}</span>${st}</div>`;
+}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-wqfav]");if(!b)return;
+  const r=trdQAdd(favList());trdRenderQ();if(r.cut)alert(`관심종목은 최대 ${r.max}종목입니다. ${r.cut}개는 담지 못했습니다.`);
+  if(!TRD.cur&&TRD.q.length)trdSelect(TRD.q[0]);});
+
+/* ── 가격 차트(mts): 일봉 캔들 + 이동평균(5·20·60) + 거래량, 시간봉(최근 5일) · 내 평단·손절·목표 가로줄 ── */
+TRD.mchWin=TRD.mchWin||"63";
+{const g=$("#trdMchWin");if(g)$$(".fchip",g).forEach(b=>b.onclick=()=>{$$(".fchip",g).forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));TRD.mchWin=b.dataset.v;trdMchDraw(true);});}
+function trdMchLines(){
+  const L=[],h=trdHeld();
+  if(h){const pl=h.plan||{},sp=pl.stop>0?+pl.stop:pl.stopPct>0?trdStopPrice(h.avg,pl.stopPct):0,tg=Math.max(0,...((pl.steps||[]).map(s=>+s.p||0)));
+    L.push({k:"평단",p:+h.avg,c:"var(--ink-2)"});if(sp)L.push({k:"손절",p:sp,c:"var(--down)"});if(tg)L.push({k:"목표",p:tg,c:"var(--up)"});}
+  else{const ap=trdAutoPlan(),tg=ap.target||TRD.target||0;
+    if(TRD.buy>0)L.push({k:"매수가",p:+TRD.buy,c:"var(--ink-2)"});if(ap.stop)L.push({k:"손절",p:ap.stop.price,c:"var(--down)"});if(tg>0)L.push({k:"목표",p:+tg,c:"var(--up)"});}
+  return L;
+}
+function trdMchDaily(){
+  const D=TRD.data,code=TRD.cur;if(!D||!D.rows||!D.rows.length)return null;
+  S.opnMap=S.opnMap||{};
+  if(!S.opnMap[code]){S.opnMap[code]={};q("daily_price",`select=trade_date,open&code=eq.${code}&order=trade_date.asc`).then(o=>{const m={};(o||[]).forEach(x=>{if(x.open!=null&&+x.open>0)m[x.trade_date]=+x.open;});S.opnMap[code]=m;if(TRD.cur===code)trdMchDraw(true);}).catch(e=>console.error("시가",e));}
+  const om=S.opnMap[code],n=+TRD.mchWin||63,src=D.rows.slice(-n-1),miss={o:0};
+  const rs=src.slice(1).map((r,i)=>{const pv=+src[i].close,o=om[r.trade_date];if(!o)miss.o++;
+    return {d:r.trade_date,lb:r.trade_date.slice(5).replace("-","/"),o:o||pv||+r.close,h:+r.high||+r.close,l:+r.low||+r.close,c:+r.close,v:+r.volume||0,ma5:r.ma5,ma20:r.ma20,ma60:r.ma60};});
+  const Q=TRD.quote;
+  if(Q&&Q.session&&Q.session.open&&rs.length&&rs.at(-1).d<trdKstDay()&&Q.price>0){   // 장중: 오늘 봉을 시세로 붙임(휴장일엔 안 붙음)
+    const px=(TRD.live&&TRD.live.price)||Q.price;
+    rs.push({d:trdKstDay(),lb:"오늘",o:+Q.open||px,h:Math.max(+Q.high||px,px),l:Math.min(+Q.low||px,px),c:px,v:(TRD.live&&TRD.live.accVol)||+Q.vol||0,live:1});
+  }
+  return {rs,miss:miss.o};
+}
+async function trdMchHourly(code){
+  const c=TRD.mchH;if(c&&c.code===code&&Date.now()-c.at<300000)return c.rows;
+  const r=await q("intraday_hourly",`select=trade_date,hour,open,high,low,close,volume&code=eq.${code}&order=trade_date.desc,hour.asc&limit=120`);
+  const days=[...new Set((r||[]).map(x=>x.trade_date))].slice(0,5);
+  const rows=(r||[]).filter(x=>days.includes(x.trade_date)&&+x.close>0).sort((a,b)=>a.trade_date<b.trade_date?-1:a.trade_date>b.trade_date?1:a.hour-b.hour)
+    .map(x=>({d:x.trade_date,lb:x.trade_date.slice(5).replace("-","/")+" "+String(x.hour).padStart(2,"0")+"시",o:+x.open||+x.close,h:+x.high||+x.close,l:+x.low||+x.close,c:+x.close,v:+x.volume||0}));
+  TRD.mchH={code,at:Date.now(),rows};return rows;
+}
+/* 캔들 그림(SVG 문자열) — 글자는 작게(10px, 1180 기준) */
+function trdMchSvg(rs,lines,cur,opt){
+  const W=1180,pl=8,pr=96,pt=10,ph=280,gap=10,vh=72,lbH=22,H=pt+ph+gap+vh+lbH,n=rs.length,cw=(W-pl-pr)/n;
+  let lo=Math.min(...rs.map(r=>r.l)),hi=Math.max(...rs.map(r=>r.h));
+  if(opt.ma)for(const r of rs)for(const k of ["ma5","ma20","ma60"])if(r[k]!=null){lo=Math.min(lo,+r[k]);hi=Math.max(hi,+r[k]);}
+  const span0=hi-lo||hi*0.02||1;
+  for(const L of lines)if(L.p>=lo-span0*0.35&&L.p<=hi+span0*0.35){lo=Math.min(lo,L.p);hi=Math.max(hi,L.p);}   // 너무 먼 선은 범위를 늘리지 않고 끝에 표시
+  const pad=(hi-lo||1)*0.05;lo-=pad;hi+=pad;
+  const y=p=>pt+(hi-p)/(hi-lo)*ph,x=i=>pl+i*cw+cw/2,vmax=Math.max(1,...rs.map(r=>r.v)),vb=pt+ph+gap+vh;
+  let g="";
+  // 가로 눈금 5칸(왼쪽 안쪽에 작은 글자)
+  const step=(hi-lo)/5;
+  for(let i=1;i<5;i++){const v=lo+step*i,yy=y(v).toFixed(1);g+=`<line x1="${pl}" x2="${W-pr}" y1="${yy}" y2="${yy}" stroke="var(--grid)" stroke-width="1"/><text x="${W-pr+4}" y="${(+yy+3).toFixed(1)}" font-size="10" fill="var(--ink-3)">${N(Math.round(v))}</text>`;}
+  g+=`<line x1="${pl}" x2="${W-pr}" y1="${vb}" y2="${vb}" stroke="var(--grid)"/>`;
+  // 거래량
+  rs.forEach((r,i)=>{const hh=r.v/vmax*vh,up=r.c>=r.o;g+=`<rect x="${(x(i)-Math.max(1,cw*0.3)).toFixed(1)}" y="${(vb-hh).toFixed(1)}" width="${Math.max(1,cw*0.6).toFixed(1)}" height="${hh.toFixed(1)}" fill="var(${up?"--up":"--down"})" opacity=".45"/>`;});
+  // 이동평균
+  if(opt.ma)[["ma5","var(--s1)"],["ma20","var(--mac2)"],["ma60","var(--mac1)"]].forEach(([k,c])=>{const pts=rs.map((r,i)=>r[k]!=null?`${x(i).toFixed(1)},${y(+r[k]).toFixed(1)}`:null).filter(Boolean);if(pts.length>1)g+=`<polyline points="${pts.join(" ")}" fill="none" stroke="${c}" stroke-width="1.3"/>`;});
+  // 캔들
+  rs.forEach((r,i)=>{const up=r.c>=r.o,c=`var(${up?"--up":"--down"})`,bw=Math.max(1,cw*0.62),yt=y(Math.max(r.o,r.c)),yb=y(Math.min(r.o,r.c));
+    g+=`<g><title>${r.lb} 시 ${N(r.o)} 고 ${N(r.h)} 저 ${N(r.l)} 종 ${N(r.c)} · 거래량 ${N(r.v)}</title><line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${y(r.h).toFixed(1)}" y2="${y(r.l).toFixed(1)}" stroke="${c}" stroke-width="1"/><rect x="${(x(i)-bw/2).toFixed(1)}" y="${yt.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,yb-yt).toFixed(1)}" fill="${c}"${r.live?' opacity=".75"':""}/></g>`;});
+  // 가로줄: 평단(매수가)·손절·목표·현재가 — 범위 밖이면 위·아래 끝에 화살표로
+  const tag=(p,k,c,solid)=>{let yy=y(p),out="";if(yy<pt){yy=pt;out=" ↑";}else if(yy>pt+ph){yy=pt+ph;out=" ↓";}
+    return `<line x1="${pl}" x2="${W-pr}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="${c}" stroke-width="1"${solid?"":' stroke-dasharray="4 3"'}/><rect x="${W-pr+2}" y="${(yy-8).toFixed(1)}" width="${pr-4}" height="16" rx="3" fill="${c}"/><text x="${W-pr+6}" y="${(yy+3.5).toFixed(1)}" font-size="10" fill="var(--surface)" font-weight="700">${k} ${N(Math.round(p))}${out}</text>`;};
+  for(const L of lines)g+=tag(L.p,L.k,L.c,false);
+  if(cur>0)g+=tag(cur,"현재",`var(${cur>=rs.at(-1).o?"--up":"--down"})`,true);
+  // 아래 날짜
+  const k=Math.max(1,Math.ceil(n/8));
+  rs.forEach((r,i)=>{if(i%k===0||i===n-1)g+=`<text x="${x(i).toFixed(1)}" y="${H-6}" font-size="10" fill="var(--ink-3)" text-anchor="${i===n-1?"end":"middle"}">${r.lb}</text>`;});
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="가격 차트">${g}</svg>`;
+}
+async function trdMchDraw(force){
+  const box=$("#trdMchC");if(!box||!TRD.mtsOn||!TRD.cur||!TRD.data)return;
+  if(!force&&!box.offsetParent)return;   // 안 보이면 다시 그리지 않음
+  const code=TRD.cur,Q=TRD.quote,cur=(TRD.live&&TRD.live.price)||(Q&&Q.price)||0,lines=trdMchLines(),hr=TRD.mchWin==="h";
+  let rs,note="";
+  if(hr){
+    try{rs=await trdMchHourly(code);}catch(e){box.innerHTML='<div class="faint">시간봉을 불러오지 못했습니다.</div>';return;}
+    if(TRD.cur!==code)return;
+    note=rs.length?`시간봉 · ${rs[0].d.slice(5).replace("-","/")}~${rs.at(-1).d.slice(5).replace("-","/")} · 한 시간마다 저장된 봉(장중 진행 중인 시간은 다음 저장 때 반영)`:"";
+  }else{
+    const d=trdMchDaily();rs=d?d.rs:[];
+    note=rs.length?`일봉 · ${rs[0].d.slice(5).replace("-","/")}~${rs.at(-1).lb}${d.miss?` · 시가 ${d.miss}일은 전날 종가로 표시`:""}`:"";
+  }
+  if(!rs||!rs.length){box.innerHTML='<div class="faint">차트 자료가 없습니다.</div>';$("#trdMchNote").textContent="";return;}
+  box.innerHTML=trdMchSvg(rs,lines,cur,{ma:!hr});
+  $("#trdMchLg").innerHTML=(hr?"":'<span><i style="background:var(--s1)"></i>MA5</span><span><i style="background:var(--mac2)"></i>MA20</span><span><i style="background:var(--mac1)"></i>MA60</span>')
+    +lines.map(L=>`<span><i style="background:${L.c}"></i>${L.k} ${N(Math.round(L.p))}</span>`).join("");
+  $("#trdMchNote").textContent=note;
+  {const s=$("#trdMchSub");if(s)s.textContent=trdHeld()?"보유 중 · 평단·손절·목표 표시":"매수가·손절·목표 표시";}
+}
 /* 종목상세 "가격 · 이동평균" 차트와 같은 그림(2025-09-01~, 종가·MA20·MA60·MA120, 매물대 띠, 매집 시작·고점 점) */
 function trdDrawPrice(rows){
   const rp0=rows.filter(r=>r.trade_date>=START_D),rp=rp0.length?rp0:rows;
@@ -14567,6 +14845,7 @@ function trdRenderOrder(){
     (hd?`<div class="sub" style="margin:0 0 8px">보유 중인 종목입니다 — 추가 매수분은 자동 매도 목록(보유분 계획)의 익절 단계에 비중대로 함께 걸리고, 손절도 같이 적용됩니다.${hd.plan?"":" 지금은 보유분 자동 매도가 설정되지 않았습니다."}</div>`:noAuto?`<div class="trd-wn" style="margin:0 0 8px">자동 매도가 설정되지 않았습니다 — 손절·익절을 설정하지 않으면 서버가 자동으로 팔지 않습니다</div>`:
      (!ap0.stop?`<div class="trd-wn" style="margin:0 0 8px">손절이 설정되지 않았습니다</div>`:"")+(partial?`<div class="trd-wn" style="margin:0 0 8px">익절 목록 수량 합계(${sumQ}주)가 주문 수량(${qty}주)보다 적어 나머지 ${qty-sumQ}주는 자동 익절되지 않습니다</div>`:""));
   $("#trdBtnNote").textContent=!trdDeskCfg().realOnly?"가상 주문은 실제 호가로 체결을 계산해 우리 DB에만 기록합니다. 체결되면 손절·트레일링 익절 감시가 시작됩니다(익절 주문은 미리 걸지 않음).":`실전 주문은 KIS 실제 계좌로 나갑니다. 체결은 5초마다 체결조회로 확인하고, 익절·손절 주문은 서버가 자동으로 냅니다.${st.limits&&st.limits.REAL?` 한도: 1회 ${trdFmtAmt(st.limits.REAL.order)} · 1일 ${trdFmtAmt(st.limits.REAL.day)} · ${st.limits.REAL.positions}종목`:""}`;
+  trdMtsAfter();
 }
 /* 주문가능금액: 실전은 증권사 조회값(예수금) · 가상은 가상 원금으로 계산한 값(2026-12-13 고도화 1단계) */
 function trdBuyCash(){
@@ -16665,9 +16944,9 @@ function tcBar(){
   b.classList.toggle("hide",!TSEL.size||S.curTab==="trade");
 }
 function tcSend(codes){
-  const r=trdQAdd(codes);TSEL.clear();$$(".tchk").forEach(x=>x.checked=false);tcBar();
-  if(r.cut)alert(`대기 목록은 최대 10종목입니다. 앞의 10개만 담았고 ${r.cut}개는 제외했습니다.`);
-  TRD.cur=codes.find(c=>TRD.q.includes(c))||TRD.q[0]||null;
+  const d=S.curTab==="trade"&&trdDeskCfg().realOnly?DESKS.real:DESKS.paper,r=trdQAdd(codes,d),L=TRD.qs[d.key];TSEL.clear();$$(".tchk").forEach(x=>x.checked=false);tcBar();
+  if(r.cut)alert(`대기 목록은 최대 ${r.max}종목입니다. 앞의 ${r.max}개만 담았고 ${r.cut}개는 제외했습니다.`);
+  TRD.cur=codes.find(c=>L.includes(c))||L[0]||null;
   TRD.pane="order";TRD.keepPane=true;go((S.curTab==="trade"&&trdDeskCfg().realOnly?"real":"paper")+"-order");
 }
 document.addEventListener("change",e=>{const k=e.target;if(!k.classList||!k.classList.contains("tchk"))return;
