@@ -1127,7 +1127,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 .trd-hh>div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px}
 .trd-hh .c0,.trd-hrw .c0{border-right:1px solid var(--grid);align-self:stretch;justify-content:center}
 .trd-hh .q,.trd-hrw .q{display:flex;justify-content:space-around;width:100%}
-.trd-hrw{border-bottom:1px solid var(--grid)}.trd-hrw>.r{cursor:pointer;min-height:56px}.trd-hrw.open>.r{background:var(--surface-2)}
+.trd-hrw{border-bottom:1px solid var(--grid)}.trd-hsl{padding:0 8px 7px;font-size:11px;color:var(--ink-2);cursor:pointer;line-height:1.4}.trd-hrw.open>.trd-hsl{background:var(--surface-2)}.trd-hrw .x .trd-pt{margin:4px 0 2px}.trd-hrw>.r{cursor:pointer;min-height:56px}.trd-hrw.open>.r{background:var(--surface-2)}
 .trd-hrw .c0{display:flex;flex-direction:column;gap:3px;padding:8px 6px;min-width:0}
 .trd-hrw .nm{font-weight:650;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .trd-hrw .q{font-size:12px;color:var(--ink-2)}
@@ -1458,7 +1458,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="ng" data-g="g4log"><div class="ngh" role="button" tabindex="0" aria-expanded="true">기록 · 관리</div><div class="ngi">
       <button data-v="journal">투자일지</button>
       <button data-v="review">복기</button>
-      <button data-v="perf">전략 성과</button>
+      <button data-v="perf">스윙 모의 성과</button>
       <button data-v="pushlog">알림 모음</button>
       <button data-v="seclog">보안 로그</button></div></div>
   </nav>
@@ -5983,7 +5983,7 @@ function go(v,detailCode){
   const vOrig=v;
   {const dm=DESK_V.exec(v);if(dm){const mode=DESKS[dm[1]].mode;
     if(S.tradeMode!==mode){if(S.curTab==="trade")trdStop();TRD.ps=null;trdDeskReset();}   // desk-config
-    S.tradeMode=mode;const pn=dm[2];
+    S.tradeMode=mode;const pn=dm[2];if(pn==="hold")TRD.hplan=false;
     TRD.pane=pn==="plan"?"plan":pn==="hold"?"hold":pn==="auto"?"auto":pn==="hist"?(TRD.pane==="hist"?"hist":"rep"):(TRD_ORDER_P.includes(TRD.pane)&&TRD.keepPane?TRD.pane:"order");TRD.keepPane=false;v="trade";}}
   const cur=$$("#tabs button").find(x=>x.getAttribute("aria-selected")==="true")?.dataset.v;
   let cur2=cur;if(!cur2&&!$("#v-etf").classList.contains("hide"))cur2="etf";if(!cur2&&!$("#v-ovs").classList.contains("hide"))cur2="ovs";
@@ -13888,8 +13888,8 @@ const trdNm=c=>((S.codes||[]).find(x=>x.code===c)||{}).name||c;
 /* ── 쪽 설정표(2026-11-19 화면 분리): 가상매매·실전매매의 차이는 여기에만 둔다. 화면 코드는 하나이고 이 표로 두 쪽을 띄움 ──
    새 기능을 넣을 때: 두 쪽 모두 동작하게 만들고, 한쪽에만 있어야 하는 것은 이 표에 항목을 추가(시험 test/desk-parity 가 표 밖 분기를 셈) */
 const DESKS={
-  paper:{key:"paper",mode:"VIRTUAL",label:"가상매매",short:"가상",base:"/trade/paper",ledger:"paper",side:"paper",band:"virt",limitsKey:"VIRTUAL",realOnly:false,needPin:false,acctPlus:true,mts:true},
-  real:{key:"real",mode:"REAL",label:"실전매매",short:"실전",base:"/trade/live",ledger:"live",side:"real",band:"real",limitsKey:"REAL",realOnly:true,needPin:true,acctPlus:false,mts:false},
+  paper:{key:"paper",mode:"VIRTUAL",label:"가상매매",short:"가상",base:"/trade/paper",ledger:"paper",side:"paper",band:"virt",limitsKey:"VIRTUAL",realOnly:false,needPin:false,acctPlus:true,mts:true,uni:true},
+  real:{key:"real",mode:"REAL",label:"실전매매",short:"실전",base:"/trade/live",ledger:"live",side:"real",band:"real",limitsKey:"REAL",realOnly:true,needPin:true,acctPlus:false,mts:false,uni:false},
 };
 const DESK_V=/^(paper|real)-(order|plan|hold|hist|auto)$/;
 const DESK_LEGACY={trade:"paper-order",trplan:"paper-plan",trhold:"paper-hold",trhist:"paper-hist",trauto:"paper-auto"};
@@ -14969,6 +14969,21 @@ function trdRrLine(h){
   const rs=loss!=null&&loss>=0?' · 손익비 <b class="up">손실 없음</b>':rr==null?"":` · 손익비 <b class="${rr<1?"down":""}">1 : ${N(rr,2)}</b>${rr<1?' <span class="faint">(이익이 손실보다 작음)</span>':rr>6?' <span class="faint">(목표가가 멀어 도달이 어려울 수 있음)</span>':""}`;
   return `<div class="sub num">${ls} · ${gs}${rs}</div>`;
 }
+/* 3단계(쪽 설정 uni, 2026-12-13): 매도 계획 한 덩어리 — 손익비 한 줄 + 손절·익절 단계 표 + 손절 변경 이력. 보유현황 펼침과 「매도 계획」 보기가 같은 모양을 씀 */
+const trdHplan=()=>!!TRD.hplan&&trdDeskCfg().uni;
+function trdPlanHist(pl){return pl&&pl.hist&&pl.hist.length?`<details style="margin-top:4px;font-size:12px"><summary class="faint" style="cursor:pointer">손절 변경 이력 ${pl.hist.length}건</summary>${pl.hist.slice().reverse().map(x=>`<div class="num" style="margin-top:2px;line-height:1.5"><span class="faint">${trdTm(x.t)}</span> ${x.from!=null&&x.to!=null?`${N(x.from,0)} → <b>${N(x.to,0)}원</b> · `:x.to!=null?`<b>${N(x.to,0)}원</b> · `:""}${trdEsc(x.why||"")}</div>`).join("")}</details>`:"";}
+function trdPlanBox(h,px){
+  const pl=h.plan;
+  if(!pl)return '<div class="trd-wn" style="margin-top:2px">자동 매도가 설정되지 않았습니다 — 아래 「계획 수정」에서 손절·익절을 넣으세요</div>';
+  const tr=pl.trail||2,meta=`<div class="sub num">트레일링 -${N(tr,1)}%${pl.stopped?' · <b class="down">손절 실행됨</b>':""}${pl.ratchet!==false&&(pl.ratchet||(pl.steps||[]).length)?' · <span class="faint">손절 자동 상향</span>':""}</div>`;
+  return trdRrLine(h)+`<div class="trd-pt">${TRD_PT_HEAD}${trdHeldRows(h,px).join("")||'<div class="trd-nr faint">손절·익절 없음</div>'}</div>`+meta+trdPlanHist(pl);
+}
+/* 보유 종목 줄 아래 한 줄: 손절가 · 다음 익절가 · 손절까지 남은 % (손절 없으면 빨간 글씨) */
+function trdStopLine(p,cp){
+  const nx=((p.plan&&p.plan.steps)||[]).filter(x=>(x.q||0)-(x.sold||0)>0).sort((a,b)=>a.n-b.n)[0],g=p.stop>0&&cp?(p.stop/cp-1)*100:null;
+  const gap=g==null?"":g>=0?' · <b class="down">현재가가 손절가 아래</b>':` · 손절까지 <b class="${g>-3?"down":""}">${N(-g,1)}%</b>`;
+  return `<div class="trd-hsl num" data-hrow="${p.code}">${p.stop>0?`손절 <b class="down">${N(p.stop)}</b>`:'<b class="down">손절 없음</b>'} · 다음 익절 ${nx?`<b class="up">${N(nx.p)}</b>`:'<span class="faint">없음</span>'}${gap}</div>`;
+}
 /* 매도 계획 페이지: 보유 종목별 손절·익절 단계와 상태를 한 화면에 */
 function trdRenderPlanAll(){
   const box=$("#trdPlanAll"),P=TRD.ps;if(!box)return;
@@ -15110,29 +15125,29 @@ function trdRenderHold(){
   const tPl=tEval-tBuy,tPc=tBuy?tPl/tBuy*100:0,uc=v=>v>0?"up":v<0?"down":"";
   const plus=trdDeskCfg().acctPlus,acct=plus?trdAcctHtml(P,px):"",tot=plus&&P.account?P.account.cash+tEval:tEval;
   const wt=p=>tot>0?((px(p.code)||p.avg)*p.qty)/tot*100:null;
-  const hs=plus?(TRD.hsort||"base"):"base",sk={pc:p=>{const c=px(p.code);return c?c/p.avg-1:-1e9;},pl:p=>{const c=px(p.code);return c?(c-p.avg)*p.qty:-1e15;},wt:p=>wt(p)||0}[hs];
+  const uni=trdDeskCfg().uni,hpl=trdHplan(),hs=plus?(TRD.hsort||"base"):"base",sk={sg:p=>{const c=px(p.code);return p.stop>0&&c?p.stop/c-1:1e9;},pc:p=>{const c=px(p.code);return c?c/p.avg-1:-1e9;},pl:p=>{const c=px(p.code);return c?(c-p.avg)*p.qty:-1e15;},wt:p=>wt(p)||0}[hs];
   const plist=sk?P.positions.slice().sort((a,b)=>sk(b)-sk(a)):P.positions;
-  const sortBar=plus&&P.positions.length>1?`<div class="trd-sell trd-hsort" style="margin:0 0 6px;gap:4px"><span class="faint" style="font-size:11px">정렬</span>${[["base","기본"],["pc","수익률"],["pl","평가손익"],["wt","비중"]].map(([k,t])=>`<button type="button" class="chip${hs===k?" on":""}" data-hsort="${k}">${t}</button>`).join("")}</div>`:"";
+  const sortBar=plus&&(P.positions.length>1||uni&&P.positions.length)?`<div class="trd-sell trd-hsort" style="margin:0 0 6px;gap:4px;flex-wrap:wrap"><span class="faint" style="font-size:11px">정렬</span>${[["base","기본"],["pc","수익률"],["pl","평가손익"],["wt","비중"]].concat(uni?[["sg","손절 가까운 순"]]:[]).map(([k,t])=>`<button type="button" class="chip${hs===k?" on":""}" data-hsort="${k}">${t}</button>`).join("")}${uni?`<span class="sp" style="flex:1"></span><button type="button" class="chip${hpl?" on":""}" data-hplan="1">계획 모두 펼치기</button>`:""}</div>`:"";
   const sum=P.positions.length?`<div class="trd-hs"><span>매입금액</span><b>${N(Math.round(tBuy))}</b><span>평가손익</span><b class="${uc(tPl)}">${trdSgn(Math.round(tPl))}</b>
     <span>평가금액</span><b>${N(Math.round(tEval))}</b><span>수익률(%)</span><b class="${uc(tPl)}">${tPc>0?"+":""}${N(tPc,2)}</b>
     </div>`:"";
   const rows=plist.map(p=>{
     const cp=px(p.code),pl=cp?(cp-p.avg)*p.qty:null,pc=cp?(cp/p.avg-1)*100:null,cls=uc(pl),q=TRD.hq[p.code]||{},armed=TRD.sellArm&&TRD.sellArm.code===p.code&&Date.now()-TRD.sellArm.t<4000;
-    const st=p.plan&&p.plan.steps||[],editing=!!TRD.pe[p.code],sopen=TRD.sopen===p.code||armed||q.qty||q.price,open=TRD.hopen===p.code||editing||sopen;
+    const st=p.plan&&p.plan.steps||[],editing=!!TRD.pe[p.code],sopen=TRD.sopen===p.code||armed||q.qty||q.price,open=hpl||TRD.hopen===p.code||editing||sopen;
     const pcls=cp&&p.prev?uc(cp-p.prev):cls;
     const plan=p.plan?`손절 <b class="down">${p.stop?N(p.stop):"없음"}</b>${p.plan.stopped?" · 손절 실행됨":""} · 익절 ${st.length?st.map(s=>`${N(s.p)}${s.sold?`<span class="up">✓${s.sold}</span>`:""}`).join(" / "):"없음"}`:"자동 매도 계획 없음";
     return `<div class="trd-hrw${open?" open":""}"><div class="r" data-hrow="${p.code}" role="button" tabindex="0">
       <div class="c0"><div class="nm">${auSidTag(p.sid)}${trdEsc(p.name||trdNm(p.code))}${plus&&wt(p)!=null?` <span class="faint" style="font-size:11px;font-weight:400">${N(wt(p),0)}%</span>`:""}</div><div class="q"><span>${N(p.avail??p.qty)}</span><span>${N(p.qty)}</span></div></div>
       <div class="c ${cls}"><b>${pl==null?"–":trdSgn(Math.round(pl))}</b><b>${pc==null?"–":(pc>0?"+":"")+N(pc,2)}</b></div>
       <div class="c"><b>${cp?N(cp*p.qty):"–"}</b><span>${N(Math.round(p.avg*p.qty))}</span></div>
-      <div class="c"><b class="${pcls}">${cp?N(cp):"–"}</b><span>${N(p.avg,0)}</span></div></div>
+      <div class="c"><b class="${pcls}">${cp?N(cp):"–"}</b><span>${N(p.avg,0)}</span></div></div>${uni?trdStopLine(p,cp):""}
       ${open?`<div class="x"><div class="au">${p.sid?`${auSidTag(p.sid)}<b>${trdEsc(auName(p.sid))}</b> · `:""}자동 매도 계획${p.openedAt?` <span class="faint">· 첫 매수 ${new Date(p.openedAt+9*3600e3).toISOString().slice(5,16).replace("-","/").replace("T"," ")}</span>`:""}</div>
-        <div class="au" style="font-size:12px;line-height:1.55">${trdPlanHtml(p)}</div>
+        ${uni?`<div class="au">${trdPlanBox(p,cp)}</div>`:`<div class="au" style="font-size:12px;line-height:1.55">${trdPlanHtml(p)}</div>`}
         <div class="au"><b style="font-size:12px">매수·매도 이력</b>${trdHistHtml(p)}</div>
         ${editing?trdPeHtml(p):`<div class="bt"><button type="button" class="lk" data-pe-open="${p.code}">계획 수정</button><button type="button" class="lk" data-plgo="${p.code}">주문 화면</button><span class="sp"></span><button type="button" class="b buy" data-plgo="${p.code}">매수</button><button type="button" class="b sell" data-hsell="${p.code}">매도</button></div>
         ${sopen?`<div class="trd-sell"><input data-hq="${p.code}" inputmode="numeric" placeholder="수량 ${p.avail??p.qty}" value="${q.qty||""}"><input data-hp="${p.code}" inputmode="numeric" placeholder="비우면 시장가" value="${q.price||""}"><button type="button" class="btn${armed?"":" ghost"}" data-sell="${p.code}">${armed?"한 번 더 누르면 매도":"매도 확인"}</button></div>`:""}`}</div>`:""}</div>`;
   }).join("");
-  if(P.positions.some(p=>TRD.hopen===p.code||TRD.pe[p.code]||TRD.sopen===p.code))trdLoadHrep(P);
+  if(P.positions.some(p=>hpl||TRD.hopen===p.code||TRD.pe[p.code]||TRD.sopen===p.code))trdLoadHrep(P);
   box.innerHTML=probe+acct+sum+eng+sortBar+(P.positions.length?`<div class="trd-ht"><div class="trd-hh"><div class="c0"><span>종목명</span><div class="q"><span>주문가능</span><span>보유수량</span></div></div><div class="c"><span>평가손익</span><span>수익률(%)</span></div><div class="c"><span>평가금액</span><span>매입금액</span></div><div class="c"><span>현재가</span><span>평균단가</span></div></div>${rows}</div><div class="faint" style="font-size:11px;margin-top:6px">종목을 누르면 매수·매도·계획 수정이 펼쳐집니다${plus?" · 종목명 옆 %는 총자산 대비 비중":""}</div>`
     :'<div class="faint" style="font-size:12px">보유 종목이 없습니다.</div>');
   trdRenderOrdList(P);
@@ -15227,7 +15242,7 @@ async function trdLoadAuto(silent){
 }
 /* 전략 탭 줄은 가로로 스크롤되므로 다시 그릴 때마다 맨 앞으로 돌아가지 않게: 이전 스크롤 위치를 되살리고, 고른 탭이 화면 밖이면 줄 안에서만 가운데로 옮김 */
 function auStbFix(b,x0,center){const bar=b.querySelector(".au-stb");if(!bar)return;bar.scrollLeft=x0||0;if(!center)return;const on=bar.querySelector("button.on");if(on){const r=on.getBoundingClientRect(),q=bar.getBoundingClientRect();if(r.left<q.left||r.right>q.right)bar.scrollLeft+=(r.left+r.width/2)-(q.left+q.width/2);}}
-function trdAutoRender(center){const b=$("#trdPaneAuto");if(b&&TRD.au&&TRD.aus){const x0=(b.querySelector(".au-stb")||{}).scrollLeft||0;b.innerHTML=trdAutoHtml();auStbFix(b,x0,center===true);if(TRD.auRunK)b.querySelectorAll(".au-spin").forEach(x=>{const bt=x.closest("button");if(bt){bt.disabled=true;bt.classList.add("au-run");}});}}
+function trdAutoRender(center){const b=$("#trdPaneAuto");if(b&&TRD.au&&TRD.aus){const x0=(b.querySelector(".au-stb")||{}).scrollLeft||0;b.innerHTML=trdAutoHtml();auStbFix(b,x0,center===true);if(TRD.auRunK)b.querySelectorAll(".au-spin").forEach(x=>{const bt=x.closest("button");if(bt){bt.disabled=true;bt.classList.add("au-run");}});}trdRepStratRefresh();}
 const auStrat=id=>((TRD.aus&&TRD.aus.strategies)||[]).find(s=>s.id===id);
 const auFields=kind=>((TRD.aus&&TRD.aus.schema&&TRD.aus.schema.fields)||{})[kind]||[];
 async function auPost(path,body,okText){
@@ -16128,7 +16143,7 @@ async function auJLoad(){
   const J=TRD.auJ;if(J.busy)return;J.busy=true;
   try{const r=await trdApi("/trade/auto/journal?"+(auReal()?"engine="+auJEng():"side=paper"));J.rows=r.rows||[];J.perf=r.perf||{strategies:[],combined:[]};J.missing=!!r.missing;J.err=null;}
   catch(e){J.busy=false;if(auErr(e))return;J.err=trdErrTx(e);if(J.rows===null)J.rows=null;}
-  J.busy=false;if(TRD.auTab==="journal"||TRD.auTab==="perf")trdAutoRender();
+  J.busy=false;if(TRD.auTab==="journal"||TRD.auTab==="perf"||TRD.pane==="rep")trdAutoRender();
 }
 async function auJDetail(d,s){
   const J=TRD.auJ,k=auJKey(d,s);
@@ -16325,7 +16340,7 @@ function auPerfHtml0(){
   return h+auOldHist();
 }
 function auOldHist(){
-  const A=TRD.au,H=A.history||[],TT=A.totals||{},done=TT.doneDays>0;
+  const A=TRD.au;if(!A)return "";const H=A.history||[],TT=A.totals||{},done=TT.doneDays>0;
   if(!H.length)return "";
   return `<details class="card au-rej" style="padding:10px 14px"><summary>4단계 일별 표 (일지 이전 방식 · 직접 매매가 섞일 수 있음)</summary>
     <div class="trd-sum" style="margin-top:8px">
@@ -16359,7 +16374,7 @@ function trdAutoHtml(){
     ${R&&A.engines&&A.engines.dry&&A.engines.dry.missing?`<div class="trd-halt" style="margin-top:8px">드라이런 장부 테이블이 아직 없습니다. GitHub Actions "[수시] DB 테이블·뷰 생성"에서 대상 <b>dryrun_ledger</b> 를 실행하세요. 그 전에는 드라이런 전략이 주문하지 못합니다(가상 장부로 대신 사지 않음).</div>`:""}
     ${auLiveBar()}<div class="faint" style="font-size:11px;margin-top:6px">${R?"실전매매: <b>실전</b> 전략은 실제 계좌로, <b>드라이런</b> 전략은 드라이런 장부(가상)로 주문합니다. 가상매매 전략과 같은 종목을 각자 삽니다. 스위치를 끄면 새 매수(승인 대기 포함)가 멈추고, 이미 산 종목의 손절·익절·아침 매도는 계속됩니다.":"가상매매: 가상 장부로만 주문 · 실제 주문 없음. 스위치를 끄면 새 매수만 멈추고 이미 산 종목의 손절·익절·아침 매도는 계속됩니다."}</div></div>`;
   const tab=(k,t)=>`<button type="button" data-aut="${k}"${TRD.auTab===k?' class="on"':""}>${t}</button>`;
-  return band+`<div class="trd-tabs" role="tablist">${tab("today","오늘")}${tab("strat","전략")}${tab("journal","일지")}${tab("perf","성과")}</div>`+(TRD.auTab==="strat"?auStratHtml():TRD.auTab==="journal"?auDayLogHtml():TRD.auTab==="perf"?auPerfHtml():auTodayHtml());
+  return band+`<div class="trd-tabs" role="tablist">${tab("today","오늘")}${tab("strat","전략")}${tab("journal","일지")}${trdDeskCfg().uni?'<button type="button" data-goperf="1" title="거래내역 › 성과 › 전략별로 옮겼어요">성과 ↗</button>':tab("perf","성과")}</div>`+(TRD.auTab==="strat"?auStratHtml():TRD.auTab==="journal"?auDayLogHtml():TRD.auTab==="perf"&&!trdDeskCfg().uni?auPerfHtml():auTodayHtml());
 }
 /* 지정 영역으로 부드럽게 스크롤 + 잠깐 깜빡임 */
 function auFlashTo(id){const x=document.getElementById(id);if(!x)return;x.scrollIntoView({behavior:"smooth",block:"start"});x.classList.remove("au-flash");void x.offsetWidth;x.classList.add("au-flash");setTimeout(()=>x.classList.remove("au-flash"),1800);}
@@ -16464,6 +16479,7 @@ const TRD_ORDER_P=["order","sell","mod","fills"];
 const TRD_PANE_T={order:"주식주문 · 매수",sell:"주식주문 · 매도",mod:"주식주문 · 정정/취소",fills:"주식주문 · 체결/미체결",plan:"매도 계획",auto:"자동매매",hold:"보유현황",rep:"거래내역",hist:"거래내역"};
 function trdTab(p){
   if(!TRD_PANE_T[p])p="order";
+  if(p==="plan"&&trdDeskCfg().uni){p="hold";TRD.hplan=true;TRD.hsort="sg";}   // 3단계: 「매도 계획」 = 보유현황의 계획 보기(손절 가까운 순, 모두 펼침)
   TRD.pane=p;const op=TRD_ORDER_P.includes(p),hp=p==="rep"||p==="hist";
   $$("#trdTabs button,#trdHistTabs button").forEach(b=>b.classList.toggle("on",b.dataset.tp===p));
   $("#trdTabs").classList.toggle("hide",!op);$("#trdHistTabs").classList.toggle("hide",!hp);
@@ -16472,8 +16488,9 @@ function trdTab(p){
   $("#trdPanePlan").classList.toggle("hide",p!=="plan");$("#trdPaneAuto").classList.toggle("hide",p!=="auto");{const ms=$("#trdMktStrip");if(ms){ms.classList.toggle("hide",p!=="auto");if(p==="auto")trdMktStripLoad();}}$("#trdPaneHold").classList.toggle("hide",p!=="hold");
   $("#trdPaneMod").classList.toggle("hide",p!=="mod");{const b=$("#trdBkHint");if(b)b.textContent=p==="sell"?"호가 클릭 = 매도가 입력":"호가 클릭 = 매수가 입력";}$("#trdPaneFills").classList.toggle("hide",p!=="fills");
   if(S.curTab==="trade"){wideSet(p==="plan"||p==="auto"||TRD_ORDER_P.includes(p));setPageW();setTimeout(setPageW,400);}   // 매도 계획만 넓게(표가 오른쪽으로 펼쳐짐)
-  {const h=$("#v-trade>.pg-title");if(h)h.textContent=trdDeskCfg().label+" · "+TRD_PANE_T[p];}
-  {const mv=trdDeskCfg().key+"-"+(op?"order":p==="plan"?"plan":p==="hold"?"hold":p==="auto"?"auto":"hist");$$("#tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.v===mv));if(typeof navSync==="function")navSync();}
+  {const h=$("#v-trade>.pg-title");if(h)h.textContent=trdDeskCfg().label+" · "+(p==="hold"&&trdHplan()?"매도 계획":p==="rep"&&trdDeskCfg().uni?"성과":TRD_PANE_T[p]);}
+  {const rb=$('#trdHistTabs [data-tp="rep"]');if(rb)rb.textContent=trdDeskCfg().uni?"성과":"수익률";}
+  {const mv=trdDeskCfg().key+"-"+(op?"order":p==="plan"?"plan":p==="hold"?(trdHplan()?"plan":"hold"):p==="auto"?"auto":"hist");$$("#tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.v===mv));if(typeof navSync==="function")navSync();}
   if(hp)trdLoadReport();else if(p==="auto")trdLoadAuto();else if(p==="plan")trdRenderPlanAll();else if(p==="hold"||p==="fills")trdRenderHold();else if(p==="mod")trdRenderMod();
   else if(p==="sell"){trdRenderSellPick();trdRenderSell();}
 }
@@ -16606,43 +16623,63 @@ function trdCdDetail(c,rng){
 }
 function trdPerHtml(R){
   TRD.per=TRD.per||{mode:"day",open:null};
-  const m=TRD.per.mode,D=R.daily||[],F=R.fills||[];
+  const m=TRD.per.mode,D=R.daily||[],F=R.fills||[],uni=trdDeskCfg().uni,nz=r=>uni?r.realized-(r.fee||0):r.realized,hs=r=>r.sells||uni&&r.fee;
   const g=new Map();
   for(const r of D){const k=trdPeriodKey(r.day,m),a=g.get(k)||{k,buys:0,sells:0,buyAmt:0,sellAmt:0,realized:0,costSold:0,fee:0,trades:0,wins:0};
     for(const f of ["buys","sells","buyAmt","sellAmt","realized","costSold","fee","trades","wins"])a[f]+=r[f]||0;g.set(k,a);}
   const rows=[...g.values()].sort((a,b)=>a.k<b.k?1:-1);
   const b=(k,t)=>`<button type="button" class="chip${m===k?" on":""}" data-perm="${k}">${t}</button>`;
   const won=wonN,lb=m==="day"?"날짜":m==="week"?"주":"월";
-  const body=rows.length?`<div class="tw tw-scroll"><table class="trd-cdt"><thead><tr><th class="l">${lb}</th><th>매매(승)</th><th>매수금액</th><th>매도금액</th><th>실현손익</th><th>수익률</th><th>체결(매수·매도)</th></tr></thead><tbody>${rows.map(r=>{
-    const pct=r.costSold>0?r.realized/r.costSold*100:null,open=TRD.per.open===r.k;
+  const body=rows.length?`<div class="tw tw-scroll"><table class="trd-cdt"><thead><tr><th class="l">${lb}</th><th>매매(승)</th><th>매수금액</th><th>매도금액</th><th>${uni?"순손익":"실현손익"}</th><th>수익률</th><th>체결(매수·매도)</th></tr></thead><tbody>${rows.map(r=>{
+    const pct=r.costSold>0?nz(r)/r.costSold*100:null,open=TRD.per.open===r.k;
     const fl=open?F.filter(f=>trdPeriodKey(f.day,m)===r.k).sort((a,b)=>a.ts-b.ts):[];
     const det=open?(trdFlGroup(fl).map(f=>{const sell=f.side==="sell",cost=sell&&f.realized!=null?f.amount-f.realized:0;
       return `<tr><td class="l">${m==="day"?"":trdEsc(f.day.slice(5).replace("-","/"))+" "}${auHMs(f.ts)}</td><td class="l">${auSidTag(f.sid)}${auNm(f.name,f.code)}</td><td class="l ${sell?"sds":"sdb"}">${trdEsc(trdFillWhy(f))}</td><td>${N(f.qty)}주</td><td>${N(Math.round(f.avg))}</td><td>${N(Math.round(f.amount))}</td><td class="${sell?trdCls(f.realized):""}">${sell&&f.realized!=null?trdSgn(f.realized):"–"}</td><td class="${sell?trdCls(f.realized):""}">${cost>0?trdPct(f.realized/cost*100):"–"}</td></tr>`;}).join("")||'<tr><td class="l faint" colspan="8">체결 내역이 없습니다</td></tr>'):"";
-    return `<tr class="cr${open?" open":""}" data-perk="${trdEsc(r.k)}"><td class="l"><span class="nm">${open?"▾":"▸"} ${trdEsc(trdPeriodLabel(r.k,m))}</span>${m==="day"?trdKpTag(r.k).replace("<div","<span").replace("</div>","</span>").replace('style="font-size','style="margin-left:8px;font-size'):""}</td><td>${r.trades?`${N(r.trades)}(${N(r.wins)})`:"–"}</td><td>${won(r.buyAmt)}</td><td>${won(r.sellAmt)}</td><td class="${r.sells?trdCls(r.realized):""}">${r.sells?trdSgn(r.realized):"–"}</td><td class="${r.sells?trdCls(r.realized):""}">${pct==null?"–":trdPct(pct)}</td><td>${N(r.buys)} · ${N(r.sells)}</td></tr>${open?`<tr class="cdx"><td colspan="7"><table class="trd-cdd"><thead><tr><th class="l">시각</th><th class="l">종목</th><th class="l">구분</th><th>수량</th><th>단가</th><th>금액</th><th>실현손익</th><th>수익률</th></tr></thead><tbody>${det}</tbody></table></td></tr>`:""}`;}).join("")}</tbody></table></div>`:'<div class="faint" style="font-size:12px">이 기간에 체결된 거래가 없습니다.</div>';
+    return `<tr class="cr${open?" open":""}" data-perk="${trdEsc(r.k)}"><td class="l"><span class="nm">${open?"▾":"▸"} ${trdEsc(trdPeriodLabel(r.k,m))}</span>${m==="day"?trdKpTag(r.k).replace("<div","<span").replace("</div>","</span>").replace('style="font-size','style="margin-left:8px;font-size'):""}</td><td>${r.trades?`${N(r.trades)}(${N(r.wins)})`:"–"}</td><td>${won(r.buyAmt)}</td><td>${won(r.sellAmt)}</td><td class="${hs(r)?trdCls(nz(r)):""}">${hs(r)?trdSgn(nz(r)):"–"}</td><td class="${hs(r)?trdCls(nz(r)):""}">${pct==null?"–":trdPct(pct)}</td><td>${N(r.buys)} · ${N(r.sells)}</td></tr>${open?`<tr class="cdx"><td colspan="7"><table class="trd-cdd"><thead><tr><th class="l">시각</th><th class="l">종목</th><th class="l">구분</th><th>수량</th><th>단가</th><th>금액</th><th>${uni?"실현(차감 전)":"실현손익"}</th><th>수익률</th></tr></thead><tbody>${det}</tbody></table></td></tr>`:""}`;}).join("")}</tbody></table></div>`:'<div class="faint" style="font-size:12px">이 기간에 체결된 거래가 없습니다.</div>';
   const note=F.length>=1500?'<div class="faint" style="font-size:11px;margin-top:6px">체결은 최근 1,500건까지만 펼쳐 볼 수 있어요. 기간을 좁혀 보세요.</div>':"";
-  return `<div class="card"><h3>기간별 거래내역 <span class="r" style="display:flex;gap:6px;align-items:center"><span class="faint" style="font-size:11px">원</span>${b("day","일별")}${b("week","주별")}${b("month","월별")}</span></h3>${body}<div class="faint" style="font-size:11px;margin-top:6px">위 기간 선택 안의 거래를 묶어 보여요 · 줄을 누르면 그 기간 체결이 펼쳐져요 · 수익률 = 실현손익 ÷ 판 주식의 매수원가</div>${note}</div>`;
+  return `<div class="card"><h3>기간별 거래내역 <span class="r" style="display:flex;gap:6px;align-items:center"><span class="faint" style="font-size:11px">원</span>${b("day","일별")}${b("week","주별")}${b("month","월별")}</span></h3>${body}<div class="faint" style="font-size:11px;margin-top:6px">위 기간 선택 안의 거래를 묶어 보여요 · 줄을 누르면 그 기간 체결이 펼쳐져요 · ${uni?"순손익 = 실현손익 − 그 기간 수수료·세금(매수 포함) · 수익률 = 순손익 ÷ 판 주식의 매수원가":"수익률 = 실현손익 ÷ 판 주식의 매수원가"}</div>${note}</div>`;
 }
 function trdRenderReport(){
   const R=TRD.rep,P=TRD.repP;if(!R)return;
   const S2=R.summary,T=R.stats,SL=R.slippage;
   const card=(k,v,c)=>`<div><div class="k">${k}</div><div class="v ${c||""}">${v}</div></div>`;
-  $("#trdPaneRep").innerHTML=trdPerBar(P)+trdEqCard()+`
-    <div class="card"><h3>기간 요약 <span class="r faint" style="font-size:11px">수수료·세금 차감 전</span></h3><div class="trd-sum">
+  const sumC=`<div class="card"><h3>기간 요약 <span class="r faint" style="font-size:11px">수수료·세금 차감 전</span></h3><div class="trd-sum">
       ${card("실현손익",trdWon(S2.realized),trdCls(S2.realized))}${card("평가손익(지금 보유)",trdWon(S2.unrealized),trdCls(S2.unrealized))}${card("합계",trdWon(S2.total),trdCls(S2.total))}
       ${card("실현 수익률",trdPct(S2.retPct),trdCls(S2.retPct))}${card("같은 기간 코스피",trdPct(S2.kospiPct),trdCls(S2.kospiPct))}${card("매수 / 매도",trdFmtAmt(S2.buyAmt)+" / "+trdFmtAmt(S2.sellAmt))}${trdDeskCfg().acctPlus&&S2.fee?card("실현손익(수수료·세금 뒤)",trdWon(S2.realized-S2.fee),trdCls(S2.realized-S2.fee)):""}</div>
-      <div class="faint" style="font-size:11px;margin-top:6px">실현 수익률 = 실현손익 ÷ 판 주식의 매수원가 · 체결 ${N(S2.fills)}건${S2.fee?` · 수수료·세금 설정분 ${trdFmtAmt(S2.fee)}`:""}</div></div>
-    ${trdPerHtml(R)}
-    <div class="card"><h3>월별 손익</h3>${trdMonthChart(R.monthly)}</div>
-    <div class="card"><h3>매매 통계 <span class="r faint" style="font-size:11px">보유 0→0 을 한 번으로</span></h3><div class="trd-sum">
+      <div class="faint" style="font-size:11px;margin-top:6px">실현 수익률 = 실현손익 ÷ 판 주식의 매수원가 · 체결 ${N(S2.fills)}건${S2.fee?` · 수수료·세금 설정분 ${trdFmtAmt(S2.fee)}`:""}</div></div>`;
+  const statC=`<div class="card"><h3>매매 통계 <span class="r faint" style="font-size:11px">보유 0→0 을 한 번으로</span></h3><div class="trd-sum">
       ${card("매매 횟수",N(T.trades))}${card("승률",T.winRate==null?"–":N(T.winRate,1)+"%")}${card("평균 이익",trdWon(T.avgWin),"up")}${card("평균 손실",trdWon(T.avgLoss),"down")}
-      ${card("손익비",T.payoff==null?"–":N(T.payoff,2)+" : 1",T.payoff!=null&&T.payoff<2?"down":"")}${card("손절로 끝난 비율",T.stopRate==null?"–":N(T.stopRate,1)+"%")}${card("평균 보유",T.avgHoldDays==null?"–":N(T.avgHoldDays,1)+"일")}</div></div>
-    ${trdCodeCard(R)}${trdStratCard(R)}
-    <div class="card"><h3>체결 품질 <span class="r faint" style="font-size:11px">가상 체결 검증용</span></h3>${SL.rows.length?`<table class="trd-tb"><thead><tr><th>구분</th><th>주문</th><th>평균 불리</th><th>최대</th><th>금액</th></tr></thead><tbody>${SL.rows.map(x=>`<tr><td>${x.kind}</td><td>${N(x.orders)}</td><td>${N(x.avgPct,2)}%</td><td>${N(x.worstPct,2)}%</td><td>${trdFmtAmt(x.krw)}</td></tr>`).join("")}</tbody></table>`:'<div class="faint" style="font-size:12px">시장가·손절 체결이 아직 없습니다.</div>'}
+      ${card("손익비",T.payoff==null?"–":N(T.payoff,2)+" : 1",T.payoff!=null&&T.payoff<2?"down":"")}${card("손절로 끝난 비율",T.stopRate==null?"–":N(T.stopRate,1)+"%")}${card("평균 보유",T.avgHoldDays==null?"–":N(T.avgHoldDays,1)+"일")}</div></div>`;
+  const qualC=`<div class="card"><h3>체결 품질 <span class="r faint" style="font-size:11px">가상 체결 검증용</span></h3>${SL.rows.length?`<table class="trd-tb"><thead><tr><th>구분</th><th>주문</th><th>평균 불리</th><th>최대</th><th>금액</th></tr></thead><tbody>${SL.rows.map(x=>`<tr><td>${x.kind}</td><td>${N(x.orders)}</td><td>${N(x.avgPct,2)}%</td><td>${N(x.worstPct,2)}%</td><td>${trdFmtAmt(x.krw)}</td></tr>`).join("")}</tbody></table>`:'<div class="faint" style="font-size:12px">시장가·손절 체결이 아직 없습니다.</div>'}
       <div class="faint" style="font-size:11px;margin-top:6px">지정가 체결률 ${SL.limitFillRate==null?"–":N(SL.limitFillRate,1)+"%"} · 지정가 첫 체결까지 평균 ${SL.limitDelayMin==null?"–":N(SL.limitDelayMin,1)+"분"}<br>불리 = 시장가는 주문 순간 상대 1호가, 손절은 손절가보다 나쁘게 체결된 정도. 6단계 실전과 비교해 시뮬레이터 정확도를 확인합니다.</div></div>`+(R.shadow?`<div class="card"><h3>가상 대비 실제 체결 <span class="r faint" style="font-size:11px">같은 순간 호가로 계산한 가상 체결가와 비교</span></h3><div class="trd-sum"><div><div class="k">비교한 주문(시장가·손절)</div><div class="v">${N(R.shadow.orders)}</div></div><div><div class="k">실제가 더 불리한 정도(평균)</div><div class="v ${R.shadow.avgDiffPct>0?"down":""}">${R.shadow.avgDiffPct==null?"–":N(R.shadow.avgDiffPct,2)+"%"}</div></div></div><div class="faint" style="font-size:11px;margin-top:6px">0%에 가까울수록 가상매매 결과를 실전과 같다고 볼 수 있습니다. 양수면 실제 체결이 가상보다 나빴다는 뜻입니다.</div></div>`:"");
+  if(trdDeskCfg().uni)trdRenderRepUni(R,P,statC,qualC);
+  else $("#trdPaneRep").innerHTML=trdPerBar(P)+trdEqCard()+sumC+trdPerHtml(R)+`<div class="card"><h3>월별 손익</h3>${trdMonthChart(R.monthly)}</div>`+statC+trdCodeCard(R)+trdStratCard(R)+qualC;
   const rj=R.rejects||[];
   $("#trdPaneHist").innerHTML=trdPerBar(P)+`
     <div class="card"><h3>주문 내역 <span class="r faint" style="font-size:11px">${N(R.orders.length)}건</span><button type="button" class="chip" data-csv="1" style="margin-left:auto">CSV 내려받기</button></h3>${R.orders.length?`<div class="trd-ht trd-ord"><div class="trd-hh"><div class="c0"><span>종목명</span><div class="q"><span>구분</span><span>시각</span></div></div><div class="c"><span>주문수량</span><span>체결수량</span></div><div class="c"><span>주문가</span><span>체결가</span></div><div class="c"><span>상태</span><span>구분(출처)</span></div></div>${R.orders.map(o=>{const d=new Date(o.ts),tm=`${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`,stc=o.status==="filled"?"":o.status==="partial"?"":"dim";return `<div class="trd-hrw ro"><div class="r"><div class="c0"><div class="nm">${auSidTag(o.sid)}${auNm(o.name||trdNm(o.code),o.code)}</div><div class="q"><span class="${o.side==="buy"?"up":"down"}"><b>${o.side==="buy"?"매수":"매도"}</b></span><span>${tm}</span></div></div><div class="c"><b>${N(o.qty)}</b><span>${N(o.filled)}</span></div><div class="c"><b>${o.type==="market"?"시장가":N(o.price)}</b><span>${o.avg?N(o.avg,0):"–"}</span></div><div class="c"><b class="${stc}">${TRD_ST[o.status]||o.status}</b><span class="faint">${trdEsc(o.source||"")}${o.note&&TRD_NOTE[o.note]?" · "+TRD_NOTE[o.note]:""}</span></div></div></div>`;}).join("")}</div>`:'<div class="faint" style="font-size:12px">이 기간 주문이 없습니다.</div>'}</div>
     <div class="card"><h3>거부된 요청</h3>${rj.length?rj.map(x=>`<div class="trd-hr"><div class="top"><span>${x.code?auNm(trdNm(x.code),x.code):""} ${x.side==="buy"?"매수":x.side==="sell"?"매도":""} ${x.qty?N(x.qty)+"주":""}</span><span class="faint" style="font-size:12px">${new Date(x.ts).toLocaleString("ko-KR",{hour12:false})}</span></div><div class="sub down">${trdEsc(TRD_ERR[x.error]||x.error||"")}</div></div>`).join(""):'<div class="faint" style="font-size:12px">거부된 요청이 없습니다.</div>'}</div>`;
+}
+/* 3단계(쪽 설정 uni): 거래내역 › 성과 — 계좌 · 전략별 · 매매 통계. 계좌 탭 숫자는 모두 수수료·세금 뒤 순손익, 전략별은 자동매매 일지 기준 */
+function trdMonNet(R){const m=new Map();for(const r of R.daily||[]){const k=String(r.day).slice(0,7);m.set(k,(m.get(k)||0)+(r.realized||0)-(r.fee||0));}let c=0;return [...m.keys()].sort().map(k=>{c+=m.get(k);return {month:k,realized:Math.round(m.get(k)),cum:Math.round(c)};});}
+function trdRepTabs(){const t=TRD.repTab||"acct",b=(k,x)=>`<button type="button" role="tab" data-rept="${k}"${t===k?' class="on"':""}>${x}</button>`;return `<div class="trd-tabs" role="tablist" style="margin-bottom:10px">${b("acct","계좌")}${b("strat","전략별")}${b("stats","매매 통계")}</div>`;}
+function trdRepStratHtml(){
+  const note='<div class="faint" style="font-size:11px;margin:0 4px 8px;line-height:1.55">자동매매 일지 기준이에요. 들고 있는 종목은 그날 종가로 평가한 손익까지 넣어서, 계좌 탭의 순손익(판 것만)과 다를 수 있어요. 예전 스윙 모의 전략(추세추종·종가베팅·AI추천)은 <button type="button" class="lk" data-goswing="1">스윙 모의 성과</button>에서 따로 봐요.</div>';
+  auSideReset();const J=TRD.auJ;if(J.rows===null&&!J.err&&!J.missing&&!J.busy)auJLoad();
+  if(!TRD.au&&!TRD.auBusy)trdLoadAuto(true).catch(()=>{});   // 예전 일별 표(4단계)용 — 없어도 성과는 보임
+  return note+auPerfHtml();
+}
+function trdRepStratRefresh(){const b=$("#trdRepStrat");if(b&&TRD.pane==="rep"&&(TRD.repTab||"acct")==="strat"&&trdDeskCfg().uni)b.innerHTML=trdRepStratHtml();}
+function trdRenderRepUni(R,P,statC,qualC){
+  const box=$("#trdPaneRep"),t=TRD.repTab||"acct";
+  if(t==="strat"){box.innerHTML=trdRepTabs()+`<div id="trdRepStrat">${trdRepStratHtml()}</div>`;return;}
+  if(t==="stats"){box.innerHTML=trdRepTabs()+trdPerBar(P)+statC+trdCodeCard(R)+trdStratCard(R)+qualC;return;}
+  const S2=R.summary,D=R.daily||[],fee=S2.fee||0,net=S2.realized-fee,cs=D.reduce((a,r)=>a+(r.costSold||0),0),np=cs>0?net/cs*100:null;
+  const card=(k,v,c)=>`<div><div class="k">${k}</div><div class="v ${c||""}">${v}</div></div>`;
+  box.innerHTML=trdRepTabs()+trdPerBar(P)+trdEqCard()+`<div class="card"><h3>기간 요약 <span class="r faint" style="font-size:11px">수수료·세금 뒤</span></h3><div class="trd-sum">
+      ${card("순손익",trdWon(net),trdCls(net))}${card("평가손익(지금 보유)",trdWon(S2.unrealized),trdCls(S2.unrealized))}${card("합계",trdWon(net+(S2.unrealized||0)),trdCls(net+(S2.unrealized||0)))}
+      ${card("순수익률",trdPct(np),trdCls(np))}${card("같은 기간 코스피",trdPct(S2.kospiPct),trdCls(S2.kospiPct))}${card("매수 / 매도",trdFmtAmt(S2.buyAmt)+" / "+trdFmtAmt(S2.sellAmt))}</div>
+      <div class="faint" style="font-size:11px;margin-top:6px">순손익 = 실현손익 ${trdWon(S2.realized)} − 수수료·세금 ${trdFmtAmt(fee)}원 · 순수익률 = 순손익 ÷ 판 주식의 매수원가 · 평가손익은 팔 때 드는 비용을 빼기 전 · 체결 ${N(S2.fills)}건</div></div>`
+    +trdPerHtml(R)+`<div class="card"><h3>월별 손익 <span class="r faint" style="font-size:11px">수수료·세금 뒤</span></h3>${trdMonthChart(trdMonNet(R))}</div>`;
 }
 function trdCsv(){
   const R=TRD.rep;if(!R)return;
@@ -16865,7 +16902,11 @@ document.addEventListener("click",e=>{
   if(t.closest("[data-gomod]"))return trdTab("mod");
   if(t.closest("[data-dupno]")){TRD.dup=null;return trdRenderOrder();}
   if(t.closest("[data-dupgo]")){if(TRD.ordering)return;TRD.dup=null;return trdSubmitBuy("c"+Date.now().toString(36)+Math.random().toString(36).slice(2,8),true);}
-  if(t.closest("#trdPaneAuto")&&auClick(t))return;
+  if(t.closest("#trdPaneAuto,#trdRepStrat")&&auClick(t))return;
+  if((el=t.closest("[data-rept]"))){TRD.repTab=el.dataset.rept;trdRenderReport();if(TRD.repTab==="strat")window.scrollTo(0,0);return;}
+  if(t.closest("[data-goperf]")){TRD.repTab="strat";trdTab("rep");window.scrollTo(0,0);return;}
+  if(t.closest("[data-goswing]"))return go("perf");
+  if(t.closest("[data-hplan]")){TRD.hplan=!TRD.hplan;if(TRD.hplan)TRD.hsort="sg";trdRenderHold();{const h=$("#v-trade>.pg-title");if(h)h.textContent=trdDeskCfg().label+" · "+(trdHplan()?"매도 계획":TRD_PANE_T.hold);}const mv=trdDeskCfg().key+"-"+(trdHplan()?"plan":"hold");$$("#tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.v===mv));if(typeof navSync==="function")navSync();return;}
   if((el=t.closest("a.au-nm"))){return go("detail",el.dataset.code);}   // 거래내역(수익률·주문·체결) 종목명 → 종목상세
   if((el=t.closest("[data-tp]")))return trdTab(el.dataset.tp);
   if((el=t.closest("[data-plgo]"))){const c=el.dataset.plgo;trdQAdd([c]);TRD.cur=c;trdRenderQ();trdTab("order");trdSelect(c);window.scrollTo(0,0);return;}
