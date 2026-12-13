@@ -14,6 +14,7 @@
 const crypto = require('crypto');
 const { createPaper } = require('./paper');
 const { createEquity } = require('./paper-equity');
+const { createWatch } = require('./paper-watch');
 const { createLive } = require('./live');
 const SES = require('./session');
 const { createKisOrder } = require('./kis-order');
@@ -553,6 +554,8 @@ function createTrade(deps = {}) {
   /* 가상 계좌 자산 추이(1단계): 장중이면 보유 종목 현재가를 오늘 값으로 */
   const paperEquity = paper ? createEquity({ sbGet: deps.sbGet, now, capital: numEnv(env.PAPER_CAPITAL, 30000000), table: 'paper',
     livePx: async () => { const s = await paper.state(); if (!s.ok || !s.market || !s.market.open) return null; const m = {}; for (const p of s.positions) if (p.last > 0) m[p.code] = p.last; return m; } }) : null;
+  /* 가상 관심종목(2단계): auto_config 'paper_watch' 한 줄 — 휴대폰·PC 공용, 20종목 */
+  const paperWatch = paper ? createWatch({ sbGet: deps.sbGet, sbWrite: deps.sbWrite, now }) : null;
   if (paper && !deps.skipLoop) paper.start();
   /* ── 드라이런 장부(2026-11-19, 실전매매 자동매매): 가상과 같은 체결 시뮬레이터를 별도 테이블(dry_*)로 하나 더 띄움.
      드라이런 전략의 주문만 여기로 온다 — 가상 전략과 같은 종목을 각자 보유할 수 있게(가상 엔진은 종목당 보유 1개).
@@ -697,6 +700,11 @@ function createTrade(deps = {}) {
     if (path === '/trade/paper/equity' && req.method === 'GET') {   // 가상 계좌 자산 추이·최대 낙폭·코스피 비교(1단계)
       if (!paperEquity) return json(res, 503, { ok: false, error: 'paper unavailable' });
       const r = await paperEquity();
+      return json(res, r.ok ? 200 : (r.status || 500), r);
+    }
+    if (path === '/trade/paper/watch' && req.method === 'GET') {   // 가상 관심종목 목록(2단계)
+      if (!paperWatch) return json(res, 503, { ok: false, error: 'paper unavailable' });
+      const r = await paperWatch.get();
       return json(res, r.ok ? 200 : (r.status || 500), r);
     }
     if (path === '/trade/auto/state' && req.method === 'GET') {   // 자동매매 카드: 설정·오늘 후보·보유·일별 성과 — 세션 필요. ?side=real 이면 실전매매(드라이런·실전 전략)
@@ -960,6 +968,11 @@ function createTrade(deps = {}) {
       const r = await autoRef.applySource(String(body.id || ''), 'site', { pinOk, confirm: body.confirm === true }).catch(e => ({ ok: false, status: 502, error: String((e && e.message) || e).slice(0, 200) }));
       audit(r.ok ? 'auto_source_apply' : 'auto_source_reject', !!r.ok, { id: body.id, from: r.from, changed: (r.applied || []).map(c => c.key).slice(0, 30), error: r.error }, req, 'VIRTUAL');
       return json(res, r.ok ? 200 : (r.status || 400), r.ok ? r : { ok: false, error: r.error, errs: r.errs, needPin: r.needPin || undefined, needConfirm: r.needConfirm || undefined, warnings: r.warnings || undefined });
+    }
+    if (path === '/trade/paper/watch') {   // 가상 관심종목 저장(2단계): 목록 전체를 받아 통째로 바꿈(최대 20)
+      if (!paperWatch) return json(res, 503, { ok: false, error: 'paper unavailable' });
+      const r = await paperWatch.set(body.codes);
+      return json(res, r.ok ? 200 : (r.status || 400), r);
     }
     if (path === '/trade/paper/plan') {
       if (!paper) return json(res, 503, { ok: false, error: 'paper unavailable' });
