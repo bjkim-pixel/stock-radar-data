@@ -498,6 +498,25 @@ function createPaper(deps) {
   const pubFill = f => ({ sid: orderSid(orders.get(f.orderId)), id: f.id, ts: f.ts, orderId: f.orderId, code: f.code, side: f.side, price: f.price, qty: f.qty, amount: f.amount, fee: f.fee, realized: f.realized, reason: f.reason });
   const pubPos = p => ({ sid: planSid(p), code: p.code, name: p.name, qty: p.qty, avg: p.avg, openedAt: p.openedAt || null, plan: p.plan, stop: stopOf(p), last: (lastPx.get(p.code) || {}).price || null, dayHigh: p.highSeen || null, dayLow: p.lowSeen || null,
     avail: p.qty - remainOf(openFor(p.code, o => o.side === 'sell' && !isTp(o))) });
+  /* ── 가상 계좌(2026-12-13, 고도화 1단계): 원금(표시용, 주문 한도 아님)이 있을 때만. 예수금 = 원금 + Σ매도(금액−수수료) − Σ매수(금액+수수료)
+     어제까지 체결 합계는 DB에서 10분마다 다시 읽고(수수료 재계산 반영), 오늘 체결은 메모리에서 더함 ── */
+  let ledger = null;
+  const netOf = (side, amount, fee) => side === 'buy' ? -(amount + fee) : (amount - fee);
+  async function account(since) {
+    if (!(deps.capital > 0)) return null;
+    const day = kst().day;
+    if (!ledger || ledger.day !== day || now() - ledger.at > 600000) {
+      try {
+        const rows = await deps.sbGet(`${TB.fills}?select=side,amount,fee&ts=lt.${encodeURIComponent(new Date(since).toISOString())}&limit=50000`);
+        ledger = { day, at: now(), net: rows.reduce((a, r) => a + netOf(r.side, +r.amount || 0, +r.fee || 0), 0), n: rows.length };
+      } catch (e) { if (!ledger) return null; }
+    }
+    const todayNet = fills.filter(f => f.ts >= since).reduce((a, f) => a + netOf(f.side, f.amount, f.fee || 0), 0);
+    const cash = deps.capital + ledger.net + todayNet;
+    let reserved = 0;   // 미체결 매수(남은 수량 × 주문가, 시장가는 기준가) + 매수 수수료
+    for (const o of orders.values()) if (isOpen(o) && o.side === 'buy') reserved += (o.price || o.refPrice || o.avg || 0) * (o.qty - o.filled) * (1 + fees.buy / 100);
+    return { capital: deps.capital, cash: Math.round(cash), orderable: Math.round(cash - reserved), reserved: Math.round(reserved), fees: { buy: fees.buy, sell: fees.sell } };
+  }
   async function state() {
     if (!(await init())) return bad(503, missing ? `${PFX} tables missing` : `${PFX} store unavailable`);
     const since = Date.parse(dayStartIso());
@@ -511,6 +530,7 @@ function createPaper(deps) {
       orders: list.map(pubOrder), fills: todayFills.slice(0, 80).map(pubFill),
       dayBuyKrw: Math.round(dayBuyKrw()), realizedToday: Math.round(todayFills.reduce((a, f) => a + (f.realized || 0), 0)),
       limits: deps.limits || null,
+      ...(deps.capital > 0 ? { account: await account(since) } : {}),
     };
   }
 
@@ -640,7 +660,7 @@ function createPaper(deps) {
   /* 외부 감시(/health/engine)용: 감시 루프가 마지막으로 돈 시각 등 */
   function health() { const t = kst(); return { enabled: !!deps.enabled(), lastTick: hb.lastTick || 0, running: !!timer, inSession: inSession(t), closedToday: hb.closedDay === t.day, missing: !!missing, swept: !deps.enabled() || !inSession(t) || hb.closedDay === t.day || hb.sweptAt > 0 || (!!missing && !positions.size) }; }
   /* 주문 권한을 새로 얻었을 때(배포로 인스턴스가 바뀜): 그 사이 다른 인스턴스가 바꾼 기록을 다시 읽도록 */
-  function reload() { loaded = false; hb.sweptAt = 0; }
+  function reload() { loaded = false; hb.sweptAt = 0; ledger = null; }
 
   return { health, reload, setPreHold: fn => { preHold = typeof fn === 'function' ? fn : null; }, place, cancel, modify, editPlan, state, report, tick, start, stop, init, watchLines, kick, heldCodes: () => { const s = heldCodes(); for (const o of orders.values()) if (isOpen(o)) s.add(o.code); return s; }, _orders: orders, _positions: positions, _dirty: dirty };
 }

@@ -13,6 +13,7 @@
    ════════════════════════════════════════════════════════════════════════ */
 const crypto = require('crypto');
 const { createPaper } = require('./paper');
+const { createEquity } = require('./paper-equity');
 const { createLive } = require('./live');
 const SES = require('./session');
 const { createKisOrder } = require('./kis-order');
@@ -546,8 +547,12 @@ function createTrade(deps = {}) {
       now, sbGet: deps.sbGet, sbWrite: deps.sbWrite, getQuote, guard, alert, isOpenDay,
       checkLimits: x => checkLimits(cfg.limits, x), limits: cfg.limits.VIRTUAL, enabled: () => cfg.enabled, authority: hasAuthority,
       fees: { buy: numEnv(env.PAPER_FEE_BUY_PCT, 0), sell: numEnv(env.PAPER_FEE_SELL_PCT, 0) }, ...extOpts,
+      capital: numEnv(env.PAPER_CAPITAL, 30000000),   // 가상 원금(2026-12-13): 예수금·총자산·계좌 수익률 표시용 — 주문 한도로 쓰지 않음(0 이면 끔)
     })
     : null;
+  /* 가상 계좌 자산 추이(1단계): 장중이면 보유 종목 현재가를 오늘 값으로 */
+  const paperEquity = paper ? createEquity({ sbGet: deps.sbGet, now, capital: numEnv(env.PAPER_CAPITAL, 30000000), table: 'paper',
+    livePx: async () => { const s = await paper.state(); if (!s.ok || !s.market || !s.market.open) return null; const m = {}; for (const p of s.positions) if (p.last > 0) m[p.code] = p.last; return m; } }) : null;
   if (paper && !deps.skipLoop) paper.start();
   /* ── 드라이런 장부(2026-11-19, 실전매매 자동매매): 가상과 같은 체결 시뮬레이터를 별도 테이블(dry_*)로 하나 더 띄움.
      드라이런 전략의 주문만 여기로 온다 — 가상 전략과 같은 종목을 각자 보유할 수 있게(가상 엔진은 종목당 보유 1개).
@@ -687,6 +692,11 @@ function createTrade(deps = {}) {
       if (!paper) return json(res, 503, { ok: false, error: 'paper unavailable' });
       const sp = new URL(req.url, 'http://x').searchParams;
       const r = await paper.report(sp.get('from') || null, sp.get('to') || null);
+      return json(res, r.ok ? 200 : (r.status || 500), r);
+    }
+    if (path === '/trade/paper/equity' && req.method === 'GET') {   // 가상 계좌 자산 추이·최대 낙폭·코스피 비교(1단계)
+      if (!paperEquity) return json(res, 503, { ok: false, error: 'paper unavailable' });
+      const r = await paperEquity();
       return json(res, r.ok ? 200 : (r.status || 500), r);
     }
     if (path === '/trade/auto/state' && req.method === 'GET') {   // 자동매매 카드: 설정·오늘 후보·보유·일별 성과 — 세션 필요. ?side=real 이면 실전매매(드라이런·실전 전략)

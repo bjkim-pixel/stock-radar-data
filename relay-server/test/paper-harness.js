@@ -26,6 +26,7 @@ function fakeDb() {
       const st = p.get('status'); if (st) { const set = st.replace(/^in\.\(|\)$/g, '').split(','); rows = rows.filter(r => set.includes(r.status)); }
       const ca = p.get('created_at'); if (ca) rows = rows.filter(r => Date.parse(r.created_at) >= Date.parse(ca.replace('gte.', '')));
       const ts = p.get('ts'); if (ts && ts.startsWith('gte.')) rows = rows.filter(r => Date.parse(r.ts) >= Date.parse(ts.slice(4)));
+      if (ts && ts.startsWith('lt.')) rows = rows.filter(r => Date.parse(r.ts) < Date.parse(ts.slice(3)));
       const kd = p.get('kind'); if (kd) { const set = kd.replace(/^in\.\(|\)$/g, '').split(','); rows = rows.filter(r => set.includes(r.kind)); }
       return JSON.parse(JSON.stringify(rows));
     },
