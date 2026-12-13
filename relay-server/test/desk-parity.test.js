@@ -44,3 +44,13 @@ test('④ 주문 주소는 trdBase() 로만 — 실전 전용 조회·스위치�
     assert.ok(REAL_ONLY[ep], `실전 주문 주소를 직접 씀: /trade/live/${ep} — trdBase() 사용(실전 전용이면 REAL_ONLY 에 이유와 함께)`);
   }
 });
+
+test('⑤ 실전 계좌 상자(acctBox)는 화면만 — 실전 주문가능 금액은 증권사 조회값 그대로(가상 원금 계산 안 씀)', () => {
+  const m = /const DESKS=\{([\s\S]*?)\n\};/.exec(html);
+  const real = /\breal:\{([^}]*)\}/.exec(m[1])[1];
+  assert.match(real, /acctPlus:false/, '실전에 가상 원금 계산(acctPlus)을 켜면 수량 버튼 금액이 바뀜');
+  const f = /function trdBuyCash\(\)\{([\s\S]*?)\n\}/.exec(html);
+  assert.ok(f, 'trdBuyCash');
+  assert.doesNotMatch(f[1], /acctBox/, '주문가능 금액 계산은 acctBox 와 무관해야 함');
+  assert.match(f[1], /A\.buyable\.cash/, '실전은 증권사 주문가능 조회값');
+});
