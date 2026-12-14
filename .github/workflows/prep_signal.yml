@@ -1,0 +1,33 @@
+name: "[기록] 준비 신호(주식무게수 신기록·시총 1000억~2조) 가상 추적(주문 없음) | 평일 18:50·20:50 KST · 수동 | 2027-02-13까지"
+# 423_prep_signal.py: 일봉이 다 들어온 뒤 6/1 이후 신호와 시장·업종 대비 수익을 prep_signal 에 다시 계산해 덮어씀. 매매·엔진과 무관.
+# 4주 추적 = 2026-12-15 ~ 2027-01-09 신호, 20거래일 결과는 2월 초에 다 나옴 → 2027-02-13 뒤 이 워크플로 정리
+on:
+  workflow_dispatch:
+    inputs:
+      check:
+        description: "분석 숫자(6/1~9/9, 9/10~11/12, 11/13~) 재현도 출력"
+        type: boolean
+        default: false
+  schedule:
+    - cron: '50 9 * * 1-5'    # 18:50 KST
+    - cron: '50 11 * * 1-5'   # 20:50 KST
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install psycopg2-binary
+      - run: python 423_prep_signal.py ${{ inputs.check && '--check' || '' }}
+      - name: Publish report
+        if: always()
+        uses: ./.github/actions/publish-report
+        with:
+          branch: prep-signal-report
+          file: prep_signal.md

@@ -1388,6 +1388,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 .eh-mx td.l,.eh-mx th.l{position:sticky;left:0;background:var(--surface);z-index:2;text-align:left;min-width:96px}
 .mw-flow{font-size:13px;margin:2px 0 8px}.mw-flow b{color:var(--faint)}.mw-b{display:inline-block;font-size:10px;font-weight:700;border-radius:4px;padding:1px 6px;color:#fff;margin-right:2px}.mw-01{background:#d9a406}.mw-02{background:#e8761f}.mw-03{background:#d92d3a}.mw-so{background:#7a4fd6}.mw-st{background:#555}.mw-vi{background:#1d7fd8}.mw-sum{font-size:12px;margin:4px 0}.mw-t td,.mw-t th{padding:7px 6px;font-size:12px}.mw-r{cursor:pointer}.mw-x>td{background:var(--sur2,#f4f4f4);padding:8px 10px!important}.mw-fh{font-weight:700;font-size:12px;margin:2px 0 5px}.mw-ft{width:100%;font-size:12px;border-collapse:collapse}.mw-ft td,.mw-ft th{padding:3px 6px;text-align:left}.mw-crit{margin-top:10px;font-size:12px}.mw-ct p{margin:6px 0;line-height:1.55}
 .rv-ct td,.rv-ct th{white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere;vertical-align:top;padding:5px 4px}
+.psgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pssc{border:1px solid var(--line,#e3e3e3);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.6}.pslb{font-weight:700;margin-bottom:2px}.pstbl{font-size:12px}.pstbl td.warn{color:#b26b00}@media(max-width:560px){.psgrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -2323,6 +2324,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 </section>
 <section id="v-wtgap" class="hide">
   <div style="margin-top:16px"></div>
+  <div class="qf seg" id="tdWgTab" style="margin-top:4px"><button class="fchip" data-v="wg" aria-pressed="true">종합</button><button class="fchip" data-v="ps" aria-pressed="false">준비 신호</button></div>
   <div class="card" id="tdWgCard" style="margin-top:12px"><h3>무게수 · 종가베팅 종합 <span class="r" id="tdWgSub"></span></h3>
     <div class="qf-group"><div class="qf-lb">기간</div><div class="qf seg" id="tdWgPer">
       <button class="fchip" data-v="183">6개월</button><button class="fchip" data-v="92">3개월</button><button class="fchip" data-v="62">2개월</button><button class="fchip" data-v="31" aria-pressed="true">1개월</button><button class="fchip" data-v="14">2주</button><button class="fchip" data-v="7">1주</button></div></div>
@@ -2334,6 +2336,13 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="tw scrlike" id="tdWgWrap" style="margin-top:10px"><table><thead></thead><tbody id="tdWgBody"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
     <div id="tdWgCards" class="trcards hide" style="margin-top:10px"></div>
     <div class="note">한 종목이 위에서 아래로 <b>날짜순</b>(과거 → 최근)으로 이어집니다. <b>주식무게수</b> = 무게/주식수(그날 외국인+기관 순매수 ÷ 상장주식수)가 그 종목 전체 이력(2025-09~)에서 가장 컸던 날(1위)·두 번째로 컸던 날(2위) 중 선택 기간 안에 있는 날(종목 차트의 ①·② 표시와 같은 기준, 주식무게수 종목 페이지와 같은 규칙), <b>종가베팅(시가갭)</b> = 전 거래일 종가 대비 다음 거래일 시가가 기준 이상 오른 날 중 선택 기간 안에서 1위·2위인 날입니다. <b>첫 신호 후</b> = 그 종목의 첫 신호일로부터 며칠 뒤인지(달력일). 두 신호가 모두 있는 종목(<b>두 신호 겹침</b>)을 먼저 보여줍니다. 어떤 신호가 먼저 나오고 며칠 뒤 다른 신호가 따라오는지 비교해 보세요. 차트 카드 보기는 종목 추세 카드 아래 한 줄에 같은 흐름을 적습니다. 투자 권유가 아니며 참고용입니다.</div>
+  </div>
+  <div class="card hide" id="tdPsCard" style="margin-top:12px"><h3>준비 신호 기록 <span class="r" id="tdPsSub"></span></h3>
+    <div class="qf-group"><div class="qf-lb">신호일</div><div class="qf seg" id="tdPsPer"><button class="fchip" data-v="7">1주</button><button class="fchip" data-v="31" aria-pressed="true">1개월</button><button class="fchip" data-v="92">3개월</button></div></div>
+    <div class="qf-group"><div class="qf-lb">업종</div><div class="qf seg" id="tdPsPeer"><button class="fchip" data-v="all" aria-pressed="true">전체</button><button class="fchip" data-v="peer">업종 동반</button><button class="fchip" data-v="solo">단독</button></div></div>
+    <div id="tdPsScore" class="psscore" style="margin-top:10px"></div>
+    <div class="tw scrlike" style="margin-top:10px"><table class="pstbl"><thead><tr><th>#</th><th>신호일</th><th class="l">업종</th><th class="l">종목</th><th title="신호일 포함 5거래일 안에 같은 업종에서 기록이 나온 다른 종목 수">동반</th><th>시총(억)</th><th title="신호일 종가 기준">120일 고점 대비</th><th title="종가 &gt; 20일선 &gt; 60일선">정배열</th><th>지난 날</th><th>지금 수익</th><th>시장 대비</th><th>업종 대비</th><th title="20거래일 뒤 업종 대비(지나야 채워짐)">20일 업종 대비</th></tr></thead><tbody id="tdPsBody"><tr><td colspan="13" class="load sk"></td></tr></tbody></table></div>
+    <div class="note"><b>준비 신호</b> = 시가총액 1,000억~2조 미만 일반 종목의 <b>주식무게수</b>(그날 외국인+기관 순매수 ÷ 상장주식수)가 2025-09 이후 그 종목에서 처음으로 가장 커진 날(그날 이전 값만 비교, 미리 보기 없음)입니다. 수익은 <b>신호 다음 날 시가</b>에 샀다고 보고 지금 종가까지 잰 값이고, <b>시장 대비</b>는 같은 날 신호를 낸 것처럼 잰 전체 종목(시총 1,000억 이상) 평균을, <b>업종 대비</b>는 같은 업종 다른 종목(3개 이상) 평균을 뺀 값입니다. 6~9월에는 업종 대비 +7%p 안팎으로 앞섰지만 11월 중순 이후 신호는 업종 대비 -10%p로 뒤처져, 12/15~1/9 신호를 4주 동안 기록해 다시 판단합니다. 주문 없는 기록용이며 투자 권유가 아닙니다.</div>
   </div>
 </section>
 <section id="v-allinfo" class="hide">
@@ -8738,6 +8747,8 @@ async function gbRender(){
 S.wg=S.wg||{per:"31",min:"5",rk:"all",sig:"any",view:"table"};
 function wgInit(){
   if(S._wgInit)return;S._wgInit=true;
+  $$("#tdWgTab .fchip").forEach(b=>b.onclick=()=>{$$("#tdWgTab .fchip").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));
+    const ps=b.dataset.v==="ps";$("#tdWgCard").classList.toggle("hide",ps);$("#tdPsCard").classList.toggle("hide",!ps);if(ps)psInit();});
   [["tdWgPer","per"],["tdWgMin","min"],["tdWgRk","rk"],["tdWgSig","sig"],["tdWgView","view"]].forEach(([id,k])=>$("#"+id).querySelectorAll(".fchip").forEach(b=>b.onclick=()=>{
     $$("#"+id+" .fchip").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));S.wg[k]=b.dataset.v;}));
   $("#tdWgBody").closest("table").querySelector("thead").innerHTML=scrThead('<th>구분</th><th>신호</th><th>발생일</th><th>첫 신호 후</th><th>핵심 값</th><th>전일종가→시가</th><th>그날 등락</th><th>시가→종가</th><th>거래대금(억)</th>',null,1);
@@ -8802,6 +8813,46 @@ function wgBuild(T,w,g){
   $$("#tdWgBody a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
 }
 /* 조회 방식: 칩은 조건만 바꾸고, [조회] 버튼을 눌러야 로딩 안내 → 결과 */
+/* ══ 준비 신호 기록 (2026-12-14): prep_signal 표(423_prep_signal.py가 평일 저녁 채움) — 주문 없는 가상 추적 ══ */
+S.ps=S.ps||{per:"31",peer:"all"};
+function psInit(){
+  if(S._psInit){psRender();return;}S._psInit=true;
+  [["tdPsPer","per"],["tdPsPeer","peer"]].forEach(([id,k])=>$$("#"+id+" .fchip").forEach(b=>b.onclick=()=>{
+    $$("#"+id+" .fchip").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));S.ps[k]=b.dataset.v;psRender();}));
+  psRender();
+}
+async function psRender(){
+  const T=S.ps,my=(S._psGen=(S._psGen||0)+1);
+  $("#tdPsBody").innerHTML='<tr><td colspan="13" class="load sk"></td></tr>';
+  try{
+    if(!S._psAll)S._psAll=await q("prep_signal","select=*&order=signal_date.desc,code.asc&limit=2000");
+    if(my!==S._psGen)return;
+    psBuild(T,S._psAll);
+  }catch(e){console.error("준비 신호",e);S._psAll=null;$("#tdPsBody").innerHTML=`<tr><td colspan="13" class="load">불러오지 못했습니다 — ${escH(String(e.message||e))}</td></tr>`;}
+}
+function psBuild(T,all){
+  const from=recStart(T.per);
+  const inP=all.filter(x=>x.signal_date>=from),pk=x=>(+x.sec_peers||0)>=1;
+  const rows=inP.filter(x=>T.peer==="all"||(T.peer==="peer"?pk(x):!pk(x)));
+  const pc=v=>v==null||v===""||isNaN(+v)?null:(+v)*100;
+  const avg=a=>a.length?a.reduce((p,v)=>p+v,0)/a.length:null;
+  const card=(lb,l)=>{const now=l.map(x=>pc(x.r_now)).filter(v=>v!=null),m=l.map(x=>pc(x.exm_now)).filter(v=>v!=null),sc=l.map(x=>pc(x.exs_now)).filter(v=>v!=null);
+    const w=sc.length?sc.filter(v=>v>0).length/sc.length*100:null,c=v=>v==null?"dim":sgn(v),f=v=>v==null?"–":pm(v,1);
+    return `<div class="pssc"><div class="pslb">${lb} <span class="faint">${l.length}건</span></div>
+      <div>지금 수익 <b class="${c(avg(now))}">${f(avg(now))}%</b></div><div>시장 대비 <b class="${c(avg(m))}">${f(avg(m))}%p</b></div>
+      <div>업종 대비 <b class="${c(avg(sc))}">${f(avg(sc))}%p</b></div><div>업종 대비 이긴 비율 <b>${w==null?"–":N(w,0)+"%"}</b> <span class="faint">(${sc.length}건 중)</span></div></div>`;};
+  $("#tdPsScore").innerHTML=`<div class="psgrid">${card("전체",inP)}${card("업종 동반",inP.filter(pk))}${card("단독",inP.filter(x=>!pk(x)))}</div>
+    <div class="faint" style="font-size:11px;margin-top:4px">평균은 신호 다음 날 시가 → 최근 종가. 4주 점검 기준: 12/15~1/9 신호의 업종 대비 평균이 0보다 크고 이긴 비율 55% 이상.</div>`;
+  const last=all.reduce((p,x)=>x.updated_at&&x.updated_at>p?x.updated_at:p,"");
+  $("#tdPsSub").textContent=`${from.slice(5)} ~ ${(S.date||"").slice(5)} · ${rows.length}건${last?" · 갱신 "+last.slice(5,16).replace("T"," "):""}`;
+  if(!rows.length){$("#tdPsBody").innerHTML='<tr><td colspan="13" class="load">이 기간에 준비 신호가 없습니다</td></tr>';return;}
+  const cl=v=>v==null?"dim":sgn(v),f=(v,u)=>v==null?"–":pm(v,1)+u;
+  $("#tdPsBody").innerHTML=rows.map((x,i)=>{const r={code:x.code,name:x.name,sector:x.sector},n=pc(x.r_now),m=pc(x.exm_now),sc=pc(x.exs_now),s20=pc(x.exs_20),hi=pc(x.fromhi120);
+    return `<tr><td class="rank">${i+1}</td><td>${x.signal_date.slice(5)}</td>${scrSecCell(r)}${scrNameCell(r,1)}
+      <td>${+x.sec_peers?`<b>${x.sec_peers}</b>`:"0"}</td><td>${N(+x.cap/1e8,0)}</td><td class="${hi!=null&&hi<-60?"warn":""}">${hi==null?"–":N(hi,1)+"%"}</td>
+      <td>${x.aligned?"○":"–"}</td><td>${x.days_held==null?"–":x.days_held+"일"}</td>
+      <td class="${cl(n)}">${f(n,"%")}</td><td class="${cl(m)}">${f(m,"%p")}</td><td class="${cl(sc)}">${f(sc,"%p")}</td><td class="${cl(s20)}">${f(s20,"%p")}</td></tr>`;}).join("");
+}
 const REC_HINT='<tr><td colspan="30" class="load">조건을 고른 뒤 <b>조회</b> 버튼을 누르세요</td></tr>';
 const REC_LOADING='<tr><td colspan="30" class="load" style="padding:28px 0">조회 중입니다… <b class="rec-sec">0초</b> 경과</td></tr>';
 const recTick={};
