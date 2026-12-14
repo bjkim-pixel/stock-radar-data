@@ -4,9 +4,9 @@
 표(425_seasons.sql): season_rate_weekly(주간 국고채 10년·기준금리) · season_base_rate(기준금리 결정 이력)
   · season_macro_monthly(월간 수출) · season_money_daily(일별 거래대금·예탁금·신용)
   · season_log(주간 판정, 2단계에서 채움)
-출처: 국고채 10년 = 네이버 일별(약 3~4년) + 그 앞은 FRED 월평균(IRLTLT01KRM156N) · 기준금리 = 한국은행 페이지(실패 시 코드의 목록)
-  · 수출 = FRED XTEXVA01KRM667S(계절조정, 약 2개월 늦음)
-  · 거래대금 = KIS 코스피·코스닥 지수 일봉(누적거래대금) · 고객예탁금·신용융자 = 네이버 증시자금동향
+출처: 국고채 10년 = 네이버 일별(약 3~4년) + 그 앞은 월평균(저장 목록 data/seasons_seed.csv + FRED IRLTLT01KRM156N) · 기준금리 = 한국은행 페이지(실패 시 코드의 목록)
+  · 수출 = 저장 목록 + FRED XTEXVA01KRM667S(계절조정, 약 2개월 늦음)
+  · 거래대금 = KIS 코스피·코스닥 지수 일봉(누적거래대금) · 투자자예탁금·신용융자 = 금융투자협회 FreeSIS
 
 사용: python 425_seasons_collect.py backfill|weekly [--dry]
   backfill = 전체 과거(금리 2005~, 수출 전체, 거래대금·예탁금 2019~)  · weekly = 최근분만 다시 받아 덮어씀
@@ -122,12 +122,24 @@ def fred(sid, start="2000-01-01"):
             if out: log(f"  (FRED {sid}: CSV 실패 → 자료 페이지로 {len(out)}개 받음)")
     return out
 
+def seed(series):
+    """data/seasons_seed.csv — FRED가 Actions에서 자주 응답하지 않아 과거 월간 값을 저장소에 넣어 둠(2026-12-14 옮김)."""
+    out = {}
+    try:
+        for line in open("data/seasons_seed.csv", encoding="utf-8"):
+            a = line.strip().split(",")
+            if len(a) == 3 and a[0] == series: out[datetime.date.fromisoformat(a[1] + "-01")] = float(a[2])
+    except FileNotFoundError:
+        pass
+    return out
+
 def rate_weekly(base_rows):
     wk, nd = kr10_naver(80 if MODE == "backfill" else 2)
     log(f"- 국고채 10년(네이버): 일별 {nd}개 → 주 {len(wk)}개" + (f" ({min(wk)}~{max(wk)})" if wk else ""))
-    fm = fred("IRLTLT01KRM156N") if MODE == "backfill" else {}
+    fm = seed("KR10")
     if MODE == "backfill":
-        log(f"- 국고채 10년(FRED 월평균): {len(fm)}개월" + (f" ({min(fm)}~{max(fm)})" if fm else " — 실패"))
+        fr = fred("IRLTLT01KRM156N", "2015-01-01"); fm.update(fr)
+        log(f"- 국고채 10년(월평균): 저장 목록 + FRED {len(fr)}개월 = {len(fm)}개월" + (f" ({min(fm)}~{max(fm)})" if fm else " — 없음"))
     first = min(wk) if wk else monday(TODAY)
     start = datetime.date(2005, 1, 3) if MODE == "backfill" else (min(wk) if wk else monday(TODAY) - datetime.timedelta(weeks=2))
     rows, w = [], start
@@ -149,14 +161,16 @@ def rate_weekly(base_rows):
 
 # ── 3) 수출 ────────────────────────────────────────────────────────────────────
 def exports():
-    m = fred("XTEXVA01KRM667S", "1990-01-01")
+    sd = seed("EXP")                                    # 백만 달러
+    fr = fred("XTEXVA01KRM667S", f"{TODAY.year - 3}-01-01")   # 달러 → 백만 달러
+    m = {d: (v, "seed") for d, v in sd.items()}
+    m.update({d: (round(v / 1e6, 1), "fred") for d, v in fr.items()})
     if not m:
-        log("- 수출(FRED): 실패"); return []
-    k = max(m.values())
-    div = 1e6 if k > 1e7 else 1.0     # 달러 단위면 백만 달러로
-    rows = [(d, round(v / div, 1), "fred") for d, v in sorted(m.items())]
+        log("- 수출: 자료 없음"); return []
+    rows = [(d, v, s) for d, (v, s) in sorted(m.items())]
+    if not fr: log(f"  (수출: FRED를 못 읽어 저장 목록만 사용 — 최근 달 {rows[-1][0]:%Y-%m})")
     last = rows[-1]; y = [r for r in rows if r[0] == last[0].replace(year=last[0].year - 1)]
-    log(f"- 수출(FRED, 백만 달러, 계절조정): {span(rows)} · 최근 {last[0]:%Y-%m} {last[1]:,.0f}" + (f" (전년 같은 달 대비 {last[1]/y[0][1]*100-100:+.1f}%)" if y else ""))
+    log(f"- 수출(백만 달러, 계절조정): {span(rows)} · 최근 {last[0]:%Y-%m} {last[1]:,.0f}" + (f" (전년 같은 달 대비 {last[1]/y[0][1]*100-100:+.1f}%)" if y else ""))
     return rows
 
 def num(v):
@@ -204,25 +218,38 @@ def kis_index(tok, iscd, start):
         time.sleep(0.35)
     return {datetime.date(int(k[:4]), int(k[4:6]), int(k[6:])): v for k, v in allr.items() if k >= start}
 
-def naver_deposit(pages, start):
-    out = {}
-    for p in range(1, pages + 1):
-        r = get("https://finance.naver.com/sise/sise_deposit.naver", params={"page": p})
-        if r is None: break
-        r.encoding = "euc-kr"
-        txt = re.sub(r"\s+", " ", r.text); oldest = None
-        for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", txt):
-            m = re.search(r"(\d{2})\.(\d{2})\.(\d{2})", tr)
-            if not m: continue
-            cells = [re.sub(r"<[^>]+>", "", c).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", tr)]
-            nums = [num(c) for c in cells[1:]]
-            nums = [x for x in nums if x is not None]
-            if len(nums) < 4: continue
-            d = datetime.date(2000 + int(m.group(1)), int(m.group(2)), int(m.group(3)))
-            out[d] = (nums[0], nums[2]); oldest = d     # 고객예탁금, 신용잔고(억원) — 사이에 '증감' 칸
-        if oldest is None or oldest < start: break
-        time.sleep(0.25)
-    return out
+FREESIS_URL = "https://freesis.kofia.or.kr/meta/getMetaDataList.do"   # 21_collect_global.py 와 같은 방식(금융투자협회)
+def freesis(obj, d1, d2):
+    body = {"dmSearch": {"tmpV40": "1000000", "tmpV41": "1", "tmpV1": "D", "tmpV45": d1.strftime("%Y%m%d"), "tmpV46": d2.strftime("%Y%m%d"), "OBJ_NM": obj}}
+    for k in range(3):
+        try:
+            r = requests.post(FREESIS_URL, json=body, timeout=40, headers={"Referer": "https://freesis.kofia.or.kr/stat/FreeSIS.do?parentDivId=MSIS10000000000000&serviceId=STATSCU0100000070",
+                                                                             "Origin": "https://freesis.kofia.or.kr", "User-Agent": "Mozilla/5.0"})
+            if r.status_code == 200: return r.json().get("ds1") or []
+        except Exception:
+            pass
+        time.sleep(2 * (k + 1))
+    return None
+
+def kofia_money(start):
+    """{날짜: (투자자예탁금, 신용거래융자 합계)} 억원. 060BO TMPV2=투자자예탁금, 070BO TMPV2=신용융자 합계(둘 다 백만원). 협회 공시는 하루 늦음."""
+    dep, cr, fail = {}, {}, 0
+    cur = start
+    while cur <= TODAY:
+        end = min(cur + datetime.timedelta(days=180), TODAY)
+        for obj, tgt in (("STATSCU0100000060BO", dep), ("STATSCU0100000070BO", cr)):
+            rows = freesis(obj, cur, end)
+            if rows is None: fail += 1; continue
+            for x in rows:
+                try:
+                    d = datetime.datetime.strptime(str(x["TMPV1"]), "%Y%m%d").date(); v = num(x.get("TMPV2"))
+                    if v is not None: tgt[d] = round(v / 100.0, 1)
+                except Exception:
+                    pass
+            time.sleep(0.4)
+        cur = end + datetime.timedelta(days=1)
+    if fail: log(f"  (금융투자협회 조회 실패 {fail}번)")
+    return {d: (dep.get(d), cr.get(d)) for d in set(dep) | set(cr)}
 
 def money(con):
     start = datetime.date(2019, 1, 2) if MODE == "backfill" else TODAY - datetime.timedelta(days=30)
@@ -233,8 +260,8 @@ def money(con):
         log(f"- 거래대금(KIS 지수 일봉): 코스피 {len(ks)}일, 코스닥 {len(kq)}일" + (f" ({min(ks)}~{max(ks)})" if ks else ""))
     else:
         log("- 거래대금(KIS): 쓸 수 있는 토큰이 없어 건너뜀" + (" (시험 실행은 캐시만 읽음)" if DRY else ""))
-    dp = naver_deposit(400 if MODE == "backfill" else 3, start)
-    log(f"- 고객예탁금·신용융자(네이버): {len(dp)}일" + (f" ({min(dp)}~{max(dp)})" if dp else " — 실패"))
+    dp = kofia_money(start)
+    log(f"- 투자자예탁금·신용융자(금융투자협회): {len(dp)}일" + (f" ({min(dp)}~{max(dp)})" if dp else " — 실패"))
     days = sorted(set(ks) | set(kq) | {d for d in dp if d >= start})
     rows = [(d, ks.get(d), kq.get(d), dp.get(d, (None, None))[0], dp.get(d, (None, None))[1]) for d in days]
     if rows:

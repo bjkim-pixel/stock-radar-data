@@ -6,7 +6,7 @@
 create table if not exists public.season_rate_weekly (
   week       date primary key,          -- 그 주 월요일
   kr10       numeric,                   -- 국고채 10년(%)
-  kr10_src   text,                      -- naver(일별 종가) | fred(월평균을 그 달 모든 주에 같게)
+  kr10_src   text,                      -- naver(일별 종가) | fred(월평균을 그 달 모든 주에 같게, 저장 목록 포함)
   base_rate  numeric,                   -- 한국은행 기준금리(%), 2008-03 이전은 콜금리 목표
   updated_at timestamptz default now()
 );
@@ -24,7 +24,7 @@ create table if not exists public.season_macro_monthly (
   month      date not null,             -- 그 달 1일
   item       text not null,             -- EXP
   value      numeric,
-  src        text,                      -- fred
+  src        text,                      -- seed(저장 목록) | fred
   updated_at timestamptz default now(),
   primary key (month, item)
 );
@@ -36,8 +36,8 @@ create table if not exists public.season_money_daily (
   d           date primary key,
   kospi_amt   numeric,                  -- 억원
   kosdaq_amt  numeric,                  -- 억원
-  deposit     numeric,                  -- 고객예탁금(억원)
-  credit      numeric,                  -- 신용융자 잔고(억원)
+  deposit     numeric,                  -- 투자자예탁금(억원, 금융투자협회)
+  credit      numeric,                  -- 신용거래융자 합계(억원, 금융투자협회)
   updated_at  timestamptz default now()
 );
 

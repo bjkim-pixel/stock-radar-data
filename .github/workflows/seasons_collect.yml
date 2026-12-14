@@ -1,11 +1,11 @@
-name: "[수집] 시장 사계 자료(금리·수출·거래대금·예탁금) | 시험 실행 · 수동"
+name: "[수집] 시장 사계 자료(금리·수출·거래대금·예탁금·신용) | 시험 실행 · 수동"
 # 425_seasons_collect.py — 글로벌시황 '시장 사계' 탭용 수집 표(425_seasons.sql). 2026-12-14 bj 승인(1단계).
 # 지금은 개발 브랜치 시험용: 브랜치에 올리면 DB에 쓰지 않는 시험 실행(backfill --dry)만 돕니다.
 # 주간 예약(토 08:00 KST)과 DB 저장은 bj가 결과를 보고 따로 승인한 뒤 붙입니다.
 on:
   push:
     branches: [seasons-stage1]
-    paths: ["425_seasons_collect.py", "425_seasons.sql", ".github/workflows/seasons_collect.yml"]
+    paths: ["425_seasons_collect.py", "425_seasons.sql", "data/seasons_seed.csv", ".github/workflows/seasons_collect.yml"]
   workflow_dispatch:
     inputs:
       mode: {description: "backfill | weekly", default: "weekly"}
@@ -32,9 +32,15 @@ jobs:
           MODE: ${{ github.event_name == 'push' && 'backfill' || inputs.mode }}
           DRY:  ${{ github.event_name == 'push' && 'true' || inputs.dry }}
         run: python 425_seasons_collect.py "$MODE" $([ "$DRY" = "true" ] && echo --dry)
-      - uses: actions/upload-artifact@v4
+      - name: 받은 값(csv)을 seasons-data 브랜치에 올림(시험 결과 확인용)
         if: always()
-        with: {name: seasons-out, path: out/, retention-days: 7}
+        run: |
+          [ -d out ] || exit 0
+          mkdir -p /tmp/sd && cp out/*.csv /tmp/sd/ 2>/dev/null || exit 0
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git checkout -q --orphan seasons-data && git rm -rq --cached . || true
+          cp /tmp/sd/*.csv . && git add -f *.csv && git commit -qm "seasons data ${{ github.run_id }}" && git push -qf origin seasons-data
+          git checkout -q -f ${{ github.sha }}
       - name: Publish report
         if: always()
         uses: ./.github/actions/publish-report
