@@ -1,0 +1,44 @@
+name: "[수집] 시장 사계 자료(금리·수출·영업이익·거래대금·예탁금) | 시험 실행 · 수동"
+# 425_seasons_collect.py — 글로벌시황 '시장 사계' 탭용 수집 표(425_seasons.sql). 2026-12-14 bj 승인(1단계).
+# 지금은 개발 브랜치 시험용: 브랜치에 올리면 DB에 쓰지 않는 시험 실행(backfill --dry)만 돕니다.
+# 주간 예약(토 08:00 KST)과 DB 저장은 bj가 결과를 보고 따로 승인한 뒤 붙입니다.
+on:
+  push:
+    branches: [seasons-stage1]
+    paths: ["425_seasons_collect.py", "425_seasons.sql", ".github/workflows/seasons_collect.yml"]
+  workflow_dispatch:
+    inputs:
+      mode: {description: "backfill | weekly", default: "weekly"}
+      dry: {description: "DB에 쓰지 않고 결과만(true/false)", default: "true"}
+concurrency:
+  group: kis-rest-batch
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install psycopg2-binary requests
+      - name: 수집
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          DART_API_KEY:    ${{ secrets.DART_API_KEY }}
+          KIS_APP_KEY:     ${{ secrets.KIS_APP_KEY }}
+          KIS_APP_SECRET:  ${{ secrets.KIS_APP_SECRET }}
+          MODE: ${{ github.event_name == 'push' && 'backfill' || inputs.mode }}
+          DRY:  ${{ github.event_name == 'push' && 'true' || inputs.dry }}
+        run: python 425_seasons_collect.py "$MODE" $([ "$DRY" = "true" ] && echo --dry)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: seasons-out, path: out/, retention-days: 7}
+      - name: Publish report
+        if: always()
+        uses: ./.github/actions/publish-report
+        with:
+          branch: seasons-report
+          file: seasons_report.md
