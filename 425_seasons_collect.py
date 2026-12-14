@@ -105,13 +105,21 @@ def kr10_naver(pages):
     return wk, len(days)
 
 def fred(sid, start="2000-01-01"):
-    r = get("https://fred.stlouisfed.org/graph/fredgraph.csv", params={"id": sid, "cosd": start}, timeout=(15, 90))
+    """FRED 월간 값. CSV 주소가 느리거나 막히면 자료 페이지(.txt)로 한 번 더."""
     out = {}
-    if r is None: return out
-    for row in csv.reader(io.StringIO(r.text)):
-        if len(row) >= 2 and re.fullmatch(r"\d{4}-\d{2}-\d{2}", row[0]):
-            try: out[datetime.date.fromisoformat(row[0])] = float(row[1])
-            except ValueError: pass
+    r = get("https://fred.stlouisfed.org/graph/fredgraph.csv", params={"id": sid, "cosd": start}, tries=2, timeout=(20, 120))
+    if r is not None:
+        for row in csv.reader(io.StringIO(r.text)):
+            if len(row) >= 2 and re.fullmatch(r"\d{4}-\d{2}-\d{2}", row[0]):
+                try: out[datetime.date.fromisoformat(row[0])] = float(row[1])
+                except ValueError: pass
+    if not out:
+        r = get(f"https://fred.stlouisfed.org/data/{sid}.txt", tries=3, timeout=(20, 120))
+        if r is not None:
+            for m in re.finditer(r"^(\d{4}-\d{2}-\d{2})\s+(-?\d+(?:\.\d+)?)\s*$", r.text, re.M):
+                d = datetime.date.fromisoformat(m.group(1))
+                if d >= datetime.date.fromisoformat(start): out[d] = float(m.group(2))
+            if out: log(f"  (FRED {sid}: CSV 실패 → 자료 페이지로 {len(out)}개 받음)")
     return out
 
 def rate_weekly(base_rows):
@@ -150,6 +158,10 @@ def exports():
     last = rows[-1]; y = [r for r in rows if r[0] == last[0].replace(year=last[0].year - 1)]
     log(f"- 수출(FRED, 백만 달러, 계절조정): {span(rows)} · 최근 {last[0]:%Y-%m} {last[1]:,.0f}" + (f" (전년 같은 달 대비 {last[1]/y[0][1]*100-100:+.1f}%)" if y else ""))
     return rows
+
+def num(v):
+    try: return float(str(v).replace(",", "").strip())
+    except Exception: return None
 
 # ── 5) 거래대금·예탁금·신용 ─────────────────────────────────────────────────────
 KIS_BASE = "https://openapi.koreainvestment.com:9443"
