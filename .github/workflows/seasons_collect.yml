@@ -1,11 +1,10 @@
 name: "[수집] 시장 사계 자료(금리·수출·거래대금·예탁금·신용) | 시험 실행 · 수동"
 # 425_seasons_collect.py — 글로벌시황 '시장 사계' 탭용 수집 표(425_seasons.sql). 2026-12-14 bj 승인(1단계).
-# 지금은 개발 브랜치 시험용: 브랜치에 올리면 DB에 쓰지 않는 시험 실행(backfill --dry)만 돕니다.
+# 지금은 개발 브랜치 시험용: 손으로만 실행(workflow_dispatch). 브랜치에 올릴 때 자동 실행은 뺌 —
+# 2026-12-14 시험 실행이 같은 대기열(kis-rest-batch)을 40분 잡고 있어 장마감 뒤 수집 3개가 취소됐기 때문.
+# 손으로 돌릴 때는 다른 예약 수집이 없는 시간에만.
 # 주간 예약(토 08:00 KST)과 DB 저장은 bj가 결과를 보고 따로 승인한 뒤 붙입니다.
 on:
-  push:
-    branches: [seasons-stage1]
-    paths: ["425_seasons_collect.py", "425_seasons.sql", "data/seasons_seed.csv", ".github/workflows/seasons_collect.yml"]
   workflow_dispatch:
     inputs:
       mode: {description: "backfill | weekly", default: "weekly"}
