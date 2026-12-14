@@ -107,14 +107,14 @@ def kr10_naver(pages):
 def fred(sid, start="2000-01-01"):
     """FRED 월간 값. CSV 주소가 느리거나 막히면 자료 페이지(.txt)로 한 번 더."""
     out = {}
-    r = get("https://fred.stlouisfed.org/graph/fredgraph.csv", params={"id": sid, "cosd": start}, tries=2, timeout=(20, 120))
+    r = get("https://fred.stlouisfed.org/graph/fredgraph.csv", params={"id": sid, "cosd": start}, tries=1, timeout=(15, 60))
     if r is not None:
         for row in csv.reader(io.StringIO(r.text)):
             if len(row) >= 2 and re.fullmatch(r"\d{4}-\d{2}-\d{2}", row[0]):
                 try: out[datetime.date.fromisoformat(row[0])] = float(row[1])
                 except ValueError: pass
     if not out:
-        r = get(f"https://fred.stlouisfed.org/data/{sid}.txt", tries=3, timeout=(20, 120))
+        r = get(f"https://fred.stlouisfed.org/data/{sid}.txt", tries=1, timeout=(15, 60))
         if r is not None:
             for m in re.finditer(r"^(\d{4}-\d{2}-\d{2})\s+(-?\d+(?:\.\d+)?)\s*$", r.text, re.M):
                 d = datetime.date.fromisoformat(m.group(1))
@@ -138,7 +138,7 @@ def rate_weekly(base_rows):
     log(f"- 국고채 10년(네이버): 일별 {nd}개 → 주 {len(wk)}개" + (f" ({min(wk)}~{max(wk)})" if wk else ""))
     fm = seed("KR10")
     if MODE == "backfill":
-        fr = fred("IRLTLT01KRM156N", "2015-01-01"); fm.update(fr)
+        fr = {}   # 2004~2026-10 월간 값은 seed에 있고 2023-12부터는 네이버 주간 값이 있어 FRED는 부르지 않음
         log(f"- 국고채 10년(월평균): 저장 목록 + FRED {len(fr)}개월 = {len(fm)}개월" + (f" ({min(fm)}~{max(fm)})" if fm else " — 없음"))
     first = min(wk) if wk else monday(TODAY)
     start = datetime.date(2005, 1, 3) if MODE == "backfill" else (min(wk) if wk else monday(TODAY) - datetime.timedelta(weeks=2))
@@ -221,7 +221,7 @@ def kis_index(tok, iscd, start):
 FREESIS_URL = "https://freesis.kofia.or.kr/meta/getMetaDataList.do"   # 21_collect_global.py 와 같은 방식(금융투자협회)
 def freesis(obj, d1, d2):
     body = {"dmSearch": {"tmpV40": "1000000", "tmpV41": "1", "tmpV1": "D", "tmpV45": d1.strftime("%Y%m%d"), "tmpV46": d2.strftime("%Y%m%d"), "OBJ_NM": obj}}
-    for k in range(3):
+    for k in range(2):
         try:
             r = requests.post(FREESIS_URL, json=body, timeout=40, headers={"Referer": "https://freesis.kofia.or.kr/stat/FreeSIS.do?parentDivId=MSIS10000000000000&serviceId=STATSCU0100000070",
                                                                              "Origin": "https://freesis.kofia.or.kr", "User-Agent": "Mozilla/5.0"})
@@ -239,7 +239,12 @@ def kofia_money(start):
         end = min(cur + datetime.timedelta(days=180), TODAY)
         for obj, tgt in (("STATSCU0100000060BO", dep), ("STATSCU0100000070BO", cr)):
             rows = freesis(obj, cur, end)
-            if rows is None: fail += 1; continue
+            if rows is None:
+                fail += 1
+                if fail >= 2 and not dep and not cr:
+                    log("  (금융투자협회 응답 없음: 처음 두 번 실패해서 이번엔 건너뜀)")
+                    return {}
+                continue
             for x in rows:
                 try:
                     d = datetime.datetime.strptime(str(x["TMPV1"]), "%Y%m%d").date(); v = num(x.get("TMPV2"))
