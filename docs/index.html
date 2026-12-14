@@ -2340,8 +2340,10 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   <div class="card hide" id="tdPsCard" style="margin-top:12px"><h3>준비 신호 기록 <span class="r" id="tdPsSub"></span></h3>
     <div class="qf-group"><div class="qf-lb">신호일</div><div class="qf seg" id="tdPsPer"><button class="fchip" data-v="7">1주</button><button class="fchip" data-v="31" aria-pressed="true">1개월</button><button class="fchip" data-v="92">3개월</button></div></div>
     <div class="qf-group"><div class="qf-lb">업종</div><div class="qf seg" id="tdPsPeer"><button class="fchip" data-v="all" aria-pressed="true">전체</button><button class="fchip" data-v="peer">업종 동반</button><button class="fchip" data-v="solo">단독</button></div></div>
+    <div class="qf-group"><div class="qf-lb">보기</div><div class="qf seg" id="tdPsView"><button class="fchip" data-v="table" aria-pressed="true">시계열 표</button><button class="fchip" data-v="card" aria-pressed="false">차트 카드</button></div></div>
     <div id="tdPsScore" class="psscore" style="margin-top:10px"></div>
-    <div class="tw scrlike" style="margin-top:10px"><table class="pstbl"><thead><tr><th>#</th><th>신호일</th><th class="l">업종</th><th class="l">종목</th><th title="신호일 포함 5거래일 안에 같은 업종에서 기록이 나온 다른 종목 수">동반</th><th>시총(억)</th><th title="신호일 종가 기준">120일 고점 대비</th><th title="종가 &gt; 20일선 &gt; 60일선">정배열</th><th>지난 날</th><th>지금 수익</th><th>시장 대비</th><th>업종 대비</th><th title="20거래일 뒤 업종 대비(지나야 채워짐)">20일 업종 대비</th></tr></thead><tbody id="tdPsBody"><tr><td colspan="13" class="load sk"></td></tr></tbody></table></div>
+    <div class="tw scrlike" id="tdPsWrap" style="margin-top:10px"><table class="pstbl"><thead></thead><tbody id="tdPsBody"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div id="tdPsCards" class="trcards hide" style="margin-top:10px"></div>
     <div class="note"><b>준비 신호</b> = 시가총액 1,000억~2조 미만 일반 종목의 <b>주식무게수</b>(그날 외국인+기관 순매수 ÷ 상장주식수)가 2025-09 이후 그 종목에서 처음으로 가장 커진 날(그날 이전 값만 비교, 미리 보기 없음)입니다. 수익은 <b>신호 다음 날 시가</b>에 샀다고 보고 지금 종가까지 잰 값이고, <b>시장 대비</b>는 같은 날 신호를 낸 것처럼 잰 전체 종목(시총 1,000억 이상) 평균을, <b>업종 대비</b>는 같은 업종 다른 종목(3개 이상) 평균을 뺀 값입니다. 6~9월에는 업종 대비 +7%p 안팎으로 앞섰지만 11월 중순 이후 신호는 업종 대비 -10%p로 뒤처져, 12/15~1/9 신호를 4주 동안 기록해 다시 판단합니다. 주문 없는 기록용이며 투자 권유가 아닙니다.</div>
   </div>
 </section>
@@ -8814,23 +8816,31 @@ function wgBuild(T,w,g){
 }
 /* 조회 방식: 칩은 조건만 바꾸고, [조회] 버튼을 눌러야 로딩 안내 → 결과 */
 /* ══ 준비 신호 기록 (2026-12-14): prep_signal 표(423_prep_signal.py가 평일 저녁 채움) — 주문 없는 가상 추적 ══ */
-S.ps=S.ps||{per:"31",peer:"all"};
+S.ps=S.ps||{per:"31",peer:"all",view:"table"};
+const PS_TH='<th>신호일</th><th>첫 신호 후</th><th title="신호일 포함 5거래일 안에 같은 업종에서 기록이 나온 다른 종목 수">동반</th><th>시총(억)</th><th title="신호일 종가 기준">120일 고점 대비</th><th title="종가 &gt; 20일선 &gt; 60일선">정배열</th><th>지난 날</th><th>지금 수익</th><th>시장 대비</th><th>업종 대비</th><th title="20거래일 뒤 업종 대비(지나야 채워짐)">20일 업종 대비</th>';
+function psRawP(){
+  if(!S._wgRawP){S._wgRawP=loadFlowRawData().then(raw=>{const by={};raw.forEach(r=>by[r.code]=r);return S._wgRaw=by;});S._wgRawP.catch(()=>{S._wgRawP=null;});}
+  return S._wgRawP.catch(e=>{console.error("준비 신호 종목 데이터",e);return {};});
+}
 function psInit(){
   if(S._psInit){psRender();return;}S._psInit=true;
-  [["tdPsPer","per"],["tdPsPeer","peer"]].forEach(([id,k])=>$$("#"+id+" .fchip").forEach(b=>b.onclick=()=>{
+  $("#tdPsBody").closest("table").querySelector("thead").innerHTML=scrThead(PS_TH,null,1);
+  [["tdPsPer","per"],["tdPsPeer","peer"],["tdPsView","view"]].forEach(([id,k])=>$$("#"+id+" .fchip").forEach(b=>b.onclick=()=>{
     $$("#"+id+" .fchip").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));S.ps[k]=b.dataset.v;psRender();}));
   psRender();
 }
 async function psRender(){
   const T=S.ps,my=(S._psGen=(S._psGen||0)+1);
-  $("#tdPsBody").innerHTML='<tr><td colspan="13" class="load sk"></td></tr>';
+  if(T.view!=="card")$("#tdPsBody").innerHTML='<tr><td colspan="30" class="load sk"></td></tr>';
   try{
-    if(!S._psAll)S._psAll=await q("prep_signal","select=*&order=signal_date.desc,code.asc&limit=2000");
+    const [all,raw]=await Promise.all([S._psAll||q("prep_signal","select=*&order=signal_date.desc,code.asc&limit=2000"),psRawP()]);
+    S._psAll=all;
     if(my!==S._psGen)return;
-    psBuild(T,S._psAll);
-  }catch(e){console.error("준비 신호",e);S._psAll=null;$("#tdPsBody").innerHTML=`<tr><td colspan="13" class="load">불러오지 못했습니다 — ${escH(String(e.message||e))}</td></tr>`;}
+    psBuild(T,all,raw||{});
+  }catch(e){console.error("준비 신호",e);S._psAll=null;$("#tdPsBody").innerHTML=`<tr><td colspan="30" class="load">불러오지 못했습니다 — ${escH(String(e.message||e))}</td></tr>`;}
 }
-function psBuild(T,all){
+function psBuild(T,all,raw){
+  raw=raw||{};
   const from=recStart(T.per);
   const inP=all.filter(x=>x.signal_date>=from),pk=x=>(+x.sec_peers||0)>=1;
   const rows=inP.filter(x=>T.peer==="all"||(T.peer==="peer"?pk(x):!pk(x)));
@@ -8843,15 +8853,32 @@ function psBuild(T,all){
       <div>업종 대비 <b class="${c(avg(sc))}">${f(avg(sc))}%p</b></div><div>업종 대비 이긴 비율 <b>${w==null?"–":N(w,0)+"%"}</b> <span class="faint">(${sc.length}건 중)</span></div></div>`;};
   $("#tdPsScore").innerHTML=`<div class="psgrid">${card("전체",inP)}${card("업종 동반",inP.filter(pk))}${card("단독",inP.filter(x=>!pk(x)))}</div>
     <div class="faint" style="font-size:11px;margin-top:4px">평균은 신호 다음 날 시가 → 최근 종가. 4주 점검 기준: 12/15~1/9 신호의 업종 대비 평균이 0보다 크고 이긴 비율 55% 이상.</div>`;
+  /* 종목별로 묶어 신호를 날짜순(과거 → 최근)으로: 최근 신호가 있는 종목이 위 */
+  const by={};
+  rows.forEach(x=>{const o=by[x.code]||(by[x.code]={code:x.code,ev:[],r:raw[x.code]?{...raw[x.code],sector:raw[x.code].sector||x.sector}:{code:x.code,name:x.name,sector:x.sector},hasRaw:!!raw[x.code]});o.ev.push(x);});
+  const g=Object.values(by);
+  g.forEach(o=>{o.ev.sort((a,b)=>a.signal_date<b.signal_date?-1:a.signal_date>b.signal_date?1:0);o.last=o.ev[o.ev.length-1].signal_date;});
+  g.sort((a,b)=>b.last>a.last?1:b.last<a.last?-1:0);
   const last=all.reduce((p,x)=>x.updated_at&&x.updated_at>p?x.updated_at:p,"");
-  $("#tdPsSub").textContent=`${from.slice(5)} ~ ${(S.date||"").slice(5)} · ${rows.length}건${last?" · 갱신 "+last.slice(5,16).replace("T"," "):""}`;
-  if(!rows.length){$("#tdPsBody").innerHTML='<tr><td colspan="13" class="load">이 기간에 준비 신호가 없습니다</td></tr>';return;}
+  $("#tdPsSub").textContent=`${from.slice(5)} ~ ${(S.date||"").slice(5)} · ${rows.length}건 · ${g.length}종목${last?" · 갱신 "+new Date(last).toLocaleString("ko-KR",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}):""}`;
   const cl=v=>v==null?"dim":sgn(v),f=(v,u)=>v==null?"–":pm(v,1)+u;
-  $("#tdPsBody").innerHTML=rows.map((x,i)=>{const r={code:x.code,name:x.name,sector:x.sector},n=pc(x.r_now),m=pc(x.exm_now),sc=pc(x.exs_now),s20=pc(x.exs_20),hi=pc(x.fromhi120);
-    return `<tr><td class="rank">${i+1}</td><td>${x.signal_date.slice(5)}</td>${scrSecCell(r)}${scrNameCell(r,1)}
+  const CIR="①②③④⑤⑥⑦⑧⑨⑩",COL="#f26a00",dd=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+  T.io0=T.io0||{};T.io0.marks={};
+  g.forEach(o=>{T.io0.marks[o.code]=o.ev.map((e,i)=>({d:e.signal_date,t:`${CIR[i]||i+1} 준비 신호`,col:COL}));});
+  const evLine=(e,i,o)=>{const n=pc(e.r_now),m=pc(e.exm_now),sc=pc(e.exs_now);
+    return `<div style="margin:2px 0"><b style="color:${COL}">${CIR[i]||i+1} ${e.signal_date.slice(5)} 준비 신호</b> <span class="faint">(${i?"첫 신호 +"+dd(o.ev[0].signal_date,e.signal_date)+"일":"첫 신호"})</span> · 동반 ${+e.sec_peers||0} · 지금 <span class="${cl(n)}">${f(n,"%")}</span> · 시장 대비 <span class="${cl(m)}">${f(m,"%p")}</span> · 업종 대비 <span class="${cl(sc)}">${f(sc,"%p")}</span></div>`;};
+  if(recView("tdPs",T,g.filter(o=>o.hasRaw),o=>`<div style="font-size:12px;line-height:1.55">${o.ev.map((e,i)=>evLine(e,i,o)).join("")}<div class="faint" style="font-size:11px;margin-top:3px">차트의 세로 점선 = 준비 신호일, 번호는 위 목록과 같음</div></div>`))return;
+  if(!rows.length){$("#tdPsBody").innerHTML='<tr><td colspan="30" class="load">이 기간에 준비 신호가 없습니다</td></tr>';return;}
+  let h="";
+  g.forEach((o,gi)=>o.ev.forEach((x,i)=>{const first=i===0,n=pc(x.r_now),m=pc(x.exm_now),sc=pc(x.exs_now),s20=pc(x.exs_20),hi=pc(x.fromhi120);
+    h+=`<tr${first?' style="border-top:2px solid var(--line-2,#bbb)"':""}><td class="l rank">${first?gi+1:""}</td>${scrSecCell(o.r)}${scrNameCell(o.r,1)}
+      <td>${x.signal_date.slice(5)}</td><td>${first?"첫 신호":"+"+dd(o.ev[0].signal_date,x.signal_date)+"일"}</td>
       <td>${+x.sec_peers?`<b>${x.sec_peers}</b>`:"0"}</td><td>${N(+x.cap/1e8,0)}</td><td class="${hi!=null&&hi<-60?"warn":""}">${hi==null?"–":N(hi,1)+"%"}</td>
       <td>${x.aligned?"○":"–"}</td><td>${x.days_held==null?"–":x.days_held+"일"}</td>
-      <td class="${cl(n)}">${f(n,"%")}</td><td class="${cl(m)}">${f(m,"%p")}</td><td class="${cl(sc)}">${f(sc,"%p")}</td><td class="${cl(s20)}">${f(s20,"%p")}</td></tr>`;}).join("");
+      <td class="${cl(n)}">${f(n,"%")}</td><td class="${cl(m)}">${f(m,"%p")}</td><td class="${cl(sc)}">${f(sc,"%p")}</td><td class="${cl(s20)}">${f(s20,"%p")}</td>${scrCells(o.r)}</tr>`;}));
+  $("#tdPsBody").innerHTML=h;
+  $$("#tdPsBody a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
+  if(typeof smxFill==="function")smxFill();if(typeof kwFill==="function")kwFill();
 }
 const REC_HINT='<tr><td colspan="30" class="load">조건을 고른 뒤 <b>조회</b> 버튼을 누르세요</td></tr>';
 const REC_LOADING='<tr><td colspan="30" class="load" style="padding:28px 0">조회 중입니다… <b class="rec-sec">0초</b> 경과</td></tr>';
@@ -8873,7 +8900,7 @@ async function recFetch(table,extra,per){
 function recView(pre,T,rows,tag){
   const card=T.view==="card",wrap=$("#"+pre+"Wrap"),host=$("#"+pre+"Cards");
   wrap.classList.toggle("hide",card);host.classList.toggle("hide",!card);$("#"+pre+"Card").classList.toggle("cardmode",card);
-  wideSet(!((S.recWt&&S.recWt.view==="card")||(S.recFr&&S.recFr.view==="card")||(S.gb&&S.gb.view==="card")||(S.wg&&S.wg.view==="card")));setPageW();   // 카드 보기: 표 때문에 넓어진 페이지를 화면 폭에 맞춰 차트가 화면 안에서 세로로 이어지게
+  wideSet(!((S.recWt&&S.recWt.view==="card")||(S.recFr&&S.recFr.view==="card")||(S.gb&&S.gb.view==="card")||(S.wg&&S.wg.view==="card")||(S.ps&&S.ps.view==="card")));setPageW();   // 카드 보기: 표 때문에 넓어진 페이지를 화면 폭에 맞춰 차트가 화면 안에서 세로로 이어지게
   $$("#"+pre+"View .fchip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===T.view)));
   if(!card)return false;
   T.io0=T.io0||{};
