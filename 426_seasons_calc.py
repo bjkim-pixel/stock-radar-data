@@ -169,9 +169,10 @@ def main():
     report(out)
     if DRY:
         print("\n시험 실행이라 DB에는 쓰지 않았습니다."); return
-    rows = [(r["week"], r["phase"], r["confirmed"], r["confidence"], r["egg_orig"],
+    conf_num = {"낮음": 0.0, "보통": 0.5, "높음": 1.0}   # season_log.confidence 는 0~1 숫자
+    rows = [(r["week"], r["phase"], r["confirmed"], conf_num[r["confidence"]], r["egg_orig"],
              r["egg_rate"] + ("→" if r["egg_rate_moving"] else "") if r["egg_rate"] else None,
-             json.dumps({**r["inputs"], "raw": r["raw"]}, ensure_ascii=False), None) for r in out]
+             json.dumps({**r["inputs"], "raw": r["raw"], "confidence_label": r["confidence"]}, ensure_ascii=False), None) for r in out]
     execute_values(cu, """insert into season_log(week, phase, confirmed, confidence, egg_orig, egg_rate, inputs, checklist) values %s
         on conflict(week) do update set phase=excluded.phase, confirmed=excluded.confirmed, confidence=excluded.confidence,
         egg_orig=excluded.egg_orig, egg_rate=excluded.egg_rate, inputs=excluded.inputs, updated_at=now()""", rows)

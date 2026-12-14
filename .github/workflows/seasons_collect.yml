@@ -7,7 +7,7 @@ name: "[수집] 시장 사계 자료(금리·수출·거래대금·예탁금·�
 on:
   workflow_dispatch:
     inputs:
-      mode: {description: "backfill | weekly", default: "weekly"}
+      mode: {description: "backfill | weekly | calc(426 사계 판정)", default: "weekly"}
       dry: {description: "DB에 쓰지 않고 결과만(true/false)", default: "true"}
 concurrency:
   # 공유 대기열(kis-rest-batch)에 넣으면 대기 중인 다른 수집이 취소될 수 있어 따로 둠(2026-12-14).
@@ -32,7 +32,13 @@ jobs:
           KIS_APP_SECRET:  ${{ secrets.KIS_APP_SECRET }}
           MODE: ${{ github.event_name == 'push' && 'backfill' || inputs.mode }}
           DRY:  ${{ github.event_name == 'push' && 'true' || inputs.dry }}
-        run: python 425_seasons_collect.py "$MODE" $([ "$DRY" = "true" ] && echo --dry)
+        run: |
+          set -o pipefail
+          if [ "$MODE" = "calc" ]; then
+            python 426_seasons_calc.py $([ "$DRY" = "true" ] && echo --dry) | tee seasons_report.md
+          else
+            python 425_seasons_collect.py "$MODE" $([ "$DRY" = "true" ] && echo --dry)
+          fi
       - name: 받은 값(csv)을 seasons-data 브랜치에 올림(시험 결과 확인용)
         if: always()
         run: |
