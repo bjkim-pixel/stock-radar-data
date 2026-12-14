@@ -10,7 +10,9 @@ on:
       mode: {description: "backfill | weekly", default: "weekly"}
       dry: {description: "DB에 쓰지 않고 결과만(true/false)", default: "true"}
 concurrency:
-  group: kis-rest-batch
+  # 공유 대기열(kis-rest-batch)에 넣으면 대기 중인 다른 수집이 취소될 수 있어 따로 둠(2026-12-14).
+  # KIS 호출은 지수 일봉 수십 번뿐. 주간 예약을 붙일 때 다시 정함.
+  group: seasons-collect
   cancel-in-progress: false
 permissions:
   contents: write

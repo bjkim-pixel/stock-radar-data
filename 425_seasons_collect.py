@@ -145,7 +145,7 @@ def rate_weekly(base_rows):
     rows, w = [], start
     while w <= monday(TODAY):
         if w in wk: v, s = wk[w], "naver"
-        elif w < first and w.replace(day=1) in fm: v, s = fm[w.replace(day=1)], "fred"
+        elif w < first and w.replace(day=1) in fm: v, s = fm[w.replace(day=1)], "month_avg"
         else: v, s = None, None
         rows.append((w, v, s, rate_on(base_rows, w + datetime.timedelta(days=4))))
         w += datetime.timedelta(weeks=1)
