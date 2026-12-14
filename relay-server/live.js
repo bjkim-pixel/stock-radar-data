@@ -154,10 +154,21 @@ function createLive(deps) {
   const heldCodes = () => { const s = new Set(bal.positions.keys()); for (const o of orders.values()) if (LIVE.has(o.status) && o.side === 'buy') s.add(o.code); return s; };
 
   const planMiss = new Map();
+  /* 잔고 조회 실패 알림(2026-12-14): KIS 가 가끔 주는 일시 오류(500)는 한 번 겹쳐도 다음 주기에 풀리므로 알리지 않음.
+     3번 연속 실패하고 첫 실패부터 90초가 지났을 때만 알림(같은 알림은 10분에 한 번). 성공하면 셈을 0으로 되돌림 */
+  const BAL_ALERT_N = 3, BAL_ALERT_MS = 90000, balFail = { n: 0, since: 0 };
+  function balFailed(e) {
+    if (!balFail.n) balFail.since = now();
+    balFail.n++;
+    const why = e && e.kisWhy ? ` (${e.kisWhy})` : '';
+    if (balFail.n <= 3 || balFail.n % 12 === 0) console.warn(`[live] 잔고 조회 실패 ${balFail.n}번 연속: ${e && e.message}${why}`);
+    if (balFail.n >= BAL_ALERT_N && now() - balFail.since >= BAL_ALERT_MS)
+      notify(`[실전] 잔고 조회 ${balFail.n}번 연속 실패(${Math.round((now() - balFail.since) / 1000)}초째): ${e && e.message}${why}`, 'balfail');
+  }
   async function refreshBalance() {
     const b = await kis.balance();
     bal.positions = new Map(b.positions.map(p => [p.code, p])); bal.cash = b.cash; bal.sum = b.sum || null; bal.at = now(); bal.keys = { row: (b.positions[0] || {})._keys || null, sum: b._keys2 };
-    needBal = false;
+    needBal = false; balFail.n = 0; balFail.since = 0;
     /* 잔고에 없는 종목의 계획 삭제(검토 #9): 한 번 안 보였다고 지우지 않음 — 연속 2번 + 마지막 체결이 1분 안의 매수가 아님 + 진행 중 매수 없음 */
     for (const [code] of plans) {
       if (bal.positions.has(code) || mine(code, o => o.side === 'buy').length) { planMiss.delete(code); continue; }
@@ -620,7 +631,7 @@ function createLive(deps) {
       await lock(async () => {
         try { const d0 = dayStart(), lost = [...orders.values()].some(o => o.note === 'not_found' && o.status === 'rejected' && o.createdAt >= d0);   // 검토 #10: 접수 안 됨으로 처리한 주문이 오늘 있으면 30초마다 늦게 나타나는지 확인
           if ([...orders.values()].some(o => LIVE.has(o.status)) || (lost && now() - (hb.lastSync || 0) > 30000)) await syncOrders(); } catch (e) { notify(`[실전] 체결조회 실패: ${e.message}`, 'syncfail'); }
-        try { if (needBal || now() - bal.at > 30000) await refreshBalance(); } catch (e) { notify(`[실전] 잔고 조회 실패: ${e.message}`, 'balfail'); }
+        try { if (needBal || now() - bal.at > 30000) await refreshBalance(); } catch (e) { balFailed(e); }
         if (t.min >= DAY_CANCEL && !hb.dayCancel) {                                         // 19:58: 남은 미체결을 모두 취소 요청(자동·수동 모두)
           hb.dayCancel = true; let n = 0;
           for (const o of orders.values()) if ((o.status === 'open' || o.status === 'partial') && !o.cancelReq) { if (await cancelKis(o, 'day_end')) n++; }

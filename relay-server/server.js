@@ -2515,7 +2515,11 @@ const trade = require('./trade').createTrade({
         waitMs = await kisRestThrottle(0);
         const token = await getKisRestToken();
         const res = await fetch(`${KIS_REST_BASE}${path}?${new URLSearchParams(params)}`, { headers: kisRestHeaders(token, trId, opts && opts.trCont), signal: AbortSignal.timeout(8000) });
-        if (!res.ok) throw new Error(`KIS ${trId} ${res.status}`);
+        if (!res.ok) {   // 2026-12-14: 오류 응답 본문의 KIS 사유(msg_cd·msg1)를 e.kisWhy 로 남김 — 메시지·재시도 판단은 그대로
+          const e = new Error(`KIS ${trId} ${res.status}`);
+          try { const b = await res.json(); const why = [b && b.msg_cd, b && b.msg1].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim().slice(0, 100); if (why) e.kisWhy = why; } catch (_) {}
+          throw e;
+        }
         const j = await res.json();
         try { const tc = res.headers.get('tr_cont'); if (tc) Object.defineProperty(j, '__trCont', { value: tc, enumerable: false }); } catch (_) {}
         if (j.rt_cd !== '0') throw new Error(`KIS ${trId} ${j.msg_cd || ''} ${j.msg1 || ''}`.trim());
@@ -2525,7 +2529,7 @@ const trade = require('./trade').createTrade({
         const kind = KIS_THROTTLE.classify(e), ms = Date.now() - t0;
         const cause = e && e.cause && (e.cause.code || e.cause.message) ? ` (${e.cause.code || e.cause.message})` : '';
         const willRetry = attempt < 1 && KIS_THROTTLE.retryable(kind);
-        console.log(`[KIS실패] ${trId} ${who} ${kind} ${ms}ms 대기 ${waitMs}ms${willRetry ? ' → 재시도' : ''} — ${e.message}${cause}`);
+        console.log(`[KIS실패] ${trId} ${who} ${kind} ${ms}ms 대기 ${waitMs}ms${willRetry ? ' → 재시도' : ''} — ${e.message}${e.kisWhy ? ' [사유 ' + e.kisWhy + ']' : ''}${cause}`);
         kisStats.record({ trId, ok: false, kind, waitMs, ms, retried, msg: `${trId} ${who} ${e.message}`.slice(0, 120) });
         if (!willRetry) throw e;
         retried = true;

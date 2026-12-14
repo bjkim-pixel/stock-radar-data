@@ -282,3 +282,21 @@ test('틱 깨우기(실전): 실전 스위치가 꺼져 있으면 깨우지 않�
   assert.equal(await x.c.t.live.kick('005930'), false);
   await x.c.close();
 });
+
+/* 2026-12-14: 잔고 조회 일시 오류는 3번 연속 + 90초가 지나야 알림 */
+const balAlerts = c => c.st.alerts.filter(a => /잔고 조회/.test(a));
+test('잔고 조회 실패는 한두 번이면 알리지 않고, 3번 연속·90초 넘으면 한 번 알림', async () => {
+  const x = await setup(); const get0 = x.kx.get; let down = false;
+  x.kx.get = async (tr, p) => { if (down && tr === 'TTTC8434R') { const e = new Error('KIS TTTC8434R 500'); e.kisWhy = 'EGW00201 초당 거래건수를 초과하였습니다.'; throw e; } return get0(tr, p); };
+  const step = async ms => { x.c.st.clock += ms; await x.c.t.live.tick(); };
+  await step(31000);
+  down = true; await step(31000); await step(5000);          // 2번 실패 → 알림 없음
+  assert.equal(balAlerts(x.c).length, 0);
+  down = false; await step(5000);                            // 성공 → 셈 초기화
+  down = true; await step(31000); await step(5000); await step(5000);   // 다시 3번이지만 90초 전 → 알림 없음
+  assert.equal(balAlerts(x.c).length, 0);
+  for (let i = 0; i < 18; i++) await step(5000);              // 90초 넘게 계속 실패 → 한 번만
+  assert.equal(balAlerts(x.c).length, 1, x.c.st.alerts.join('\n'));
+  assert.match(balAlerts(x.c)[0], /연속 실패.*KIS TTTC8434R 500.*EGW00201/);
+  await x.c.close();
+});
