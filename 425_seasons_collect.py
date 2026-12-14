@@ -211,7 +211,7 @@ def kis_index(tok, iscd, start):
         if not rows: break
         for x in rows:
             v = num(x.get("acml_tr_pbmn"))
-            if v is not None: allr[x["stck_bsop_date"]] = v / 100.0     # 백만원 → 억원
+            if v: allr[x["stck_bsop_date"]] = v / 100.0     # 백만원 → 억원. 장 시작 전 오늘 행은 0이라 건너뜀(2026-12-15)
         e = min(x["stck_bsop_date"] for x in rows)
         if e <= start: break
         end = (datetime.datetime.strptime(e, "%Y%m%d") - datetime.timedelta(days=1)).strftime("%Y%m%d")
