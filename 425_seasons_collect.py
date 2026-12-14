@@ -2,17 +2,17 @@
 """시장 사계(우라가미)·코스톨라니 달걀 판정에 쓸 자료 수집 — 2026-12-14 bj 승인(1단계: 수집 표와 과거 채우기).
 
 표(425_seasons.sql): season_rate_weekly(주간 국고채 10년·기준금리) · season_base_rate(기준금리 결정 이력)
-  · season_macro_monthly(월간 수출) · season_earnings_q(분기 상장사 영업이익 합계) · season_money_daily(일별 거래대금·예탁금·신용)
+  · season_macro_monthly(월간 수출) · season_money_daily(일별 거래대금·예탁금·신용)
   · season_log(주간 판정, 2단계에서 채움)
 출처: 국고채 10년 = 네이버 일별(약 3~4년) + 그 앞은 FRED 월평균(IRLTLT01KRM156N) · 기준금리 = 한국은행 페이지(실패 시 코드의 목록)
-  · 수출 = FRED XTEXVA01KRM667S(계절조정, 약 2개월 늦음) · 영업이익 = DART 다중회사 주요계정(fnlttMultiAcnt)
+  · 수출 = FRED XTEXVA01KRM667S(계절조정, 약 2개월 늦음)
   · 거래대금 = KIS 코스피·코스닥 지수 일봉(누적거래대금) · 고객예탁금·신용융자 = 네이버 증시자금동향
 
 사용: python 425_seasons_collect.py backfill|weekly [--dry]
-  backfill = 전체 과거(금리 2005~, 수출 전체, 영업이익 2018~, 거래대금·예탁금 2019~)  · weekly = 최근분만 다시 받아 덮어씀
+  backfill = 전체 과거(금리 2005~, 수출 전체, 거래대금·예탁금 2019~)  · weekly = 최근분만 다시 받아 덮어씀
   --dry    = DB에 아무것도 쓰지 않고 받은 값을 out/*.csv 와 seasons_report.md 로만 남김(읽기는 주식 목록 없이, KIS 토큰 캐시만 읽음)
-환경변수: SUPABASE_DB_URL, DART_API_KEY, KIS_APP_KEY, KIS_APP_SECRET
-매매·엔진과 무관. 주문 없음."""
+환경변수: SUPABASE_DB_URL, KIS_APP_KEY, KIS_APP_SECRET
+매매·엔진과 무관. 주문 없음. 상장사 실적(DART)은 2026-12-14 bj 요청으로 받지 않음."""
 import os, re, io, sys, csv, time, json, zipfile, datetime, subprocess
 import requests, psycopg2
 import xml.etree.ElementTree as ET
@@ -151,106 +151,6 @@ def exports():
     log(f"- 수출(FRED, 백만 달러, 계절조정): {span(rows)} · 최근 {last[0]:%Y-%m} {last[1]:,.0f}" + (f" (전년 같은 달 대비 {last[1]/y[0][1]*100-100:+.1f}%)" if y else ""))
     return rows
 
-# ── 4) 분기 영업이익(DART) ──────────────────────────────────────────────────────
-HOLD_RE = re.compile(r"지주|홀딩스|holdings", re.I)
-HOLD_CODES = {"034730": "SK", "003550": "LG", "078930": "GS", "001040": "CJ", "006260": "LS", "000880": "한화", "000150": "두산",
-              "267250": "HD현대", "004800": "효성", "000240": "한국앤컴퍼니", "002020": "코오롱", "105560": "KB금융", "402340": "SK스퀘어"}
-SEMI = {"005930", "000660"}
-RC = {1: "11013", 2: "11012", 3: "11014", 4: "11011"}   # 1분기·반기·3분기·사업보고서
-def due(y, q):
-    return {1: datetime.date(y, 5, 16), 2: datetime.date(y, 8, 15), 3: datetime.date(y, 11, 15), 4: datetime.date(y + 1, 3, 31)}[q]
-
-def dart_corps(key):
-    r = get("https://opendart.fss.or.kr/api/corpCode.xml", params={"crtfc_key": key}, timeout=(15, 120))
-    if r is None: return {}
-    z = zipfile.ZipFile(io.BytesIO(r.content)); x = ET.fromstring(z.read(z.namelist()[0]))
-    out = {}
-    for i in x.iter("list"):
-        sc = (i.findtext("stock_code") or "").strip()
-        if sc: out[sc] = (i.findtext("corp_code"), (i.findtext("corp_name") or "").strip())
-    return out
-
-def num(v):
-    try: return float(str(v).replace(",", "").strip())
-    except Exception: return None
-
-def dart_report(key, ccodes, y, q):
-    """{stock_code: (thstrm, add)} 영업이익(원). 회사마다 연결(CFS) 있으면 연결, 없으면 별도."""
-    res = {}
-    for i in range(0, len(ccodes), 100):
-        js = None
-        for k in range(4):
-            time.sleep(0.15)
-            try:
-                js = requests.get("https://opendart.fss.or.kr/api/fnlttMultiAcnt.json", params={"crtfc_key": key, "corp_code": ",".join(ccodes[i:i + 100]), "bsns_year": str(y), "reprt_code": RC[q]}, timeout=60).json(); break
-            except Exception:
-                time.sleep(2 * (k + 1))
-        if not js or js.get("status") not in ("000",):
-            if js and js.get("status") not in ("013",): log(f"  (DART {y}Q{q} 묶음 {i//100}: {js.get('status')} {js.get('message','')[:40]})")
-            continue
-        for it in js.get("list", []):
-            if it.get("sj_div") != "IS" or not (it.get("account_nm") or "").replace(" ", "").startswith("영업이익"): continue
-            if (it.get("currency") or "KRW") != "KRW": continue
-            sc = (it.get("stock_code") or "").strip(); fs = it.get("fs_div")
-            v = (num(it.get("thstrm_amount")), num(it.get("thstrm_add_amount")))
-            if v[0] is None: continue
-            if sc not in res or (fs == "CFS" and res[sc][0] != "CFS"):
-                res[sc] = (fs, *v)
-    return {k: (v[1], v[2]) for k, v in res.items()}
-
-def earnings(con):
-    key = os.environ.get("DART_API_KEY", "").strip()
-    if not key:
-        log("- 영업이익: DART 키 없음 — 건너뜀"); return [], []
-    corps = dart_corps(key)
-    if not corps:
-        log("- 영업이익: DART 회사 목록 실패 — 건너뜀"); return [], []
-    excl = {sc: nm for sc, (cc, nm) in corps.items() if sc in HOLD_CODES or HOLD_RE.search(nm)}
-    use = {sc: v for sc, v in corps.items() if sc not in excl}
-    ccodes = sorted({v[0] for v in use.values()}); bycc = {v[0]: sc for sc, v in use.items()}
-    log(f"- 영업이익(DART): 상장 회사 {len(corps)}곳 중 지주회사 {len(excl)}곳 빼고 {len(use)}곳 · 예: {', '.join(list(excl.values())[:8])}")
-    if MODE == "backfill": years = range(2018, TODAY.year + 1)
-    else: years = range(TODAY.year - 2, TODAY.year + 1)
-    raw = {}
-    for y in years:
-        for q in (1, 2, 3, 4):
-            if due(y, q) > TODAY: continue
-            raw[(y, q)] = dart_report(key, ccodes, y, q)
-            log(f"  · {y}Q{q}: {len(raw[(y, q)])}곳")
-    # 분기(3개월) 값으로 정리: 1~3분기는 당기 3개월, 4분기 = 연간 − 3분기 누적(없으면 1~3분기 합)
-    qv, chk = {}, [0, 0]
-    for (y, q), d in raw.items():
-        for sc, (th, add) in d.items():
-            if q < 4:
-                qv[(y, q, sc)] = th
-                if q >= 2 and add is not None and (y, 1, sc) in qv and q == 2:
-                    chk[0] += 1
-                    if abs(qv[(y, 1, sc)] + th - add) > max(1e8, abs(add) * 0.01): chk[1] += 1
-            else:
-                r3 = raw.get((y, 3), {}).get(sc)
-                cum = r3[1] if r3 and r3[1] is not None else (sum(qv[(y, k, sc)] for k in (1, 2, 3)) if all((y, k, sc) in qv for k in (1, 2, 3)) else None)
-                if cum is not None: qv[(y, 4, sc)] = th - cum
-    if chk[0]: log(f"  · 점검: 반기 보고서 누적 = 1분기 + 2분기 3개월 값인 회사 {chk[0]-chk[1]}/{chk[0]}곳 (다르면 3개월 값 해석을 다시 봐야 함)")
-    qs = sorted({(y, q) for (y, q, _) in qv})
-    rows, top = [], []
-    for (y, q) in qs:
-        cur = {sc: v for (yy, qq, sc), v in qv.items() if (yy, qq) == (y, q)}
-        prev = {sc: v for (yy, qq, sc), v in qv.items() if (yy, qq) == (y - 1, q)}
-        tot = sum(cur.values()); ex = sum(v for sc, v in cur.items() if sc not in SEMI)
-        mt = [sc for sc in cur if sc in prev]
-        a1 = sum(cur[s] for s in mt); a0 = sum(prev[s] for s in mt)
-        b1 = sum(cur[s] for s in mt if s not in SEMI); b0 = sum(prev[s] for s in mt if s not in SEMI)
-        yoy = lambda a, b: round((a / b - 1) * 100, 1) if mt and b > 0 else None
-        qend = datetime.date(y, 3 * q, 1) + datetime.timedelta(days=31); qend = qend.replace(day=1) - datetime.timedelta(days=1)
-        rows.append((f"{y}Q{q}", qend, round(tot / 1e8), round(ex / 1e8), yoy(a1, a0), yoy(b1, b0), len(cur), len(mt)))
-        if (y, q) == qs[-1]:
-            nm = {sc: corps[sc][1] for sc in cur}
-            top = sorted(cur.items(), key=lambda kv: -abs(kv[1]))[:8]
-            log(f"  · {y}Q{q} 영업이익 큰 회사: " + ", ".join(f"{nm[s]} {v/1e12:,.1f}조" for s, v in top))
-    for r in rows[-6:]:
-        log(f"  · {r[0]}: 합계 {r[2]/1e4:,.1f}조 (반도체 2사 제외 {r[3]/1e4:,.1f}조) · 전년 대비 {r[4]}% (제외 {r[5]}%) · {r[6]}곳, 비교 {r[7]}곳")
-    return rows, [(y, q, sc, round(v / 1e8, 1)) for (y, q, sc), v in sorted(qv.items())]
-
 # ── 5) 거래대금·예탁금·신용 ─────────────────────────────────────────────────────
 KIS_BASE = "https://openapi.koreainvestment.com:9443"
 def kis_token(con):
@@ -348,11 +248,10 @@ def main():
     base = base_rates()
     rw = rate_weekly(base)
     ex = exports()
-    eq, eraw = earnings(con)
     mn = money(con)
     dump("base_rate", ["eff_date", "rate", "src"], base); dump("rate_weekly", ["week", "kr10", "kr10_src", "base_rate"], rw)
-    dump("exports", ["month", "value_musd", "src"], ex); dump("earnings_q", ["q", "q_end", "op_all", "op_ex_semi", "yoy_all", "yoy_ex_semi", "n_corps", "n_matched"], eq)
-    dump("earnings_corp_q", ["year", "q", "stock_code", "op_eok"], eraw); dump("money_daily", ["d", "kospi_amt", "kosdaq_amt", "deposit", "credit"], mn)
+    dump("exports", ["month", "value_musd", "src"], ex); 
+    dump("money_daily", ["d", "kospi_amt", "kosdaq_amt", "deposit", "credit"], mn)
     if DRY:
         log("\n시험 실행이라 DB에는 아무것도 쓰지 않았습니다. 받은 값은 out/*.csv(Actions 산출물)에 있습니다.")
     else:
@@ -362,14 +261,11 @@ def main():
         with con.cursor() as c:   # 결정 이력이 바뀌었을 때 지난 주의 기준금리도 맞춤
             c.execute("update season_rate_weekly w set base_rate=(select rate from season_base_rate b where b.eff_date<=w.week+4 order by eff_date desc limit 1)")
         upsert(con, "insert into season_macro_monthly(month,item,value,src) select v.m::date,'EXP',v.v::numeric,v.s from (values %s) v(m,v,s) on conflict(month,item) do update set value=excluded.value, src=excluded.src, updated_at=now()", ex)
-        upsert(con, """insert into season_earnings_q(q,q_end,op_all,op_ex_semi,yoy_all,yoy_ex_semi,n_corps,n_matched) values %s on conflict(q) do update set
-                       q_end=excluded.q_end, op_all=excluded.op_all, op_ex_semi=excluded.op_ex_semi, yoy_all=excluded.yoy_all, yoy_ex_semi=excluded.yoy_ex_semi, n_corps=excluded.n_corps, n_matched=excluded.n_matched, updated_at=now()""",
-               [r for r in eq if MODE == "backfill" or r[0] >= f"{TODAY.year - 1}Q1"])
         upsert(con, """insert into season_money_daily(d,kospi_amt,kosdaq_amt,deposit,credit) values %s on conflict(d) do update set
                        kospi_amt=coalesce(excluded.kospi_amt, season_money_daily.kospi_amt), kosdaq_amt=coalesce(excluded.kosdaq_amt, season_money_daily.kosdaq_amt),
                        deposit=coalesce(excluded.deposit, season_money_daily.deposit), credit=coalesce(excluded.credit, season_money_daily.credit), updated_at=now()""", mn)
         with con.cursor() as c:
-            for t in ("season_base_rate", "season_rate_weekly", "season_macro_monthly", "season_earnings_q", "season_money_daily"):
+            for t in ("season_base_rate", "season_rate_weekly", "season_macro_monthly", "season_money_daily"):
                 c.execute(f"select count(*) from {t}"); log(f"- 저장 후 {t}: {c.fetchone()[0]}행")
     con.close()
 

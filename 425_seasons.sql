@@ -29,18 +29,7 @@ create table if not exists public.season_macro_monthly (
   primary key (month, item)
 );
 
--- 4) 분기 상장사 영업이익 합계(DART 주요계정, 연결 우선·없으면 별도, 지주회사 제외, 회사 단위라 우선주 중복 없음)
-create table if not exists public.season_earnings_q (
-  q            text primary key,        -- 2024Q3
-  q_end        date,
-  op_all       numeric,                 -- 영업이익 합계(억원)
-  op_ex_semi   numeric,                 -- 삼성전자·SK하이닉스 뺀 합계(억원)
-  yoy_all      numeric,                 -- 같은 회사끼리 1년 전 같은 분기 대비(%)
-  yoy_ex_semi  numeric,
-  n_corps      int,                     -- 합계에 든 회사 수
-  n_matched    int,                     -- 전년 동분기와 짝지어 비교한 회사 수
-  updated_at   timestamptz default now()
-);
+-- (분기 상장사 영업이익 표는 2026-12-14 bj 요청으로 만들지 않음)
 
 -- 5) 일별 시장 돈 흐름: 거래대금(코스피·코스닥 지수 기준), 고객예탁금, 신용융자 잔고
 create table if not exists public.season_money_daily (
@@ -68,7 +57,7 @@ create table if not exists public.season_log (
 do $$
 declare t text;
 begin
-  foreach t in array array['season_rate_weekly','season_base_rate','season_macro_monthly','season_earnings_q','season_money_daily','season_log'] loop
+  foreach t in array array['season_rate_weekly','season_base_rate','season_macro_monthly','season_money_daily','season_log'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon', t);
     execute format('grant select on public.%I to authenticated', t);
