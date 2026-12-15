@@ -265,8 +265,8 @@ def money(con):
         log(f"- 거래대금(KIS 지수 일봉): 코스피 {len(ks)}일, 코스닥 {len(kq)}일" + (f" ({min(ks)}~{max(ks)})" if ks else ""))
     else:
         log("- 거래대금(KIS): 쓸 수 있는 토큰이 없어 건너뜀" + (" (시험 실행은 캐시만 읽음)" if DRY else ""))
-    dp = kofia_money(start)
-    log(f"- 투자자예탁금·신용융자(금융투자협회): {len(dp)}일" + (f" ({min(dp)}~{max(dp)})" if dp else " — 실패"))
+    # 2026-12-15 bj: 사계 판정에 쓰지 않는 예탁금·신용은 받지 않음(Supabase 용량). 칸은 빈 채로 둠. 신용은 글로벌시황 표(CR:CREDIT_TOTAL)에 있음.
+    dp = {}
     days = sorted(set(ks) | set(kq) | {d for d in dp if d >= start})
     rows = [(d, ks.get(d), kq.get(d), dp.get(d, (None, None))[0], dp.get(d, (None, None))[1]) for d in days]
     if rows:
