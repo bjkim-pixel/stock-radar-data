@@ -39,8 +39,8 @@ jobs:
           KIS_APP_KEY:     ${{ secrets.KIS_APP_KEY }}
           KIS_APP_SECRET:  ${{ secrets.KIS_APP_SECRET }}
         run: |
-          echo "## 425_seasons_collect.py weekly --dry" >> credit_kis_report.md
-          python 425_seasons_collect.py weekly --dry 2>&1 | grep -E "예탁금|신용|거래대금|저장|시험" | sed 's/^/    /' >> credit_kis_report.md
+          echo "## 425_seasons_collect.py money --dry" >> credit_kis_report.md
+          python 425_seasons_collect.py money --dry 2>&1 | grep -E "예탁금|신용|거래대금|저장|시험|조회" | sed 's/^/    /' >> credit_kis_report.md
       - name: Publish report
         if: always()
         uses: ./.github/actions/publish-report

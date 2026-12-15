@@ -257,7 +257,7 @@ def kofia_money(start):
     return {d: (dep.get(d), cr.get(d)) for d in set(dep) | set(cr)}
 
 def money(con):
-    start = datetime.date(2019, 1, 2) if MODE == "backfill" else TODAY - datetime.timedelta(days=30)
+    start = datetime.date(2019, 1, 2) if MODE in ("backfill", "money") else TODAY - datetime.timedelta(days=30)
     tok = kis_token(con)
     ks = kq = {}
     if tok:
@@ -297,6 +297,18 @@ def main():
     con = psycopg2.connect(os.environ["SUPABASE_DB_URL"]); con.autocommit = True
     if not DRY:
         with con.cursor() as c: c.execute(open("425_seasons.sql", encoding="utf-8").read())
+    if MODE == "money":   # 2026-12-15: 거래대금·예탁금·신용만 2019년부터 다시 받음(다른 표는 건드리지 않음)
+        mn = money(con)
+        dump("money_daily", ["d", "kospi_amt", "kosdaq_amt", "deposit", "credit"], mn)
+        if not DRY:
+            upsert(con, """insert into season_money_daily(d,kospi_amt,kosdaq_amt,deposit,credit) values %s on conflict(d) do update set
+                       kospi_amt=coalesce(excluded.kospi_amt, season_money_daily.kospi_amt), kosdaq_amt=coalesce(excluded.kosdaq_amt, season_money_daily.kosdaq_amt),
+                       deposit=coalesce(excluded.deposit, season_money_daily.deposit), credit=coalesce(excluded.credit, season_money_daily.credit), updated_at=now()""", mn)
+            with con.cursor() as c:
+                c.execute("select count(*), count(deposit), count(credit), min(d), max(d) from season_money_daily"); log(f"- season_money_daily: {c.fetchone()}")
+        else:
+            log("\n시험 실행이라 DB에는 아무것도 쓰지 않았습니다.")
+        return
     base = base_rates()
     rw = rate_weekly(base)
     ex = exports()

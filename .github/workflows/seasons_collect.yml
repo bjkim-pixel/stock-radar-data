@@ -8,7 +8,7 @@ on:
     - cron: "0 23 * * 5"   # 토 08:00 KST — 그 주(월~금) 마감 뒤
   workflow_dispatch:
     inputs:
-      mode: {description: "backfill | weekly | calc(426 사계 판정) | weekly+calc(예약과 같음)", default: "weekly"}
+      mode: {description: "backfill | weekly | money(거래대금·예탁금·신용만 2019년부터) | calc(426 사계 판정) | weekly+calc(예약과 같음)", default: "weekly"}
       dry: {description: "DB에 쓰지 않고 결과만(true/false)", default: "true"}
 concurrency:
   # 공유 대기열(kis-rest-batch)에 넣으면 대기 중인 다른 수집이 취소될 수 있어 따로 둠(2026-12-14, 주간 예약도 그대로).
