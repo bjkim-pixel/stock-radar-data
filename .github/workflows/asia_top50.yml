@@ -9,18 +9,21 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: kis-rest-batch
+  group: kis-turn-asia_top50   # 2026-12-15: 공유 대기열(kis-rest-batch)은 기다리는 실행을 하나만 둬서 서로 취소됨 → 수집마다 따로 두고 KIS 차례는 차례표(kis-turn)로 기다림
   cancel-in-progress: false
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 170
+    timeout-minutes: 260  # +90 = KIS 차례 최대 기다림(2026-12-15)
     env:
       KIS_APP_KEY: ${{ secrets.KIS_APP_KEY }}
       KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
     steps:
       - uses: actions/checkout@v4
+      - name: KIS 차례 기다리기(취소 대신 줄 서기, 최대 90분)
+        uses: ./.github/actions/kis-turn
+        with: {who: asia_top50, hold: '175', db-url: '${{ secrets.SUPABASE_DB_URL }}'}
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: pip install psycopg2-binary requests
@@ -35,3 +38,7 @@ jobs:
         with:
           branch: asia-top50-report
           file: asia_report.md
+      - name: KIS 차례 반납
+        if: always()
+        env: {SUPABASE_DB_URL: '${{ secrets.SUPABASE_DB_URL }}', TURN_WHO: asia_top50}
+        run: bash .github/scripts/kis_turn.sh release

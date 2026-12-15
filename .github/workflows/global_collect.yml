@@ -33,7 +33,7 @@ on:
   # push 트리거 제거(2026-10-25): 코드를 올릴 때마다 자동으로 돌지 않고, 예약·연결·수동 실행(Run workflow)만 씁니다.
 
 concurrency:
-  group: kis-rest-batch
+  group: kis-turn-global_collect   # 2026-12-15: 공유 대기열(kis-rest-batch)은 기다리는 실행을 하나만 둬서 서로 취소됨 → 수집마다 따로 두고 KIS 차례는 차례표(kis-turn)로 기다림
   cancel-in-progress: false
 
 permissions:
@@ -43,9 +43,12 @@ permissions:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 40     # 수집 ~20분 + 대기 여유
+    timeout-minutes: 130     # 수집 ~20분 + 대기 여유  # +90 = KIS 차례 최대 기다림(2026-12-15)
     steps:
       - uses: actions/checkout@v4
+      - name: KIS 차례 기다리기(취소 대신 줄 서기, 최대 90분)
+        uses: ./.github/actions/kis-turn
+        with: {who: global_collect, hold: '45', db-url: '${{ secrets.SUPABASE_DB_URL }}'}
       - name: 실행 여부 판단 (자동 실행은 하루 한 번만)
         id: gate
         env:
@@ -166,3 +169,7 @@ jobs:
           git add -f global_report.md; git add -f pack_*.json 2>/dev/null || true
           git commit -qm "global report ${{ github.run_id }}"
           git push -f origin global-report
+      - name: KIS 차례 반납
+        if: always()
+        env: {SUPABASE_DB_URL: '${{ secrets.SUPABASE_DB_URL }}', TURN_WHO: global_collect}
+        run: bash .github/scripts/kis_turn.sh release
