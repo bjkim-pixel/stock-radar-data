@@ -1,0 +1,49 @@
+name: "[점검] 신용·예탁금 한국투자증권 전환 시험 | credit-kis 브랜치 push 때만 · 저장 없음"
+# 2026-12-15 bj 승인("둘 다"): 저장 없이 새 출처 결과만 봄. 본 브랜치에 합칠 때 이 파일은 넣지 않음.
+on:
+  push:
+    branches: [credit-kis]
+concurrency:
+  group: credit-kis-test
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install psycopg2-binary requests
+      - name: 2019년부터 받아 저장값과 대조
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          KIS_APP_KEY:     ${{ secrets.KIS_APP_KEY }}
+          KIS_APP_SECRET:  ${{ secrets.KIS_APP_SECRET }}
+        run: python test_credit_kis.py
+      - name: 글로벌시황 신용 수집 시험(저장 안 함)
+        if: env.KIS_ACCESS_TOKEN != ''
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          KIS_APP_KEY:     ${{ secrets.KIS_APP_KEY }}
+          KIS_APP_SECRET:  ${{ secrets.KIS_APP_SECRET }}
+        run: |
+          echo "## 21_collect_global.py --credit-dry" >> credit_kis_report.md
+          python 21_collect_global.py --credit-dry 2>&1 | tail -8 | sed 's/^/    /' >> credit_kis_report.md
+      - name: 시장 사계 최근분 수집 시험(저장 안 함)
+        if: env.KIS_ACCESS_TOKEN != ''
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          KIS_APP_KEY:     ${{ secrets.KIS_APP_KEY }}
+          KIS_APP_SECRET:  ${{ secrets.KIS_APP_SECRET }}
+        run: |
+          echo "## 425_seasons_collect.py weekly --dry" >> credit_kis_report.md
+          python 425_seasons_collect.py weekly --dry 2>&1 | grep -E "예탁금|신용|거래대금|저장|시험" | sed 's/^/    /' >> credit_kis_report.md
+      - name: Publish report
+        if: always()
+        uses: ./.github/actions/publish-report
+        with:
+          branch: credit-kis-report
+          file: credit_kis_report.md

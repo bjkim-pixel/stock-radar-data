@@ -32,6 +32,7 @@ BACKFILL_FROM = datetime.date(2025, 9, 1)
 KST = datetime.timezone(datetime.timedelta(hours=9))
 
 PACK_ONLY = "--pack" in sys.argv
+CREDIT_DRY = "--credit-dry" in sys.argv   # 2026-12-15: 신용 자료만 받아 보고 저장하지 않는 시험
 REPORT_PATH = None
 if "--report" in sys.argv:
     i = sys.argv.index("--report")
@@ -656,42 +657,62 @@ FREESIS_URL = "https://freesis.kofia.or.kr/meta/getMetaDataList.do"
 def freesis(obj, d1, d2):
     body = {"dmSearch": {"tmpV40": "1000000", "tmpV41": "1", "tmpV1": "D",
                          "tmpV45": d1.strftime("%Y%m%d"), "tmpV46": d2.strftime("%Y%m%d"), "OBJ_NM": obj}}
-    r = requests.post(FREESIS_URL, json=body, timeout=40, headers={
+    r = requests.post(FREESIS_URL, json=body, timeout=(10, 30), headers={   # 2026-12-15: 접속 안 되면 10초 만에 포기
         "Referer": "https://freesis.kofia.or.kr/stat/FreeSIS.do?parentDivId=MSIS10000000000000&serviceId=STATSCU0100000070",
         "Origin": "https://freesis.kofia.or.kr", "User-Agent": "Mozilla/5.0"})
     r.raise_for_status()
     return r.json().get("ds1") or []
 
 def collect_credit(conn, stats):
+    """신용융자·미수금은 한국투자증권 증시자금 종합(kis_mktfunds)에서, 나머지(코스피·코스닥 나눔·대주·반대매매)는
+    금융투자협회 FreeSIS에서 받음(2026-12-15). FreeSIS는 수집 서버에서 11-25부터 접속 시간 초과라 짧게 한 번만 시도."""
     today = datetime.datetime.now(KST).date()
     have = stats.get("CR:CREDIT_TOTAL")
-    start = BACKFILL_FROM if (not have or have[0] < 200) else today - datetime.timedelta(days=45)
-    out, n_rows = [], 0
-    # 응답이 커지면 중간에 잘려 JSON이 깨지므로 6개월씩 나눠 받음
-    cur = start
-    while cur <= today:
-        end = min(cur + datetime.timedelta(days=180), today)
-        for obj, cols in (("STATSCU0100000070BO", {"CR:CREDIT_TOTAL": ("TMPV2", 1e6), "CR:CREDIT_KOSPI": ("TMPV3", 1e6),
-                                                    "CR:CREDIT_KOSDAQ": ("TMPV4", 1e6), "CR:SHORT_LOAN": ("TMPV5", 1e2)}),
-                          ("STATSCU0100000060BO", {"CR:UNPAID": ("TMPV5", 1e2), "CR:FORCED_AMT": ("TMPV6", 1e2),
-                                                    "CR:FORCED_PCT": ("TMPV7", 1.0)})):
-            rows = freesis(obj, cur, end)
-            for r in rows:
-                try:
-                    dd = datetime.datetime.strptime(str(r["TMPV1"]), "%Y%m%d").date()
-                except Exception:
-                    continue
-                for sym, (col, div) in cols.items():
-                    v = r.get(col)
-                    if v is None:
+    start = BACKFILL_FROM if (not have or have[0] < 200) else min(have[2], today) - datetime.timedelta(days=10)
+    out = []
+    # 1) 한국투자증권(신용융자 합계·미수금) — 억원
+    if KIS_KEY:
+        import kis_mktfunds
+        mf = kis_mktfunds.fetch(get_token(), start, today, KIS_KEY, KIS_SECRET, log)
+        for dd, v in mf.items():
+            if v["credit"] is not None: out.append(("CR:CREDIT_TOTAL", dd, round(v["credit"] / 1e4, 4)))   # 억원 → 조원
+            if v["unpaid"] is not None: out.append(("CR:UNPAID", dd, round(v["unpaid"], 4)))
+        log(f"- 신용융자 합계·미수금(한국투자증권): {len(mf)}일" + (f" ({min(mf)}~{max(mf)})" if mf else " — 실패"))
+    else:
+        log("- ⚠ KIS 키 없음 — 신용융자 합계·미수금 생략")
+    # 2) 금융투자협회(코스피·코스닥 나눔·대주·반대매매) — 접속되면 받음
+    n_rows = 0
+    try:
+        cur = max(start, today - datetime.timedelta(days=45)) if have else start
+        while cur <= today:
+            end = min(cur + datetime.timedelta(days=180), today)
+            for obj, cols in (("STATSCU0100000070BO", {"CR:CREDIT_KOSPI": ("TMPV3", 1e6), "CR:CREDIT_KOSDAQ": ("TMPV4", 1e6), "CR:SHORT_LOAN": ("TMPV5", 1e2)}),
+                              ("STATSCU0100000060BO", {"CR:FORCED_AMT": ("TMPV6", 1e2), "CR:FORCED_PCT": ("TMPV7", 1.0)})):
+                rows = freesis(obj, cur, end)
+                for r in rows:
+                    try:
+                        dd = datetime.datetime.strptime(str(r["TMPV1"]), "%Y%m%d").date()
+                    except Exception:
                         continue
-                    out.append((sym, dd, round(float(v) / div, 4)))
-            n_rows += len(rows)
-            time.sleep(0.4)
-        cur = end + datetime.timedelta(days=1)
+                    for sym, (col, div) in cols.items():
+                        v = r.get(col)
+                        if v is not None:
+                            out.append((sym, dd, round(float(v) / div, 4)))
+                n_rows += len(rows)
+                time.sleep(0.4)
+            cur = end + datetime.timedelta(days=1)
+        log(f"- 코스피·코스닥 나눔·반대매매(금융투자협회): {n_rows}행")
+    except Exception as ex:
+        log(f"- ⚠ 금융투자협회 접속 안 됨 — 코스피·코스닥 나눔·대주·반대매매는 이번에 못 받음 ({type(ex).__name__})")
+    if CREDIT_DRY:
+        last = {}
+        for sym, dd, v in out:
+            if dd >= last.get(sym, (datetime.date.min, 0))[0]: last[sym] = (dd, v)
+        log(f"- (시험: 저장 안 함) 받은 값 {len(out)}개 · 기호별 최신: " + ", ".join(f"{k} {d} {v}" for k, (d, v) in sorted(last.items())))
+        return out
     n = upsert_series(conn, out)
     last = max((x[1] for x in out), default=None)
-    log(f"- 신용융자·반대매매: 조회 {n_rows}행 → 저장 {n}값 · 최신일 {last}")
+    log(f"- 신용융자·반대매매: 저장 {n}값 · 최신일 {last}")
 
 CHART_N = 260
 
@@ -1041,7 +1062,7 @@ def build_kr(S, H, etf_codes, theme_of):
             it["days"] = len(days)
         put(f"index:ADR_{mk}", it)
     groups.append({"id": "index", "title": "인덱스", "period": "ytd", "keys": idx})
-    # 신용융자·반대매매 (금융투자협회, 하루 늦게 공시) — 조원/억원 단위 일별 값
+    # 신용융자·반대매매 (합계·미수금 = 한국투자증권 증시자금 종합, 나머지 = 금융투자협회; 하루 늦게 공시) — 조원/억원 단위 일별 값
     ckeys = []
     for sym, nm in (("CREDIT_TOTAL", "신용융자 잔고 합계(조원)"), ("CREDIT_KOSPI", "신용융자 잔고 코스피(조원)"),
                     ("CREDIT_KOSDAQ", "신용융자 잔고 코스닥(조원)"), ("UNPAID", "위탁매매 미수금(억원)"),
@@ -1103,6 +1124,10 @@ def main():
     t0 = time.time()
     log(f"# 글로벌 시황 수집 리포트 ({datetime.datetime.now(KST):%Y-%m-%d %H:%M} KST)")
     conn = db()
+    if CREDIT_DRY:
+        conn.set_session(readonly=True)
+        collect_credit(conn, row_stats(conn))
+        return
     ensure_schema(conn)
     etf_codes, theme_of = build_kr_map(conn)
     if not PACK_ONLY:

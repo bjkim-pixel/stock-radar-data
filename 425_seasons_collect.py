@@ -223,7 +223,7 @@ def freesis(obj, d1, d2):
     body = {"dmSearch": {"tmpV40": "1000000", "tmpV41": "1", "tmpV1": "D", "tmpV45": d1.strftime("%Y%m%d"), "tmpV46": d2.strftime("%Y%m%d"), "OBJ_NM": obj}}
     for k in range(2):
         try:
-            r = requests.post(FREESIS_URL, json=body, timeout=40, headers={"Referer": "https://freesis.kofia.or.kr/stat/FreeSIS.do?parentDivId=MSIS10000000000000&serviceId=STATSCU0100000070",
+            r = requests.post(FREESIS_URL, json=body, timeout=(10, 30), headers={"Referer": "https://freesis.kofia.or.kr/stat/FreeSIS.do?parentDivId=MSIS10000000000000&serviceId=STATSCU0100000070",
                                                                              "Origin": "https://freesis.kofia.or.kr", "User-Agent": "Mozilla/5.0"})
             if r.status_code == 200: return r.json().get("ds1") or []
         except Exception:
@@ -265,8 +265,16 @@ def money(con):
         log(f"- 거래대금(KIS 지수 일봉): 코스피 {len(ks)}일, 코스닥 {len(kq)}일" + (f" ({min(ks)}~{max(ks)})" if ks else ""))
     else:
         log("- 거래대금(KIS): 쓸 수 있는 토큰이 없어 건너뜀" + (" (시험 실행은 캐시만 읽음)" if DRY else ""))
-    dp = kofia_money(start)
-    log(f"- 투자자예탁금·신용융자(금융투자협회): {len(dp)}일" + (f" ({min(dp)}~{max(dp)})" if dp else " — 실패"))
+    # 투자자예탁금·신용융자: 한국투자증권 증시자금 종합(금융투자협회 자료를 그대로 전함)이 먼저, 안 되면 FreeSIS(2026-12-15)
+    dp = {}
+    if tok:
+        import kis_mktfunds
+        mf = kis_mktfunds.fetch(tok, start, TODAY, log=log)
+        dp = {d: (v["deposit"], v["credit"]) for d, v in mf.items()}
+        log(f"- 투자자예탁금·신용융자(한국투자증권 증시자금): {len(dp)}일" + (f" ({min(dp)}~{max(dp)})" if dp else " — 실패"))
+    if not dp:
+        dp = kofia_money(start)
+        log(f"- 투자자예탁금·신용융자(금융투자협회): {len(dp)}일" + (f" ({min(dp)}~{max(dp)})" if dp else " — 실패"))
     days = sorted(set(ks) | set(kq) | {d for d in dp if d >= start})
     rows = [(d, ks.get(d), kq.get(d), dp.get(d, (None, None))[0], dp.get(d, (None, None))[1]) for d in days]
     if rows:
