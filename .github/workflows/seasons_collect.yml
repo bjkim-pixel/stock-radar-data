@@ -1,17 +1,17 @@
-name: "[수집] 시장 사계 자료(금리·수출·거래대금·예탁금·신용) | 시험 실행 · 수동"
+name: "[수집] 시장 사계 자료·판정 | 매주 토 08:00 KST 수집→판정 · 수동 실행 가능"
 # 425_seasons_collect.py — 글로벌시황 '시장 사계' 탭용 수집 표(425_seasons.sql). 2026-12-14 bj 승인(1단계).
-# 지금은 개발 브랜치 시험용: 손으로만 실행(workflow_dispatch). 브랜치에 올릴 때 자동 실행은 뺌 —
-# 2026-12-14 시험 실행이 같은 대기열(kis-rest-batch)을 40분 잡고 있어 장마감 뒤 수집 3개가 취소됐기 때문.
-# 손으로 돌릴 때는 다른 예약 수집이 없는 시간에만.
-# 주간 예약(토 08:00 KST)과 DB 저장은 bj가 결과를 보고 따로 승인한 뒤 붙입니다.
+# 2026-12-15 bj 승인: 매주 토 08:00 KST에 최근분 수집(weekly) 뒤 사계 판정(426)을 season_log에 저장.
+# 같은 시각 global_collect(kis-rest-batch 대기열)와 겹치지만 이 작업은 따로 된 대기열이라 서로 취소하지 않음.
+# KIS 호출은 지수 일봉 2번뿐(공유 토큰 캐시 사용). GitHub 예약은 늦게 돌 수 있음.
 on:
+  schedule:
+    - cron: "0 23 * * 5"   # 토 08:00 KST — 그 주(월~금) 마감 뒤
   workflow_dispatch:
     inputs:
-      mode: {description: "backfill | weekly | calc(426 사계 판정)", default: "weekly"}
+      mode: {description: "backfill | weekly | calc(426 사계 판정) | weekly+calc(예약과 같음)", default: "weekly"}
       dry: {description: "DB에 쓰지 않고 결과만(true/false)", default: "true"}
 concurrency:
-  # 공유 대기열(kis-rest-batch)에 넣으면 대기 중인 다른 수집이 취소될 수 있어 따로 둠(2026-12-14).
-  # KIS 호출은 지수 일봉 수십 번뿐. 주간 예약을 붙일 때 다시 정함.
+  # 공유 대기열(kis-rest-batch)에 넣으면 대기 중인 다른 수집이 취소될 수 있어 따로 둠(2026-12-14, 주간 예약도 그대로).
   group: seasons-collect
   cancel-in-progress: false
 permissions:
@@ -30,11 +30,14 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           KIS_APP_KEY:     ${{ secrets.KIS_APP_KEY }}
           KIS_APP_SECRET:  ${{ secrets.KIS_APP_SECRET }}
-          MODE: ${{ github.event_name == 'push' && 'backfill' || inputs.mode }}
-          DRY:  ${{ github.event_name == 'push' && 'true' || inputs.dry }}
+          MODE: ${{ github.event_name == 'schedule' && 'weekly+calc' || inputs.mode }}
+          DRY:  ${{ github.event_name == 'schedule' && 'false' || inputs.dry }}
         run: |
           set -o pipefail
-          if [ "$MODE" = "calc" ]; then
+          if [ "$MODE" = "weekly+calc" ]; then
+            python 425_seasons_collect.py weekly
+            python 426_seasons_calc.py | tee seasons_report.md
+          elif [ "$MODE" = "calc" ]; then
             python 426_seasons_calc.py $([ "$DRY" = "true" ] && echo --dry) | tee seasons_report.md
           else
             python 425_seasons_collect.py "$MODE" $([ "$DRY" = "true" ] && echo --dry)
