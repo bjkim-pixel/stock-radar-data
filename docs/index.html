@@ -395,6 +395,57 @@ select,input[type=date],input[type=number],input[type=text]{width:100%;backgroun
 /* 2026-09-20: 조건 버튼(fchip) 세로 여백을 줄여 버튼 높이를 낮춤(사용자 요청) — 5px→3px */
 #gmTabSel,#wkNSel{flex-wrap:nowrap!important;gap:4px!important;max-width:100%}
 #gmTabSel .fchip,#wkNSel .fchip{padding:3px 8px;font-size:11px;white-space:nowrap;flex:0 0 auto}
+/* 2026-12-15 글로벌시황 '시장 사계' 탭(우라가미 사계 · 코스톨라니 달걀) */
+.ss-now{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.ss-box{border:1px solid var(--border);border-radius:var(--r);padding:8px 10px;background:var(--surface);min-width:0}
+.ss-box .k{font-size:11px;color:var(--ink-3)}.ss-box .v{font-size:20px;font-weight:700;line-height:1.3}.ss-box .s{font-size:11px;color:var(--ink-2);line-height:1.5}
+.ss-main{border-width:2px}
+.ss-tag{display:inline-block;font-size:10px;font-weight:650;border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:3px;border:1px solid currentColor}
+.ss-act{font-size:12px;margin-top:4px;line-height:1.5}
+.ss-h{font-size:12px;font-weight:700;margin:14px 0 6px;color:var(--ink-2)}.ss-h small{font-weight:400;color:var(--ink-3);margin-left:4px}
+.ss-dg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ss-dg>div,.ss-mc>div{border:1px solid var(--border);border-radius:var(--r);padding:6px 6px 2px;background:var(--surface);min-width:0}
+.ss-dg svg,.ss-mc svg,.ss-hist svg{width:100%;height:auto;display:block}
+.ss-cap{font-size:11px;font-weight:650;color:var(--ink-2);padding:0 4px}.ss-cap span{font-weight:400;color:var(--ink-3)}
+.ss-mc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ss-hist{border:1px solid var(--border);border-radius:var(--r);padding:6px;background:var(--surface)}
+.ss-hist rect.bd{cursor:pointer}.ss-hist rect.bd:hover{opacity:1!important}
+.ss-hinfo{font-size:12px;padding:4px 6px;min-height:22px;color:var(--ink-2)}
+.ss-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--ink-3);padding:2px 6px}.ss-lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.ss-ck{display:grid;gap:4px}.ss-ck div{display:flex;gap:8px;align-items:baseline;font-size:12px;padding:5px 8px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface)}
+.ss-ck b{flex:0 0 auto;font-size:11px;border-radius:4px;padding:0 6px}.ss-ck .on b{background:var(--good);color:#fff}.ss-ck .off b{background:var(--surface-3);color:var(--ink-3)}
+.ss-ck .t{flex:1 1 auto}.ss-ck .v{color:var(--ink-3);font-size:11px;text-align:right}
+details.ss-th{margin-top:14px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface)}
+details.ss-th>summary{cursor:pointer;padding:8px 10px;font-weight:700;font-size:12px}
+.ss-thb{padding:0 10px 10px}
+.ss-thb table td,.ss-thb table th{white-space:normal;text-align:left;vertical-align:top;font-size:11px;padding:5px 6px;position:static}
+.ss-thb tr.cur td{background:var(--surface-2);font-weight:650}
+.ss-thb ul{margin:4px 0;padding-left:18px;font-size:12px;line-height:1.6}
+.ss-thb p{font-size:12px;line-height:1.6;margin:6px 0}
+.ss-gd{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px}
+.ss-vd{border-left:4px solid var(--accent)}.ss-vt{font-size:14px;font-weight:700;line-height:1.55;margin:3px 0 6px}
+.ss-box .k span{color:var(--ink-3);font-weight:400}
+.ss-rw{display:flex;gap:8px;font-size:12px;line-height:1.55;padding:3px 0;border-top:1px dashed var(--border)}.ss-rw>b{flex:0 0 52px;font-size:11px}
+b.g,.ss-t.g{color:var(--good)}b.b,.ss-t.b{color:var(--s4)}b.n{color:var(--ink-3)}
+.ss-sl{font-size:12px;line-height:1.55;margin-top:6px}.ss-sl>b{font-size:11px;margin-right:4px}
+.ss-chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}
+.ss-chip{font-size:11px;border:1px solid var(--border);border-radius:10px;padding:1px 8px;background:var(--surface-2)}.ss-chip.g{border-color:color-mix(in srgb,var(--good) 45%,transparent)}.ss-chip.b{border-color:color-mix(in srgb,var(--s4) 45%,transparent)}.ss-chip i{font-style:normal;font-weight:650;margin-left:2px}
+#ssGsum{color:var(--ink-2);border-top:1px dashed var(--border);padding-top:5px}
+.ss-t{font-size:10px;font-weight:700;border:1px solid currentColor;border-radius:4px;padding:0 4px}
+table.ss-st td,table.ss-st th{font-size:11px;padding:4px 6px;text-align:right;white-space:nowrap;position:static}table.ss-st td:first-child,table.ss-st th:first-child,table.ss-st td.nm,table.ss-st th:last-child{text-align:left}
+table.ss-st td.nm{white-space:normal;min-width:260px}table.ss-st tr.sg td:first-child{box-shadow:inset 3px 0 var(--good)}table.ss-st tr.sw td:first-child{box-shadow:inset 3px 0 var(--s4)}
+.ss-fn{font-size:11px;color:var(--ink-3);padding:6px 2px 0}
+.ss-map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ss-mp{border:1px solid var(--border);border-top:3px solid var(--pc);border-radius:var(--r);padding:8px 10px;background:var(--surface);font-size:12px;line-height:1.55;min-width:0}
+.ss-mp.on{border-color:var(--pc);border-width:2px 2px 2px;border-top-width:4px;background:color-mix(in srgb,var(--pc) 6%,var(--surface))}
+.ss-mp .hd{font-weight:700;font-size:13px}.ss-mp .hd i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--pc);margin-right:5px}.ss-mp .hd span{font-weight:400;color:var(--ink-3);font-size:11px}.ss-mp .hd em{font-style:normal;font-size:10px;color:#fff;background:var(--pc);border-radius:4px;padding:0 5px;margin-left:5px;vertical-align:1px}
+.ss-mp .ln{font-size:11px;color:var(--ink-3);margin-bottom:3px}.ss-mp .rw{padding:2px 0}.ss-mp .rw>b{display:inline-block;min-width:38px;font-size:11px;color:var(--ink-3)}.ss-mp .rw>b.g{color:var(--good)}.ss-mp .rw>b.b{color:var(--s4)}
+.ss-mp .ac{margin-top:5px;padding-top:5px;border-top:1px dashed var(--border);font-size:11px;color:var(--ink-2)}.ss-mp .ac>b{color:var(--ink)}
+.ss-eg{margin-bottom:6px}.ss-cells{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:3px}
+.ss-cells>div{border:1px solid var(--border);border-radius:var(--r);padding:4px 6px;background:var(--surface);font-size:11px;line-height:1.45;min-width:0}.ss-cells>div.on{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+.ss-cells b{font-size:12px;margin-right:4px}.ss-cells span{font-weight:700}.ss-cells span.g{color:var(--good)}.ss-cells span.b{color:var(--s4)}.ss-cells span.n{color:var(--ink-2)}.ss-cells small{display:block;color:var(--ink-3);font-size:10.5px}
+ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
+@media (max-width:760px){.ss-gd{grid-template-columns:1fr}.ss-map{grid-template-columns:1fr 1fr}.ss-cells{grid-template-columns:repeat(3,minmax(0,1fr))}.ss-now{grid-template-columns:1fr 1fr}.ss-now .ss-main{grid-column:1/-1}.ss-dg,.ss-mc{grid-template-columns:1fr}.ss-ck div{flex-wrap:wrap}.ss-ck .v{flex-basis:100%;text-align:left}}
 .fchip{position:relative;display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:3px 11px;
   border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink-2);
   cursor:pointer;font-family:inherit}
@@ -2440,6 +2491,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <button class="fchip" data-v="KR" aria-pressed="true">한국 주식</button>
       <button class="fchip" data-v="GL" aria-pressed="false">글로벌 주식</button>
       <button class="fchip" data-v="WK" aria-pressed="false">주봉 추세</button>
+      <button class="fchip" data-v="SS" aria-pressed="false">시장 사계</button>
     </div>
     <div class="qf seg" id="gmPerSel" style="margin:0" title="모든 차트의 기간을 한 번에 변경">
       <button class="fchip" data-v="def" aria-pressed="true">기본</button>
@@ -8982,10 +9034,246 @@ async function gmVk(row){
   }catch(e){console.warn("vkospi",e);}
 }
 /* 2026-12-04: "한미 시황"(미국 vs 한국 한눈에 보기)은 탭 맨 왼쪽의 별도 페이지, 나머지 탭은 기존 차트만 */
+/* ══ 글로벌시황 '시장 사계' 탭 (2026-12-15 bj 승인 3단계) ══
+   season_log(426_seasons_calc.py가 주마다 한 줄씩 쌓는 판정 기록) 하나만 읽어 그림. 새 수집 없음.
+   판정: 코스피가 20주 평균 위(주가 강)·수출 전년비 3개월 평균 +2% 초과 또는 3개월 전보다 +5%p 넘게 좋아짐(이익 강).
+   2주 연속 같은 결과면 확정. 달걀 위치·확신도도 같은 표에 있음. 차트 글자는 표준 차트 크기(눈금 10·날짜 8.5)로 그림. */
+const SS_ORD=["금융","실적","역금융","역실적"];
+const SS_PH={
+  금융:{c:"var(--s2)",sea:"봄",act:"분할 매수 시작, 주식 비중 늘림",str:"증권·건설·부동산 등 금리 민감주, 낙폭 큰 대형 우량주",wk:"현금·예금(금리 하락)",er:"C→D",eo:"B3→A1",
+    d:"경기 지표는 아직 나쁘고 비관론이 많은데 주가가 먼저 오릅니다. 금리 인하와 투매 뒤 거래 증가가 매수 신호이고, 상승 폭이 네 국면 중 가장 큽니다.",rate:"크게 내림",ear:"나쁨·감소",px:"크게 오름"},
+  실적:{c:"var(--s1)",sea:"여름",act:"보유, 이익 느는 종목으로 갈아타기",str:"전반 철강·화학 등 소재, 후반 기계·자동차·IT 등 설비투자",wk:"금리 민감주(금리 오르기 시작)",er:"D→E",eo:"A1→A2",
+    d:"이익이 확인되며 오르는 기간이 가장 깁니다. 처음엔 시황에 민감한 소재가, 뒤로 갈수록 설비투자 관련과 성장주가 이끌고 중소형주로 퍼집니다.",rate:"오르기 시작",ear:"크게 늘어남",px:"오름"},
+  역금융:{c:"var(--s4)",sea:"가을",act:"매도, 반등은 파는 기회, 현금·단기채 늘림",str:"경기방어·고배당·저PER(덜 빠짐)",wk:"PER 높은 성장주, 빚 많은 기업",er:"E→F→A",eo:"A3→B1",
+    d:"금리 급등이 하락의 원인이라 실적이 좋아도 PER이 깎여 크게 빠집니다. 첫 반등은 다시 사는 때가 아니라 비중을 줄이는 때로 봅니다.",rate:"크게 오름",ear:"아직 늘어남",px:"크게 내림"},
+  역실적:{c:"var(--s3)",sea:"겨울",act:"현금 유지, 투매 때 분할 매수 준비",str:"필수소비·통신·제약, 장기채",wk:"경기민감 소재·시황산업",er:"A→B→C",eo:"B2→B3",
+    d:"이익 감소가 숫자로 확인되며 바닥을 다집니다. 거래가 폭증하는 투매와 금리 인하 시작이 겹치면 다음 금융장세를 준비하는 분할 매수 구간입니다.",rate:"내리기 시작",ear:"크게 줄어듦",px:"내림"}
+};
+/* 국면별 투자 참고(기획안 스터디 정리). s/w=이론상 강한·약한 쪽을 사이트 업종 이름으로 옮긴 것 */
+const SS_INV={
+  금융:{sum:"주식 비중을 늘리기 시작하는 때입니다. 비관론이 많을 때 나눠 사고, 금리에 민감한 업종과 많이 빠진 대형 우량주부터 봅니다.",
+    buy:"투매 뒤 거래가 다시 늘고 기준금리 인하가 이어질 때 나눠 사기",sell:"급등했는데 이익이 따라오지 않는 종목은 실적장세 전에 정리",avoid:"현금·예금을 오래 들고 있기",
+    s:["증권","건설","부동산","금융","보험"],w:[]},
+  실적:{sum:"들고 가는 때입니다. 이익이 실제로 느는 업종으로 갈아타고, 거래가 폭증하는 과열이 보이면 줄이기 시작합니다.",
+    buy:"이익 증가가 확인된 소재(초반), 설비투자·성장주(후반)로 갈아타기",sell:"거래 폭증과 너도나도 매수(원조 달걀 A3)가 보이면 나눠 팔기",avoid:"금리가 오르기 시작하면 금리에 민감한 업종 비중 늘리기",
+    s:["화학/소재","화학","금속","기계","자동차","반도체","전기·전자"],w:["부동산","건설"]},
+  역금융:{sum:"줄이는 때입니다. 반등은 비중을 줄일 기회로 보고 현금·단기채를 늘리며, '이익 꺾임'과 '거래 폭증 투매' 두 신호를 기다립니다.",
+    buy:"새 매수는 서두르지 않기. 산다면 배당 높고 PER 낮은 방어주를 작게",sell:"반등 때 PER 높은 성장주와 빚 많은 기업부터 줄이기",avoid:"첫 반등을 바닥으로 보고 다시 크게 사기",
+    s:["통신","음식료·담배","보험","지주사"],w:["바이오","2차전지","IT/플랫폼","로봇"]},
+  역실적:{sum:"기다리다 사는 때입니다. 현금을 지키다 거래가 폭증하는 투매(B3)와 금리 인하가 겹치면 나눠 사기 시작합니다.",
+    buy:"투매(B3)와 기준금리 인하가 겹치면 많이 빠진 우량주를 나눠 사기",sell:"경기에 민감한 소재·시황 업종은 반등 때 정리",avoid:"이익 감소 뉴스에 바닥에서 던지기",
+    s:["음식료·담배","통신","제약","보험"],w:["화학/소재","화학","금속","조선/해운","기계"]}
+};
+const SS_EOA={A1:["사기","g"],A2:["보유","n"],A3:["팔기","b"],B1:["팔기","b"],B2:["기다리기","n"],B3:["사기","g"]};
+/* 달걀 위치: [각도(0=위, 시계 방향), 이름, 짧은 설명] */
+const SS_EO={A1:[210,"A1 조정","거래 적음 · 사기"],A2:[255,"A2 동행","거래 늘어남 · 보유"],A3:[300,"A3 과장","거래 폭증 · 팔기"],
+  B1:[60,"B1 조정","거래 줄어듦 · 팔기"],B2:[105,"B2 동행","거래 위축 · 기다리기"],B3:[150,"B3 과장","투매 폭증 · 사기"]};
+const SS_EOL={A1:"거래 적고 보유자 적음, 사는 구간",A2:"거래 늘며 같이 오름, 들고 있기",A3:"거래 폭증·보유자 최대, 파는 구간",B1:"거래 줄며 보유자 빠지기 시작, 파는 구간",B2:"거래 계속 줄어듦, 현금 들고 기다리기",B3:"투매로 거래 다시 폭증, 사는 구간"};
+const SS_ER={A:[0,"A 정점","돈은 예금으로"],B:[60,"B 내리기 시작","예금 인출·채권"],C:[120,"C 계속 내림","부동산"],D:[180,"D 바닥","불경기·이익 최악"],E:[240,"E 오르기 시작","주식으로"],F:[300,"F 계속 오름","예금 입금·주식 매도"]};
+const ssConf=r=>(r.inputs&&r.inputs.confidence_label)||({0:"낮음",0.5:"보통",1:"높음"}[+r.confidence])||"–";
+const ssEr=v=>{const s=String(v||"");return {pos:s.replace("→",""),mv:s.includes("→")};};
+const ssNextEr=p=>"ABCDEF"["ABCDEF".indexOf(p)+1]||"A";
+const ssStrong=i=>i&&i.exp_yoy3!=null&&(i.exp_yoy3>2||(i.exp_yoy3_prev!=null&&i.exp_yoy3-i.exp_yoy3_prev>5));
+const ssF=(v,d=1)=>v==null||isNaN(v)?"–":N(v,d);
+const ssPt=(cx,cy,rx,ry,a,k=1)=>[cx+rx*k*Math.sin(a*Math.PI/180),cy-ry*k*Math.cos(a*Math.PI/180)];
+
+/* 사계 시계: 금융(왼쪽 위) → 실적 → 역금융 → 역실적, 시계 방향. 지금 국면 진하게, 최근 5주 즉시 판정은 바깥 점 */
+function ssClock(rows){
+  const cur=rows.at(-1),cx=200,cy=185,R=140,r0=72;
+  const seg=(a0,a1)=>{const p=(r,a)=>ssPt(cx,cy,r,r,a);const[x0,y0]=p(R,a0),[x1,y1]=p(R,a1),[x2,y2]=p(r0,a1),[x3,y3]=p(r0,a0);
+    return `M${x0},${y0}A${R},${R} 0 0 1 ${x1},${y1}L${x2},${y2}A${r0},${r0} 0 0 0 ${x3},${y3}Z`;};
+  let h="";
+  SS_ORD.forEach((ph,k)=>{const a0=270+k*90,on=ph===cur.phase,m=SS_PH[ph];
+    h+=`<path d="${seg(a0+2,a0+88)}" fill="${m.c}" fill-opacity="${on?.9:.16}" stroke="${m.c}" stroke-width="${on?2:1}"/>`;
+    const[tx,ty]=ssPt(cx,cy,(R+r0)/2,(R+r0)/2,a0+45);
+    h+=`<text x="${tx}" y="${ty-4}" text-anchor="middle" font-size="12" font-weight="700" fill="${on?"#fff":"var(--ink)"}">${ph}</text><text x="${tx}" y="${ty+11}" text-anchor="middle" font-size="10" fill="${on?"#fff":"var(--ink-3)"}">${m.sea} · 주가 ${m.px}</text>`;});
+  rows.slice(-5).forEach((w,k,a)=>{const ph=(w.inputs&&w.inputs.raw)||w.phase,i=SS_ORD.indexOf(ph);if(i<0)return;const last=k===a.length-1;
+    const[x,y]=ssPt(cx,cy,R+14,R+14,270+i*90+18+k*13);h+=`<circle cx="${x}" cy="${y}" r="${last?5:3.5}" fill="${SS_PH[ph].c}" fill-opacity="${last?1:.35}"/>`;});
+  h+=`<text x="${cx}" y="${cy-6}" text-anchor="middle" font-size="10" fill="var(--ink-3)">지금</text><text x="${cx}" y="${cy+12}" text-anchor="middle" font-size="12" font-weight="700" fill="${SS_PH[cur.phase].c}">${cur.phase}장세</text><text x="${cx}" y="${cy+26}" text-anchor="middle" font-size="9" fill="var(--ink-3)">${cur.confirmed?"확정":"전환 신호"}</text>`;
+  h+=`<text x="${cx}" y="372" text-anchor="middle" font-size="9" fill="var(--ink-3)">시계 방향으로 돎 · 바깥 점 = 최근 5주 판정(진한 점이 이번 주)</text>`;
+  return `<svg viewBox="0 0 400 380" role="img" aria-label="우라가미 사계 시계">${h}</svg>`;
+}
+/* 달걀: 위치표 M, 지금 위치 cur, 지난 위치 hist(오래된→최근), 다음 칸으로 가는 중이면 nx */
+function ssEgg(M,cur,hist,nx,top,bot,lt,rt){
+  const cx=230,cy=190,rx=100,ry=145;let h=`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="var(--axis)" stroke-width="2"/>`;
+  if(top)h+=`<text x="${cx}" y="${cy-ry-8}" text-anchor="middle" font-size="10" fill="var(--ink-3)">${top}</text>`;
+  if(bot)h+=`<text x="${cx}" y="${cy+ry+18}" text-anchor="middle" font-size="10" fill="var(--ink-3)">${bot}</text>`;
+  h+=`<text x="${cx}" y="${cy-8}" text-anchor="middle" font-size="9" fill="var(--ink-3)">← ${lt}</text><text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="9" fill="var(--ink-3)">${rt} →</text>`;
+  [[74,94],[266,286]].forEach(([a0,a1])=>{const[x0,y0]=ssPt(cx,cy,rx,ry,a0,1.08),[x1,y1]=ssPt(cx,cy,rx,ry,a1,1.08);h+=`<path d="M${x0},${y0}Q${ssPt(cx,cy,rx,ry,(a0+a1)/2,1.12).join(",")} ${x1},${y1}" fill="none" stroke="var(--axis)" stroke-width="1.5" marker-end="url(#ssAr)"/>`;});
+  for(const[k,[a,nm,ds]]of Object.entries(M)){const on=k===cur,[x,y]=ssPt(cx,cy,rx,ry,a),lf=a>180,tp=a%360===0,bt=a%360===180,tx=tp||bt?x:lf?x-13:x+13,an=tp||bt?"middle":lf?"end":"start",ty=tp?y-26:bt?y+18:y;
+    h+=`<circle cx="${x}" cy="${y}" r="${on?8:4}" fill="${on?"var(--accent)":"var(--surface-3)"}" stroke="${on?"var(--accent)":"var(--axis)"}"/>`;
+    h+=`<text x="${tx}" y="${ty}" text-anchor="${an}" font-size="10" font-weight="${on?700:400}" fill="${on?"var(--accent)":"var(--ink-2)"}">${nm}</text><text x="${tx}" y="${ty+11}" text-anchor="${an}" font-size="8.5" fill="var(--ink-3)">${ds}</text>`;}
+  hist.forEach((p,k)=>{if(!M[p]||p===cur)return;const[x,y]=ssPt(cx,cy,rx,ry,M[p][0],.86-.05*k);h+=`<circle cx="${x}" cy="${y}" r="3.5" fill="var(--accent)" fill-opacity=".3"/>`;});
+  if(nx&&M[nx]&&M[cur]){const[x0,y0]=ssPt(cx,cy,rx,ry,M[cur][0],.8),[x1,y1]=ssPt(cx,cy,rx,ry,M[nx][0],.8);h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="var(--accent)" stroke-dasharray="4 3" stroke-width="1.5" marker-end="url(#ssAr2)"/>`;}
+  return `<svg viewBox="0 0 460 380" role="img"><defs><marker id="ssAr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--axis)"/></marker><marker id="ssAr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--accent)"/></marker></defs>${h}</svg>`;
+}
+/* 주간 선 차트(작은 글자: 눈금 10 · 날짜 8.5). S=[{v:[...],c,dash,w}], o.H=[{y,n}] 기준선 */
+function ssLine(wk,S,o={}){
+  const W=o.w||400,Hh=o.h||170,L=6,R=W-40,T=10,B=Hh-(o.band?40:20);
+  const all=S.flatMap(s=>s.v).concat((o.H||[]).map(x=>x.y)).filter(v=>v!=null&&!isNaN(v));if(!all.length)return "";
+  let lo=Math.min(...all),hi=Math.max(...all);const pd=(hi-lo)*.08||1;lo-=pd;hi+=pd;
+  const n=wk.length,X=i=>L+(R-L)*(n>1?i/(n-1):0),Y=v=>B-(B-T)*(v-lo)/(hi-lo);
+  let g="";const st=(hi-lo)/4;
+  for(let k=0;k<=4;k++){const v=lo+st*k,y=Y(v);g+=`<line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${R+4}" y="${y+3.5}" font-size="10" fill="var(--ink-3)">${o.fmt?o.fmt(v):N(v,0)}</text>`;}
+  for(let i=1;i<n;i++){const d=wk[i],m=+d.slice(5,7);if(d.slice(0,7)!==wk[i-1].slice(0,7)&&(m===1||(o.mo&&m===7))){const x=X(i);g+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${B}" stroke="var(--grid)"/><text x="${x+2}" y="${Hh-4}" font-size="8.5" fill="var(--ink-3)">${m===1?d.slice(0,4):d.slice(2,7).replace("-",".")}</text>`;}}
+  (o.H||[]).forEach(x=>{const y=Y(x.y);g+=`<line x1="${L}" x2="${R}" y1="${y}" y2="${y}" stroke="var(--ink-3)" stroke-dasharray="3 3"/>${x.n?`<text x="${L+2}" y="${y-3}" font-size="8.5" fill="var(--ink-3)">${x.n}</text>`:""}`;});
+  S.forEach(s=>{let d="",up=false;s.v.forEach((v,i)=>{if(v==null||isNaN(v)){up=false;return;}d+=(up?"L":"M")+X(i).toFixed(1)+","+Y(v).toFixed(1);up=true;});
+    g+=`<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w||1.6}"${s.dash?` stroke-dasharray="${s.dash}"`:""}/>`;});
+  if(o.band)g+=o.band(X,B+6,14);
+  return `<svg viewBox="0 0 ${W} ${Hh}">${g}</svg>`;
+}
+function ssSegs(rows){const sg=[];rows.forEach((r,i)=>{if(sg.length&&sg.at(-1).ph===r.phase)sg.at(-1).e=i;else sg.push({ph:r.phase,s:i,e:i});});return sg;}
+function ssCheck(r,rows){
+  const i=r.inputs||{},bull=i.kospi>i.ma20,str=ssStrong(i),b3=rows.slice(-13).some(x=>x.egg_orig==="B3"),ap=`거래대금 1년 위치 ${ssF(i.amt_pos52*100,0)}%`;
+  const yo=`수출 3개월 평균 ${pm(i.exp_yoy3,1)}% (3개월 전 ${pm(i.exp_yoy3_prev,1)}%)`,kr=`10년물 26주 ${pm(i.kr10_26w,2)}%p`,bs=`기준금리 26주 ${pm(i.base_26w,2)}%p`,px=`코스피 ${N(i.kospi)} · 20주선 ${N(i.ma20)}`;
+  const L={
+    금융:["실적장세",[["판정","이익 강해짐(수출 +2% 넘음 또는 3개월 새 +5%p 넘게 좋아짐)",str,yo],["확인","장기금리 오르기 시작(26주 +0.1%p 넘게)",i.kr10_26w>.1,kr],["확인","거래 늘어남(원조 달걀 A2·A3)",["A2","A3"].includes(r.egg_orig),ap]]],
+    실적:["역금융장세",[["판정","주가가 20주선 아래로",!bull,px],["확인","장기금리 급등(26주 +0.3%p 넘게)",i.kr10_26w>.3,kr],["확인","기준금리 인상",i.base_26w>0,bs]]],
+    역금융:["역실적장세",[["판정","이익 증가 꺾임(수출 기준 아래로)",!str,yo],["확인","장기금리 하락(26주 -0.1%p 넘게)",i.kr10_26w<-.1,kr],["확인","거래 폭증 투매(최근 13주 안 원조 달걀 B3)",b3,`${ap} · 고점 대비 ${pm(i.dd52,1)}%`]]],
+    역실적:["금융장세",[["판정","주가가 20주선 위로 회복",bull,px],["확인","기준금리 인하 시작",i.base_26w<0,bs],["확인","거래 폭증 투매(최근 13주 안 원조 달걀 B3)",b3,ap]]]
+  }[r.phase];
+  if(!L)return "";
+  return `<div class="ss-h">다음 국면(${L[0]})으로 넘어갈 신호 <small>판정 신호가 2주 연속 켜지면 국면이 바뀜 · 확인 신호는 이론상 함께 나오는 것</small></div><div class="ss-ck">${L[1].map(([k,t,on,v])=>`<div class="${on?"on":"off"}"><b>${on?"켜짐":"꺼짐"}</b><span class="t">[${k}] ${t}</span><span class="v">${escH(v)}</span></div>`).join("")}</div>`;
+}
+const ssMed=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y),k=b.length>>1;return b.length%2?b[k]:(b[k-1]+b[k])/2;};
+const ssChip=(sec,t)=>`<span class="ss-chip ${t}" data-sec="${escH(sec)}">${escH(sec)} <i>…</i></span>`;
+/* 지금 국면 투자 참고: 종합 판단 · 살 때/팔 때/피할 것 · 이론상 강한·약한 업종(이번 국면 실제 수익률을 뒤에 채움) */
+function ssGuide(cur){
+  const m=SS_PH[cur.phase]||{},v=SS_INV[cur.phase];if(!v)return "";
+  const er=ssEr(cur.egg_rate),erM=SS_ER[er.pos]||[],ea=SS_EOA[cur.egg_orig];
+  return `<div class="ss-h">지금 국면 투자 참고 <small>이론을 이번 주 판정에 맞춘 것이며 매매 권유가 아님</small></div>
+  <div class="ss-gd">
+    <div class="ss-box ss-vd" style="border-left-color:${m.c}"><div class="k">${cur.phase}장세(${m.sea})에 이론상 할 일</div><div class="ss-vt">${v.sum}</div>
+      <div class="ss-rw"><b class="g">살 때</b><span>${v.buy}</span></div><div class="ss-rw"><b class="b">팔 때</b><span>${v.sell}</span></div><div class="ss-rw"><b class="n">피할 것</b><span>${v.avoid}</span></div>
+      <div class="ss-rw"><b class="n">두 달걀</b><span>금리 달걀 ${escH(er.pos||"–")}(${erM[1]||""}): 돈이 ${erM[2]||"–"} 쪽으로 갑니다. 원조 달걀 ${escH(cur.egg_orig||"–")}: ${SS_EOL[cur.egg_orig]||""}${ea?` → <b class="${ea[1]}">${ea[0]}</b>`:""}</span></div></div>
+    <div class="ss-box"><div class="k">이론상 업종 <span>뒤 숫자는 이번 국면 사이트 종목 중간 수익률</span></div>
+      <div class="ss-sl"><b class="g">강한 쪽</b> ${m.str}</div><div class="ss-chips">${v.s.map(x=>ssChip(x,"g")).join("")}</div>
+      <div class="ss-sl"><b class="b">약한 쪽</b> ${m.wk}</div><div class="ss-chips">${v.w.length?v.w.map(x=>ssChip(x,"b")).join(""):'<span class="ss-chip n">현금·예금</span>'}</div>
+      <div class="ss-sl" id="ssGsum"></div></div>
+  </div>`;
+}
+/* 네 국면 지도: 항상 펼쳐 둠, 지금 국면 강조. 아래 '사이트 자료 실제'는 비동기로 채움 */
+function ssMap(cur){
+  const card=ph=>{const m=SS_PH[ph],v=SS_INV[ph],on=ph===cur.phase;
+    return `<div class="ss-mp${on?" on":""}" style="--pc:${m.c}"><div class="hd"><i></i>${ph}장세 <span>${m.sea}</span>${on?'<em>지금</em>':""}</div>
+      <div class="ln">금리 ${m.rate} · 이익 ${m.ear} · 주가 ${m.px}</div>
+      <div class="rw"><b>매매</b>${m.act}</div><div class="rw"><b class="g">강한</b>${m.str}</div><div class="rw"><b class="b">약한</b>${m.wk}</div>
+      <div class="rw"><b>달걀</b>금리 ${m.er} · 원조 ${m.eo}</div><div class="rw"><b class="g">살 때</b>${v.buy}</div>
+      <div class="ac" id="ssAct-${ph}">사이트 종목 자료(2025년 9월부터)가 있는 기간이 아직 없습니다.</div></div>`;};
+  return `<div class="ss-h">국면별 투자 지도 <small>사계는 금융 → 실적 → 역금융 → 역실적 순서로 돕니다 · 맨 아래는 그 국면 때 사이트 종목의 실제 업종 성적</small></div><div class="ss-map">${SS_ORD.map(card).join("")}</div>`;
+}
+/* 달걀 칸별 할 일과 코스톨라니 원칙 */
+function ssEggAct(cur){
+  const er=ssEr(cur.egg_rate).pos;
+  return `<div class="ss-h">달걀 칸별 할 일 <small>코스톨라니는 모두가 살 때 팔고, 모두가 팔 때 산다고 봤습니다</small></div>
+  <div class="ss-eg"><div class="ss-cap">원조 달걀(거래량·보유자)</div><div class="ss-cells">${["A1","A2","A3","B1","B2","B3"].map(k=>`<div class="${k===cur.egg_orig?"on":""}"><b>${k}</b><span class="${SS_EOA[k][1]}">${SS_EOA[k][0]}</span><small>${SS_EOL[k]}</small></div>`).join("")}</div></div>
+  <div class="ss-eg"><div class="ss-cap">금리 달걀(돈이 가는 곳)</div><div class="ss-cells">${"ABCDEF".split("").map(k=>`<div class="${k===er?"on":""}"><b>${k}</b><span class="n">${SS_ER[k][1].slice(2)}</span><small>${SS_ER[k][2]}</small></div>`).join("")}</div></div>
+  <ul class="ss-pr"><li><b>반대로 움직이기:</b> 과장 국면(A3)에서 팔고 투매(B3)에서 삽니다. 동행 국면(A2·B2)에서는 기다립니다.</li><li><b>4G:</b> 돈(Geld), 생각(Gedanken), 인내(Geduld), 행운(Glück). 빚 없이 자기 돈으로 투자해야 투매 때 버틸 수 있다고 봤습니다.</li><li><b>금리와 돈의 양:</b> 주가는 길게 보면 경제가, 짧게 보면 돈의 양과 심리가 움직인다고 보고 금리 방향을 가장 중요하게 봤습니다.</li></ul>`;
+}
+/* 국면 구간마다 사이트 종목(업종 분류 있는 것)의 수익률을 업종별로 계산. 종목 시세가 2025-09-01부터라 그 전 구간은 건너뜀 */
+async function ssSecPerf(rows){
+  const td=(await q("daily_price","select=trade_date&code=eq.005930&order=trade_date.asc&limit=3000").catch(()=>[])).map(x=>String(x.trade_date).slice(0,10));
+  if(!td.length)return null;
+  const W=rows.map(r=>r.week),sg=ssSegs(rows),add4=w=>{const d=new Date(w+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+4);return d.toISOString().slice(0,10);};
+  const le=d=>{let r=null;for(const t of td){if(t<=d)r=t;else break;}return r;};
+  const segs=sg.map((g,k)=>{const last=k===sg.length-1,d1=last?td.at(-1):le(add4(W[g.e+1]));let d0=le(add4(W[g.s])),part=false;
+    if(!d0){d0=td[0];part=true;}return {ph:g.ph,w0:W[g.s],w1:W[g.e],d0,d1,part,cur:last};}).filter(x=>x.d1&&x.d1>x.d0);
+  const ds=[...new Set(segs.flatMap(x=>[x.d0,x.d1]))],px={};
+  await Promise.all(ds.map(async d=>{px[d]=await q("v_sector_stocks",`select=code,name,sector,close,market_cap&trade_date=eq.${d}&limit=3000`).catch(()=>[]);}));
+  return segs.map(g=>{const a=Object.fromEntries((px[g.d0]||[]).map(x=>[x.code,x])),by={},all=[];
+    (px[g.d1]||[]).forEach(x=>{const o=a[x.code];if(!o||!(o.close>0)||!(x.close>0)||!x.sector)return;const r=(x.close/o.close-1)*100;all.push(r);(by[x.sector]=by[x.sector]||[]).push({code:x.code,name:x.name,mc:x.market_cap||0,r});});
+    const secs=Object.entries(by).map(([sec,L])=>({sec,n:L.length,med:ssMed(L.map(x=>x.r)),up:L.filter(x=>x.r>0).length/L.length*100,tops:[...L].sort((x,y)=>y.mc-x.mc).slice(0,3),L})).sort((x,y)=>y.med-x.med);
+    return {...g,secs,all:ssMed(all),n:all.length};});
+}
+function ssSecFill(cur,res){
+  const v=SS_INV[cur.phase]||{s:[],w:[]},c=res&&res.find(x=>x.cur),tg=sec=>v.s.includes(sec)?'<span class="ss-t g">강</span>':v.w.includes(sec)?'<span class="ss-t b">약</span>':"";
+  const box=$("#ssSec");
+  if(res)SS_ORD.forEach(ph=>{const g=[...res].reverse().find(x=>x.ph===ph),el=$("#ssAct-"+ph);if(!g||!el)return;const S2=g.secs.filter(x=>x.n>=3);
+    el.innerHTML=`<b>사이트 자료 실제</b> ${g.d0.slice(2,7).replace("-",".")}~${g.d1.slice(2,7).replace("-",".")}${g.part?"(국면 중간부터)":""} · 전체 중간 <span class="${sgn(g.all)}">${pm(g.all,1)}%</span><br>강했던 업종 ${S2.slice(0,3).map(x=>`${escH(x.sec)} <span class="${sgn(x.med)}">${pm(x.med,0)}%</span>`).join(", ")}<br>약했던 업종 ${S2.slice(-3).reverse().map(x=>`${escH(x.sec)} <span class="${sgn(x.med)}">${pm(x.med,0)}%</span>`).join(", ")}`;});
+  if(!box)return;
+  if(!c){box.innerHTML='<div class="note">사이트 종목 시세를 불러오지 못했습니다.</div>';return;}
+  const M=Object.fromEntries(c.secs.map(x=>[x.sec,x]));
+  document.querySelectorAll(".ss-chip[data-sec]").forEach(e=>{const x=M[e.dataset.sec],i=e.querySelector("i");if(i)i.outerHTML=x?`<i class="${sgn(x.med)}">${pm(x.med,1)}%</i>`:'<i class="dim">종목 없음</i>';});
+  const grp=L=>ssMed(c.secs.filter(x=>L.includes(x.sec)).flatMap(x=>x.L.map(y=>y.r)));
+  const gs=grp(v.s),gw=v.w.length?grp(v.w):null,ok=gs!=null&&gs>c.all;
+  const sm=$("#ssGsum");if(sm)sm.innerHTML=`이번 국면 사이트 종목 중간 <span class="${sgn(c.all)}">${pm(c.all,1)}%</span> · 이론상 강한 쪽 <span class="${sgn(gs)}">${pm(gs,1)}%</span>${gw!=null?` · 약한 쪽 <span class="${sgn(gw)}">${pm(gw,1)}%</span>`:""} → ${!ok?"이번에는 이론과 달리 강한 쪽이 시장보다 못했습니다.":gw!=null&&gw>gs?"강한 쪽은 시장보다 나았지만 약한 쪽이 더 나아 이론과 일부 다릅니다.":"이론대로 강한 쪽이 시장보다 나았습니다."}`;
+  $("#ssSecNote").textContent=`${c.d0} 종가 → ${c.d1} 종가 · 업종 분류가 있는 사이트 종목 ${c.n}개${c.part?" · 종목 시세가 2025년 9월부터라 국면 중간부터 계산":""}`;
+  box.innerHTML=`<div class="tw" style="overflow-x:auto"><table class="ss-st"><thead><tr><th>업종</th><th>이론</th><th>종목</th><th>중간 수익률</th><th>오른 비율</th><th>시총 큰 종목(이번 국면 수익률)</th></tr></thead><tbody>${c.secs.filter(x=>x.n>=2).map(x=>`<tr class="${v.s.includes(x.sec)?"sg":v.w.includes(x.sec)?"sw":""}"><td>${escH(x.sec)}</td><td>${tg(x.sec)}</td><td>${x.n}</td><td class="${sgn(x.med)}">${pm(x.med,1)}%</td><td>${N(x.up,0)}%</td><td class="nm">${x.tops.map(t=>`<a class="lk" data-code="${t.code}">${escH(t.name)}</a> <span class="${sgn(t.r)}">${pm(t.r,0)}%</span>`).join(" · ")}</td></tr>`).join("")}</tbody></table></div>
+  <div class="ss-fn">종목은 사이트가 추적하는 것만 들어가고, 업종은 사이트 분류입니다. 종목 이름을 누르면 종목상세로 갑니다. 예시이며 매수 추천이 아닙니다.</div>`;
+}
+function ssTheory(cur){
+  return `<details class="ss-th"><summary>판정 기준과 이론 출처</summary><div class="ss-thb">
+  <p><b>판정 기준</b></p><ul><li><b>주가 강:</b> 코스피 주간 종가가 20주 평균(약 5개월) 위.</li><li><b>이익 강:</b> 수출 전년 대비 3개월 평균이 +2% 넘음, 또는 3개월 전보다 +5%p 넘게 좋아짐. 수출은 발표가 늦어 '몇 월 기준'을 함께 보여 줍니다.</li><li><b>국면:</b> 강+강 실적, 강+약 금융, 약+강 역금융, 약+약 역실적. 같은 결과가 2주 연속 나와야 확정하고, 그 전에는 '전환 신호'로 표시합니다.</li><li><b>확신도:</b> 국면이 기대하는 금리 방향(금융·역실적은 하락, 실적·역금융은 상승)과 국고채 10년물·기준금리 26주 변화가 몇 개 맞는지(2개 높음, 1개 보통, 0개 낮음).</li><li><b>금리 달걀:</b> 기준금리를 마지막으로 바꾼 지 1년 안이면 오르는 중(E·F) 또는 내리는 중(B·C), 1년 넘게 그대로면 정점(A) 또는 바닥(D). 10년물이 반대로 꺾이면 '다음 칸으로 가는 중'.</li><li><b>원조 달걀:</b> 코스피+코스닥 거래대금 4주 평균의 최근 1년 범위 안 위치와 주가 강약. 하락 중 고점 대비 -20% 넘게 빠졌는데 거래가 1년 상위로 폭증하면 B3(투매). 신용융자 잔고는 아직 자료가 없어 쓰지 않습니다.</li></ul>
+  <p class="note">우라가미 구니오 『주식시장 흐름 읽는 법』(1990)과 앙드레 코스톨라니의 달걀을 사이트 자료로 옮긴 참고 지표입니다. 매매 권유가 아니며, 국면 이름은 지나고 나서 바뀔 수 있습니다. 2020년부터 외부 사계 표와 같은 달은 84개월 중 59개월(70%)이었습니다.</p>
+  </div></details>`;
+}
+async function ssLoad(){
+  if(S.gm.ss)return S.gm.ss;
+  const r=await q("season_log","select=week,phase,confirmed,confidence,egg_orig,egg_rate,inputs&order=week.asc").catch(()=>null);
+  if(r&&r.length)S.gm.ss=r.map(x=>({...x,week:String(x.week).slice(0,10)}));
+  return S.gm.ss||null;
+}
+async function loadSeasons(){
+  const host=$("#gmBody");
+  if(!S.gm.ss)host.innerHTML='<div class="note">불러오는 중…</div>';
+  const rows=await ssLoad();
+  if(S.gm.tab!=="SS")return;
+  if(!rows){host.innerHTML='<div class="note">사계 판정 자료가 없습니다. 로그인했는지 확인해 주세요(주인만 볼 수 있는 자료).</div>';return;}
+  host.innerHTML=renderSeasons(rows);
+  const hs=$("#ssHist"),inf=$("#ssHinfo");
+  if(hs&&inf)hs.addEventListener("click",e=>{const b=e.target.closest("rect.bd");if(b)inf.innerHTML=b.dataset.t;});
+  host.onclick=e=>{const a=e.target.closest("a.lk[data-code]");if(a&&typeof go==="function")go("detail",a.dataset.code);};
+  const cur=rows.at(-1);
+  if(!S.gm.ssSec||S.gm.ssSec.k!==cur.week)S.gm.ssSec={k:cur.week,p:ssSecPerf(rows).catch(()=>null)};
+  const res=await S.gm.ssSec.p;
+  if(S.gm.tab!=="SS")return;
+  ssSecFill(cur,res);
+}
+function renderSeasons(rows){
+  const cur=rows.at(-1),i=cur.inputs||{},m=SS_PH[cur.phase]||{},er=ssEr(cur.egg_rate),erM=SS_ER[er.pos]||[];
+  $("#gmAsOf").textContent=`판정 ${cur.week} 주 · 수출 ${i.exp_month||"–"} 기준 · 2020년부터 ${rows.length}주`;
+  const raw=i.raw&&i.raw!==cur.phase?` · 이번 주 즉시 판정은 ${i.raw}(전환 신호)`:"";
+  let h=`<div class="ss-now">
+    <div class="ss-box ss-main" style="border-color:${m.c}"><div class="k">지금 국면 · ${cur.week} 주</div><div class="v" style="color:${m.c}">${cur.phase}장세<span class="ss-tag">${m.sea}</span><span class="ss-tag">${cur.confirmed?"확정":"전환 신호"}</span></div>
+      <div class="ss-act"><b>이론상 할 일:</b> ${m.act}${raw}</div></div>
+    <div class="ss-box"><div class="k">확신도</div><div class="v">${ssConf(cur)}</div><div class="s">금리 확인: 10년물 26주 ${pm(i.kr10_26w,2)}%p · 기준금리 26주 ${pm(i.base_26w,2)}%p</div></div>
+    <div class="ss-box"><div class="k">금리 달걀</div><div class="v">${escH(er.pos||"–")}${er.mv?` <span style="font-size:13px">→ ${ssNextEr(er.pos)}</span>`:""}</div><div class="s">${erM[1]||""}${er.mv?" · 10년물이 반대로 꺾여 다음 칸으로 가는 중":""}</div></div>
+    <div class="ss-box"><div class="k">원조 달걀</div><div class="v">${escH(cur.egg_orig||"–")}</div><div class="s">${SS_EOL[cur.egg_orig]||""} · 거래대금 1년 위치 ${ssF(i.amt_pos52*100,0)}%</div></div>
+  </div>`;
+  h+=ssGuide(cur);
+  h+=ssCheck(cur,rows);
+  h+=`<div class="ss-h">이번 국면 업종 성적 <small id="ssSecNote">사이트 종목 시세로 계산 중…</small></div><div id="ssSec" class="ss-box"><div class="note">불러오는 중…</div></div>`;
+  const last5=rows.slice(-5);
+  h+=`<div class="ss-h">사계 시계와 달걀 <small>지금 위치를 진하게, 최근 4주는 흐린 점</small></div><div class="ss-dg">
+    <div><div class="ss-cap">우라가미 사계 <span>주가·이익 강약</span></div>${ssClock(rows)}</div>
+    <div><div class="ss-cap">한국식 금리 달걀 <span>기준금리 위치</span></div>${ssEgg(SS_ER,er.pos,last5.slice(0,-1).map(x=>ssEr(x.egg_rate).pos),er.mv?ssNextEr(er.pos):null,"","","금리 오르는 쪽","금리 내리는 쪽")}</div>
+    <div><div class="ss-cap">코스톨라니 달걀(원조) <span>거래대금·주가</span></div>${ssEgg(SS_EO,cur.egg_orig,last5.slice(0,-1).map(x=>x.egg_orig),null,"X 꼭대기(과열)","Y 바닥(투매 끝)","상승 A","하락 B")}</div>
+  </div>`;
+  const R3=rows.slice(-156),wk=R3.map(r=>r.week),g=k=>R3.map(r=>r.inputs?r.inputs[k]:null);
+  h+=`<div class="ss-h">판정 근거 <small>최근 3년 · 주간</small></div><div class="ss-mc">
+    <div><div class="ss-cap">코스피와 20주선 <span>${N(i.kospi)} / ${N(i.ma20)} → 주가 ${i.kospi>i.ma20?"강":"약"}</span></div>${ssLine(wk,[{v:g("ma20"),c:"var(--ink-3)",dash:"4 3",w:1.2},{v:g("kospi"),c:"var(--ink)"}],{fmt:v=>N(v,0)})}</div>
+    <div><div class="ss-cap">수출 전년비 3개월 평균 <span>${pm(i.exp_yoy3,1)}% (${i.exp_month||"–"} 기준) → 이익 ${ssStrong(i)?"강":"약"}</span></div>${ssLine(wk,[{v:g("exp_yoy3"),c:"var(--s1)"}],{H:[{y:2,n:"+2%"},{y:0,n:""}],fmt:v=>N(v,0)+"%"})}</div>
+    <div><div class="ss-cap">금리 <span>국고채 10년물 ${ssF(i.kr10,2)}% · 기준금리 ${ssF(i.base,2)}%</span></div>${ssLine(wk,[{v:g("base"),c:"var(--s3)",w:1.4},{v:g("kr10"),c:"var(--s2)"}],{fmt:v=>N(v,1)+"%"})}</div>
+  </div><div class="ss-lg"><span><i style="background:var(--ink)"></i>코스피</span><span><i style="background:var(--ink-3)"></i>20주 평균(점선)</span><span><i style="background:var(--s1)"></i>수출 3개월 평균 전년비</span><span><i style="background:var(--s2)"></i>10년물</span><span><i style="background:var(--s3)"></i>기준금리</span></div>`;
+  const W=rows.map(r=>r.week),sg=ssSegs(rows),K=rows.map(r=>r.inputs&&r.inputs.kospi);
+  const band=(X,y,hh)=>sg.map(s=>{const x0=X(Math.max(0,s.s-.5)),x1=X(Math.min(rows.length-1,s.e+.5)),k0=K[s.s],k1=K[Math.min(rows.length-1,s.e+1)]??K[s.e],ret=k0&&k1?(k1/k0-1)*100:null,
+      t=`<b style="color:${SS_PH[s.ph].c}">${s.ph}장세</b> ${W[s.s]} ~ ${W[s.e]} (${s.e-s.s+1}주) · 코스피 ${N(k0)} → ${N(k1)} <span class="${sgn(ret)}">${pm(ret,1)}%</span>`;
+    return `<rect class="bd" x="${x0.toFixed(1)}" y="${y}" width="${Math.max(1,x1-x0).toFixed(1)}" height="${hh}" fill="${SS_PH[s.ph].c}" opacity=".75" data-t="${escH(t)}"><title>${s.ph} ${W[s.s]}~${W[s.e]}</title></rect>`;}).join("");
+  const ls=sg.at(-1);
+  h+=`<div class="ss-h">국면 기록 <small>2020년부터 · 아래 색 띠를 누르면 그 국면의 기간과 코스피 수익률</small></div><div class="ss-hist" id="ssHist">
+    ${ssLine(W,[{v:K,c:"var(--ink)",w:1.4}],{w:1180,h:240,band,mo:1,fmt:v=>N(v,0)})}
+    <div class="ss-lg">${SS_ORD.map(ph=>`<span><i style="background:${SS_PH[ph].c}"></i>${ph}(${SS_PH[ph].sea})</span>`).join("")}</div>
+    <div class="ss-hinfo" id="ssHinfo">지금 국면: <b style="color:${SS_PH[ls.ph].c}">${ls.ph}장세</b> ${W[ls.s]}부터 ${ls.e-ls.s+1}주째</div></div>`;
+  h+=ssMap(cur)+ssEggAct(cur);
+  h+=ssTheory(cur);
+  return h;
+}
 function gmShow(tab){const hm=tab==="HM";$("#gmSum").style.display=hm?"":"none";$("#gmBody").style.display=hm?"none":"";}
 async function loadGlobal(tab){
   tab=tab||S.gm.tab; S.gm.tab=tab; gmShow(tab);
+  $("#gmPerSel").style.display=tab==="SS"||tab==="WK"?"none":"";   /* 시장 사계·주봉 추세는 기간 버튼 없음 */
   if(tab==="HM"){await gmSummary();return;}
+  if(tab==="SS"){await loadSeasons();return;}
   if(!S.gm.packs[tab]){
     $("#gmBody").innerHTML='<div class="note">불러오는 중…</div>';
     const r=await q("global_pack",`select=as_of,updated_at,payload&tab=eq.${tab}`).catch(()=>[]);
