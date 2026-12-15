@@ -1152,7 +1152,9 @@ a.gm-tl{cursor:pointer;color:var(--ink);font-weight:650;text-decoration:underlin
 .trd-sec b{font-size:14px;letter-spacing:.5px}.trd-sec span{font-size:11px;opacity:.85}
 .trd-sec.buy{background:color-mix(in srgb,var(--up) 12%,var(--surface));color:var(--up);border:1px solid color-mix(in srgb,var(--up) 40%,transparent)}
 .trd-sec.sell{background:color-mix(in srgb,var(--down) 12%,var(--surface));color:var(--down);border:1px solid color-mix(in srgb,var(--down) 40%,transparent)}
-.card.trd-cb{border-left:4px solid var(--up)}.card.trd-cs{border-left:4px solid var(--down)}
+.card.trd-cb{border-left:4px solid var(--up)}
+/* 감시 매수(4-4) */
+#trdCondCard{border-left-color:var(--warn)}.trd-cnd-i{font-size:12px;margin-top:8px;line-height:1.55}.trd-cnd-t{width:100%;font-size:12px}.trd-cnd-t td,.trd-cnd-t th{padding:4px 6px;vertical-align:top}#trdCondCard .lnk{background:none;border:0;padding:0;color:var(--ink);font:inherit;font-weight:650;cursor:pointer;text-align:left}#trdCondBtn.warn{background:var(--warn)}.card.trd-cs{border-left:4px solid var(--down)}
 #trdBtn:not(:disabled){background:var(--up);color:#fff}
 .trd-pt{border:1px solid var(--border);border-radius:8px;overflow-x:auto;overflow-y:hidden;margin-top:6px;-webkit-overflow-scrolling:touch}.trd-pt>*{min-width:470px}
 /* 매도 계획 화면은 html.wide(go()/trdTab이 붙임): 안쪽 스크롤 없이 표가 페이지 오른쪽으로 쭉 펼쳐지고, 확대·밀어서 본다 */
@@ -3002,6 +3004,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
         <div class="card trd-cb" id="trdChkCard"><h3>진입 전 점검표</h3><div id="trdCheck"></div></div>
         <div class="card trd-cb" id="trdBtnCard"><div id="trdMkt"></div><button type="button" class="btn" id="trdBtn" disabled style="width:100%">매수 주문</button>
           <div id="trdBtnNote" class="faint" style="margin-top:6px;font-size:12px;text-align:center"></div></div>
+        <div class="card trd-cb hide" id="trdCondCard"></div>
         </div>
         <div class="trd-buyonly">
           <div class="card" id="trdRecCard"><h3>추천 매수가 <span class="r faint" id="trdRecAt" style="font-size:11px"></span></h3><div id="trdRec" class="trd-recs"></div>
@@ -14258,8 +14261,8 @@ const trdNm=c=>((S.codes||[]).find(x=>x.code===c)||{}).name||c;
 /* ── 쪽 설정표(2026-11-19 화면 분리): 가상매매·실전매매의 차이는 여기에만 둔다. 화면 코드는 하나이고 이 표로 두 쪽을 띄움 ──
    새 기능을 넣을 때: 두 쪽 모두 동작하게 만들고, 한쪽에만 있어야 하는 것은 이 표에 항목을 추가(시험 test/desk-parity 가 표 밖 분기를 셈) */
 const DESKS={
-  paper:{key:"paper",mode:"VIRTUAL",label:"가상매매",short:"가상",base:"/trade/paper",ledger:"paper",side:"paper",band:"virt",limitsKey:"VIRTUAL",realOnly:false,needPin:false,acctPlus:true,acctBox:true,mts:true,uni:true},
-  real:{key:"real",mode:"REAL",label:"실전매매",short:"실전",base:"/trade/live",ledger:"live",side:"real",band:"real",limitsKey:"REAL",realOnly:true,needPin:true,acctPlus:false,acctBox:true,mts:false,uni:false},
+  paper:{key:"paper",mode:"VIRTUAL",label:"가상매매",short:"가상",base:"/trade/paper",ledger:"paper",side:"paper",band:"virt",limitsKey:"VIRTUAL",realOnly:false,needPin:false,acctPlus:true,acctBox:true,mts:true,uni:true,cond:true},
+  real:{key:"real",mode:"REAL",label:"실전매매",short:"실전",base:"/trade/live",ledger:"live",side:"real",band:"real",limitsKey:"REAL",realOnly:true,needPin:true,acctPlus:false,acctBox:true,mts:false,uni:false,cond:false},
 };
 const DESK_V=/^(paper|real)-(order|plan|hold|hist|auto)$/;
 const DESK_LEGACY={trade:"paper-order",trplan:"paper-plan",trhold:"paper-hold",trhist:"paper-hist",trauto:"paper-auto"};
@@ -14310,7 +14313,7 @@ function trdNonce(){const a=new Uint8Array(12);crypto.getRandomValues(a);return 
 /* relay 호출: 로그인 토큰 + (있으면) 거래 세션. POST 에는 1회용 nonce·시각을 붙임 */
 /* 섞임 방지(2026-11-19): 쪽을 바꾸면 한쪽에서 입력하던 값·"한 번 더 누르면" 확인·계획/정정 입력을 모두 비움 */
 function trdDeskReset(){
-  TRD.arm=null;TRD.sellArm=null;TRD.auArm=null;TRD.aueArm=null;TRD.aue=null;TRD.aueMsg=null;TRD.msg=null;
+  TRD.arm=null;TRD.sellArm=null;TRD.auArm=null;if(TRD.cond){TRD.cond.arm=null;TRD.cond.msg=null;TRD.cond.at=0;}TRD.aueArm=null;TRD.aue=null;TRD.aueMsg=null;TRD.msg=null;
   TRD.pe={};TRD.mod={};TRD.hq={};TRD.sopen=null;TRD.rep=null;TRD.repP=null;TRD.hrep=null;TRD.cd=null;TRD.eq=null;
   clearTimeout(TRD.armT);clearTimeout(TRD.sellT);
 }
@@ -14947,6 +14950,7 @@ function trdMchLines(){
     L.push({k:"평단",p:+h.avg,c:"var(--ink-2)"});if(sp)L.push({k:"손절",p:sp,c:"var(--down)"});if(tg)L.push({k:"목표",p:tg,c:"var(--up)"});}
   else{const ap=trdAutoPlan(),tg=ap.target||TRD.target||0;
     if(TRD.buy>0)L.push({k:"매수가",p:+TRD.buy,c:"var(--ink-2)"});if(ap.stop)L.push({k:"손절",p:ap.stop.price,c:"var(--down)"});if(tg>0)L.push({k:"목표",p:+tg,c:"var(--up)"});}
+  {const cw=trdCondFor(TRD.cur);if(cw)L.push({k:"감시",p:+cw.trig,c:"var(--warn)"});}   // 감시 매수 조건가(4-4)
   return L;
 }
 function trdMchDaily(){
@@ -15181,6 +15185,7 @@ function trdAutoPlan(bq){   // bq={p,q}: 분할 매수 때 그 주문의 가격�
 const trdSteps=()=>trdAutoPlan().steps;
 const trdOrderKey=()=>[TRD.mode,TRD.cur,TRD.type,TRD.buy,TRD.qty,JSON.stringify(trdAutoPlan()),trdSplitOn()?TRD.splitN+"x"+(TRD.splitGap||1):""].join("|");   // 쪽(가상/실전)도 키에 — 가상에서 한 번 누르고 실전으로 바꾼 뒤 한 번 더 눌러도 주문되지 않게
 function trdRenderOrder(){
+  trdRenderCond();
   const Q=TRD.quote;if(!Q)return;
   const price=trdBasis(Q),qty=Math.floor(TRD.qty)||0,mkt=TRD.type==="market";
   const w=mkt?[]:trdCheckOrder({price:TRD.buy,qty,upper:Q.upper,lower:Q.lower});
@@ -15348,11 +15353,97 @@ const trdCclBtn=id=>TRD.cArm&&TRD.cArm.id===id&&Date.now()-TRD.cArm.t<4000
 function trdCclRender(){trdRenderHold();trdRenderMod();if(TRD.quote)trdRenderOrder();}
 
 /* ── 보유·미체결·체결 (가상) ── */
+/* ── 감시 매수(4-4, 2026-12-15 · 가상만): "이 가격 이상(돌파)·이하(눌림)이면 사 줘"를 서버가 대신 지켜봄.
+   조건이 오면 서버가 지정가(조건가 +1%)로 주문 · 급등 보호 1% · 5거래일 · 09:05~15:20 · 손절·익절 계획은 지금 자동 매도 설정 그대로 붙임 ── */
+TRD.cond={items:[],at:0,busy:false,dir:"up",trig:0,qty:0,for:null,msg:null,arm:null,err:null};
+const TRD_COND_ST={watching:["감시 중","var(--warn)"],firing:["주문 중","var(--warn)"],ordered:["주문 냄","var(--ink-2)"],partial:["일부 체결","var(--up)"],filled:["체결","var(--up)"],unfilled:["미체결 종료","var(--ink-3)"],skipped:["보호로 건너뜀","var(--ink-3)"],expired:["만료","var(--ink-3)"],cancelled:["취소","var(--ink-3)"],failed:["실패","var(--down)"]};
+const trdCondFor=c=>trdDeskCfg().cond?(TRD.cond.items||[]).find(x=>x.code===c&&(x.status==="watching"||x.status==="firing"))||null:null;
+const trdCondLim=p=>trdFloor(p*1.01);
+async function trdCondLoad(force){
+  if(!trdDeskCfg().cond||!trdOk())return;
+  const C=TRD.cond;if(C.busy||(!force&&Date.now()-C.at<10000))return;
+  C.busy=true;
+  try{const r=await trdApi(trdBase()+"/cond");C.items=r.items||[];C.rule=r.rule||null;C.err=null;}
+  catch(e){C.err=e.status||"net";}
+  finally{C.at=Date.now();C.busy=false;}
+  trdRenderCond();
+}
+function trdCondPct(it,cur){return cur>0&&it.trig>0?(it.trig/cur-1)*100:null;}
+function trdRenderCond(){
+  const card=$("#trdCondCard");if(!card)return;
+  const on=trdDeskCfg().cond&&!!TRD.cur;card.classList.toggle("hide",!on);if(!on)return;
+  const C=TRD.cond,Q=TRD.quote,cur=(TRD.live&&TRD.live.price)||(Q&&Q.price)||0,mine=trdCondFor(TRD.cur);
+  if(card.dataset.code!==TRD.cur){
+    card.dataset.code=TRD.cur;C.for=TRD.cur;C.trig=0;C.qty=0;C.arm=null;C.msg=null;
+    card.innerHTML=`<h3>감시 매수 <span class="r faint" style="font-size:11px">조건이 오면 서버가 대신 주문 · 가상만</span></h3>
+      <div class="qf seg" id="trdCondDir" style="margin-bottom:8px"><button type="button" class="fchip" data-cd="up">이 가격 이상(돌파)</button><button type="button" class="fchip" data-cd="down">이 가격 이하(눌림)</button></div>
+      <div class="trd-form"><label>조건 가격<input id="trdCondTrig" inputmode="numeric"></label><label>수량(주)<input id="trdCondQty" inputmode="numeric"></label></div>
+      <div id="trdCondInfo" class="trd-cnd-i"></div>
+      <button type="button" class="btn" id="trdCondBtn" style="width:100%;margin-top:8px">감시 걸기</button>
+      <div id="trdCondMsg" class="faint" style="margin-top:6px;font-size:12px;text-align:center"></div>
+      <div id="trdCondList" style="margin-top:10px"></div>`;
+  }
+  if(!C.trig&&cur>0){C.trig=trdFloor(cur);const i=$("#trdCondTrig");if(i&&document.activeElement!==i)i.value=N(C.trig);}
+  if(!C.qty&&TRD.qty>0){C.qty=Math.floor(TRD.qty);const i=$("#trdCondQty");if(i&&document.activeElement!==i)i.value=N(C.qty);}
+  $$("#trdCondDir [data-cd]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.cd===C.dir?"true":"false"));
+  const trig=trdFloor(C.trig||0),qty=Math.floor(C.qty||0),lim=trig>0?trdCondLim(trig):0,pct=cur>0&&trig>0?(trig/cur-1)*100:null;
+  let warn="";
+  if(trig>0&&cur>0){
+    if(C.dir==="up"&&cur>=trig)warn=cur>trig*1.01?"지금 가격이 이미 조건가보다 1% 넘게 높아 걸자마자 급등 보호로 끝납니다.":"지금 가격이 이미 조건가 이상이라 걸면 바로 주문됩니다.";
+    else if(C.dir==="down"&&cur<=trig)warn="지금 가격이 이미 조건가 이하라 걸면 바로 주문됩니다.";
+  }
+  if(Q&&trig>0&&((Q.upper>0&&trig>Q.upper)||(Q.lower>0&&trig<Q.lower)))warn="조건 가격이 오늘 상·하한가 범위 밖입니다.";
+  const ap=trig>0&&qty>0?trdAutoPlan({p:lim,q:qty}):null,amt=lim*qty;
+  const setH=(id,h)=>{const el=$(id);if(el&&el.__h!==h){el.__h=h;el.innerHTML=h;}};   // 바뀐 때만 다시 그림(누르는 중인 버튼이 사라지지 않게)
+  setH("#trdCondInfo",trig>0?`<div>현재가 ${cur>0?N(cur)+"원":"–"} 대비 <b class="${sgn(pct||0)}">${pct==null?"–":pm(pct,1)+"%"}</b> · 조건이 오면 <b>지정가 ${N(lim)}원</b>까지 ${qty>0?N(qty)+"주 (최대 "+trdFmtAmt(amt)+"원)":""}</div>
+    <div class="faint">${C.dir==="up"?"급등 보호: 조건가보다 1% 넘게 오른 뒤면 사지 않음 · ":""}5거래일 · 09:05~15:20 · ${trdHeld()?"보유 중인 종목이라 추가로 산 몫도 지금 보유 계획(손절·익절)을 따릅니다":ap&&(ap.stop||ap.steps.length)?`손절${ap.stop?" "+N(ap.stop.price)+"원":" 없음"}·익절 ${ap.steps.length}단계 계획 붙임(아래 자동 매도 설정 값)`:"자동 매도 계획 없음 — 붙이려면 아래 자동 매도 설정을 먼저 정하세요"}</div>${warn?`<div style="color:var(--warn)">${warn}</div>`:""}`:'<div class="faint">조건 가격을 넣으세요.</div>');
+  const b=$("#trdCondBtn"),bad=!(trig>0&&qty>0)||!!mine||C.posting;
+  b.disabled=bad;
+  b.textContent=C.posting?"거는 중…":mine?"이 종목은 이미 감시 중":C.arm&&Date.now()-C.arm<4000?"한 번 더 누르면 감시를 겁니다":`감시 걸기 · ${N(trig)}원 ${C.dir==="up"?"이상":"이하"}`;
+  b.classList.toggle("warn",!!(C.arm&&Date.now()-C.arm<4000));
+  setH("#trdCondMsg",C.msg?`<span class="${C.msg.ok?"up":"down"}">${trdEsc(C.msg.text)}</span>`:C.err?`<span class="down">감시 목록을 불러오지 못했습니다(${trdEsc(String(C.err))})</span>`:"");
+  const act=(C.items||[]).filter(x=>x.status==="watching"||x.status==="firing"),done=(C.items||[]).filter(x=>!(x.status==="watching"||x.status==="firing")).slice(0,8);
+  const row=it=>{const s=TRD_COND_ST[it.status]||[it.status,"var(--ink-3)"],px=it.code===TRD.cur&&cur>0?cur:it.last||0,p=trdCondPct(it,px),live=it.status==="watching";
+    return `<tr><td><button type="button" class="lnk" data-cgo="${it.code}">${trdEsc(it.name||trdNm(it.code))}</button></td><td class="n">${N(it.trig)} ${it.dir==="up"?"이상":"이하"}${live&&p!=null?`<div class="faint t11">${pm(p,1)}%</div>`:""}</td><td class="n">${N(it.qty)}</td><td><b style="color:${s[1]}">${s[0]}</b>${it.note?`<div class="faint t11">${trdEsc(it.note)}</div>`:""}<div class="faint t11">${live?"~"+String(it.expiresDay||"").slice(5).replace("-","/"):""}</div></td><td>${live?`<button type="button" class="chip" data-ccx="${trdEsc(it.id)}">${TRD.cond.cx===it.id?"한 번 더":"취소"}</button>`:""}</td></tr>`;};
+  setH("#trdCondList",(act.length||done.length)?`<div class="tw"><table class="trd-cnd-t"><tr><th>종목</th><th class="n">조건</th><th class="n">수량</th><th>상태</th><th></th></tr>${act.map(row).join("")}${done.length?`<tr><td colspan="5" class="faint t11" style="padding-top:8px">최근 끝난 감시</td></tr>${done.map(row).join("")}`:""}</table></div><div class="faint t11 mt4">감시 중 ${act.length}/20 · 체결되면 텔레그램으로 알려 드려요</div>`:'<div class="faint t11">걸어 둔 감시가 없습니다.</div>');
+}
+async function trdCondSubmit(){
+  const C=TRD.cond,trig=trdFloor(C.trig||0),qty=Math.floor(C.qty||0);if(!(trig>0&&qty>0)||C.posting)return;
+  if(!(C.arm&&Date.now()-C.arm<4000)){C.arm=Date.now();trdRenderCond();clearTimeout(C.armT);C.armT=setTimeout(()=>{C.arm=null;trdRenderCond();},4100);return;}
+  C.arm=null;C.posting=true;trdRenderCond();
+  const ap=trdAutoPlan({p:trdCondLim(trig),q:qty});
+  const body={action:"add",code:TRD.cur,name:trdNm(TRD.cur),dir:C.dir,trig,qty,
+    plan:(ap.stop||ap.steps.length)?{stopPct:ap.stop?ap.stop.pct:null,stop:null,target:ap.target,trail:TRD.trail,steps:ap.steps.map(s=>({n:s.n,p:s.p,q:s.q}))}:null};
+  try{const r=await trdApi(trdBase()+"/cond",{method:"POST",body});C.msg={ok:true,text:`감시를 걸었어요: ${N(r.item.trig)}원 ${r.item.dir==="up"?"이상":"이하"} · ${N(r.item.qty)}주 · ${String(r.item.expiresDay).slice(5).replace("-","/")}까지`};}
+  catch(e){C.msg={ok:false,text:"감시를 걸지 못했습니다: "+trdErrTx(e)};if(e.status===401&&e.message==="pin required"){trdStop();trdShowPin("세션이 만료되었습니다. PIN을 다시 입력하세요.");}}
+  C.posting=false;await trdCondLoad(true);trdRenderCond();trdMchDraw();
+}
+async function trdCondCancel(id){
+  const C=TRD.cond;
+  if(C.cx!==id){C.cx=id;trdRenderCond();clearTimeout(C.cxT);C.cxT=setTimeout(()=>{C.cx=null;trdRenderCond();},4000);return;}
+  C.cx=null;
+  try{await trdApi(trdBase()+"/cond",{method:"POST",body:{action:"cancel",id}});C.msg={ok:true,text:"감시를 취소했어요."};}
+  catch(e){C.msg={ok:false,text:"취소하지 못했습니다: "+trdErrTx(e)};}
+  await trdCondLoad(true);trdRenderCond();trdMchDraw();
+}
+document.addEventListener("click",e=>{
+  const card=e.target.closest&&e.target.closest("#trdCondCard");if(!card)return;
+  const d=e.target.closest("[data-cd]");if(d){TRD.cond.dir=d.dataset.cd;TRD.cond.arm=null;trdRenderCond();return;}
+  if(e.target.closest("#trdCondBtn")){trdCondSubmit();return;}
+  const x=e.target.closest("[data-ccx]");if(x){trdCondCancel(x.dataset.ccx);return;}
+  const g=e.target.closest("[data-cgo]");if(g&&g.dataset.cgo!==TRD.cur){trdSelect(g.dataset.cgo);}
+});
+document.addEventListener("input",e=>{
+  const t=e.target;if(!t||!t.closest||!t.closest("#trdCondCard"))return;
+  const v=+String(t.value).replace(/[^\d]/g,"")||0;
+  if(t.id==="trdCondTrig"){TRD.cond.trig=v;TRD.cond.arm=null;}else if(t.id==="trdCondQty"){TRD.cond.qty=v;TRD.cond.arm=null;}else return;
+  trdRenderCond();
+});
 async function trdLoadState(){
   try{TRD.ps=await trdApi(trdBase()+"/state");TRD.psErr=null;}
   catch(e){TRD.ps=null;TRD.psErr=e;if(e.status===401||e.status===403){trdStop();trdEnter();return;}}
   if(!TRD.aus&&!TRD.ausBusy&&Date.now()-(TRD.ausAt||0)>60000){TRD.ausBusy=true;TRD.ausAt=Date.now();trdApi("/trade/auto/strategies").then(r=>{if(!TRD.aus){TRD.aus=r;trdRenderHold();if(TRD.pane==="plan")trdRenderPlanAll();if(TRD.pane==="sell")trdRenderSellPick();}}).catch(()=>{}).finally(()=>{TRD.ausBusy=false;});}   // 전략 글자(A·B…)를 보유·주문·계획에 붙이려고 전략 목록을 한 번 읽음
-  trdRenderHold();trdLoadAcct();trdLoadEq();trdRenderAuNote();if(TRD.pane==="plan")trdRenderPlanAll();if(TRD.pane==="mod")trdRenderMod();if(TRD.pane==="sell")trdRenderSellPick();if(TRD.quote&&TRD.data)trdRenderPlan();else if(TRD.quote)trdRenderOrder();
+  trdRenderHold();trdLoadAcct();trdLoadEq();trdCondLoad();trdRenderAuNote();if(TRD.pane==="plan")trdRenderPlanAll();if(TRD.pane==="mod")trdRenderMod();if(TRD.pane==="sell")trdRenderSellPick();if(TRD.quote&&TRD.data)trdRenderPlan();else if(TRD.quote)trdRenderOrder();
 }
 /* ── 거래 PIN 패드(3단계): 브라우저 기본 입력창(글자가 그대로 보임) 대신 점으로만 표시하는 숫자 패드. 확인하면 PIN 문자열, 취소하면 null ── */
 function trdPinPad(msg){
