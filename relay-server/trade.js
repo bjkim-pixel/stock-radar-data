@@ -15,6 +15,7 @@ const crypto = require('crypto');
 const { createPaper } = require('./paper');
 const { createEquity } = require('./paper-equity');
 const { createWatch } = require('./paper-watch');
+const { createCond } = require('./paper-cond');
 const { createLive } = require('./live');
 const SES = require('./session');
 const { createKisOrder } = require('./kis-order');
@@ -557,6 +558,13 @@ function createTrade(deps = {}) {
     livePx: async () => { const s = await paper.state(); if (!s.ok || !s.market || !s.market.open) return null; const m = {}; for (const p of s.positions) if (p.last > 0) m[p.code] = p.last; return m; } }) : null;
   /* 가상 관심종목(2단계): auto_config 'paper_watch' 한 줄 — 휴대폰·PC 공용, 20종목 */
   const paperWatch = paper ? createWatch({ sbGet: deps.sbGet, sbWrite: deps.sbWrite, now }) : null;
+  /* 가상 감시 매수(4-4, 2026-12-15): 조건가 돌파·눌림 때 기존 가상 주문 길(paper.place)로 지정가 매수 — 가상 전용. 끄려면 PAPER_COND=0 */
+  const paperCond = paper && env.PAPER_COND !== '0' ? createCond({
+    now, sbGet: deps.sbGet, sbWrite: deps.sbWrite, getQuote, isOpenDay, alert, checkLimits: x => checkLimits(cfg.limits, x),
+    enabled: () => cfg.enabled, authority: hasAuthority, place: b => paper.place(b), paperState: () => paper.state(), orderOf: id => paper._orders.get(id),
+    pendingAutoBuy: code => (autoRef && autoRef.pendingAutoBuy ? autoRef.pendingAutoBuy(code, 'paper') : null),
+  }) : null;
+  if (paperCond && !deps.skipLoop) paperCond.start();
   if (paper && !deps.skipLoop) paper.start();
   /* ── 드라이런 장부(2026-11-19, 실전매매 자동매매): 가상과 같은 체결 시뮬레이터를 별도 테이블(dry_*)로 하나 더 띄움.
      드라이런 전략의 주문만 여기로 온다 — 가상 전략과 같은 종목을 각자 보유할 수 있게(가상 엔진은 종목당 보유 1개).
@@ -701,6 +709,11 @@ function createTrade(deps = {}) {
     if (path === '/trade/paper/equity' && req.method === 'GET') {   // 가상 계좌 자산 추이·최대 낙폭·코스피 비교(1단계)
       if (!paperEquity) return json(res, 503, { ok: false, error: 'paper unavailable' });
       const r = await paperEquity();
+      return json(res, r.ok ? 200 : (r.status || 500), r);
+    }
+    if (path === '/trade/paper/cond' && req.method === 'GET') {   // 가상 감시 매수 목록(4-4)
+      if (!paperCond) return json(res, 503, { ok: false, error: 'cond unavailable' });
+      const r = await paperCond.get();
       return json(res, r.ok ? 200 : (r.status || 500), r);
     }
     if (path === '/trade/paper/watch' && req.method === 'GET') {   // 가상 관심종목 목록(2단계)
@@ -970,6 +983,14 @@ function createTrade(deps = {}) {
       audit(r.ok ? 'auto_source_apply' : 'auto_source_reject', !!r.ok, { id: body.id, from: r.from, changed: (r.applied || []).map(c => c.key).slice(0, 30), error: r.error }, req, 'VIRTUAL');
       return json(res, r.ok ? 200 : (r.status || 400), r.ok ? r : { ok: false, error: r.error, errs: r.errs, needPin: r.needPin || undefined, needConfirm: r.needConfirm || undefined, warnings: r.warnings || undefined });
     }
+    if (path === '/trade/paper/cond') {   // 가상 감시 매수 걸기·취소(4-4): action add | cancel
+      if (!paperCond) return json(res, 503, { ok: false, error: 'cond unavailable' });
+      const act = String(body.action || '');
+      if (act !== 'add' && act !== 'cancel') return json(res, 400, { ok: false, error: 'bad action' });
+      const r = act === 'add' ? await paperCond.add(body) : await paperCond.cancel(body.id);
+      audit(r.ok ? 'paper_cond_' + act : 'paper_reject', !!r.ok, { path, action: act, code: body.code, dir: body.dir, trig: body.trig, qty: body.qty, id: body.id, error: r.error }, req, 'VIRTUAL');
+      return json(res, r.ok ? 200 : (r.status || 400), r);
+    }
     if (path === '/trade/paper/watch') {   // 가상 관심종목 저장(2단계): 목록 전체를 받아 통째로 바꿈(최대 20)
       if (!paperWatch) return json(res, 503, { ok: false, error: 'paper unavailable' });
       const r = await paperWatch.set(body.codes);
@@ -1119,7 +1140,7 @@ function createTrade(deps = {}) {
   const attachRecon = r => { reconRef = r; };
   const ENG = () => [['paper', paper], ['dry', dry], ['live', live]].filter(([, e]) => e);
   const dryInUse = () => { try { return !!(dry && autoRef && autoRef.kindsInUse && autoRef.kindsInUse().includes('dry')); } catch (_) { return !!dry; } };
-  return { handle, attachAuto, attachRecon, paper, dry, live, getQuote, adminStatus, adminLock, adminDecide, adminKill, adminLockReal, adminUnlockReal, securitySummary,
+  return { handle, attachAuto, attachRecon, paper, paperCond, dry, live, getQuote, adminStatus, adminLock, adminDecide, adminKill, adminLockReal, adminUnlockReal, securitySummary,
     realOrdersOn: () => !!(cfg.enabled && cfg.realEnabled && state.realOn), setRealOn, reloadReal,   // 사이트 "실전 주문" 스위치(자동매매가 실전 전략 매수를 건너뛸 때도 봄)
     // 체결 틱 깨우기(2026-11-13): 엔진별 감시선 · 깨우기(판정은 엔진이 REST 시세로)
     watchLines: code => ENG().filter(([, e]) => e.watchLines).map(([k, e]) => { try { return [k, e.watchLines(code)]; } catch (_) { return [k, null]; } }).filter(([, L]) => L),

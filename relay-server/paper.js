@@ -599,7 +599,7 @@ function createPaper(deps) {
             const n = f.reduce((a, x) => a + x.qty, 0), pl = f.reduce((a, x) => a + (x.realized || 0), 0);
             event('stop_fill', code, { qty: n, price: o.price, realized: pl });
             notify(`손절 체결: ${o.name || code} ${n}주 ${o.price.toLocaleString('ko-KR')}원 (손익 ${Math.round(pl).toLocaleString('ko-KR')}원)`);
-          } else if (MANUAL_ALERT && o.reason === 'manual' && !o.origin) manualFillAlert(o, f);
+          } else if (MANUAL_ALERT && o.reason === 'manual' && (!o.origin || /^watch:/.test(o.origin))) manualFillAlert(o, f);   // 감시 매수(watch:) 체결도 같은 알림
         } else if (o.queueAhead !== before) dirty.orders.set(o.id, o);   // 대기 큐 위치가 줄었을 때만 저장(재시작 복구용)
       }
       const stopped = await stopCheck(code, q);
