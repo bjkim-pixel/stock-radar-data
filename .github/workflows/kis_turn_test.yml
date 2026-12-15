@@ -1,0 +1,53 @@
+name: "[점검] KIS 차례표 겹침 시험 | queue-wait 브랜치 push 때만 · KIS 호출 없음"
+# 2026-12-15 bj 승인(개발·장 마감 뒤 시험): 가짜 수집 3개를 동시에 띄워 취소 없이 순서대로 도는지 확인.
+# 진짜 수집·KIS 호출은 하지 않음. 차례표(kis_batch_turn)에 test- 로 시작하는 줄만 남김.
+on:
+  push:
+    branches: [queue-wait]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  fake:
+    strategy:
+      fail-fast: false
+      matrix: {who: [test-hourly, test-global, test-dividend]}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: KIS 차례 기다리기(취소 대신 줄 서기, 최대 90분)
+        uses: ./.github/actions/kis-turn
+        with: {who: '${{ matrix.who }}', hold: '10', max-wait: '15', db-url: '${{ secrets.SUPABASE_DB_URL }}'}
+      - name: 가짜 수집(60초)
+        run: sleep 60
+      - name: KIS 차례 반납
+        if: always()
+        env: {SUPABASE_DB_URL: '${{ secrets.SUPABASE_DB_URL }}', TURN_WHO: '${{ matrix.who }}'}
+        run: bash .github/scripts/kis_turn.sh release
+  check:
+    needs: fake
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 겹침 확인과 안전망 보고(실행 요청 없음)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          GH_TOKEN: ${{ github.token }}
+          DRY: "true"
+        run: |
+          {
+          echo "# KIS 차례표 겹침 시험 (run ${{ github.run_id }})"; echo
+          echo '```'
+          psql "$SUPABASE_DB_URL" -c "select who, to_char(queued_at at time zone 'Asia/Seoul','HH24:MI:SS') 줄선시각, to_char(started_at at time zone 'Asia/Seoul','HH24:MI:SS') 시작, to_char(released_at at time zone 'Asia/Seoul','HH24:MI:SS') 반납 from kis_batch_turn where key like '${{ github.run_id }}-%' order by started_at"
+          psql "$SUPABASE_DB_URL" -tAc "select case when count(*)=0 then '겹침 없음' else '겹침 '||count(*)||'건' end from kis_batch_turn a join kis_batch_turn b on a.key<b.key and a.key like '${{ github.run_id }}-%' and b.key like '${{ github.run_id }}-%' and a.started_at < b.released_at and b.started_at < a.released_at"
+          echo '```'; echo
+          python3 .github/scripts/kis_safety_net.py >/dev/null && cat safety_net_report.md
+          } > kis_turn_test.md; cat kis_turn_test.md
+      - name: Publish report
+        if: always()
+        uses: ./.github/actions/publish-report
+        with:
+          branch: kis-turn-test-report
+          file: kis_turn_test.md

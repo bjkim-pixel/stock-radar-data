@@ -22,14 +22,17 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: kis-rest-batch
+  group: kis-turn-hourly_collect   # 2026-12-15: 공유 대기열(kis-rest-batch)은 기다리는 실행을 하나만 둬서 서로 취소됨 → 수집마다 따로 두고 KIS 차례는 차례표(kis-turn)로 기다림
   cancel-in-progress: false
 jobs:
   go:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 145  # +90 = KIS 차례 최대 기다림(2026-12-15)
     steps:
       - uses: actions/checkout@v4
+      - name: KIS 차례 기다리기(취소 대신 줄 서기, 최대 90분)
+        uses: ./.github/actions/kis-turn
+        with: {who: hourly_collect, hold: '60', db-url: '${{ secrets.SUPABASE_DB_URL }}'}
       - name: 거래일 확인
         id: day
         run: |
@@ -66,3 +69,7 @@ jobs:
           ONLY_HOURS:      ${{ github.event.inputs.only_hours }}
           DATE:            ${{ github.event.inputs.date }}
         run: python 310_hourly_collect.py
+      - name: KIS 차례 반납
+        if: always()
+        env: {SUPABASE_DB_URL: '${{ secrets.SUPABASE_DB_URL }}', TURN_WHO: hourly_collect}
+        run: bash .github/scripts/kis_turn.sh release

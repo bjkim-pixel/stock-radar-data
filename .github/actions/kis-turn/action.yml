@@ -1,0 +1,17 @@
+name: KIS 차례 기다리기
+description: KIS를 쓰는 수집이 한 번에 하나씩 돌도록 Supabase 차례표에서 먼저 온 순서대로 기다립니다(취소되지 않음). 잡 마지막에 `bash .github/scripts/kis_turn.sh release` 를 if always() 로 꼭 부르세요.
+inputs:
+  who:        {description: '워크플로 이름(줄 표시용)', required: true}
+  hold:       {description: '차례를 쥐는 최대 시간(분) = 잡 시간 제한 + 5', required: true}
+  max-wait:   {description: '최대 기다림(분)', required: false, default: '90'}
+  db-url:     {description: 'SUPABASE_DB_URL', required: true}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        SUPABASE_DB_URL: ${{ inputs.db-url }}
+        TURN_WHO: ${{ inputs.who }}
+        TURN_HOLD: ${{ inputs.hold }}
+        TURN_MAX_WAIT: ${{ inputs.max-wait }}
+      run: bash .github/scripts/kis_turn.sh wait

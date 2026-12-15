@@ -48,13 +48,13 @@ permissions:
 concurrency:
   # KIS REST는 "초당 20건"이 앱키 단위 한도라서 종목 전체를 도는 수집 워크플로를 같은 group으로 줄 세웁니다.
   # set_sectors 모드는 KIS를 쓰지 않으므로 줄 세우지 않고 실행마다 따로 돕니다.
-  group: ${{ inputs.mode == 'set_sectors' && format('sector-set-{0}', github.run_id) || 'kis-rest-batch' }}
+  group: ${{ inputs.mode == 'set_sectors' && format('sector-set-{0}', github.run_id) || 'kis-turn-sector_kis_refresh' }}   # 2026-12-15: KIS 차례는 차례표(kis-turn)로 기다림
   cancel-in-progress: false
 
 jobs:
   sector:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 120  # +90 = KIS 차례 최대 기다림(2026-12-15)
     env:
       MODE: ${{ inputs.mode || 'refresh_export' }}   # 스케줄 실행에는 inputs 가 없으므로 기본 모드
 
@@ -62,6 +62,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: KIS 차례 기다리기(취소 대신 줄 서기, 최대 90분)
+        if: inputs.mode != 'set_sectors'
+        uses: ./.github/actions/kis-turn
+        with: {who: sector_kis_refresh, hold: '35', db-url: '${{ secrets.SUPABASE_DB_URL }}'}
       - name: Setup Python 3.11
         uses: actions/setup-python@v5
         with:
@@ -161,3 +165,7 @@ jobs:
             curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
               -d "chat_id=$TELEGRAM_CHAT_ID" --data-urlencode "text=$MSG" >/dev/null || true
           fi
+      - name: KIS 차례 반납
+        if: always()
+        env: {SUPABASE_DB_URL: '${{ secrets.SUPABASE_DB_URL }}', TURN_WHO: sector_kis_refresh}
+        run: bash .github/scripts/kis_turn.sh release
