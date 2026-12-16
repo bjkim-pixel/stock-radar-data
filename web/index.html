@@ -2845,6 +2845,11 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="tw tw-scroll" style="margin-bottom:10px"><table class="earn-t" id="dSmxTable"></table></div>
     <div class="faint" style="font-size:11px;margin:4px 0"><b>A. 외+기 누적</b> — 파란 선·점 = 통장수(키움 보유계좌, 주 단위, 자체 축) · ▲ 매집 시작 저점 · ▼ 고점 · 왼쪽 눈금·회색 선 = 종가 · 굵은 가로 점선 = 세력 평단 1·2위(기간 안 무게/주식수 1·2위일의 평균 매수단가)</div>
     <div class="chart" id="dSmxA"></div>
+    <div class="faint" style="font-size:11px;margin:12px 0 4px"><b>B. 주체별 흐름</b> — 위 표와 같은 기간 · 선 = 주체별 누적 순매수(기간 시작 = 0, 억원, 오른쪽 끝 값 = 표의 기간 누적) · 굵은 선 = 외+기 합계 · 점선 = 개인(상대) · 옅은 띠 = 매집 구간 · ▼ 세로 점선 = 외+기 고점 · 점 = 각 주체 자기 고점 · <b>아래 이름을 누르면 그 주체를 끄고 켭니다</b>(큰 주체를 끄면 축이 다시 맞춰져 작은 주체 움직임이 크게 보임)</div>
+    <div id="dSmxCLg" class="legend smx-tg" style="margin-bottom:4px"></div>
+    <div class="chart" id="dSmxC"></div>
+    <div class="faint" style="font-size:11px;margin:10px 0 4px"><b>매집 구간 vs 고점→오늘</b> — 진한 막대 = 매집 구간(저점→고점) 순매수 · 옅은 막대 = 고점 이후 지금까지 · 오른쪽 = 순매수, 왼쪽 = 순매도 · 괄호 = 회수율(고점 이후 순매도 ÷ 매집 구간 순매수)</div>
+    <div class="chart" id="dSmxBars"></div>
   </div>
 
   <div class="card" id="dMinisCard"><h3>수급 주체별 누적<span class="r" id="dMinisRange">선택 기간 · 억원 · 각 차트 오른쪽 끝이 오늘 · 회색 선 = 종가</span></h3>
@@ -5297,6 +5302,13 @@ function lineChart(host,series,labels,opt={}){
       "font-size":8.5,fill:css("--ink-3")});t.textContent=monthLabel(labels[i]);svg.appendChild(t);});}
   if(opt.opBars&&opt.opBars.length)opgDraw(svg,opt.opBars,P,W,H,X,Y(Math.max(...all)));   /* 분기 영업이익 막대(분기 말일) — 선 뒤에 깔림 */
   /* opt.shadeFrom = 인덱스: 그 이후 구간을 옅게 칠함(예: 고점 이후) */
+  /* 2026-12-16 opt.band={from,to,c,t}: 두 날짜 사이 구간 띠(예: 매집 구간) · opt.vlines=[{i,c,t}]: 세로 점선(예: 외+기 고점) */
+  if(opt.band&&opt.band.to>opt.band.from){const b=opt.band,c=css(b.c||"--up");
+    svg.appendChild(el("rect",{x:X(b.from),y:P.t,width:X(b.to)-X(b.from),height:H-P.t-P.b,fill:c,"fill-opacity":.08}));
+    if(b.t){const t=el("text",{x:X(b.from)+4,y:P.t+11,"text-anchor":"start","font-size":9.5,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});t.textContent=b.t;svg.appendChild(t);}}
+  (opt.vlines||[]).forEach(v=>{const c=css(v.c||"--up"),x=X(v.i);
+    svg.appendChild(el("line",{x1:x,x2:x,y1:P.t,y2:H-P.b,stroke:c,"stroke-width":1.2,"stroke-dasharray":"4 3",opacity:.8}));
+    if(v.t){const lf=x>W-P.r-140,t=el("text",{x:x+(lf?-5:5),y:P.t+(opt.band?24:11),"text-anchor":lf?"end":"start","font-size":9.5,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});t.textContent=v.t;svg.appendChild(t);}});
   if(opt.shadeFrom!=null&&opt.shadeFrom<labels.length-1){
     svg.appendChild(el("rect",{x:X(opt.shadeFrom),y:P.t,width:X(labels.length-1)-X(opt.shadeFrom),height:H-P.t-P.b,
       fill:css(opt.shadeColor||"--down"),"fill-opacity":.08}));
@@ -5435,11 +5447,11 @@ function lineChart(host,series,labels,opt={}){
     s.v.forEach((v,i)=>{if(v==null||isNaN(v)){pen=false;return;}
       d+=`${pen?"L":"M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`;pen=true;});
     if(d)svg.appendChild(el("path",{d,fill:"none",stroke:css(s.c),"stroke-width":s.w||LINE_W,
-      "stroke-linecap":"round","stroke-linejoin":"round",opacity:s.o??1}));});
+      "stroke-linecap":"round","stroke-linejoin":"round",opacity:s.o??1,...(s.dash?{"stroke-dasharray":s.dash}:{})}));});
   if(opt.labelEnds!==false){
     const li=labels.length-1;
     const ends=series.filter(s=>s.v[li]!=null&&!isNaN(s.v[li]))
-      .map(s=>({n:s.n,c:s.c,y:Y(s.v[li]),ry:Y(s.v[li])})).sort((a,b)=>a.y-b.y);
+      .map(s=>({n:s.endLab||s.n,c:s.c,y:Y(s.v[li]),ry:Y(s.v[li])})).sort((a,b)=>a.y-b.y);
     for(let i=1;i<ends.length;i++)if(ends[i].ry-ends[i-1].ry<12)ends[i].ry=ends[i-1].ry+12;
     ends.forEach(e=>{
       svg.appendChild(el("circle",{cx:X(li),cy:e.y,r:3.5,fill:css(e.c),
@@ -12841,7 +12853,7 @@ function renderSmx(){
   const all=S.chart&&S.chart.rows,card=$("#dSmxCard");
   if(!all||all.length<10||all[0].foreign_cum==null){card.style.display="none";return;}
   card.style.display="";
-  smxDraw(all,S.smxWin,{kwCode:S.chart&&S.chart.code,status:$("#dSmxStatus"),table:$("#dSmxTable"),sub:$("#dSmxSub"),a:$("#dSmxA")});
+  smxDraw(all,S.smxWin,{kwCode:S.chart&&S.chart.code,status:$("#dSmxStatus"),table:$("#dSmxTable"),sub:$("#dSmxSub"),a:$("#dSmxA"),c:$("#dSmxC"),cLg:$("#dSmxCLg"),bars:$("#dSmxBars")});
 }
 /* 종목별 키움 보유 계좌수 스냅샷(kiwoom_accounts) — 처음 요청 시 불러와 두고, 도착하면 매집 진단 카드를 다시 그림 */
 S.kwAcc=S.kwAcc||{};
@@ -12969,6 +12981,56 @@ function smxDraw(all,win,E){
   lineChart(E.a,[{n:"외+기 누적",v:m.combo,c:"--up"},...(indA?[{n:"개인 누적",v:indA,c:"--s3"}]:[])],labels,
     {...CW,ov,...(cp?{h:240,pl:58,pr:100}:{w:1180,h:468,pl:58,pr:110}),zero:true,monthTicks:true,labelEnds:false,pts,ft:v=>pm(v,0)+"억",bg:bgx});
   if(E.b&&E.legend)smxDrawB(E.bRows&&E.bRows.length>=10?E.bRows:rows,E,cp,CW);
+  if(E.c&&E.cLg)try{smxDrawC(rows,m,pv,E,md,labels);}catch(e){console.error("B 주체별 흐름",e);}
+}
+/* 2026-12-16 bj: B. 주체별 흐름(종목상세 매집·이탈 진단 카드, A 차트 아래) — 위 표와 같은 기간·같은 값.
+   선 = 6개 주체 + 외+기 합계(굵게) + 개인(점선) 누적(기간 직전 거래일 = 0이라 오른쪽 끝 = 표의 기간 누적),
+   매집 구간 띠 · 외+기 고점 세로 점선 · 주체 고점 점, 이름을 누르면 끄고 켬(S.smxOff, 종목을 바꿔도 유지)
+   아래 막대 = 주체별 매집 구간 vs 고점→오늘(표의 두 열) */
+S.smxOff=S.smxOff||new Set();
+function smxDrawC(rows,m,pv,E,md,labels){
+  const f0=v=>pm(v,0),L=m.L,reb=f=>rows.map(r=>(f(r)-f(pv))/EOK);
+  const items=m.subj.map((z,i)=>({nm:z.nm,c:z.c,v:reb(SMX_SUBJ[i][2]),acc:z.acc,after:z.after,flat:z.flat,w:1.6}));
+  items.push({nm:"외+기 합계",c:"--ink",v:reb(r=>+r.foreign_cum+ +r.inst_cum),acc:m.build,after:m.combo[L]-m.combo[m.pk],w:2.8,tot:true});
+  if(rows.every(r=>r.individual_cum!=null))items.push({nm:"개인 (상대)",c:"--ink-3",v:reb(r=>+r.individual_cum),acc:m.indiv.acc,after:m.indiv.after,w:1.4,dash:"5 4",o:.8,ind:true});
+  const on=items.filter(x=>!S.smxOff.has(x.nm));
+  E.cLg.innerHTML=items.map(x=>{const off=S.smxOff.has(x.nm);return `<span role="button" tabindex="0" data-nm="${x.nm}" title="누르면 ${off?"켜기":"끄기"}" style="cursor:pointer;user-select:none;${off?"opacity:.35;text-decoration:line-through":""}"><i style="background:var(${x.c});${x.tot?"height:4px":""}"></i>${x.nm} <b class="${sgn(x.v[L])}">${f0(x.v[L])}</b></span>`;}).join("")
+    +(S.smxOff.size?`<span role="button" tabindex="0" data-nm="*" style="cursor:pointer;color:var(--accent,var(--s1))">모두 켜기</span>`:"");
+  const tg=nm=>{if(nm==="*")S.smxOff.clear();else S.smxOff.has(nm)?S.smxOff.delete(nm):S.smxOff.add(nm);smxDrawC(rows,m,pv,E,md,labels);};
+  E.cLg.querySelectorAll("[data-nm]").forEach(sp=>{sp.onclick=()=>tg(sp.dataset.nm);sp.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tg(sp.dataset.nm);}};});
+  if(!on.length){E.c.innerHTML='<div class="load">켜진 주체가 없습니다 — 위 이름을 눌러 켜 주세요</div>';if(E.bars)E.bars.innerHTML="";return;}
+  const ser=on.map(x=>({n:x.nm,v:x.v,c:x.c,w:x.w,dash:x.dash,o:x.o,endLab:`${x.nm} ${f0(x.v[L])}억`}));
+  /* 주체 자기 고점 점(외+기 합계는 고점 세로선, 개인은 표시 안 함) */
+  const pts=[];on.forEach((x,k)=>{if(x.tot||x.ind||x.flat)return;let j=0;x.v.forEach((v,i)=>{if(v>x.v[j])j=i;});if(L-j>=1)pts.push({i:j,s:k,c:x.c,r:3.5,t:""});});
+  const bld=m.build>0;
+  lineChart(E.c,ser,labels,{w:1180,h:468,pl:58,pr:150,zero:true,monthTicks:true,ft:v=>pm(v,0)+"억",fy:v=>N(v,0),pts,
+    band:bld?{from:m.tr,to:m.pk,c:"--up",t:`매집 구간 ${md(rows[m.tr].trade_date)}→${md(rows[m.pk].trade_date)}`}:null,
+    vlines:bld?[{i:m.pk,c:"--up",t:`▼ 외+기 고점 ${md(rows[m.pk].trade_date)}`}]:[]});
+  if(E.bars)smxBars(E.bars,on,bld);
+}
+/* 주체별 매집 구간(진한) vs 고점→오늘(옅은) 가로 막대 — 0이 가운데, 오른쪽 순매수 · 왼쪽 순매도 */
+function smxBars(host,items,bld){
+  host.innerHTML="";
+  if(!bld){host.innerHTML='<div class="faint" style="font-size:11px">이 기간에는 외+기 매집 구간이 없어 막대를 그리지 않습니다.</div>';return;}
+  const W=1180,RH=34,PT=8,LW=120,PR=16,H=PT+items.length*RH+6,f0=v=>pm(v,0);
+  const mx=Math.max(1,...items.flatMap(x=>[Math.abs(x.acc),Math.abs(x.after)]));
+  const x0=LW+(W-LW-PR)/2,sc=(W-LW-PR)/2*0.78/mx,X=v=>x0+v*sc;
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"});
+  svg.appendChild(el("line",{x1:x0,x2:x0,y1:PT-4,y2:H-4,stroke:css("--axis"),"stroke-width":1}));
+  const txt=(x,y,str,a,c,fw)=>{const t=el("text",{x,y,"text-anchor":a,"font-size":10,"font-weight":fw||600,fill:c,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});t.textContent=str;svg.appendChild(t);};
+  items.forEach((x,k)=>{
+    const y=PT+k*RH,c=css(x.c),bh=11;
+    if(x.tot)svg.appendChild(el("line",{x1:0,x2:W,y1:y-3,y2:y-3,stroke:css("--border"),"stroke-width":1.5}));
+    txt(4,y+RH/2+1,x.nm,"start",css(x.ind?"--ink-3":"--ink"),x.tot?800:600);
+    [[x.acc,y+4,.9,"매집"],[x.after,y+4+bh+2,.38,"고점후"]].forEach(([v,yy,op,lb],j)=>{
+      const a=X(Math.min(0,v)),b=X(Math.max(0,v));
+      svg.appendChild(el("rect",{x:a,y:yy,width:Math.max(1,b-a),height:bh,fill:c,"fill-opacity":op,stroke:c,"stroke-width":j?1:0,rx:2}));
+      let s=`${lb} ${f0(v)}억`;
+      if(j&&x.acc>0&&x.after<0)s+=` (회수율 ${N(-x.after/x.acc*100,0)}%)`;else if(j&&x.after>0)s+=" (매수중)";
+      txt(v>=0?b+5:a-5,yy+bh-1.5,s,v>=0?"start":"end",css(v>0?"--up":v<0?"--down":"--ink-3"));
+    });
+  });
+  host.appendChild(svg);
 }
 /* B. 주체별 누적 겹쳐 보기 — 자기 기간(rows)으로 따로 그림. 종목상세에서는 투자자별 누적 순매수 카드의 기간을 따라감 */
 function smxDrawB(rows,E,cp,CW){
