@@ -52,14 +52,26 @@ def gdp():
     cur.executemany("insert into gdp_quarterly(period,gdp_krw) values(%s,%s) on conflict (period) do update set gdp_krw=excluded.gdp_krw,updated_at=now()",out)
     out.sort(); log(f"- 저장 {len(out)}분기 · 처음 {out[0] if out else None} · 마지막 {out[-3:]}")
     if rows: log(f"- 항목 확인: {rows[-1].get('Transaction')} / {rows[-1].get('Adjustment')} / {rows[-1].get('Unit multiplier')}")
+def wb_get(cc):
+    """World Bank 한 나라. 30초×3회 재시도, 끝내 실패하면 None (기존 DB 값 유지)."""
+    for t in range(3):
+        try:
+            r=requests.get(f"https://api.worldbank.org/v2/country/{cc}/indicator/CM.MKT.LCAP.GD.ZS?format=json&per_page=100&date=1990:2030",headers=UA,timeout=30); r.raise_for_status()
+            j=r.json(); return [(cc,int(x["date"]),float(x["value"])) for x in ((j[1] if len(j)>1 else None) or []) if x.get("value") is not None]
+        except Exception as e:
+            log(f"- World Bank {cc} {t+1}번째 실패: {type(e).__name__}"); time.sleep(5*(t+1))
+    return None
 def wb():
     conn().cursor().execute(open("382_mcap_gdp.sql",encoding="utf-8").read())
-    c=conn();cur=c.cursor();rows=[]
+    c=conn();cur=c.cursor();rows=[];miss=[]
     for cc in ("KOR","USA","JPN","CHN"):
-        r=requests.get(f"https://api.worldbank.org/v2/country/{cc}/indicator/CM.MKT.LCAP.GD.ZS?format=json&per_page=100&date=1990:2030",headers=UA,timeout=90); r.raise_for_status()
-        j=r.json(); d=[(cc,int(x["date"]),float(x["value"])) for x in (j[1] or []) if x.get("value") is not None]
+        d=wb_get(cc)
+        if d is None: miss.append(cc); continue
         rows+=d; log(f"- World Bank {cc}: {len(d)}개 연도 ({min(x[1] for x in d) if d else '-'}~{max(x[1] for x in d) if d else '-'})")
-    cur.executemany("insert into wb_mcap_gdp(country,year,pct) values(%s,%s,%s) on conflict (country,year) do update set pct=excluded.pct,updated_at=now()",rows)
+    if rows: cur.executemany("insert into wb_mcap_gdp(country,year,pct) values(%s,%s,%s) on conflict (country,year) do update set pct=excluded.pct,updated_at=now()",rows)
+    if miss:
+        log(f"- 경고: World Bank {','.join(miss)} 응답 없음 → 기존 값 유지")
+        print(f"::warning::World Bank {','.join(miss)} 응답 없음, 기존 값 유지",flush=True)
     cur.execute("select country,year,round(pct,1) from wb_mcap_gdp where year>=2023 order by country,year"); log("- 최근: "+str(cur.fetchall()))
 def report():
     c=conn();cur=c.cursor()
@@ -73,7 +85,10 @@ if __name__=="__main__":
         conn().cursor().execute(open("382_mcap_gdp.sql",encoding="utf-8").read()); log("- 테이블 준비")
     elif m=="mcap": mcap(sys.argv[2],sys.argv[3])
     elif m=="daily":
-        n=int(sys.argv[2]); t=dt.date.today(); mcap((t-dt.timedelta(n)).strftime("%Y%m%d"),t.strftime("%Y%m%d")); gdp(); wb()
+        n=int(sys.argv[2]); t=dt.date.today(); mcap((t-dt.timedelta(n)).strftime("%Y%m%d"),t.strftime("%Y%m%d")); gdp()
+        # World Bank 비율은 1년에 한 번 바뀜 → 월요일(KST)만 호출. 수동은 mode=wb
+        if (dt.datetime.utcnow()+dt.timedelta(hours=9)).weekday()==0: wb()
+        else: log("- World Bank: 월요일만 갱신 (오늘 건너뜀)")
     elif m=="gdp": gdp()
     elif m=="wb": wb()
     report()

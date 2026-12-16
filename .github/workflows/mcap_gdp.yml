@@ -1,11 +1,9 @@
-name: "[수집] 시장 시가총액·GDP | 평일 08:20 KST + 수동"
+name: "[수집] 시장 시가총액·GDP | 통합 장전 묶음에서 호출 + 수동"
 on:
   workflow_call:   # 통합 실행기(run_pipeline.yml) 장전 묶음이 호출
-  schedule:
-    - cron: "20 23 * * 0-4"
   workflow_dispatch:
     inputs:
-      mode: {description: "setup(테이블) | mcap(기간 수집) | daily(최근 며칠+GDP+World Bank) | gdp | wb", default: "daily"}
+      mode: {description: "setup(테이블) | mcap(기간 수집) | daily(최근 며칠+GDP, World Bank는 월요일만) | gdp | wb", default: "daily"}
       from: {description: "mcap 시작 YYYYMMDD", default: "20100104"}
       to: {description: "mcap 끝 YYYYMMDD", default: "20261210"}
       days: {description: "daily 소급 일수", default: "7"}
