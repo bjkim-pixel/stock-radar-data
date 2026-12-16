@@ -1,0 +1,45 @@
+name: "[수집] 종목상세 5년 월봉(KIS 월봉, 2022-01~) | 평일 20:40 KST · 수동 실행 가능"
+# 431_monthly_collect.py — 2026-12-16 bj 승인(기획안 2번: 월봉 + 있는 만큼 수급). 5종목 시험 뒤 bj "전체 저장"(12-16 20:38 KST).
+# 매 실행마다 거래 중인 보통주 전체의 2022-01~오늘 월봉을 다시 받아 덮어씀 → 이번 달 캔들 갱신 + 분할 등 수정주가 반영.
+# 휴장일에 돌아도 같은 값을 다시 쓰기만 함(약 450회 호출, 2~3분). 매매 서버(Render)와는 상관없음.
+on:
+  schedule:
+    - cron: "40 11 * * 1-5"   # 평일 20:40 KST — 일봉 수집(18:05)·시간봉(20:05) 뒤, 장기 투자(21:00) 앞. KIS 차례표로 줄 섬
+  workflow_dispatch:
+    inputs:
+      mode:  {description: "all | test", default: "all"}
+      codes: {description: "test일 때 종목코드(쉼표, 비우면 기본 5종목)", default: ""}
+      dry:   {description: "DB에 쓰지 않고 결과만(true/false)", default: "false"}
+concurrency:
+  group: kis-turn-monthly_collect
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110   # +90 = KIS 차례 최대 기다림
+    env:
+      KIS_APP_KEY: ${{ secrets.KIS_APP_KEY }}
+      KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      DRY: ${{ github.event_name == 'schedule' && 'false' || inputs.dry }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: KIS 차례 기다리기(최대 90분)
+        uses: ./.github/actions/kis-turn
+        with: {who: monthly_collect, hold: '25', db-url: '${{ secrets.SUPABASE_DB_URL }}'}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install psycopg2-binary requests
+      - run: python 431_monthly_collect.py "${{ github.event_name == 'schedule' && 'all' || inputs.mode }}" "${{ inputs.codes }}"
+      - name: Publish report
+        if: always()
+        uses: ./.github/actions/publish-report
+        with:
+          branch: monthly-report
+          file: monthly_report.md
+      - name: KIS 차례 반납
+        if: always()
+        env: {SUPABASE_DB_URL: '${{ secrets.SUPABASE_DB_URL }}', TURN_WHO: monthly_collect}
+        run: bash .github/scripts/kis_turn.sh release
