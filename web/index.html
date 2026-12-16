@@ -5686,6 +5686,9 @@ function volumeBars(host,vals,labels,opt={}){
         svg.appendChild(el("rect",{x:P.l,y:y1,width:W-P.l-P.r,height:Math.max(2,y2-y1),fill:bc,"fill-opacity":.16,"pointer-events":"none"}));
         [y1,y2].forEach(y=>svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:y,y2:y,stroke:bc,"stroke-width":1,opacity:.8,"pointer-events":"none"})));
         if(b.label){const t=el("text",{x:P.l+5,y:y1+11,"text-anchor":"start","font-size":10,"font-weight":700,fill:bc,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke","pointer-events":"none"});t.textContent=b.label;svg.appendChild(t);}});
+      /* 2026-12-16 bj: 의미 있는 가격 가로선(최고·최저·전고점·전저점) — 선은 캔들 뒤, 글씨는 캔들 위 */
+      const HL=(opt.hlines||[]).filter(h=>h.v>=cmin&&h.v<=cmax);
+      HL.forEach(h=>svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:Yc(h.v),y2:Yc(h.v),stroke:css(h.c),"stroke-width":1,"stroke-dasharray":"6 3",opacity:.9,"pointer-events":"none"})));
       /* 2026-12-05: 차트 왼쪽·오른쪽 끝 실선 */
       [P.l,W-P.r].forEach(x=>svg.appendChild(el("line",{x1:x,x2:x,y1:P.t,y2:H-P.b,stroke:css("--ink-3"),"stroke-width":1,"pointer-events":"none"})));
       candleAnchor=svg.lastChild;   // 이 뒤에 캔들이 그려짐 — 보조 선(스마트머니)은 이 앞으로 보내 캔들 뒤에 둔다
@@ -5699,6 +5702,13 @@ function volumeBars(host,vals,labels,opt={}){
       svg.appendChild(el("path",{d:upW,stroke:cu,"stroke-width":1,fill:"none","pointer-events":"none"}));svg.appendChild(el("path",{d:dnW,stroke:cd,"stroke-width":1,fill:"none","pointer-events":"none"}));
       svg.appendChild(el("path",{d:up,fill:cu,"pointer-events":"none"}));svg.appendChild(el("path",{d:dn,fill:cd,"pointer-events":"none"}));
       const lc=C.c[n-1];if(lc>0){const t=el("text",{x:W-P.r+4,y:Yc(lc)+14,"text-anchor":"start","font-size":10,fill:css("--ink-2")});t.textContent="종가 "+N(lc,0);svg.appendChild(t);}
+      /* 글씨 자리: 선 위(저점은 선 아래), 차트 안에 두고 글씨끼리 12px 이상 띄움 */
+      const LY=HL.map(h=>{const y=Yc(h.v);let ly=h.below?y+13:y-5;if(ly>H-P.b-4)ly=y-5;return {h,y,ly:Math.max(P.t+9,ly)};}).sort((a,b)=>a.ly-b.ly);
+      for(let j=1;j<LY.length;j++)if(LY[j].ly-LY[j-1].ly<12)LY[j].ly=LY[j-1].ly+12;
+      for(let j=LY.length-1;j>=0;j--){const mx=j===LY.length-1?H-P.b-4:LY[j+1].ly-12;if(LY[j].ly>mx)LY[j].ly=mx;}
+      LY.forEach(({h,y,ly})=>{const c=css(h.c),x=X(h.i),est=h.t.length*6.2,st=x+8+est<W-P.r;
+        svg.appendChild(el("circle",{cx:x,cy:y,r:3.5,fill:c,stroke:css("--surface"),"stroke-width":1.5,"pointer-events":"none"}));
+        const t=el("text",{x:st?x+8:x-8,y:ly,"text-anchor":st?"start":"end","font-size":10,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke","pointer-events":"none"});t.textContent=h.t;svg.appendChild(t);});
       /* 캔들 위로 마우스를 올리면 날짜·시고저종 */
       const tip2=tipFor(host),ov=el("rect",{x:P.l,y:P.t,width:W-P.l-P.r,height:H-P.t-P.b,fill:"transparent"});
       ov.addEventListener("pointermove",e=>{const rc=svg.getBoundingClientRect(),px=(e.clientX-rc.left)/rc.width*W,i=Math.max(0,Math.min(n-1,Math.round((px-P.l)/((W-P.l-P.r)/Math.max(1,n-1)))));
@@ -12748,6 +12758,22 @@ S.cWin=S.cWin||"126";
 /* 외+기 누적(캔들·스마트머니·개인 매물대) + 무게/주식수 차트를 host·wt 에 그린다 — 종목상세와 주식무게수 종목 카드가 같이 씀(2026-12-05)
    rows=v_stock_chart 전체 이력(high·low 포함), win=21/63/126/all, again=시가가 도착하면 다시 그리는 함수. 그릴 수 없으면 false */
 /* 2026-12-16 bj: 5년 월봉(2022-01~, stock_monthly = KIS 월봉 수정주가). 외+기·개인 누적선과 무게 막대는 수급 자료가 있는 2025-09부터만(기획안 2번) */
+/* 2026-12-16 bj: 5년 월봉의 의미 있는 가격 — 최고(고가)·최저(저가)·전고점 2(앞뒤 3개월 중 최고 고가, 현재가 위 가까운 순, 없으면 아래)·전저점 1(현재가 아래 가장 가까운 저점). 2.5% 안으로 붙으면 하나만 */
+function monLevels(cd,lb){
+  const n=cd.c.length;if(n<3)return [];const cur=cd.c[n-1],K=3,out=[];
+  let hi=0,lo=0;for(let i=1;i<n;i++){if(cd.h[i]>cd.h[hi])hi=i;if(cd.l[i]>0&&cd.l[i]<cd.l[lo])lo=i;}
+  const piv=(arr,i,up)=>{for(let j=Math.max(0,i-K);j<=Math.min(n-1,i+K);j++){if(j===i)continue;if(up?arr[j]>arr[i]:arr[j]<arr[i])return false;}return true;};
+  const ph=[],pl=[];for(let i=0;i<=n-3;i++){if(i!==hi&&piv(cd.h,i,true))ph.push(i);if(i!==lo&&piv(cd.l,i,false))pl.push(i);}
+  const up=ph.filter(i=>cd.h[i]>cur).sort((a,b)=>cd.h[a]-cd.h[b]),dn=ph.filter(i=>cd.h[i]<=cur).sort((a,b)=>cd.h[b]-cd.h[a]);
+  const lab=(k,i,v)=>`${k} ${lb[i]} · ${N(v,0)} (종가 ${N(cd.c[i],0)})`;
+  const gap=(cd.h[hi]-cd.l[lo])*0.04;   /* 화면에서 붙어 보이는 선(가격 2.5% 또는 차트 높이 4% 안)은 하나만 */
+  const add=(o)=>{if(out.some(x=>Math.abs(x.v-o.v)/x.v<0.025||Math.abs(x.v-o.v)<gap))return false;out.push(o);return true;};
+  add({v:cd.h[hi],i:hi,c:"--up",t:lab("최고",hi,cd.h[hi])});
+  add({v:cd.l[lo],i:lo,c:"--down",t:lab("최저",lo,cd.l[lo]),below:true});
+  let k=0;for(const i of up.concat(dn)){if(k>=2)break;if(add({v:cd.h[i],i,c:"--warn-ink",t:lab("전고점",i,cd.h[i])}))k++;}
+  const sl=pl.filter(i=>cd.l[i]<cur).sort((a,b)=>cd.l[b]-cd.l[a]);for(const i of sl){if(add({v:cd.l[i],i,c:"--ink-2",t:lab("전저점",i,cd.l[i]),below:true}))break;}
+  return out;
+}
 function combMonthly(host,wt,rows,code,again){
   S.monMap=S.monMap||{};const mm=S.monMap[code];
   if(mm===undefined){S.monMap[code]=null;q("stock_monthly",`select=ym,open,high,low,close,volume&code=eq.${code}&order=ym.asc`).then(o=>{S.monMap[code]=o||[];if(again&&host.isConnected){try{again();}catch(e){}}}).catch(e=>{console.error("월봉",e);S.monMap[code]=[];if(again&&host.isConnected){try{again();}catch(e2){}}});}
@@ -12761,7 +12787,7 @@ function combMonthly(host,wt,rows,code,again){
   fr.forEach((r,i)=>{const k=ym(r.trade_date);fiM[k]=((+r.foreign_cum+ +r.inst_cum)-(+fr[0].foreign_cum+ +fr[0].inst_cum))/EOK;if(r.individual_net!=null){if(i>0)ic+=(+r.individual_net||0)/EOK;indM[k]=ic;}if(r.weight_per_share!=null)wM[k]=(wM[k]||0)+ +r.weight_per_share*100;});
   const fiLine=ml.map(m=>fiM[ym(m.ym)]??null),indLine=ml.map(m=>indM[ym(m.ym)]??null),wps=ml.map(m=>wM[ym(m.ym)]??null);
   const hasF=wps.some(v=>v!=null),cd={o:ml.map(m=>+m.open),h:ml.map(m=>+m.high),l:ml.map(m=>+m.low),c:ml.map(m=>+m.close)};
-  volumeBars(host,hasF?wps:ml.map(()=>0),lb,{h:468,w:1180,pr:96,monthTicks:true,tickFmt:yrT,noBars:true,candles:cd,line:hasF?{v:fiLine,c:"--up",n:"외+기 누적",ft:v=>pm(v,0)+"억"}:null,line2:hasF&&indLine.some(v=>v!=null)?{v:indLine,c:"--s3",n:"개인 누적",ft:v=>pm(v,0)+"억"}:null,ft:v=>pm(v,1)+"%"});
+  volumeBars(host,hasF?wps:ml.map(()=>0),lb,{h:468,w:1180,pr:96,monthTicks:true,tickFmt:yrT,noBars:true,candles:cd,hlines:monLevels(cd,lb),line:hasF?{v:fiLine,c:"--up",n:"외+기 누적",ft:v=>pm(v,0)+"억"}:null,line2:hasF&&indLine.some(v=>v!=null)?{v:indLine,c:"--s3",n:"개인 누적",ft:v=>pm(v,0)+"억"}:null,ft:v=>pm(v,1)+"%"});
   if(wt){if(hasF)volumeBars(wt,wps,lb,{h:230,w:1180,pr:96,monthTicks:true,tickFmt:yrT,todayName:"이번 달",marks:true,bipolarFit:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});else wt.innerHTML="";}
   return {first:ym(ml[0].ym),last:ym(ml.at(-1).ym),n:ml.length,mon:true,flowFrom:fr.length?ym(fr[0].trade_date):null};
 }
@@ -12794,6 +12820,7 @@ const COMB_LEGEND=`<div id="dCombLg" style="display:flex;flex-wrap:wrap;gap:4px 
       <span><i style="display:inline-block;width:18px;height:0;border-top:2.5px solid var(--s3);vertical-align:3px;margin-right:4px"></i>개인 누적(억원)</span>
       <span><i style="display:inline-block;width:14px;height:10px;background:var(--down);opacity:.35;vertical-align:-1px;margin-right:4px"></i><i style="display:inline-block;width:14px;height:10px;background:var(--warn);opacity:.35;vertical-align:-1px;margin-right:4px"></i>개인 매물대 1·2위(현재가 위 개인 순매수 최다 가격대)</span>
       <span><i style="display:inline-block;width:18px;height:0;border-top:1.5px dotted var(--ink-2);vertical-align:3px;margin-right:4px"></i>가격 눈금(10분할, 왼쪽 원)</span>
+      <span style="display:none"><i style="display:inline-block;width:18px;height:0;border-top:1.5px dashed var(--up);vertical-align:3px;margin-right:4px"></i>가로선 = 최고·최저·전고점·전저점(월 고가·저가, 괄호는 그 달 종가)</span>
     </div>`;
 function renderComb(){
   const card=$("#dCombCard"),host=$("#dComb"),rows=S.chart&&S.chart.rows,code=S.chart&&S.chart.code;
@@ -12805,7 +12832,7 @@ function renderComb(){
   card.style.display="";
   $$("#dCombWin .fchip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.cWin)));
   const nt=$("#dCombNote");if(nt)nt.textContent=r.mon?COMB_NOTE_M:COMB_NOTE_D;
-  const lg=$("#dCombLg");if(lg)lg.querySelectorAll("span").forEach((sp,k)=>{if(k===4)sp.style.display=r.mon?"none":"";});   /* 월봉엔 개인 매물대 설명 숨김 */
+  const lg=$("#dCombLg");if(lg)lg.querySelectorAll("span").forEach((sp,k)=>{if(k===4)sp.style.display=r.mon?"none":"";if(k===6)sp.style.display=r.mon?"":"none";});   /* 월봉엔 개인 매물대 설명 숨김 */
   const rg=$("#dCombRange");if(rg)rg.textContent=r.mon?(r.n?`${r.first}~${r.last} · ${N(r.n)}개월${r.flowFrom?` · 수급 ${r.flowFrom}~`:""}`:""):`${r.first}~${r.last} · ${N(r.n)}거래일`;
 }
 $("#dP2Win").addEventListener("seg-change",e=>{S.p2Win=e.detail;try{S._drawPrice2&&S._drawPrice2();}catch(err){console.error(err);}});
