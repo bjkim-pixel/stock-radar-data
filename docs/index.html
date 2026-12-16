@@ -1852,6 +1852,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <button class="fchip" data-v="KOSPI" aria-pressed="false">코스피</button>
       <button class="fchip" data-v="KOSDAQ" aria-pressed="false">코스닥</button>
     </div></div>
+    <div class="qf-group"><div class="qf-lb">보기</div><div class="qf seg"><button class="fchip" id="kwGrp" type="button" aria-pressed="false" title="체크하면 업종별로 묶어서 보여줍니다(업종 안은 현재 정렬, 번호는 업종마다 1부터) · 업종 줄을 누르면 접힙니다">업종별 보기</button></div></div>
     <div class="qf-group"><div class="qf-lb">검색</div><input id="kwSearch" type="search" placeholder="종목명·코드" style="width:150px;font-size:13px;padding:4px 8px"></div>
     <div class="tw scrlike"><table><thead id="kwHead"></thead><tbody id="kwBody"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
     
@@ -11506,12 +11507,14 @@ const SM_SUBJ_DEF=["foreign","inv_trust","pe","pension"];
    ③ 매수 상위 종목·시총대비 순위: 오늘의 종목/수급의 표와 같은 행 형식(scrNameCell·scrCells) */
 S.peW=120;S.peMkt="all";S.peTopPeriod="1d";S.peTopSort="amt";S._peOpen=false;
 /* ══ 매집 종목: 키움증권 회원 보유 계좌수 ══ */
-S.kw={rows:null,dates:[],mkt:"all",q:"",sort:{k:"r6",dir:1}};
+S.kw={rows:null,dates:[],mkt:"all",q:"",sort:{k:"r6",dir:1},grp:false,fold:new Set()};
 function kwMonthBase(dates,m){return kwBaseOf(dates,m);}
 async function kwOpen(){
   if(S._kwOpen)return;S._kwOpen=true;
   $("#kwMktSel").addEventListener("seg-change",e=>{S.kw.mkt=e.detail;kwRender();});
   $("#kwSearch").addEventListener("input",e=>{S.kw.q=e.target.value.trim().toLowerCase();kwRender();});
+  $("#kwGrp").addEventListener("click",()=>{S.kw.grp=!S.kw.grp;kwRender();});
+  $("#kwBody").addEventListener("click",e=>{const g=e.target.closest("tr.kw-g");if(!g)return;const k=g.dataset.sec;S.kw.fold.has(k)?S.kw.fold.delete(k):S.kw.fold.add(k);kwRender();});
   $("#kwHead").addEventListener("click",e=>{const th=e.target.closest("th[data-k]");if(!th)return;
     const k=th.dataset.k,so=S.kw.sort;
     S.kw.sort=so.k===k?{k,dir:-so.dir}:{k,dir:k==="name"?1:(k==="r6"||k==="r8"?1:-1)};kwRender();
@@ -11520,12 +11523,13 @@ async function kwOpen(){
     window.scrollTo({top:Math.max(0,tw.getBoundingClientRect().top+scrollY-st),behavior:"auto"});});
   try{
     const rows=await kwFetchAll("code,name,market,snaps");
+    const sec={};try{for(let o=0;o<20000;o+=1000){const part=await q("v_stock_sector",`select=code,sector&order=code.asc&limit=1000&offset=${o}`);part.forEach(x=>sec[x.code]=x.sector);if(part.length<1000)break;}}catch(e){console.error("매집 업종",e);}
     const ds=new Set();rows.forEach(r=>Object.keys(r.snaps||{}).forEach(d=>ds.add(d)));
     const dates=[...ds].sort(),last=dates[dates.length-1];
     const d6=kwMonthBase(dates,6),d8=kwMonthBase(dates,8);
     S.kw.dates=dates;S.kw.d6=d6;S.kw.d8=d8;
     S.kw.rows=rows.map(r=>{const sn=r.snaps||{},cur=sn[last];
-      return {code:r.code,name:r.name||r.code,market:r.market||"",sn,cur,
+      return {code:r.code,name:r.name||r.code,market:r.market||"",sector:sec[r.code]||"미분류",sn,cur,
         r6:(cur&&d6&&sn[d6])?cur/sn[d6]:null,r8:(cur&&d8&&sn[d8])?cur/sn[d8]:null};});
     const fd=d=>d?`(${+d.slice(5,7)}/${+d.slice(8,10)})`:"(없음)";
     $("#kwD6").textContent=fd(d6);$("#kwD8").textContent=fd(d8);
@@ -11552,9 +11556,20 @@ function kwRender(){
   const rc=v=>{if(v==null)return"<td>–</td>";
     const t=Math.max(0,Math.min(1,(1-v)/0.5));   // 100%=0, 50% 이하=최대
     return `<td style="${t>0?`background:color-mix(in srgb,var(--up) ${Math.round(t*45)}%,transparent);`:""}font-weight:${v<=0.7?700:500}">${N(v*100,1)}%</td>`;};
-  $("#kwBody").innerHTML=a.length?a.map((r,i)=>`<tr><td class="l rank">${i+1}</td><td class="l">${known.has(r.code)?`<a class="lk nm" data-code="${r.code}">`:`<span class="nm">`}${r.market?`<span class="cd">${r.market.startsWith("KOSPI")?"피":"닥"}</span> `:""}${r.name}${known.has(r.code)?"</a>":"</span>"}</td>`+
-    rc(r.r6)+rc(r.r8)+K.dates.map(d=>`<td${d===last?' style="font-weight:700"':""}>${r.sn[d]==null?"–":N(r.sn[d],0)}</td>`).join("")+"</tr>").join(""):
-    '<tr><td colspan="30" class="load">조건에 맞는 종목이 없습니다</td></tr>';
+  let rn=0;const rowH=r=>{const i=rn++;return `<tr><td class="l rank">${i+1}</td><td class="l">${known.has(r.code)?`<a class="lk nm" data-code="${r.code}">`:`<span class="nm">`}${r.market?`<span class="cd">${r.market.startsWith("KOSPI")?"피":"닥"}</span> `:""}${r.name}${known.has(r.code)?"</a>":"</span>"}</td>`+
+    rc(r.r6)+rc(r.r8)+K.dates.map(d=>`<td${d===last?' style="font-weight:700"':""}>${r.sn[d]==null?"–":N(r.sn[d],0)}</td>`).join("")+"</tr>";};
+  $("#kwGrp").setAttribute("aria-pressed",K.grp?"true":"false");
+  let body="";
+  if(!a.length)body='<tr><td colspan="30" class="load">조건에 맞는 종목이 없습니다</td></tr>';
+  else if(!K.grp)body=a.map(rowH).join("");
+  else{   /* 업종별 보기: 업종 안은 현재 정렬 그대로, 번호는 업종마다 1부터, 업종 순서는 6월 대비 중앙값이 낮은(많이 줄어든) 순 */
+    const g={};a.forEach(r=>{(g[r.sector]=g[r.sector]||{k:r.sector,L:[]}).L.push(r);});
+    const med=L=>{const v=L.map(r=>r.r6).filter(x=>x!=null).sort((x,y)=>x-y);return v.length?v[Math.floor(v.length/2)]:null;};
+    const arr=Object.values(g).map(x=>({...x,m:med(x.L)})).sort((x,y)=>x.m==null&&y.m==null?0:x.m==null?1:y.m==null?-1:x.m-y.m);
+    const nc=4+K.dates.length;
+    arr.forEach(x=>{const f=K.fold.has(x.k);rn=0;body+=`<tr class="kw-g" data-sec="${x.k.replace(/"/g,"&quot;")}"><td colspan="${nc}" style="text-align:left;cursor:pointer;background:var(--surface-2)"><span style="position:sticky;left:6px;display:inline-block">${f?"▶":"▼"} <b>${x.k}</b> <span class="faint">${x.L.length}종목 · 6월 대비 중앙값 ${x.m==null?"–":N(x.m*100,0)+"%"}</span></span></td></tr>`+(f?"":x.L.map(rowH).join(""));});
+  }
+  $("#kwBody").innerHTML=body;
   $$("#kwBody a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
 }
 
