@@ -38,11 +38,19 @@ def num(v):
     except Exception: return None
 def hdr(): return {"Content-Type": "application/json; charset=utf-8", "authorization": f"Bearer {tok}", "appkey": KIS_KEY, "appsecret": KIS_SECRET, "tr_id": "FHKST03010100", "custtype": "P"}
 def monthly(code):
+    """2022-01 ~ 오늘. KIS가 한 번에 59개월만 주는 것이 확인돼(12-16 시험) 앞쪽이 비면 한 번 더 받아 합침"""
+    rows = monthly1(code, START, TODAY.strftime("%Y%m%d"))
+    have = {r[1] for r in rows}
+    if rows and min(have) > dt.date(2022, 1, 1):
+        end = (min(have) - dt.timedelta(days=1)).strftime("%Y%m%d")
+        rows += [r for r in monthly1(code, START, end) if r[1] not in have]
+    return rows
+def monthly1(code, d1, d2):
     for k in range(4):
         time.sleep(0.13)
         try:
             j = requests.get(BASE + "/uapi/domestic-stock/v1/quotations/inquire-daily-itemchartprice", timeout=30, headers=hdr(),
-                params={"FID_COND_MRKT_DIV_CODE": "J", "FID_INPUT_ISCD": code, "FID_INPUT_DATE_1": START, "FID_INPUT_DATE_2": TODAY.strftime("%Y%m%d"), "FID_PERIOD_DIV_CODE": "M", "FID_ORG_ADJ_PRC": "0"}).json()
+                params={"FID_COND_MRKT_DIV_CODE": "J", "FID_INPUT_ISCD": code, "FID_INPUT_DATE_1": d1, "FID_INPUT_DATE_2": d2, "FID_PERIOD_DIV_CODE": "M", "FID_ORG_ADJ_PRC": "0"}).json()
         except Exception:
             time.sleep(1.5); continue
         if j.get("rt_cd") != "0":
