@@ -2494,6 +2494,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <button class="fchip" data-v="KR" aria-pressed="true">한국 주식</button>
       <button class="fchip" data-v="GL" aria-pressed="false">글로벌 주식</button>
       <button class="fchip" data-v="WK" aria-pressed="false">주봉 추세</button>
+      <button class="fchip" data-v="BF" aria-pressed="false">버핏 지수</button>
       <button class="fchip" data-v="SS" aria-pressed="false">시장 사계</button>
     </div>
     <div class="qf seg" id="gmPerSel" style="margin:0" title="모든 차트의 기간을 한 번에 변경">
@@ -9217,6 +9218,16 @@ async function ssLoad(){
   if(r&&r.length)S.gm.ss=r.map(x=>({...x,week:String(x.week).slice(0,10)}));
   return S.gm.ss||null;
 }
+/* ── 버핏 지수 탭(2026-12-16): 주봉 추세에 있던 시가총액 ÷ GDP 차트(코스피+코스닥·코스피·적정 지수·한미일중 비교)를 따로 모음 ── */
+async function loadBuffett(){
+  const host=$("#gmBody"),n=S.gm.bfN||520;
+  $("#gmAsOf").textContent="버핏 지수 = 시가총액 ÷ 명목 GDP · 한국(KRX 시총·OECD GDP) · 한미일중(World Bank 연간)";
+  host.innerHTML=`<div class="qf seg" id="bfNSel" style="margin:0 0 10px">${[[260,"5년"],[520,"10년"],[1040,"20년"]].map(([v,l])=>`<button class="fchip" data-v="${v}" aria-pressed="${v===n}">${l}</button>`).join("")}</div>
+    <div class="note" style="margin-bottom:4px"><b>버핏 지수</b> — 한 나라 주식시장 전체 시가총액을 그 나라 명목 GDP로 나눈 값(%)입니다. 높을수록 경제 규모에 비해 주가가 비싸다는 뜻으로 읽지만, 시장마다 구조가 달라 <b>그 시장의 과거 평균·변동폭과 비교</b>해서 보는 것이 좋고 매매 타이밍을 알려주지는 않습니다.</div>
+    <div id="wkMcap"></div>`;
+  $$("#bfNSel .fchip").forEach(b=>b.onclick=()=>{S.gm.bfN=+b.dataset.v;loadBuffett().catch(console.error);});
+  await wkMcapLoad(n);
+}
 async function loadSeasons(){
   const host=$("#gmBody");
   if(!S.gm.ss)host.innerHTML='<div class="note">불러오는 중…</div>';
@@ -9275,9 +9286,10 @@ function renderSeasons(rows){
 function gmShow(tab){const hm=tab==="HM";$("#gmSum").style.display=hm?"":"none";$("#gmBody").style.display=hm?"none":"";}
 async function loadGlobal(tab){
   tab=tab||S.gm.tab; S.gm.tab=tab; gmShow(tab);
-  $("#gmPerSel").style.display=tab==="SS"||tab==="WK"?"none":"";   /* 시장 사계·주봉 추세는 기간 버튼 없음 */
+  $("#gmPerSel").style.display=tab==="SS"||tab==="WK"||tab==="BF"?"none":"";   /* 시장 사계·주봉 추세·버핏 지수는 기간 버튼 없음 */
   if(tab==="HM"){await gmSummary();return;}
   if(tab==="SS"){await loadSeasons();return;}
+  if(tab==="BF"){await loadBuffett();return;}
   if(!S.gm.packs[tab]){
     $("#gmBody").innerHTML='<div class="note">불러오는 중…</div>';
     const r=await q("global_pack",`select=as_of,updated_at,payload&tab=eq.${tab}`).catch(()=>[]);
@@ -9764,7 +9776,7 @@ function renderWeekly(row){
    const WKC=[["TNX","#f59e0b"],["KR10","#e53935"],["WTI","#2e7d32"],["GOLD","#c9a227"],["SILVER","#8d99a6"],["COPPER","#b5651d"],["BTC","#f7931a"],["DXY","#1c5cab"],["JPYX","#d81b60"],["KRWX","#ad1457"],["VIX","#6a4fb3"]];
    [...WKC,["KS11","#7b1fa2"]].forEach(([c,col])=>{if(I("IXIC")&&I(c))h+=wkOverlay(I("IXIC"),I(c),col,n);});
    [["KQ11","#00897b"],...WKC].forEach(([c,col])=>{if(I("KS11")&&I(c))h+=wkOverlay(I("KS11"),I(c),col,n);});
-   h+=`<div id="wkMcap"></div>`;   /* 시가총액 ÷ GDP(비동기 로드) — 지표 모음 차트 바로 위 */
+   /* 시가총액 ÷ GDP(버핏 지수) 차트는 2026-12-16 "버핏 지수" 탭으로 분리 */
    h+=wkCombo(p.items,n,[["IXIC","#111"],["KS11","#7b1fa2"],["KQ11","#00897b"],...WKC]);}
   h+=p.items.map(it=>{
     const x=it.last,e20=it.e20[it.d.length-1],e50=it.e50[it.d.length-1],e100=it.e100[it.d.length-1],e200=it.e200[it.d.length-1];
@@ -9783,7 +9795,6 @@ function renderWeekly(row){
   h+=`<div class="note" style="margin-top:8px">${p.note||""} · 이격 = 종가 ÷ EMA − 1. 현재 주는 마감 전 잠정봉입니다.</div>`;
   $("#gmBody").innerHTML=h;
   $$("#wkNSel .fchip").forEach(b=>b.onclick=()=>{S.gm.wkN=+b.dataset.v;renderWeekly(row);});
-  wkMcapLoad(n);
   [["SEC","005930","삼성전자"],["HYX","000660","SK하이닉스"]].forEach(([k,c,nm])=>{if($("#wkpbr-"+k))wkPbrLoad(k,c,nm,n);});
   $$("#wkCombo [data-wh]").forEach(b=>b.onclick=()=>{const k=b.dataset.wh,H_=S.gm.wkHide||(S.gm.wkHide={});H_[k]=!H_[k];renderWeekly(row);});
   $$("#wkCorr [data-ci]").forEach(td=>td.onclick=()=>{S.gm.wkPair=[+td.dataset.ci,+td.dataset.cj];renderWeekly(row);});
