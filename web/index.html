@@ -2403,12 +2403,20 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 </section>
 <section id="v-allinfo" class="hide">
   <div class="card" style="margin-top:16px"><h3><span>전 종목 정보</span> <span class="r" id="aliStat">불러오는 중…</span></h3>
+    <div class="qf seg" id="aliCtry" style="margin:0 0 8px"><button class="fchip" data-c="KR" aria-pressed="true">한국</button><button class="fchip" data-c="US" aria-pressed="false">미국</button><button class="fchip" data-c="JP" aria-pressed="false">일본</button><button class="fchip" data-c="HK" aria-pressed="false">홍콩</button><button class="fchip" data-c="CN" aria-pressed="false">중국</button></div>
+    <div id="aliKr">
     <div class="note" style="margin-bottom:8px">DB의 일반 종목 전체의 종가·시가총액(당일, 조원·억원)과 2025 확정·2026E·2027E 실적·ROE·PER·PBR·배당률을 한 표로 봅니다. PER·PBR·배당률은 <b>당일 종가</b> ÷ 해당 연도 EPS·BPS·주당배당금, 26E·27E는 예상치(26E 네이버 컨센서스 · 27E 증권사 1곳 추정)이며 값이 없으면 –. 헤더를 누르면 내림차순 → 오름차순으로 정렬됩니다.</div>
     <div class="dfrow" style="margin-bottom:6px;gap:6px;flex-wrap:wrap;align-items:center"><input id="aliQ" class="df" placeholder="종목명·코드 검색" style="flex:1 1 140px;min-width:120px">
       <span class="faint" style="font-size:11px">표시 연도</span><span class="qf seg" id="aliGrpW"><button class="fchip" id="aliGrp" type="button" aria-pressed="true" title="체크하면 업종별로 묶어서 보여줍니다(업종 시가총액 합이 큰 순) · 해제하면 전체를 한 줄로 정렬">업종별 보기</button></span><span class="qf seg" id="aliYrs"><button class="fchip" data-y="25" aria-pressed="true">2025</button><button class="fchip" data-y="26" aria-pressed="true">2026E</button><button class="fchip" data-y="27" aria-pressed="true">2027E</button><button class="fchip" data-y="hd" aria-pressed="true">5% 보유자</button><button class="fchip" data-y="sm" aria-pressed="true">수급 진단</button></span></div>
     <div class="dfrow" style="margin-bottom:6px;gap:6px;flex-wrap:wrap;align-items:center"><select id="aliSmxF" class="df" style="flex:1 1 150px" title="스마트머니 매집·이탈 진단(외국인+기관합계 누적)으로 종목 좁히기 — 아래 선택한 기간 기준"><option value="">매집·이탈 진단 전체</option><option value="CONT,STALL">매집 전체 (지속+고점 후 정체)</option><option value="LEAVE,HEAVY,OUT">이탈 전체 (진행+심화+순유출)</option></select><select id="aliSmxW" class="df" style="flex:0 1 90px" title="진단 기간"><option value="126" selected>6개월</option><option value="63">3개월</option><option value="21">1개월</option></select></div>
     
     <div class="tw ali-wrap" id="aliWrap"><table class="ali-tbl"><thead></thead><tbody id="aliBody"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    </div>
+    <div id="aliOv" style="display:none">
+      <div class="note" style="margin-bottom:8px" id="aliOvNote"></div>
+      <div class="dfrow" style="margin-bottom:6px;gap:6px;flex-wrap:wrap;align-items:center"><input id="aliOvQ" class="df" placeholder="종목명·코드 검색" style="flex:1 1 140px;min-width:120px"><button class="fchip" id="aliOvGrp" type="button" aria-pressed="true" title="체크하면 업종별로 묶어서 보여줍니다(업종 시가총액 합이 큰 순) · 해제하면 전체를 한 줄로 정렬">업종별 보기</button></div>
+      <div class="tw ali-wrap" id="aliOvWrap"><table class="ali-tbl"><thead></thead><tbody id="aliOvBody"><tr><td colspan="12" class="load sk"></td></tr></tbody></table></div>
+    </div>
   </div>
 </section>
 <section id="v-sw" class="hide">
@@ -12440,6 +12448,7 @@ const ALI_Y=[["25","202512","2025"],["26","202612","2026E"],["27","202712","2027
 const ALI_C=[["sales","매출액"],["op","영업이익"],["opm","영업이익률"],["roe","ROE"],["per","PER"],["pbr","PBR"],["div","배당률"]];
 async function aliStart(){
   const A=S.ali;
+  if(A.ctry&&A.ctry!=="KR"){aliOvStart();return;}
   if(!S.date){setTimeout(()=>{if(S.curTab==="allinfo")aliStart();},800);return;}
   if(A.raw&&A.date===S.date){aliRender();return;}
   if(A.loading)return;A.loading=true;
@@ -12470,6 +12479,66 @@ async function aliStart(){
   }catch(e){console.error("전 종목 정보",e);$("#aliBody").innerHTML='<tr><td colspan="30" class="load">불러오지 못했습니다 — 잠시 후 다시 열어 주세요</td></tr>';A.loading=false;return;}
   A.loading=false;aliRender();
 }
+
+/* ── 전 종목 정보: 해외(미국·일본·홍콩·중국) 탭 (2026-12-16) — 자료 = us_master(KIS 해외 시세·PER·PBR·EPS·BPS·시총, ETF 제외). 한국 탭의 실적 전망·수급 진단은 해외에 없어 빼고 가격·밸류에이션만 ── */
+S.ali.ctry="KR";S.ali.ov=null;S.ali.ovQ="";S.ali.ovGrp=true;S.ali.ovSort=null;S.ali.ovFold=new Set();
+const ALI_CCY={USD:"$",JPY:"¥",HKD:"HK$",CNY:"¥"},ALI_CTN={US:"미국(NYSE·나스닥·아멕스)",JP:"일본(도쿄)",HK:"홍콩",CN:"중국(상하이·선전)"};
+const ALI_EX={NYS:"US",NAS:"US",AMS:"US",TSE:"JP",HKS:"HK",SHS:"CN",SZS:"CN"};
+async function aliOvLoad(){
+  const A=S.ali;if(A.ov)return A.ov;
+  let all=[];for(let o=0;o<5000;o+=1000){const pr=await q("us_master",`select=code,kis_excd,name_ko,name_en,ccy,sector,sector_std,is_etf,last,base,h52p,l52p,per,pbr,eps,bps,mkt_cap,krw_rate,updated_at&order=code.asc&limit=1000&offset=${o}`);all=all.concat(pr);if(pr.length<1000)break;}
+  const nz=v=>v==null?null:+v;
+  A.ov=all.filter(r=>!r.is_etf&&ALI_EX[r.kis_excd]&&!(r.kis_excd==="HKS"&&r.ccy!=="HKD")&&!/\(RMB\)/.test(r.name_ko||"")).map(r=>{
+    const last=nz(r.last),base=nz(r.base),h=nz(r.h52p),l=nz(r.l52p),eps=nz(r.eps),bps=nz(r.bps),per=nz(r.per),pbr=nz(r.pbr),mc=nz(r.mkt_cap),fx=nz(r.krw_rate);
+    return {code:r.code,ct:ALI_EX[r.kis_excd],ex:r.kis_excd,ccy:r.ccy,name:String(r.name_ko||r.name_en||r.code).replace(/^\[[^\]]*\]\s*/,""),en:r.name_en||"",sector:r.sector_std||r.sector||"미분류",
+      close:last,chg:last!=null&&base>0?(last/base-1)*100:null,cap:mc>0&&fx>0?mc*fx/1e8:null,per:per>0?per:null,pbr:pbr>0?pbr:null,
+      roe:eps!=null&&bps>0?eps/bps*100:null,hi:last!=null&&h>0?(last/h-1)*100:null,lo:last!=null&&l>0?(last/l-1)*100:null,upd:r.updated_at};});
+  return A.ov;
+}
+async function aliOvStart(){
+  const A=S.ali;
+  try{await aliOvLoad();}catch(e){console.error("전 종목 정보(해외)",e);$("#aliOvBody").innerHTML='<tr><td colspan="12" class="load">불러오지 못했습니다 — 잠시 후 다시 열어 주세요</td></tr>';return;}
+  aliOvRender();
+}
+function aliOvRender(){
+  const A=S.ali,ct=A.ctry;if(!A.ov||ct==="KR")return;
+  $$("#aliCtry .fchip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===ct?"true":"false"));
+  $("#aliOvGrp").setAttribute("aria-pressed",A.ovGrp?"true":"false");
+  const cols=[["sector","업종"],["name","종목"],["close","종가"],["chg","등락"],["cap","시총"],["per","PER"],["pbr","PBR"],["roe","ROE"],["hi","52주 고점比"],["lo","52주 저점比"]];
+  $("#aliOvWrap thead").innerHTML='<tr><th class="f0">No</th>'+cols.map(([k,t],i)=>`<th data-k="${k}"${i===0?' class="f1"':i===1?' class="f2"':""}>${t}</th>`).join("")+"</tr>";
+  const qs=A.ovQ.trim().toLowerCase();
+  let rows=A.ov.filter(r=>r.ct===ct&&(!qs||r.name.toLowerCase().includes(qs)||r.code.toLowerCase().includes(qs)||r.en.toLowerCase().includes(qs)));
+  const so=A.ovSort,capD=(a,b)=>(b.cap||0)-(a.cap||0);
+  if(so){const d=so.dir==="asc"?1:-1,k=so.k,str=k==="name"||k==="sector";rows=rows.slice().sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (str?String(x).localeCompare(String(y),"ko"):x-y)*d;});}
+  else rows=rows.slice().sort(capD);
+  $$("#aliOvWrap thead th[data-k]").forEach(th=>{const on=so&&so.k===th.dataset.k;th.classList.toggle("sorted",!!on);if(on)th.dataset.ar=so.dir==="asc"?"▲":"▼";});
+  const upd=A.ov.filter(r=>r.ct===ct&&r.upd).map(r=>String(r.upd).slice(0,10)).sort().pop();
+  $("#aliStat").textContent=`${ALI_CTN[ct]} ${N(rows.length)}종목${upd?" · 갱신 "+upd:""}`;
+  $("#aliOvNote").innerHTML=`${ALI_CTN[ct]} 일반 종목(ETF 제외)의 종가(<b>현지통화</b>)·등락·시가총액(<b>원화 환산</b>)과 PER·PBR·ROE, 52주 고점·저점 대비를 봅니다. ROE = EPS ÷ BPS, PER·PBR은 KIS 해외 시세의 최근 값이며 적자·자본잠식이면 –입니다. 한국 탭의 실적 전망(26E·27E)·수급 진단은 해외 자료가 없어 넣지 않았습니다. 종목명을 누르면 해외 종목 상세로 갑니다. 투자 권유가 아닌 참고 자료입니다.`;
+  const nc=11;let rn=0;
+  const rowH=r=>`<tr><td class="num f0">${++rn}</td><td class="ali-l f1">${trdEsc(r.sector)}</td><td class="ali-l f2"><a class="lk nm" data-ovs="${trdEsc(r.code)}" title="${trdEsc(r.code)}">${trdEsc(r.name)}</a></td><td class="num">${r.close==null?"–":(ALI_CCY[r.ccy]||"")+N(r.close,r.close<100?2:0)}</td><td class="num ${sgn(r.chg)}">${r.chg==null?"–":pm(r.chg,1)+"%"}</td><td class="num">${r.cap==null?"–":fmtJo1(r.cap)}</td><td class="num">${r.per==null?"–":N(r.per,1)+"배"}</td><td class="num">${r.pbr==null?"–":N(r.pbr,1)+"배"}</td><td class="num ${sgn(r.roe)}">${r.roe==null?"–":N(r.roe,1)+"%"}</td><td class="num ${sgn(r.hi)}">${r.hi==null?"–":pm(r.hi,1)+"%"}</td><td class="num ${sgn(r.lo)}">${r.lo==null?"–":pm(r.lo,1)+"%"}</td></tr>`;
+  let body="";
+  if(!rows.length)body='<tr><td colspan="12" class="load">조건에 맞는 종목이 없습니다</td></tr>';
+  else if(!A.ovGrp)body=rows.map(rowH).join("");
+  else{const g={};rows.forEach(r=>{const x=g[r.sector]=g[r.sector]||{k:r.sector,L:[],cap:0};x.L.push(r);x.cap+=r.cap||0;});
+    Object.values(g).sort((a,b)=>b.cap-a.cap).forEach(x=>{const f=A.ovFold.has(x.k);rn=0;body+=`<tr class="ali-g" data-sec="${trdEsc(x.k)}"><td colspan="${nc}"><span style="position:sticky;left:6px;display:inline-block">${f?"▶":"▼"} <b>${trdEsc(x.k)}</b> <span class="faint">${x.L.length}종목 · 시총 합 ${fmtJo1(x.cap)}</span></span></td></tr>`+(f?"":x.L.map(rowH).join(""));});}
+  $("#aliOvBody").innerHTML=body;
+  $$("#aliOvBody a.lk").forEach(a=>a.onclick=e=>{e.stopPropagation();go("ovs",a.dataset.ovs);});
+}
+function aliCtrySet(c){
+  const A=S.ali;A.ctry=c;$$("#aliCtry .fchip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===c?"true":"false"));
+  $("#aliKr").style.display=c==="KR"?"":"none";$("#aliOv").style.display=c==="KR"?"none":"";
+  if(c==="KR"){A.raw?aliRender():aliStart();}else{A.ov?aliOvRender():aliOvStart();}
+}
+document.addEventListener("click",e=>{
+  const t=e.target;if(!t.closest)return;let el;
+  if((el=t.closest("#aliCtry .fchip[data-c]"))){aliCtrySet(el.dataset.c);return;}
+  if(!t.closest("#v-allinfo"))return;const A=S.ali;
+  if((el=t.closest("#aliOvWrap thead th[data-k]"))){const k=el.dataset.k;A.ovSort=A.ovSort&&A.ovSort.k===k?{k,dir:A.ovSort.dir==="desc"?"asc":"desc"}:{k,dir:(k==="name"||k==="sector")?"asc":"desc"};aliOvRender();return;}
+  if(t.closest("#aliOvGrp")){A.ovGrp=!A.ovGrp;aliOvRender();return;}
+  if((el=t.closest("#aliOvBody tr.ali-g"))){const k=el.dataset.sec;A.ovFold.has(k)?A.ovFold.delete(k):A.ovFold.add(k);aliOvRender();return;}
+});
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="aliOvQ"){S.ali.ovQ=e.target.value;aliOvRender();}});
 function aliFmt(k,v){
   if(v==null)return "–";
   if(k==="sales"||k==="op")return earnEok(v);
