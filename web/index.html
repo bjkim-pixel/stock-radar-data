@@ -2231,7 +2231,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   <div class="card" id="ovsInfoCard" style="margin-top:10px;display:none"><h3>종목 정보 <span class="r faint" style="font-weight:400">한국투자증권 KIS</span></h3><div id="ovsInfo"></div></div>
   <div class="card" style="margin-top:10px"><h3>시세 정보 <span class="r" id="ovsQtSub"></span></h3><div id="ovsQt"></div></div>
   <div class="qf seg" id="ovsPer" style="margin:10px 0 0"><button class="fchip" data-v="21">1개월</button><button class="fchip" data-v="63">3개월</button><button class="fchip" data-v="126">6개월</button><button class="fchip" data-v="all" aria-pressed="true">연초 이후</button></div>
-  <div class="card" style="margin-top:10px"><h3>가격 · 이동평균 <span class="r" id="ovsRange"></span></h3><div class="legend" id="ovsPriceLg"><span><i style="background:var(--ink)"></i>종가</span><span><i style="background:var(--mac2)"></i>MA20 (20일)</span><span><i style="background:var(--mac1)"></i>MA60 (60일)</span><span><i style="background:var(--mac3)"></i>MA120 (120일)</span><span><i style="background:none;border-top:1px dashed var(--ink-3);height:0;vertical-align:4px"></i>기간 고점</span></div><div id="ovsPrice"><div class="load sk"></div></div></div>
+  <div class="card" style="margin-top:10px"><h3>가격 · 이동평균 <span class="r" id="ovsRange"></span></h3><div class="legend" id="ovsPriceLg"><span><i style="background:linear-gradient(90deg,var(--up) 50%,var(--down) 50%)"></i>캔들(상승·하락)</span><span><i style="background:var(--mac2)"></i>MA20 (20일)</span><span><i style="background:var(--mac1)"></i>MA60 (60일)</span><span><i style="background:var(--mac3)"></i>MA120 (120일)</span><span><i style="background:none;border-top:1px dashed var(--ink-3);height:0;vertical-align:4px"></i>기간 고점</span></div><div id="ovsPrice"><div class="load sk"></div></div></div>
   <div class="card" id="ovsPfCard" style="margin-top:12px"><h3 id="ovsPfTitle">포트폴리오 <span class="r" id="ovsPfSub"></span></h3><div id="ovsPf"></div></div>
   <div class="card" id="ovsWtCard" style="margin-top:12px"><h3>무게/주식수 <span class="r" id="ovsWtRange"></span></h3><div id="ovsWt"></div><div id="ovsWtTop"></div></div>
   <div class="card" style="margin-top:12px"><h3>거래량 <span class="r" id="ovsVolRange"></span></h3><div id="ovsVol"></div></div>
@@ -4404,11 +4404,12 @@ function etfChart(){
   const ma=maSeries(d),n=Math.min(E.per,d.length),a=d.length-n,rp=d.slice(a);
   const c0=+rp[0].close,c1=+rp.at(-1).close,dc=c1-c0;
   $("#etfPerChg").innerHTML=`<span class="${sgn(dc)}">${dc>0?"+":""}${N(dc,0)}원 (${pm(dc/c0*100,2)}%)</span>`;
-  const W=Math.max(280,Math.round(host.clientWidth||600)),H=Math.round(Math.min(320,W*0.5));
-  host.innerHTML=`<div class="legend" style="margin-bottom:3px"><span><i style="background:var(--ink)"></i>종가</span><span><i style="background:var(--ma3)"></i>MA60</span><span><i style="background:var(--mac3)"></i>MA120</span></div><div class="etfin"></div>`;
-  lineChart(host.querySelector(".etfin"),[{n:"종가",v:rp.map(r=>+r.close),c:"--ink"},{n:"MA60",v:ma[60].slice(a),c:"--ma3"},{n:"MA120",v:ma[120].slice(a),c:"--mac3"}],
+  /* 2026-12-16 캔들 + MA20·60·120 — 해외 상세 가격 차트와 같은 크기(1180×468)·색, 기간 고점은 고가 기준 */
+  const mx=Math.max(...rp.map(r=>+r.high>0?+r.high:+r.close)),cdl={o:rp.map(r=>+r.open),h:rp.map(r=>+r.high),l:rp.map(r=>+r.low),c:rp.map(r=>+r.close)};
+  host.innerHTML=`<div class="legend" style="margin-bottom:3px"><span><i style="background:linear-gradient(90deg,var(--up) 50%,var(--down) 50%)"></i>캔들(상승·하락)</span><span><i style="background:var(--mac2)"></i>MA20 (20일)</span><span><i style="background:var(--mac1)"></i>MA60 (60일)</span><span><i style="background:var(--mac3)"></i>MA120 (120일)</span><span><i style="background:none;border-top:1px dashed var(--ink-3);height:0;vertical-align:4px"></i>기간 고점</span></div><div class="etfin"></div>`;
+  lineChart(host.querySelector(".etfin"),[{n:"종가",v:rp.map(r=>+r.close),c:"--ink",hide:true},{n:"MA20",v:ma[20].slice(a),c:"--mac2"},{n:"MA60",v:ma[60].slice(a),c:"--mac1"},{n:"MA120",v:ma[120].slice(a),c:"--mac3"}],
     rp.map(r=>r.trade_date.slice(2).replace(/-/g,"/")),
-    {h:H,w:W,pr:6,pl:W<420?40:48,labelEnds:false,marks:true,monthTicks:n>60,tickGap:W<420?34:30,fy:v=>N(v,0),fm:v=>N(v)+"원",ft:v=>N(v)+"원"});
+    {h:468,w:1180,pr:96,labelEnds:false,marks:true,monthTicks:n>60,candles:cdl,fy:v=>N(v,0),fm:v=>N(v)+"원",ft:v=>N(v)+"원",refLine:mx,refLabel:`기간 고점 ${N(mx)}`});
 }
 function etfDonut(parts,rest){
   const R=70,r=46,C=90,tot=Math.max(100,parts.reduce((a,p)=>a+p.w,0)+rest);let ang=-Math.PI/2,out="";
@@ -5271,6 +5272,9 @@ function lineChart(host,series,labels,opt={}){
   const negH=(opt.opBars||[]).some(o=>o.g!=null&&o.g<0)?120:0;   // 감소 분기 막대를 가로축 아래로 내리기 위한 여백
   const W=opt.w||560,H=(opt.h||200)+negH,P={t:16,r:opt.pr??54,b:22+negH,l:opt.pl??48};
   const all=series.flatMap(s=>s.v.filter(v=>v!=null&&!isNaN(v)));
+  /* 2026-12-16 opt.candles={o,h,l,c}: 가격 축 그대로 그리는 일봉 캔들(해외 종목·ETF, 국내 ETF 가격 차트). 고가·저가까지 축 범위에 넣음 */
+  const CDL=opt.candles||null;
+  if(CDL)CDL.c.forEach((c,i)=>{if(c>0){const h=CDL.h[i]>0?CDL.h[i]:c,l=CDL.l[i]>0?CDL.l[i]:c;all.push(h,l);}});
   if(!all.length){host.innerHTML='<div class="load">자료 없음</div>';return;}
   let min=Math.min(...all),max=Math.max(...all);
   const pad=(max-min)*0.12||Math.abs(max||1)*0.1;min-=pad;max+=pad;
@@ -5415,7 +5419,18 @@ function lineChart(host,series,labels,opt={}){
     [y1,y2].forEach(y=>svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:y,y2:y,stroke:c,"stroke-width":.8,"stroke-dasharray":"2 3",opacity:.7})));
     if(b.label){const t=el("text",{x:P.l+4,y:y1+11,"text-anchor":"start","font-size":10,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});t.textContent=b.label;svg.appendChild(t);}
   });
+  if(CDL){   /* 캔들: 외+기 누적 카드 캔들과 같은 모양(상승 빨강·하락 파랑, 심지 1px) — 이평선은 그 위에 그림 */
+    const n=CDL.c.length,cw=Math.max(1,Math.min(9,(W-P.l-P.r)/Math.max(1,n)*0.68));let up="",dn="",upW="",dnW="";
+    for(let i=0;i<n;i++){const c=CDL.c[i];if(!(c>0))continue;const o=CDL.o[i]>0?CDL.o[i]:c,h=CDL.h[i]>0?CDL.h[i]:Math.max(o,c),l=CDL.l[i]>0?CDL.l[i]:Math.min(o,c),x=X(i);
+      const yo=Y(o),yc=Y(c),y1=Math.min(yo,yc),bh=Math.max(1,Math.abs(yo-yc));
+      const wk=`M${x.toFixed(1)},${Y(Math.max(h,o,c)).toFixed(1)}V${Y(Math.min(l,o,c)).toFixed(1)}`,bd=`M${(x-cw/2).toFixed(1)},${y1.toFixed(1)}h${cw.toFixed(1)}v${bh.toFixed(1)}h${(-cw).toFixed(1)}z`;
+      if(c>=o){upW+=wk;up+=bd;}else{dnW+=wk;dn+=bd;}}
+    const cu=css("--up"),cd=css("--down"),pe={"pointer-events":"none"};
+    svg.appendChild(el("path",{d:upW,stroke:cu,"stroke-width":1,fill:"none",...pe}));svg.appendChild(el("path",{d:dnW,stroke:cd,"stroke-width":1,fill:"none",...pe}));
+    svg.appendChild(el("path",{d:up,fill:cu,...pe}));svg.appendChild(el("path",{d:dn,fill:cd,...pe}));
+  }
   series.forEach(s=>{
+    if(s.hide)return;   /* hide: 그리지 않고 표시(최고·최저·오늘)와 툴팁에만 쓰는 시리즈(캔들 차트의 종가) */
     let d="",pen=false;
     s.v.forEach((v,i)=>{if(v==null||isNaN(v)){pen=false;return;}
       d+=`${pen?"L":"M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`;pen=true;});
@@ -5445,23 +5460,30 @@ function lineChart(host,series,labels,opt={}){
       const own=(opt.marks==="each"||todayOnly)?css(s0.c):null;
       const rows=[];
       if(!todayOnly){
+        if(CDL&&si===0){   /* 캔들: 최고는 고가, 최저는 저가 자리에 */
+          let hi=-1,lo=-1;CDL.c.forEach((c,i)=>{if(!(c>0))return;const h=CDL.h[i]>0?CDL.h[i]:c,l=CDL.l[i]>0?CDL.l[i]:c;if(hi<0||h>CDL.h[hi])hi=i;if(lo<0||l<CDL.l[lo])lo=i;});
+          if(hi>=0)rows.push([hi,"최고",own||css("--up"),CDL.h[hi]>0?CDL.h[hi]:CDL.c[hi]]);
+          if(lo>=0)rows.push([lo,"최저",own||css("--down"),CDL.l[lo]>0?CDL.l[lo]:CDL.c[lo]]);
+        }else{
         const hi=valid.reduce((a,b)=>b.v>a.v?b:a).i;
         const lo=valid.reduce((a,b)=>b.v<a.v?b:a).i;
         rows.push([hi,"최고",own||css("--up")],[lo,"최저",own||css("--down")]);
+        }
       }
       if(si===0||opt.marks==="each"||todayOnly)rows.push([vals.length-1,"오늘",own||css("--ink")]);
       /* 최고·최저가 오늘과 같은 점이면 글자가 겹치므로 '오늘' 하나로 합침(2026-11-26) */
       const lastI=vals.length-1,hasToday=rows.some(r=>r[1]==="오늘");
       const rows2=hasToday?rows.filter(r=>r[1]==="오늘"||r[0]<lastI-Math.max(3,Math.round(vals.length*0.1))):rows;   /* 오늘과 가까운(10% 이내) 최고·최저 글자는 겹치므로 생략 */
-      rows2.forEach(([i,lb,c])=>{
+      rows2.forEach(([i,lb,c,pv])=>{
         if(i<0||vals[i]==null)return;
-        svg.appendChild(el("circle",{cx:X(i),cy:Y(vals[i]),r:4.5,fill:c,
+        const mv=pv!=null?pv:vals[i];
+        svg.appendChild(el("circle",{cx:X(i),cy:Y(mv),r:4.5,fill:c,
           stroke:css("--surface"),"stroke-width":2}));
         const dateSuffix=lb!=="오늘"?` (${labels[i]})`:"";
-        const txt=`${(opt.marks==="each"||todayOnly)?s0.n+" ":""}${lb} ${opt.fm?opt.fm(vals[i]):N(vals[i])}${dateSuffix}`;
+        const txt=`${(opt.marks==="each"||todayOnly)?s0.n+" ":""}${lb} ${opt.fm?opt.fm(mv):N(mv)}${dateSuffix}`;
         const est=txt.length*6.6;   // 글자 폭 어림(10.5px 굵은 글씨) — 오른쪽 끝을 넘으면 왼쪽으로 펼친다
         const ta=(i>labels.length*0.8||X(i)+8+est>W)&&X(i)-8-est>0||X(i)+8+est>W?"end":"start";
-        const t=el("text",{x:X(i)+(ta==="end"?-8:8),y:Y(vals[i])-10,"text-anchor":ta,
+        const t=el("text",{x:X(i)+(ta==="end"?-8:8),y:Y(mv)+(lb==="최저"&&CDL?18:-10),"text-anchor":ta,
           "font-size":10.5,"font-weight":700,fill:c,
           stroke:css("--surface"),"stroke-width":3.5,"paint-order":"stroke"});
         t.textContent=txt;svg.appendChild(t);});
@@ -5507,9 +5529,10 @@ function lineChart(host,series,labels,opt={}){
     cross.setAttribute("x1",X(i));cross.setAttribute("x2",X(i));cross.setAttribute("y1",P.t);
     cross.setAttribute("y2",H-P.b);cross.setAttribute("opacity",1);
     series.forEach((s,k)=>{const v=s.v[i];
-      if(v==null||isNaN(v)){dots[k].setAttribute("opacity",0);return;}
+      if(v==null||isNaN(v)||s.hide){dots[k].setAttribute("opacity",0);return;}
       dots[k].setAttribute("cx",X(i));dots[k].setAttribute("cy",Y(v));dots[k].setAttribute("opacity",1);});
-    tip.innerHTML=`<b>${labels[i]}</b>`+series.map(s=>s.v[i]==null?"":
+    const fT=v=>opt.ft?opt.ft(v):N(v,0);
+    tip.innerHTML=`<b>${labels[i]}</b>`+(CDL&&CDL.c[i]>0?[["시가",CDL.o[i]],["고가",CDL.h[i]],["저가",CDL.l[i]],["종가",CDL.c[i]]].map(([k,v])=>`<div class="row"><span style="color:${css(CDL.c[i]>=CDL.o[i]?"--up":"--down")}">${k}</span><b>${fT(v)}</b></div>`).join(""):"")+series.map(s=>s.v[i]==null||s.hide?"":
       `<div class="row"><span style="color:${css(s.c)}">${s.n}</span><b>${opt.ft?opt.ft(s.v[i]):N(s.v[i],0)}</b></div>`).join("")
       +(opt.ov&&opt.ov.v[i]!=null?`<div class="row"><span style="color:${css(opt.ov.c||"--down")}">${opt.ov.n}</span><b>${opt.ov.ft?opt.ov.ft(opt.ov.v[i]):N(opt.ov.v[i],0)}</b></div>`:"")
       +(opt.bg&&opt.bg.v[i]!=null?`<div class="row"><span style="color:${css("--ink-3")}">${opt.bg.n}</span><b>${opt.bg.ft?opt.bg.ft(opt.bg.v[i]):N(opt.bg.v[i],0)}</b></div>`:"");
@@ -18012,11 +18035,12 @@ function ovsCharts(){
   const st=detPeriodStart(d,O.per),a=Math.max(0,d.findIndex(r=>r.trade_date>=st)),rp=d.slice(a),ma=maSeries(d);
   const lb=rp.map(r=>r.trade_date.slice(2).replace(/-/g,"/")),rg=`${rp[0].trade_date}~${rp.at(-1).trade_date} · ${rp.length}거래일`;
   ["#ovsRange","#ovsVolRange","#ovsVpRange","#ovsWtRange"].forEach(id=>$(id).textContent=rg);
-  const mx=Math.max(...rp.map(r=>+r.close)),fp=v=>ovsP(v);
+  const mx=Math.max(...rp.map(r=>+r.high>0?+r.high:+r.close)),fp=v=>ovsP(v);   /* 2026-12-16 캔들 + MA20·60·120, 기간 고점은 고가 기준 */
+  const cdl={o:rp.map(r=>+r.open),h:rp.map(r=>+r.high),l:rp.map(r=>+r.low),c:rp.map(r=>+r.close)};
   lineChart($("#ovsPrice"),[
-    {n:"종가",v:rp.map(r=>+r.close),c:"--ink"},
+    {n:"종가",v:rp.map(r=>+r.close),c:"--ink",hide:true},
     {n:"MA20",v:ma[20].slice(a),c:"--mac2"},{n:"MA60",v:ma[60].slice(a),c:"--mac1"},{n:"MA120",v:ma[120].slice(a),c:"--mac3"}],
-    lb,{h:468,w:1180,pr:96,labelEnds:false,marks:true,monthTicks:true,fy:v=>N(v,ovsDec()),fm:fp,ft:fp,refLine:mx,refLabel:`기간 고점 ${fp(mx)}`});
+    lb,{h:468,w:1180,pr:96,labelEnds:false,marks:true,monthTicks:true,candles:cdl,fy:v=>N(v,ovsDec()),fm:fp,ft:fp,refLine:mx,refLabel:`기간 고점 ${fp(mx)}`});
   if(!O.m.is_etf){
     const w=rp.map(r=>r.weight_per_share!=null?+r.weight_per_share*100:null);
     const c=w.map((v,i)=>[i,v]).filter(x=>x[1]!=null&&x[1]>0).sort((x,y)=>y[1]-x[1]),flags=[];
