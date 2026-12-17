@@ -95,7 +95,7 @@ def pick(gaap, field, unit):
         e = max(k[1] for k in s)
         if bend is None or e > bend: best, bend = s, e
     return best
-def periods(s, ann_ends):
+def periods(s, ann_ends, derive=True):
     """기간 값 → {('A',end):v, ('Q',end):v}. 분기 = 3개월 값, 없으면 누적값 차이(4분기 = 연간 − 3분기 누적)"""
     out = {}
     byend = {}
@@ -104,6 +104,7 @@ def periods(s, ann_ends):
         if 350 <= days <= 380: out[("A", en)] = v
         if 80 <= days <= 100: out[("Q", en)] = v
         byend.setdefault(en, []).append((st, days, v))
+    if not derive: return out   # 주당순이익은 누적값 차이로 못 구함(주식 수가 다름)
     ytd = {(st, en): v for (st, en), v in s.items()}
     for en, lst in byend.items():
         if ("Q", en) in out: continue
@@ -117,7 +118,7 @@ def periods(s, ann_ends):
 SQL_COLS = ("sales", "op_profit", "net_income", "eps", "bps", "roe", "ocf", "capex")
 SQL = ("insert into ovs_earnings (code,freq,period,end_date,ccy," + ",".join(SQL_COLS) + ",is_est,src,updated_at) values %s "
        "on conflict (code,freq,period) do update set end_date=coalesce(ovs_earnings.end_date, excluded.end_date), ccy=coalesce(ovs_earnings.ccy, excluded.ccy), "
-       + ", ".join(f"{f}=coalesce(excluded.{f}, ovs_earnings.{f})" for f in SQL_COLS) +
+       + ", ".join(f"{f}=coalesce(excluded.{f}, ovs_earnings.{f})" if f in ("sales", "op_profit", "net_income") else f"{f}=excluded.{f}" for f in SQL_COLS) +
        ", updated_at=now(), src=case when ovs_earnings.src is null or ovs_earnings.src='sec' then 'sec' when ovs_earnings.src like '%%sec%%' then ovs_earnings.src else ovs_earnings.src||'+sec' end")
 ok = rows_n = 0; skip = []; t0 = time.time()
 for code, cik in TODO:
@@ -127,7 +128,7 @@ for code, cik in TODO:
     P = {}   # (freq,end) → dict
     for f in TAGS:
         unit = "USD/shares" if f == "eps" else "USD"
-        for k, v in periods(pick(gaap, f, unit), None).items():
+        for k, v in periods(pick(gaap, f, unit), None, derive=(f != "eps")).items():
             P.setdefault(k, {})[f] = v
     # 자기자본(시점 값)·발행주식수
     eq = {}
@@ -137,11 +138,22 @@ for code, cik in TODO:
             e = D(x["end"])
             if e not in eq or x.get("filed", "") >= eq[e][1]: eq[e] = (float(x["val"]), x.get("filed", ""))
         if eq: break
-    sh = []
+    # 4분기처럼 3개월 EPS가 없으면 같은 기간 연간 EPS/순이익 비율(가중 주식 수)로 계산
+    for (fq, en), d in P.items():
+        if fq == "Q" and d.get("eps") is None and d.get("net_income") is not None:
+            a = P.get(("A", en)) or {}
+            if a.get("eps") and a.get("net_income"):
+                d["eps"] = d["net_income"] * a["eps"] / a["net_income"]
+    # 발행주식수: 표지의 주식 수, 보통주가 여러 종류면 같은 제출서류의 값을 합함
+    byk = {}
     dei = (j.get("facts", {}).get("dei") or {}).get("EntityCommonStockSharesOutstanding") or {}
     for x in (dei.get("units") or {}).get("shares") or []:
-        sh.append((D(x["end"]), float(x["val"])))
-    sh.sort()
+        k = (D(x["end"]), x.get("accn", ""))
+        byk[k] = byk.get(k, 0.0) + float(x["val"])
+    last = {}
+    for (e, accn), v in byk.items():
+        if e not in last or accn > last[e][0]: last[e] = (accn, v)
+    sh = sorted((e, v[1]) for e, v in last.items())
     def shares_at(e):
         c_ = [s for s in sh if abs((s[0] - e).days) <= 120]
         return min(c_, key=lambda s: abs((s[0] - e).days))[1] if c_ else None
@@ -158,7 +170,7 @@ for code, cik in TODO:
         ni = d.get("net_income")
         roe = ni * (1 if fq == "A" else 4) / avg * 100 if ni is not None and avg and avg > 0 else None
         sc = lambda v: None if v is None else v / 1e6   # 금액은 백만 달러(네이버와 같은 단위)
-        vals.append((code, fq, pmonth(en), en, "USD", sc(d.get("sales")), sc(d.get("op_profit")), sc(ni), d.get("eps"), bps,
+        vals.append((code, fq, pmonth(en), en, "USD", sc(d.get("sales")), sc(d.get("op_profit")), sc(ni), None if d.get("eps") is None else round(d["eps"], 4), None if bps is None else round(bps, 2),
                      None if roe is None else round(roe, 2), sc(d.get("ocf")), sc(d.get("capex")), False, "sec", datetime.datetime.utcnow()))
     uq = {}   # 같은 (주기, 달) 이 둘이면 나중에 끝나는 기간만
     for v in vals:
