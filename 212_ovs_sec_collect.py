@@ -160,8 +160,14 @@ for code, cik in TODO:
         sc = lambda v: None if v is None else v / 1e6   # 금액은 백만 달러(네이버와 같은 단위)
         vals.append((code, fq, pmonth(en), en, "USD", sc(d.get("sales")), sc(d.get("op_profit")), sc(ni), d.get("eps"), bps,
                      None if roe is None else round(roe, 2), sc(d.get("ocf")), sc(d.get("capex")), False, "sec", datetime.datetime.utcnow()))
+    uq = {}   # 같은 (주기, 달) 이 둘이면 나중에 끝나는 기간만
+    for v in vals:
+        if (v[1], v[2]) not in uq or v[3] > uq[(v[1], v[2])][3]: uq[(v[1], v[2])] = v
+    vals = list(uq.values())
     if not vals: skip.append(code); continue
-    execute_values(cur, SQL, vals); ok += 1; rows_n += len(vals)
+    try: execute_values(cur, SQL, vals)
+    except Exception as e: skip.append(f"{code}(저장 오류 {type(e).__name__})"); continue
+    ok += 1; rows_n += len(vals)
 log(f"저장 {ok}종목 · {rows_n}행 · us-gaap 자료 없음 {len(skip)} · {int(time.time() - t0)}초")
 if skip: log("SEC us-gaap 없음(외국 회사 20-F 등): " + ", ".join(skip))
 if miss: log("SEC 종목코드 못 찾음: " + ", ".join(miss))

@@ -90,9 +90,15 @@ for code, ex in TODO:
     q = get(nc, "quarter")
     rs = parse(a, "A") + (parse(q, "Q") if q else [])
     rs = [r for r in rs if any(r[f] is not None for f in F)]
+    uq = {}   # 같은 달에 끝나는 기간이 둘이면(회계연도 변경 등) 나중 것만
+    for r in rs:
+        k = (r["freq"], r["period"])
+        if k not in uq or r["end"] > uq[k]["end"]: uq[k] = r
+    rs = list(uq.values())
     if not rs: fail.append(code); continue
     vals = [(code, r["freq"], r["period"], r["end"], r["ccy"], *[r[f] for f in F], r["est"], "naver", nc, datetime.datetime.utcnow()) for r in rs]
-    execute_values(cur, SQL, vals)
+    try: execute_values(cur, SQL, vals)
+    except Exception as e: fail.append(f"{code}(저장 오류 {type(e).__name__})"); continue
     ok += 1; rows_n += len(vals)
 log(f"저장 {ok}종목 · {rows_n}행 · 실패 {len(fail)} · {int(time.time() - t0)}초")
 if fail: log("실패(네이버에 해외 재무 없음 등): " + ", ".join(fail))
