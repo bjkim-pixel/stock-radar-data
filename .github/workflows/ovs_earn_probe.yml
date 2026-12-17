@@ -1,0 +1,25 @@
+name: "[시험] 해외 종목 실적 자료 시험 | 네이버 | 수동"
+on:
+  workflow_dispatch:
+    inputs:
+      codes:
+        description: "네이버 종목코드(쉼표, 비우면 기본 6개)"
+        default: ""
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install requests
+      - run: python 210_ovs_earn_probe.py "${{ github.event.inputs.codes }}"
+      - name: Publish report
+        if: always()
+        uses: ./.github/actions/publish-report
+        with:
+          branch: ovs-earn-probe-report
+          file: ovs_earn_probe.md
