@@ -75,6 +75,14 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: 가격 읽기 캐시(바뀐 날짜만 Supabase에서 다시 읽기)
+        if: steps.market_day.outputs.is_market_day == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .px_cache
+          key: pxc-compute-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: pxc-compute-
+
       - name: Install dependencies
         if: steps.market_day.outputs.is_market_day == 'true'
         run: pip install psycopg2-binary

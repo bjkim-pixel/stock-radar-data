@@ -162,9 +162,13 @@ def validate(res, mk, ud):
 
 
 def load(conn, start):
-    px = pd.read_sql("""select p.trade_date, p.code, s.market, p.close::float8 close, p.change_pct::float8 change_pct, p.market_cap::float8 market_cap, p.trade_amount::float8 trade_amount
+    # 2026-12-17: 날짜 조건 없이 캐시(px_cache)로 바뀐 날짜만 받고, start 이후만 남김 — 원래 조회(trade_date >= start)와 같은 줄.
+    from px_cache import read_df
+    px = read_df(conn, "regime_px", """select p.trade_date, p.code, s.market, p.close::float8 close, p.change_pct::float8 change_pct, p.market_cap::float8 market_cap, p.trade_amount::float8 trade_amount
                         from daily_price p join stocks s on s.code = p.code
-                        where s.security_type = 'STOCK' and s.market in ('KOSPI','KOSDAQ') and p.trade_date >= %s and p.close > 0""", conn, params=(start,))
+                        where s.security_type = 'STOCK' and s.market in ('KOSPI','KOSDAQ') and p.close > 0""")
+    start_d = pd.Timestamp(start).date()
+    px = px[px["trade_date"] >= start_d].reset_index(drop=True)
     flow = pd.read_sql("""select f.trade_date, sum(coalesce(f.foreign_net,0) + coalesce(f.inst_net,0))::float8 smart
                           from daily_flow f join stocks s on s.code = f.code
                           where s.market = 'KOSPI' and s.security_type = 'STOCK' and f.trade_date >= %s group by 1 order by 1""", conn, params=(start,))

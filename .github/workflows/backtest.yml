@@ -38,6 +38,13 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: 가격 읽기 캐시(바뀐 날짜만 Supabase에서 다시 읽기)
+        uses: actions/cache@v4
+        with:
+          path: .px_cache
+          key: pxc-backtest-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: pxc-backtest-
+
       - name: Install dependencies
         run: pip install psycopg2-binary
 

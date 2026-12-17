@@ -12,6 +12,7 @@ from collections import defaultdict
 import psycopg2
 from psycopg2.extras import execute_values
 import sm_core as smc
+from px_cache import fetch_rows
 
 DB_URL = os.environ.get("SUPABASE_DB_URL", "")
 REPORT = None
@@ -29,7 +30,8 @@ PH_KR = {"NEUTRAL": "중립", "ACC": "①매집(보합)", "MARKUP": "②매집(�
 
 
 def load(cur):
-    cur.execute("""
+    # 2026-12-17: 바뀐 날짜만 DB에서 받음(px_cache — Supabase 전송량 절감). 결과·순서(종목→날짜)는 원래와 같음.
+    _, rows = fetch_rows(cur, "sm_load", """
       select p.code, p.trade_date, p.open, p.close, p.high, p.low, p.volume, p.trade_amount, p.market_cap,
              coalesce(f.foreign_net,0), coalesce(f.inst_net,0), coalesce(f.fin_inv_net,0), coalesce(f.inv_trust_net,0),
              coalesce(f.pension_net,0), coalesce(f.pe_net,0), coalesce(f.individual_net,0), coalesce(f.corp_other_net,0)
@@ -37,9 +39,9 @@ def load(cur):
       join stocks s on s.code = p.code and s.security_type = 'STOCK'
       left join daily_flow f on f.trade_date = p.trade_date and f.code = p.code
       where p.close > 0
-      order by p.code, p.trade_date""")
+      order by p.code, p.trade_date""", sort_key=lambda r: (r[0], r[1]))
     by = defaultdict(list)
-    for t in cur:
+    for t in rows:
         code = t[0]
         d = dict(date=t[1], open=t[2], close=t[3], high=t[4], low=t[5], volume=t[6], trade_amount=t[7], market_cap=t[8])
         for k, v in zip(SUBJ_COLS, t[9:]):

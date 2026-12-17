@@ -6,13 +6,14 @@ from psycopg2.extras import execute_values
 EOK=1e8; WINS=[("21",21),("63",63),("126",126),("all",None)]   # 1개월·3개월·6개월·전체 (2026-11-19: 1개월 추가)
 conn=psycopg2.connect(os.environ["SUPABASE_DB_URL"]); conn.autocommit=True; cur=conn.cursor()
 cur.execute(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"135_smx_state.sql"),encoding="utf-8").read())
-cur.execute("""select p.code,p.trade_date,coalesce(f.foreign_net,0)+coalesce(f.inst_net,0),
+from px_cache import fetch_rows  # 2026-12-17: 바뀐 날짜만 DB에서 받음(Supabase 전송량 절감). 결과·순서는 원래와 같음
+_, _rows = fetch_rows(cur, "smx_load", """select p.code,p.trade_date,coalesce(f.foreign_net,0)+coalesce(f.inst_net,0),
     coalesce(f.foreign_net,0),coalesce(f.fin_inv_net,0),coalesce(f.inv_trust_net,0),coalesce(f.pension_net,0),coalesce(f.pe_net,0),coalesce(f.inst_net,0)
   from daily_price p join stocks s on s.code=p.code and s.security_type='STOCK'
   left join daily_flow f on f.trade_date=p.trade_date and f.code=p.code
-  where p.close>0 and extract(dow from p.trade_date) between 1 and 5 order by p.code,p.trade_date""")
+  where p.close>0 and extract(dow from p.trade_date) between 1 and 5 order by p.code,p.trade_date""", sort_key=lambda r: (r[0], r[1]))
 by=collections.defaultdict(list)
-for c,d,n,fo,fi,it,pn,pe,ins in cur: by[c].append((d,float(n),float(fo),float(fi),float(it),float(pn),float(pe),float(ins)))
+for c,d,n,fo,fi,it,pn,pe,ins in _rows: by[c].append((d,float(n),float(fo),float(fi),float(it),float(pn),float(pe),float(ins)))
 def model(rows):
     n=len(rows); L=n-1
     combo=[0.0]*n

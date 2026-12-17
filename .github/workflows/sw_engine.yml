@@ -26,6 +26,12 @@ jobs:
         with: {who: sw_engine, hold: '25', db-url: '${{ secrets.SUPABASE_DB_URL }}'}
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
+      - name: 가격 읽기 캐시(바뀐 날짜만 Supabase에서 다시 읽기)
+        uses: actions/cache@v4
+        with:
+          path: .px_cache
+          key: pxc-sw-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: pxc-sw-
       - run: pip install psycopg2-binary requests pandas numpy
       - name: NXT(20시 마감) 표시 갱신 — 실패해도 계속
         run: python 148_nxt_flag.py || echo "NXT 표시 갱신 실패(계속 진행)"

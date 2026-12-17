@@ -10,10 +10,11 @@ P = print
 CS, CE = 0.00125, 0.0003
 P1 = pd.Timestamp("2026-08-01"); P1b = pd.Timestamp("2026-10-01")
 
-px = pd.read_sql("""select p.trade_date d, p.code, s.name, p.close c, p.change_pct chg, p.trade_amount amt, p.market_cap cap,
+from px_cache import read_df  # 2026-12-17: 바뀐 날짜만 DB에서 받음(Supabase 전송량 절감). pd.read_sql 과 같은 결과
+px = read_df(conn, "sw_px", """select p.trade_date d, p.code, s.name, p.close c, p.change_pct chg, p.trade_amount amt, p.market_cap cap,
                            coalesce(f.foreign_net,0) fo, coalesce(f.inst_net,0) ins, coalesce(f.individual_net,0) ind
                     from daily_price p join stocks s on s.code=p.code and s.security_type='STOCK'
-                    left join daily_flow f on f.code=p.code and f.trade_date=p.trade_date where p.close>0""", conn)
+                    left join daily_flow f on f.code=p.code and f.trade_date=p.trade_date where p.close>0""", date_col="d")
 for c in ["c", "chg", "amt", "cap", "fo", "ins", "ind"]: px[c] = pd.to_numeric(px[c], errors="coerce")
 px["d"] = pd.to_datetime(px["d"])
 ix = pd.read_sql("select trade_date d, market mk, index_close c from market_daily where index_close is not null and market in ('KOSPI','KOSDAQ') and extract(isodow from trade_date) between 1 and 5", conn)

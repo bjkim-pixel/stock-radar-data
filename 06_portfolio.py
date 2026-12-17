@@ -120,6 +120,7 @@ AI추천(AIPICK)은 06_signals.sql 후보가 아니라 ai_brief 테이블의 '�
 import os, sys, time, datetime, json
 import psycopg2
 from psycopg2.extras import execute_values, Json
+from px_cache import fetch_rows
 
 DB_URL = os.environ.get("SUPABASE_DB_URL", "")
 if not DB_URL:
@@ -288,14 +289,15 @@ def load_all(cur):
                 "reason": reason,
             })
 
-    cur.execute("""
+    # 2026-12-17: 전체 이력을 매번 받지 않고 바뀐 날짜만 받음(px_cache — Supabase 전송량 절감). 결과는 같음.
+    _, _px_rows = fetch_rows(cur, "pf_close_open_high", """
         SELECT p.trade_date, p.code, p.close, p.open, p.high
         FROM daily_price p
         JOIN stocks s ON s.code = p.code
         WHERE s.security_type = 'STOCK' AND p.close > 0
     """)
     closes, opens, highs = {}, {}, {}
-    for d, code, close, open_, high in cur.fetchall():
+    for d, code, close, open_, high in _px_rows:
         closes.setdefault(d, {})[code] = int(close)
         if open_:
             opens.setdefault(d, {})[code] = int(open_)
