@@ -154,9 +154,13 @@ for code, cik in TODO:
     for (e, accn), v in byk.items():
         if e not in last or accn > last[e][0]: last[e] = (accn, v)
     sh = sorted((e, v[1]) for e, v in last.items())
+    wsh = {}   # 표지 주식 수가 없으면(구글 등 여러 종류 보통주) 기간 가중평균 주식 수로
+    for t in ("WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfSharesOutstandingBasic"):
+        for (st, en), v in series(gaap, t, "shares").items():
+            if 80 <= (en - st).days <= 380: wsh.setdefault(en, v)
     def shares_at(e):
         c_ = [s for s in sh if abs((s[0] - e).days) <= 120]
-        return min(c_, key=lambda s: abs((s[0] - e).days))[1] if c_ else None
+        return min(c_, key=lambda s: abs((s[0] - e).days))[1] if c_ else wsh.get(e)
     vals = []
     for (fq, en), d in sorted(P.items(), key=lambda x: x[0][1]):
         if en < FROM_FY_END: continue
