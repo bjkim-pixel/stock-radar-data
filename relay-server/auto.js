@@ -1127,10 +1127,11 @@ function createAuto(deps) {
   const lock = fn => { const p = chain.then(fn, fn); chain = p.catch(() => {}); return p; };
   const sidOf = run => (run && (run.strategy_id || (run.payload && run.payload.strategy && run.payload.strategy.id))) || DEF_SID;
   async function writeRun(run) {
-    const st = run.payload && run.payload.strategy, sid = sidOf(run);
-    await D.sbWrite('auto_runs?on_conflict=trade_date,strategy_id', 'POST', [{ trade_date: run.trade_date, strategy_id: sid, strategy_version: st ? st.version : null, status: run.status, payload: run.payload, updated_at: new Date().toISOString() }]);
+    const st = run.payload && run.payload.strategy, sid = sidOf(run), ts = new Date().toISOString();
+    await D.sbWrite('auto_runs?on_conflict=trade_date,strategy_id', 'POST', [{ trade_date: run.trade_date, strategy_id: sid, strategy_version: st ? st.version : null, status: run.status, payload: run.payload, updated_at: ts }]);
     run.strategy_id = sid;
     if (state.date === run.trade_date) state.runs[sid] = run;
+    if (state.runsSeen && state.runsSeen.date === run.trade_date) state.runsSeen.at[sid] = seenKey(ts);   // 방금 쓴 것은 바뀜 표시에 반영(1분 점검이 전체를 다시 받지 않게)
   }
   async function readRun(date, sid = DEF_SID) {
     const r = await D.sbGet(`auto_runs?select=*&trade_date=eq.${date}&strategy_id=eq.${encodeURIComponent(sid)}&limit=1`);
@@ -1139,6 +1140,26 @@ function createAuto(deps) {
   async function readRuns(date) {
     const r = await D.sbGet(`auto_runs?select=*&trade_date=eq.${date}&order=strategy_id.asc&limit=20`);
     return r || [];
+  }
+  /* 2026-12-17 Supabase 전송량 절감: 1분 점검이 오늘 기록 전체(전략 10개, 약 70KB)를 매번 다시 받던 것을,
+     먼저 전략별 수정 시각(약 1KB)만 보고 마지막으로 전체를 받은 뒤(또는 이 서버가 쓴 뒤) 바뀐 게 있을 때만 전체를 받게 함.
+     재시작 직후·날짜가 바뀐 뒤·확인 실패·전체를 받은 지 RUNS_FULL_MS(10분)가 지났으면 예전처럼 전체를 받음.
+     주문·승인 처리(mutateRun 등)는 이 점검과 상관없이 늘 새로 읽음 */
+  const RUNS_FULL_MS = 600000;
+  const seenKey = t => String(Date.parse(t));
+  async function refreshRuns(date) {
+    const seen = state.runsSeen;
+    if (seen && seen.date === date && Date.now() - seen.fullAt < RUNS_FULL_MS) {
+      let same = false;
+      try {
+        const ck = await D.sbGet(`auto_runs?select=strategy_id,updated_at&trade_date=eq.${date}&order=strategy_id.asc&limit=20`);
+        same = Array.isArray(ck) && ck.length === Object.keys(seen.at).length && ck.every(r => seen.at[r.strategy_id] === seenKey(r.updated_at));
+      } catch (_) { same = false; }
+      if (same) return null;   // 바뀐 것 없음 — 들고 있는 기록 그대로
+    }
+    const rs = await readRuns(date);
+    state.runsSeen = { date, fullAt: Date.now(), at: Object.fromEntries(rs.map(r => [r.strategy_id, seenKey(r.updated_at)])) };
+    return rs;
   }
   function mutateRun(date, sid, fn) {
     if (typeof sid === 'function') { fn = sid; sid = DEF_SID; }   // 예전 호출(전략 하나) 호환
@@ -1648,10 +1669,10 @@ function createAuto(deps) {
     if (!isTradingDay(date)) return { ok: true, idle: 'non-trading' };
     const out = {};
     const err = e => { state.lastErr = e.message; return { ok: false, err: e.message }; };
-    if (state.date !== date) { state.date = date; state.runs = {}; state.runsAt = 0; state.checkedAt = {}; }
+    if (state.date !== date) { state.date = date; state.runs = {}; state.runsAt = 0; state.checkedAt = {}; state.runsSeen = null; }
     if (Date.now() - state.runsAt > 60000) {   // 오늘 기록(전략별)을 1분에 한 번 새로 읽음(재시작 직후 이어받기 포함)
       state.runsAt = Date.now();
-      const rs = await readRuns(date).catch(() => null);
+      const rs = await refreshRuns(date).catch(() => null);
       if (rs) rs.forEach(r => { state.runs[sidOf(r)] = r; });
     }
     state.multi = A.Is.length > 1 || Object.keys(state.runs).length > 1;

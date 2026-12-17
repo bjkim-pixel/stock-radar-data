@@ -405,9 +405,15 @@ BUILTIN.push(
 const builtinRow = b => ({ ...b, enabled: !b.off, archived: false, version: 1, params: b.preset ? (validate(b.kind, b.preset).val || defaults(b.kind)) : defaults(b.kind), updated_at: null });
 
 /* 저장소: auto_strategies · auto_strategy_versions. 30초 캐시, 테이블이 없으면 기본 전략으로 동작 */
-function createStore({ sbGet, sbWrite, now = Date.now, cacheMs = 30000 }) {
+function createStore({ sbGet, sbWrite, now = Date.now, cacheMs = 30000, fullMs = 600000 }) {
   const RENAMED = { 'pullback-default': { name: (BUILTIN.find(b => b.id === 'pullback-default') || {}).name, old: ['눌림목(무게 신고 막대 평균가 재터치)', '눌림목(무게 1·2위일 가격 회복)', '눌림목(무게 1·2위일 평균가 회복)'] } };
   let cache = null, at = 0, missing = false;
+  /* 2026-12-17 Supabase 전송량 절감: 30초마다 전략 전체(약 21KB)를 다시 받던 것을, 먼저 바뀜 표시(id·버전·수정 시각·켜짐·보관, 약 1KB)만 보고
+     같으면 받아 둔 것을 그대로 씀. 조금이라도 다르거나, 표시 확인이 실패하거나, 전체를 받은 지 fullMs(10분)가 지났으면 예전처럼 전체를 받음.
+     list(true)(저장 직후·화면의 전략 목록)는 항상 전체를 받음 */
+  const CHECK_PATH = 'auto_strategies?select=id,version,updated_at,enabled,archived&order=created_at.asc&limit=100';
+  const sigOf = rows => JSON.stringify((rows || []).map(r => [r.id, r.version, r.updated_at, !!r.enabled, !!r.archived]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)));
+  let rawSig = null, fullAt = 0;
   /* 원본 연결 컬럼(source)은 DB 설정(dryrun_ledger) 전에는 없을 수 있음 → 빼고 저장(원본 연결만 기록되지 않음) */
   const SRC = require('./opt-col').createOptCol('source', { onMissing: () => console.warn('[전략] auto_strategies.source 컬럼 없음 — 원본 연결 없이 저장([수시] DB 테이블·뷰 생성 → dryrun_ledger)') });
   let chain = Promise.resolve();
@@ -444,8 +450,13 @@ function createStore({ sbGet, sbWrite, now = Date.now, cacheMs = 30000 }) {
   };
   async function list(fresh) {
     if (!fresh && cache && now() - at < cacheMs) return cache;
+    if (!fresh && cache && !missing && rawSig !== null && now() - fullAt < fullMs) {
+      let same = false;
+      try { same = sigOf(await sbGet(CHECK_PATH)) === rawSig; } catch (_) { same = false; }   // 확인 실패 → 아래에서 전체를 받음(그것도 실패하면 예전처럼 받아 둔 것)
+      if (same) { at = now(); return cache; }
+    }
     let rows;
-    try { rows = await sbGet('auto_strategies?select=*&order=created_at.asc&limit=100'); missing = false; }
+    try { rows = await sbGet('auto_strategies?select=*&order=created_at.asc&limit=100'); missing = false; rawSig = sigOf(rows); fullAt = now(); }
     catch (e) {
       if (/404|PGRST205|does not exist/.test(String(e && e.message))) { missing = true; rows = []; }
       else if (cache) return cache; else throw e;
