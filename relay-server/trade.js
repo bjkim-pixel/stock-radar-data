@@ -254,16 +254,42 @@ function createTrade(deps = {}) {
   }
   /* 검토 #7: 주문 권한을 새로 얻을 때 긴급 정지 상태를 감사 기록에서 다시 읽음(배포 겹침 중 옛 인스턴스가 받은 /정지 가 새 인스턴스에 전달되게).
      못 읽으면 안전 쪽(정지)으로 + 알림 */
-  async function reloadKill(soft) {
+  /* 2026-12-17 전송량 절감: 15초마다 읽던 안전 스위치 3개(긴급정지·실전주문·실전잠금) 최근 기록을 함수 하나(rpc/trade_switches)로 한 번에.
+     함수가 없거나 실패하면 1시간 동안 예전처럼 3개를 따로 읽는다(각각 실패해도 나머지는 반영 — 예전과 같음).
+     돌려주는 값: { k, rk, lk } — 각각 예전 조회 결과와 같은 배열([] 또는 [{event,ts}]), 그 조회가 실패했으면 undefined */
+  const SW_Q = { k: 'trade_audit?select=event,ts&event=in.(kill,resume)&order=ts.desc&limit=1',
+    rk: 'trade_audit?select=event,ts&event=in.(real_on,real_off)&order=ts.desc&limit=1',
+    lk: 'trade_audit?select=event,ts&event=in.(real_lock,real_unlock)&order=ts.desc&limit=1' };
+  let swRpcOffUntil = 0;
+  const swRow = v => (v && typeof v === 'object' && typeof v.event === 'string') ? [{ event: v.event, ts: v.ts }] : [];
+  async function readSwitches() {
+    if (now() >= swRpcOffUntil) {
+      try {
+        const r = await deps.sbGet('rpc/trade_switches');
+        const o = Array.isArray(r) ? r[0] : r;
+        if (o && typeof o === 'object' && 'kill' in o && 'real' in o && 'lock' in o) return { k: swRow(o.kill), rk: swRow(o.real), lk: swRow(o.lock) };
+        throw new Error('응답 모양이 다름');
+      } catch (e) {
+        swRpcOffUntil = now() + 3600e3;
+        console.warn('[trade] 스위치 묶음 조회 실패 — 1시간 동안 예전 3개 조회 사용:', String(e && e.message).slice(0, 120));
+      }
+    }
+    const r = await Promise.allSettled([deps.sbGet(SW_Q.k), deps.sbGet(SW_Q.rk), deps.sbGet(SW_Q.lk)]);
+    const v = x => x.status === 'fulfilled' ? x.value : undefined;
+    return { k: v(r[0]), rk: v(r[1]), lk: v(r[2]) };
+  }
+  async function reloadKill(soft, pre) {
     if (!deps.sbGet) return;
-    try { const k = await deps.sbGet('trade_audit?select=event,ts&event=in.(kill,resume)&order=ts.desc&limit=1'); const h = !!(k[0] && k[0].event === 'kill'); if (k[0] && Date.parse(k[0].ts) < (state.haltSetAt || 0) - 1000) return; if (!k[0] && state.haltSetAt) return; /* 이 서버에서 방금 바꾼 상태(기록 저장 실패 포함)를 옛 기록으로 되돌리지 않음 */ if (h && !state.halted) console.log('[trade] 권한 획득 — 긴급 정지 상태를 이어받음'); state.halted = h; }
+    if (pre === null) return;   // 묶음 조회에서 이 항목만 실패 — 예전 soft 실패와 같이 그대로 둠
+    try { const k = pre || await deps.sbGet(SW_Q.k); const h = !!(k[0] && k[0].event === 'kill'); if (k[0] && Date.parse(k[0].ts) < (state.haltSetAt || 0) - 1000) return; if (!k[0] && state.haltSetAt) return; /* 이 서버에서 방금 바꾼 상태(기록 저장 실패 포함)를 옛 기록으로 되돌리지 않음 */ if (h && !state.halted) console.log('[trade] 권한 획득 — 긴급 정지 상태를 이어받음'); state.halted = h; }
     catch (e) { if (soft || /42P01|PGRST205|does not exist/.test(String(e.message))) return; state.halted = true; alert('주문 권한을 넘겨받았지만 긴급 정지 상태를 읽지 못해 신규 매수를 정지했습니다. 확인 후 해제하세요.'); }
   }
   /* 사이트 "실전 주문" 스위치도 같은 방식으로 다시 읽음 — 다른 인스턴스(배포 겹침)가 받은 /실전정지·끄기가 따라오게. 못 읽으면 그대로 둠(이미 꺼져 있으면 꺼진 채) */
-  async function reloadReal() {
+  async function reloadReal(pre) {
     if (!deps.sbGet) return;
+    if (pre === null) return;
     try {
-      const k = await deps.sbGet('trade_audit?select=event,ts&event=in.(real_on,real_off)&order=ts.desc&limit=1');
+      const k = pre || await deps.sbGet(SW_Q.rk);
       if (k[0] && Date.parse(k[0].ts) < (state.realSetAt || 0) - 1000) return;   // 이 서버에서 방금 바꾼 상태를 옛 기록으로 되돌리지 않음
       if (!k[0] && state.realSetAt) return;
       const on = !!(k[0] && k[0].event === 'real_on');
@@ -272,16 +298,24 @@ function createTrade(deps = {}) {
     } catch (_) {}
   }
   /* 실전잠금도 같은 방식으로 다시 읽음 — 다른 인스턴스(배포 겹침)가 받은 /실전잠금·/실전해제가 따라오게 */
-  async function reloadLock() {
+  async function reloadLock(pre) {
     if (!deps.sbGet || cfg.lockIgnore) return;
+    if (pre === null) return;
     try {
-      const k = await deps.sbGet('trade_audit?select=event,ts&event=in.(real_lock,real_unlock)&order=ts.desc&limit=1');
+      const k = pre || await deps.sbGet(SW_Q.lk);
       if (k[0] && Date.parse(k[0].ts) < (state.lockSetAt || 0) - 1000) return;   // 이 서버에서 방금 바꾼 상태를 옛 기록으로 되돌리지 않음
       if (!k[0] && state.lockSetAt) return;
       const on = !!(k[0] && k[0].event === 'real_lock');
       if (on !== state.realLock) { console.log(`[trade] 실전잠금 ${on ? '걸림' : '풀림'}(다른 인스턴스·기록에서 이어받음)`); if (on) sessions.clear(); }
       state.realLock = on;
     } catch (_) {}
+  }
+  /* 15초 주기 동기화: 묶음 조회 1번 → 세 스위치에 각각 반영(조회 실패한 항목은 null 로 넘겨 그대로 둠) */
+  async function syncSwitches() {
+    if (!deps.sbGet) return;
+    const s = await readSwitches().catch(() => ({}));
+    const n = x => (x === undefined ? null : x);
+    await Promise.all([reloadKill(true, n(s.k)), reloadReal(n(s.rk)), reloadLock(n(s.lk))]);
   }
   async function announce() {
     if (deps.skipLoop || !deps.notify) return;
@@ -291,7 +325,7 @@ function createTrade(deps = {}) {
   }
   if (deps.sbGet && !deps.skipRestore) ready = restore().then(announce, announce);
   /* 다른 인스턴스(배포 겹침)가 받은 /정지·해제도 15초 안에 따라가도록 주기적으로 다시 읽음(읽기 실패는 그대로 둠) */
-  if (deps.sbGet && !deps.skipRestore && !deps.skipLoop) { const kt = setInterval(() => { ready.then(() => Promise.all([reloadKill(true), reloadReal(), reloadLock()])).catch(() => {}); }, 15000); if (kt.unref) kt.unref(); }
+  if (deps.sbGet && !deps.skipRestore && !deps.skipLoop) { const kt = setInterval(() => { ready.then(() => syncSwitches()).catch(() => {}); }, 15000); if (kt.unref) kt.unref(); }
   /* 인증 실패처럼 반복될 수 있는 기록은 IP·사유별로 분당 1회만 */
   function auditOnce(event, detail, req) {
     const k = event + '|' + (req ? clientIp(req) : '');
@@ -1149,7 +1183,7 @@ function createTrade(deps = {}) {
     engineHealth: () => ({ paper: paper && paper.health ? paper.health() : null, live: live && live.health ? live.health() : null, ...(dry && dry.health ? { dry: dry.health() } : {}) }),
     /* 드라이런 장부는 드라이런 전략이 있을 때만(자동매매가 알려 줌) 재시작 손절 점검 완료를 기다림 */
     sweepReady: () => hasAuthority() && [paper, dryInUse() ? dry : null, live].every(e => !e || !e.health || e.health().swept),
-    hasAuthority, reloadEngines: () => { for (const e of [paper, dry, live]) { try { e && e.reload && e.reload(); } catch (_) {} } reloadKill().catch(() => {}); reloadLock().catch(() => {}); }, reloadKill,
+    hasAuthority, reloadEngines: () => { for (const e of [paper, dry, live]) { try { e && e.reload && e.reload(); } catch (_) {} } reloadKill().catch(() => {}); reloadLock().catch(() => {}); }, reloadKill, _syncSwitches: syncSwitches,
     heldCodes: () => { const s = new Set(); for (const e of [paper, dry, live]) { if (e && e.heldCodes) { try { for (const c of e.heldCodes()) s.add(c); } catch (_) {} } } return s; }, ready: () => ready, authz, guard, checkLimits: (x) => checkLimits(cfg.limits, x), checkReplay, audit, alert, cfg, state, _sessions: sessions };
 }
 
