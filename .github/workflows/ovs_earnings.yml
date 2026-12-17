@@ -1,0 +1,45 @@
+name: "[매일] 해외 종목 실적 | 네이버 해외 재무 | 매일 08:10 KST(일요일은 전체)"
+# 2026-12-17: 해외 종목 상세 실적 표(ovs_earnings). 평일·토요일은 새 실적이 나올 때가 된 종목만, 일요일은 전 종목 다시 받기.
+# 늦게 와도 장중 영향 없음(네이버만 읽고 작은 표에 씀) → late-guard 없이 그대로 진행.
+on:
+  workflow_dispatch:
+    inputs:
+      all:
+        description: "전 종목 다시 받기"
+        type: boolean
+        default: false
+      codes:
+        description: "종목코드(쉼표, 비우면 대상 전체)"
+        default: ""
+  schedule:
+    - cron: "10 23 * * *"
+permissions:
+  contents: write
+concurrency:
+  group: ovs-earnings
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install psycopg2-binary requests
+      - name: Collect
+        env:
+          IN_ALL: ${{ github.event.inputs.all }}
+          IN_CODES: ${{ github.event.inputs.codes }}
+        run: |
+          A=""
+          if [ "$IN_ALL" = "true" ]; then A="--all"; fi
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(TZ=Asia/Seoul date +%u)" = "7" ]; then A="--all"; fi
+          python 211_ovs_earnings_collect.py $A "$IN_CODES"
+      - name: Publish report
+        if: always()
+        uses: ./.github/actions/publish-report
+        with:
+          branch: ovs-earnings-report
+          file: ovs_earnings.md
