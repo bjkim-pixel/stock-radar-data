@@ -1,4 +1,4 @@
-name: "[매일] 해외 종목 실적 | 네이버 해외 재무 | 매일 08:10 KST(일요일은 전체)"
+name: "[매일] 해외 종목 실적 | 네이버 해외 재무·미국 SEC | 매일 08:10 KST(일요일은 전체)"
 # 2026-12-17: 해외 종목 상세 실적 표(ovs_earnings). 평일·토요일은 새 실적이 나올 때가 된 종목만, 일요일은 전 종목 다시 받기.
 # 늦게 와도 장중 영향 없음(네이버만 읽고 작은 표에 씀) → late-guard 없이 그대로 진행.
 on:
@@ -37,6 +37,18 @@ jobs:
           if [ "$IN_ALL" = "true" ]; then A="--all"; fi
           if [ "${{ github.event_name }}" = "schedule" ] && [ "$(TZ=Asia/Seoul date +%u)" = "7" ]; then A="--all"; fi
           python 211_ovs_earnings_collect.py $A "$IN_CODES"
+      - name: SEC (미국 종목 EPS·BPS·ROE·현금흐름, GAAP)
+        if: ${{ !cancelled() }}
+        env:
+          SEC_UA_EMAIL: ${{ secrets.SEC_UA_EMAIL }}
+          IN_ALL: ${{ github.event.inputs.all }}
+          IN_CODES: ${{ github.event.inputs.codes }}
+        run: |
+          A=""
+          if [ "$IN_ALL" = "true" ]; then A="--all"; fi
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(TZ=Asia/Seoul date +%u)" = "7" ]; then A="--all"; fi
+          python 212_ovs_sec_collect.py $A "$IN_CODES"
+          cat ovs_sec.md >> ovs_earnings.md
       - name: Publish report
         if: always()
         uses: ./.github/actions/publish-report

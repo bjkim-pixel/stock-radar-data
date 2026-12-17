@@ -17,6 +17,7 @@ def log(m=""): print(m, flush=True); L.append(str(m))
 # 네이버 행 제목 → 컬럼 (EPS·BPS·ROE 는 지금 네이버 해외에 없지만 생기면 받도록)
 MAP = {"매출액": "sales", "EBIT": "op_profit", "영업이익": "op_profit", "당기순이익": "net_income", "EBITDA": "ebitda", "세전손익": "pretax",
        "ROA": "roa", "ROE": "roe", "PER": "per", "PBR": "pbr", "EPS": "eps", "BPS": "bps"}
+SEC_F = ("sales", "op_profit", "net_income", "eps", "bps", "roe")   # 미국 종목은 SEC(212) 값이 있으면 네이버가 덮어쓰지 않음
 F = ("sales", "op_profit", "net_income", "ebitda", "pretax", "roa", "roe", "per", "pbr", "eps", "bps")
 SUF = {"NAS": [".O", "", ".K", ".N"], "NYS": ["", ".K", ".N", ".O"], "AMS": ["", ".K", ".A", ".N"]}   # 209_ovs_profile.py 와 같은 규칙
 def cands(code, ex):
@@ -75,7 +76,8 @@ log(f"# 해외 종목 실적 수집 {time.strftime('%Y-%m-%d %H:%M UTC', time.gm
 ok = rows_n = 0; fail = []; t0 = time.time()
 SQL = ("insert into ovs_earnings (code,freq,period,end_date,ccy," + ",".join(F) + ",is_est,src,ncode,updated_at) values %s "
        "on conflict (code,freq,period) do update set end_date=excluded.end_date, ccy=excluded.ccy, "
-       + ", ".join(f"{f}=coalesce(excluded.{f}, ovs_earnings.{f})" for f in F) +
+       + ", ".join((f"{f}=case when ovs_earnings.src like '%%sec%%' then coalesce(ovs_earnings.{f}, excluded.{f}) else coalesce(excluded.{f}, ovs_earnings.{f}) end"
+                if f in SEC_F else f"{f}=coalesce(excluded.{f}, ovs_earnings.{f})") for f in F) +
        ", is_est=excluded.is_est, ncode=excluded.ncode, updated_at=now(), "
        "src=case when ovs_earnings.src is null or ovs_earnings.src='naver' then 'naver' when ovs_earnings.src like '%%naver%%' then ovs_earnings.src else ovs_earnings.src||'+naver' end")
 for code, ex in TODO:

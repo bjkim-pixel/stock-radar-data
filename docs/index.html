@@ -18016,30 +18016,30 @@ async function ovsEarn(code){
   const O=S.ovs,card=$("#ovsEarnCard");
   if(O.m&&O.m.is_etf){card.style.display="none";return;}
   let rows=S.ovsEarnCache[code];
-  if(!rows){try{rows=await q("ovs_earnings",`select=freq,period,end_date,ccy,is_est,sales,op_profit,net_income,ebitda,eps,bps,roe,roa,per,pbr,src,updated_at&code=eq.${encodeURIComponent(code)}&order=period.asc`);}catch(e){rows=[];}S.ovsEarnCache[code]=rows;}
+  if(!rows){try{rows=await q("ovs_earnings",`select=freq,period,end_date,ccy,is_est,sales,op_profit,net_income,ebitda,eps,bps,roe,roa,per,pbr,ocf,capex,src,updated_at&code=eq.${encodeURIComponent(code)}&order=period.asc`);}catch(e){rows=[];}S.ovsEarnCache[code]=rows;}
   if(O.code!==code)return;
   if(!rows.length){card.style.display="none";return;}
   const A=S.ovsEarnFreq==="A";
   $$("#ovsEarnSet button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.ovsEarnFreq)));
   const nf=v=>v==null?null:+v;
-  const list=rows.filter(r=>r.freq===S.ovsEarnFreq).map(r=>({...r,sales:nf(r.sales),op_profit:nf(r.op_profit),net_income:nf(r.net_income),ebitda:nf(r.ebitda),eps:nf(r.eps),bps:nf(r.bps),roe:nf(r.roe),roa:nf(r.roa),per:nf(r.per),pbr:nf(r.pbr)})).slice(A?-5:-9);
+  const list=rows.filter(r=>r.freq===S.ovsEarnFreq).map(r=>({...r,sales:nf(r.sales),op_profit:nf(r.op_profit),net_income:nf(r.net_income),ebitda:nf(r.ebitda),eps:nf(r.eps),bps:nf(r.bps),roe:nf(r.roe),roa:nf(r.roa),per:nf(r.per),pbr:nf(r.pbr),ocf:nf(r.ocf),capex:nf(r.capex),fcf:r.ocf!=null&&r.capex!=null?+r.ocf-+r.capex:null})).slice(A?-5:-9);
   if(!list.length){$("#ovsEarnHead").innerHTML="";$("#ovsEarnBody").innerHTML=`<tr><td class="l">${A?"연간":"분기"} 실적이 아직 없습니다.</td></tr>`;$("#ovsEarnNote").innerHTML="";card.style.display="";return;}
-  const ccy=list.at(-1).ccy||"",amt=v=>N(v,Math.abs(v)<100?2:0);
+  const ccy=list.at(-1).ccy||"",amt=v=>N(v,Math.abs(v)<100?2:0),sec=list.some(r=>/sec/.test(r.src||""));
   const g=v=>v==null?"":`<div class="${v>=0?"up":"down"}" style="font-size:10px">${pm(v,0)}%</div>`;
   const chg=(i,k)=>{const p=list[i-1],c=list[i];if(!p||p[k]==null||c[k]==null||p[k]<=0)return null;const gap=(Date.parse(c.end_date)-Date.parse(p.end_date))/864e5;if(A?gap>400:gap>120)return null;return (c[k]-p[k])/p[k]*100;};
   const has=k=>list.some(r=>r[k]!=null);
   const row=(lb,k,f,withG,tip)=>has(k)?`<tr><td class="l"${tip?` title="${tip}"`:""}>${lb}</td>`+list.map((r,i)=>`<td class="num">${r[k]==null?"–":f(r[k])}${withG?g(chg(i,k)):""}</td>`).join("")+"</tr>":"";
   $("#ovsEarnHead").innerHTML="<tr><th class=\"l\">항목</th>"+list.map(r=>`<th>${r.period.slice(0,4)}.${r.period.slice(4)}${r.is_est?' <span class="tag-d b">E</span>':""}</th>`).join("")+"</tr>";
   const mrg=list.map(r=>r.sales>0&&r.op_profit!=null?r.op_profit/r.sales*100:null);
-  $("#ovsEarnBody").innerHTML=row("매출액","sales",amt,true)+row("영업이익","op_profit",amt,true,"네이버 해외 재무의 EBIT(이자·세금 전 이익)")+
+  $("#ovsEarnBody").innerHTML=row("매출액","sales",amt,true)+row("영업이익","op_profit",amt,true,sec?"SEC 공시(GAAP) 영업이익, 없는 기간은 네이버 EBIT":"네이버 해외 재무의 EBIT(이자·세금 전 이익)")+
     (mrg.some(v=>v!=null)?"<tr><td class=\"l\">영업이익률</td>"+mrg.map(v=>`<td class="num">${v==null?"–":N(v,1)+"%"}</td>`).join("")+"</tr>":"")+
     row("순이익","net_income",amt,true)+row("EBITDA","ebitda",amt,false)+row(`EPS(${escH(ccy)})`,"eps",v=>N(v,2),true)+row(`BPS(${escH(ccy)})`,"bps",v=>N(v,2),false)+
-    row("ROE","roe",v=>N(v,1)+"%",false)+row("ROA","roa",v=>N(v,1)+"%",false)+(A?row("PER","per",v=>N(v,1)+"배",false,"그 회계연도 말 주가 기준"):"")+row("PBR","pbr",v=>N(v,2)+"배",false,"그 기간 말 주가 기준");
+    row("ROE","roe",v=>N(v,1)+"%",false,A?"순이익 ÷ 평균 자기자본":"분기 순이익×4 ÷ 평균 자기자본")+row("ROA","roa",v=>N(v,1)+"%",false)+row("영업현금흐름","ocf",amt,false)+row("FCF","fcf",amt,false,"영업현금흐름 − 유형자산 취득")+(A?row("PER","per",v=>N(v,1)+"배",false,"그 회계연도 말 주가 기준"):"")+row("PBR","pbr",v=>N(v,2)+"배",false,"그 기간 말 주가 기준");
   const upd=rows.map(r=>r.updated_at).filter(Boolean).sort().at(-1);
-  $("#ovsEarnSub").textContent=`단위 ${ccy} 백만`+(upd?` · ${fmtKst(upd)} 수집`:"");
+  $("#ovsEarnSub").textContent=`${sec?"SEC 공시·네이버 · ":"네이버 증권 · "}단위 ${ccy} 백만`+(upd?` · ${fmtKst(upd)} 수집`:"");
   const rate=O.m&&ccy===O.m.ccy?ovsRate():null;
   const conv=rate?` 1백만 ${ccy} ≈ ${N(rate*1e6/1e8,1)}억원.`:(O.m&&ccy&&O.m.ccy&&ccy!==O.m.ccy?` 보고 통화(${ccy})가 거래 통화(${O.m.ccy})와 다릅니다.`:"");
-  $("#ovsEarnNote").innerHTML=`네이버 증권 해외 재무 기준(연간 최근 3년·분기 최근 5개를 받아 쌓아 둠). 기간은 회계 기간 끝 달이고, ${A?"증감은 전년 대비":"분기는 단일 분기 값, 증감은 전분기 대비"}입니다. 영업이익은 EBIT라 회사 발표 영업이익과 조금 다를 수 있습니다.${conv}`;
+  $("#ovsEarnNote").innerHTML=(sec?`매출액·영업이익·순이익·EPS·BPS·ROE·현금흐름은 미국 SEC 공시(GAAP, 회사가 따로 발표하는 조정 이익 아님) 기준이고, EBITDA·ROA·PER·PBR은 네이버 증권 해외 재무 기준입니다. 4분기는 연간에서 3분기 누적을 뺀 값(EPS는 근사)이고, BPS는 기말 자기자본 ÷ 발행주식수입니다. `:`네이버 증권 해외 재무 기준(연간 최근 3년·분기 최근 5개를 받아 쌓아 둠). 영업이익은 EBIT라 회사 발표 영업이익과 조금 다를 수 있습니다. `)+`기간은 회계 기간 끝 달이고, ${A?"증감은 전년 대비":"분기는 단일 분기 값, 증감은 전분기 대비"}입니다.${conv}`;
   card.style.display="";
 }
 $$("#ovsEarnSet button").forEach(b=>b.onclick=()=>{S.ovsEarnFreq=b.dataset.v;if(S.ovs&&S.ovs.code)ovsEarn(S.ovs.code).catch(e=>console.error(e));});
