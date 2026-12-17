@@ -3372,7 +3372,7 @@ let LIVE=false;
    · data_version()이 없거나 실패하면 캐시 없이 예전처럼 매번 조회(동작 동일)
    · 장중 폴링 화면(상따 가상매매 intraday_*)·AI 브리핑·기준시각은 캐시하지 않음 */
 const QC={mem:new Map(),fly:new Map(),ver:null,verAt:0,verP:null,dbP:null};
-const QC_SKIP=/^(v_data_status|intraday_|ai_brief|review_daily|rpc\/data_version)/;
+const QC_SKIP=/^(v_data_status|intraday_|ai_brief|review_daily|live_all_snap|rpc\/data_version)/;
 const QC_VER_TTL=30000;
 const qcClone=d=>typeof structuredClone==="function"?structuredClone(d):JSON.parse(JSON.stringify(d));
 function qcVer(){
