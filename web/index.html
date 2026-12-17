@@ -2229,6 +2229,10 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   <div class="card" id="ovsHolderCard" style="margin-top:10px;display:none"><h3>주주 구성 <span class="r faint" style="font-weight:400" id="ovsHolderSub">네이버 증권</span></h3><div id="ovsHolder"></div></div>
   <div class="card" id="ovsF13Card" style="margin-top:10px;display:none"><h3>보유 거장 <span class="r faint" style="font-weight:400" id="ovsF13Sub">미국 13F 공시</span></h3><div id="ovsF13"></div></div>
   <div class="card" id="ovsInfoCard" style="margin-top:10px;display:none"><h3>종목 정보 <span class="r faint" style="font-weight:400">한국투자증권 KIS</span></h3><div id="ovsInfo"></div></div>
+  <div class="card" id="ovsEarnCard" style="margin-top:10px;display:none"><h3>실적 <span class="r faint" style="font-weight:400" id="ovsEarnSub"></span></h3>
+    <div class="qf seg" id="ovsEarnSet" style="margin-bottom:8px"><button class="fchip" data-v="A" aria-pressed="true">연간</button><button class="fchip" data-v="Q">분기</button></div>
+    <div class="tw tw-scroll"><table class="earn-t"><thead id="ovsEarnHead"></thead><tbody id="ovsEarnBody"></tbody></table></div>
+    <div class="note" id="ovsEarnNote"></div></div>
   <div class="card" style="margin-top:10px"><h3>시세 정보 <span class="r" id="ovsQtSub"></span></h3><div id="ovsQt"></div></div>
   <div class="qf seg" id="ovsPer" style="margin:10px 0 0"><button class="fchip" data-v="21">1개월</button><button class="fchip" data-v="63">3개월</button><button class="fchip" data-v="126">6개월</button><button class="fchip" data-v="all" aria-pressed="true">연초 이후</button></div>
   <div class="card" style="margin-top:10px"><h3>가격 · 이동평균 <span class="r" id="ovsRange"></span></h3><div class="legend" id="ovsPriceLg"><span><i style="background:linear-gradient(90deg,var(--up) 50%,var(--down) 50%)"></i>캔들(상승·하락)</span><span><i style="background:var(--mac2)"></i>MA20 (20일)</span><span><i style="background:var(--mac1)"></i>MA60 (60일)</span><span><i style="background:var(--mac3)"></i>MA120 (120일)</span><span><i style="background:none;border-top:1px dashed var(--ink-3);height:0;vertical-align:4px"></i>기간 고점</span></div><div id="ovsPrice"><div class="load sk"></div></div></div>
@@ -2237,7 +2241,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   <div class="card" style="margin-top:12px"><h3>거래량 <span class="r" id="ovsVolRange"></span></h3><div id="ovsVol"></div></div>
   <div class="card" style="margin-top:12px"><h3>전체 매물대 (거래량) <span class="r" id="ovsVpRange"></span></h3><div id="ovsVp"></div><div class="faint" id="ovsVpSum" style="font-size:12px;margin-top:6px"></div></div>
   <div class="card" style="margin-top:12px"><h3 id="ovsDivTitle">배당 <span class="r" id="ovsDivSub"></span></h3><div id="ovsDiv"></div></div>
-  <div class="note" style="margin-top:8px" id="ovsNote">출처: 한국투자증권 KIS 해외주식(일봉·현재가 상세·배당, 매일 06:50 갱신 · 2026-01-01부터). 투자자별 수급·실적·공시는 KIS 해외 API가 제공하지 않아 표시하지 않습니다. ETF 보유종목(상위 5)은 글로벌 시황 데이터(KIS 외 출처)입니다.</div>
+  <div class="note" style="margin-top:8px" id="ovsNote">출처: 한국투자증권 KIS 해외주식(일봉·현재가 상세·배당, 매일 06:50 갱신 · 2026-01-01부터). 실적은 네이버 증권 해외 재무(매일 08:10 갱신). 투자자별 수급·공시는 KIS 해외 API가 제공하지 않아 표시하지 않습니다. ETF 보유종목(상위 5)은 글로벌 시황 데이터(KIS 외 출처)입니다.</div>
   <div style="margin:16px 0 40px"><button class="btn ghost" id="oBack">← 이전 화면으로</button></div>
 </section>
 <section id="v-etfhub" class="hide">
@@ -17977,7 +17981,7 @@ $("#oBack").onclick=$("#oBackTop").onclick=()=>{const y=S.ovsBackY||0;go(S.ovsBa
 async function ovsLoad(code){
   const O=S.ovs,req=(O.req=(O.req||0)+1);O.code=code;
   ["#ovsHead","#ovsPrice"].forEach(id=>$(id).innerHTML='<div class="load sk"></div>');
-  ["#ovsQt","#ovsPf","#ovsWt","#ovsWtTop","#ovsVol","#ovsVp","#ovsVpSum","#ovsDiv"].forEach(id=>$(id).innerHTML="");
+  ["#ovsQt","#ovsPf","#ovsWt","#ovsWtTop","#ovsVol","#ovsVp","#ovsVpSum","#ovsDiv"].forEach(id=>$(id).innerHTML="");$("#ovsEarnCard").style.display="none";
   const enc=encodeURIComponent(code);
   const [m,d,rt]=await Promise.all([
     q("us_master",`select=*&code=eq.${enc}`).catch(()=>[]),
@@ -18000,11 +18004,45 @@ async function ovsLoad(code){
   try{ovsProfile();}catch(e){console.error("ovs profile",e);}
   try{ovsF13(code);}catch(e){console.error("ovs f13",e);}
   try{ovsInfo();}catch(e){console.error("ovs info",e);}
+  ovsEarn(code).catch(e=>console.error("ovs earn",e));
   try{ovsPf();}catch(e){console.error("ovs pf",e);}
   try{ovsDiv();}catch(e){console.error("ovs div",e);}
   $$("#ovsPer .fchip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===O.per)));
   ovsCharts();
 }
+/* 해외 종목 실적 카드 (2026-12-17) — ovs_earnings(네이버 해외 재무, 보고 통화 백만 단위). 연간·분기 전환, ETF·자료 없음이면 숨김 */
+S.ovsEarnFreq="A";S.ovsEarnCache={};
+async function ovsEarn(code){
+  const O=S.ovs,card=$("#ovsEarnCard");
+  if(O.m&&O.m.is_etf){card.style.display="none";return;}
+  let rows=S.ovsEarnCache[code];
+  if(!rows){try{rows=await q("ovs_earnings",`select=freq,period,end_date,ccy,is_est,sales,op_profit,net_income,ebitda,eps,bps,roe,roa,per,pbr,src,updated_at&code=eq.${encodeURIComponent(code)}&order=period.asc`);}catch(e){rows=[];}S.ovsEarnCache[code]=rows;}
+  if(O.code!==code)return;
+  if(!rows.length){card.style.display="none";return;}
+  const A=S.ovsEarnFreq==="A";
+  $$("#ovsEarnSet button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.ovsEarnFreq)));
+  const nf=v=>v==null?null:+v;
+  const list=rows.filter(r=>r.freq===S.ovsEarnFreq).map(r=>({...r,sales:nf(r.sales),op_profit:nf(r.op_profit),net_income:nf(r.net_income),ebitda:nf(r.ebitda),eps:nf(r.eps),bps:nf(r.bps),roe:nf(r.roe),roa:nf(r.roa),per:nf(r.per),pbr:nf(r.pbr)})).slice(A?-5:-9);
+  if(!list.length){$("#ovsEarnHead").innerHTML="";$("#ovsEarnBody").innerHTML=`<tr><td class="l">${A?"연간":"분기"} 실적이 아직 없습니다.</td></tr>`;$("#ovsEarnNote").innerHTML="";card.style.display="";return;}
+  const ccy=list.at(-1).ccy||"",amt=v=>N(v,Math.abs(v)<100?2:0);
+  const g=v=>v==null?"":`<div class="${v>=0?"up":"down"}" style="font-size:10px">${pm(v,0)}%</div>`;
+  const chg=(i,k)=>{const p=list[i-1],c=list[i];if(!p||p[k]==null||c[k]==null||p[k]<=0)return null;const gap=(Date.parse(c.end_date)-Date.parse(p.end_date))/864e5;if(A?gap>400:gap>120)return null;return (c[k]-p[k])/p[k]*100;};
+  const has=k=>list.some(r=>r[k]!=null);
+  const row=(lb,k,f,withG,tip)=>has(k)?`<tr><td class="l"${tip?` title="${tip}"`:""}>${lb}</td>`+list.map((r,i)=>`<td class="num">${r[k]==null?"–":f(r[k])}${withG?g(chg(i,k)):""}</td>`).join("")+"</tr>":"";
+  $("#ovsEarnHead").innerHTML="<tr><th class=\"l\">항목</th>"+list.map(r=>`<th>${r.period.slice(0,4)}.${r.period.slice(4)}${r.is_est?' <span class="tag-d b">E</span>':""}</th>`).join("")+"</tr>";
+  const mrg=list.map(r=>r.sales>0&&r.op_profit!=null?r.op_profit/r.sales*100:null);
+  $("#ovsEarnBody").innerHTML=row("매출액","sales",amt,true)+row("영업이익","op_profit",amt,true,"네이버 해외 재무의 EBIT(이자·세금 전 이익)")+
+    (mrg.some(v=>v!=null)?"<tr><td class=\"l\">영업이익률</td>"+mrg.map(v=>`<td class="num">${v==null?"–":N(v,1)+"%"}</td>`).join("")+"</tr>":"")+
+    row("순이익","net_income",amt,true)+row("EBITDA","ebitda",amt,false)+row(`EPS(${escH(ccy)})`,"eps",v=>N(v,2),true)+row(`BPS(${escH(ccy)})`,"bps",v=>N(v,2),false)+
+    row("ROE","roe",v=>N(v,1)+"%",false)+row("ROA","roa",v=>N(v,1)+"%",false)+(A?row("PER","per",v=>N(v,1)+"배",false,"그 회계연도 말 주가 기준"):"")+row("PBR","pbr",v=>N(v,2)+"배",false,"그 기간 말 주가 기준");
+  const upd=rows.map(r=>r.updated_at).filter(Boolean).sort().at(-1);
+  $("#ovsEarnSub").textContent=`단위 ${ccy} 백만`+(upd?` · ${fmtKst(upd)} 수집`:"");
+  const rate=O.m&&ccy===O.m.ccy?ovsRate():null;
+  const conv=rate?` 1백만 ${ccy} ≈ ${N(rate*1e6/1e8,1)}억원.`:(O.m&&ccy&&O.m.ccy&&ccy!==O.m.ccy?` 보고 통화(${ccy})가 거래 통화(${O.m.ccy})와 다릅니다.`:"");
+  $("#ovsEarnNote").innerHTML=`네이버 증권 해외 재무 기준(연간 최근 3년·분기 최근 5개를 받아 쌓아 둠). 기간은 회계 기간 끝 달이고, ${A?"증감은 전년 대비":"분기는 단일 분기 값, 증감은 전분기 대비"}입니다. 영업이익은 EBIT라 회사 발표 영업이익과 조금 다를 수 있습니다.${conv}`;
+  card.style.display="";
+}
+$$("#ovsEarnSet button").forEach(b=>b.onclick=()=>{S.ovsEarnFreq=b.dataset.v;if(S.ovs&&S.ovs.code)ovsEarn(S.ovs.code).catch(e=>console.error(e));});
 function ovsHead(){
   const O=S.ovs,m=O.m,last=O.d.at(-1),px=last?+last.close:+m.last,prev=O.d.at(-2),base=prev?+prev.close:+m.base;
   const ch=px!=null&&base?px-base:null,cp=ch!=null?ch/base*100:null,krw=ovsKrw(px);
