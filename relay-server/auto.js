@@ -32,6 +32,29 @@ function maFail(P, scr, code) {
   const s = scr && scr.map && scr.map[code], c = num(s && s.close), a = num(s && s.ma60), b = num(s && s.ma120);
   return a > 0 && b > 0 && c > a && a > b ? null : '추세(종가>60일>120일선) 아님';
 }
+/* 전일 스크리너(종가·60/120일선·업종) 읽기. 날짜는 "이평선(ma60)이 계산된 가장 최근 날짜"(2026-12-18):
+   일봉만 먼저 들어오고 지표 계산이 늦은 날, 그날 행의 이평선이 비어 정배열 종목까지 '추세 아님'으로 걸러진 일이 있었다(12-18 낮 46종목).
+   고른 날짜도 이평선이 절반 넘게 비어 있으면(계산 도중 등) 그 전 날짜로 한 번 물러난다. 이평선 있는 날짜를 못 찾으면 예전처럼 가장 최근 날짜. */
+async function loadScreenerWith(sbGet, P) {
+  const lastDate = async q => { const d = await sbGet(`v_screener?select=trade_date${q}&order=trade_date.desc&limit=1`); return (d && d[0] && d[0].trade_date) || null; };
+  const read = async date => {
+    const map = {};
+    for (let off = 0; off < 6000; off += 1000) {
+      const part = (await sbGet(`v_screener?select=code,close,ma60,ma120,sector,rs20_pctl&trade_date=eq.${date}&market_cap=gte.${P.capMinEok * 1e8}&order=code.asc&limit=1000&offset=${off}`)) || [];
+      part.forEach(r => { map[r.code] = r; });
+      if (part.length < 1000) break;
+    }
+    return map;
+  };
+  let date = (await lastDate('&ma60=not.is.null')) || (await lastDate(''));
+  let map = date ? await read(date) : {};
+  const rows = Object.values(map), withMa = rows.filter(r => num(r.ma60) > 0).length;
+  if (date && rows.length >= 20 && withMa < rows.length / 2) {
+    const prev = await lastDate(`&ma60=not.is.null&trade_date=lt.${date}`);
+    if (prev) { const m2 = await read(prev); if (Object.keys(m2).length) { date = prev; map = m2; } }
+  }
+  return { date, map };
+}
 /* 1차: 이름·가격·이평선·매집(DB 값) — 시세 조회 전에 걸러 KIS 호출을 아낀다 */
 function baseFilter(pool, scr, smx, held, P = DEFP) {
   const out = [];
@@ -306,17 +329,7 @@ function createAuto(deps) {
     try { const r = await D.sbGet('auto_config?select=key,value&key=eq.main&limit=1'); const v = (r[0] && r[0].value) || {}; return side === 'real' ? !!v.liveOn : !!v.on; } catch (_) { return false; }
   }
 
-  async function loadScreener(P) {
-    const d = await D.sbGet('v_screener?select=trade_date&order=trade_date.desc&limit=1');
-    const date = d[0] && d[0].trade_date;
-    const map = {};
-    for (let off = 0; off < 6000; off += 1000) {
-      const part = await D.sbGet(`v_screener?select=code,close,ma60,ma120,sector,rs20_pctl&trade_date=eq.${date}&market_cap=gte.${P.capMinEok * 1e8}&order=code.asc&limit=1000&offset=${off}`);
-      part.forEach(r => { map[r.code] = r; });
-      if (part.length < 1000) break;
-    }
-    return { date, map };
-  }
+  async function loadScreener(P) { return loadScreenerWith(D.sbGet, P); }
   /* 매집·이탈 진단(smx_state)을 전략이 고른 기간(1개월 '21' · 3개월 '63' · 6개월 '126' · 전체 'all')으로 읽는다. 값이 없거나 이상하면 6개월 */
   const smxWinOf = P => (P && ST.ENUM && ST.ENUM.smxWin && ST.ENUM.smxWin[P.smxWin] ? String(P.smxWin) : '126');
   async function loadSmx(win = '126') {
@@ -2521,4 +2534,4 @@ function createAuto(deps) {
     _select: select, _mutateRun: mutateRun, _readRun: readRun, _readRuns: readRuns, _readCarry: readCarry, _exec: exec };
 }
 
-module.exports = { baseWhy, regimeMult, regimeLine, REGIME_KO, RULES, EXCL_NAME, baseFilter, evalFlow, scoreOne, rankAndPick, formatMessage, parseApproval, parseCmdMulti, createAuto };
+module.exports = { loadScreenerWith, baseWhy, regimeMult, regimeLine, REGIME_KO, RULES, EXCL_NAME, baseFilter, evalFlow, scoreOne, rankAndPick, formatMessage, parseApproval, parseCmdMulti, createAuto };
