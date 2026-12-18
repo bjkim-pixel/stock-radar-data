@@ -2290,7 +2290,8 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   <div style="margin-top:16px"></div>
   <div class="card" id="tdDartCard" style="margin-top:12px"><h3>공시 동향 <span class="r" id="tdDartSub">DART 전자공시 · 5% 대량보유·내부자·자사주·수주·증설 등 호재/악재</span></h3>
     <div class="qf-group"><div class="qf-lb">종류</div><div class="qf seg" id="tdDartKindSel">
-      <button class="fchip" data-v="HOLD5" aria-pressed="true">5% 대량보유</button>
+      <button class="fchip" data-v="ALL" aria-pressed="true">전체</button>
+      <button class="fchip" data-v="HOLD5" aria-pressed="false">5% 대량보유</button>
       <button class="fchip" data-v="INSIDER" aria-pressed="false">내부자(임원·주요주주)</button>
       <button class="fchip" data-v="BUYBACK" aria-pressed="false">자사주 취득</button>
       <button class="fchip" data-v="ORDER" aria-pressed="false">수주</button>
@@ -10475,7 +10476,7 @@ function topBuyer(row, sfx){
   document.addEventListener("click",e=>{if(e.target.closest(".nmh"))e.stopPropagation();},true);   // 머리글 정렬 클릭으로 새지 않게
 })();
 /* ══ 공시 동향(DART): 오늘의 종목 카드 + 종목상세 카드 공용 ══ */
-const DART_KIND_LB={HOLD5:"5% 대량보유",INSIDER:"내부자",BUYBACK:"자사주 취득",SELLBACK:"자사주 처분·해지",CANCEL:"주식 소각",SUPPLY:"공급 부담",TENDER:"공개매수",MAJOR:"최대주주 변경",ORDER:"수주",CAPEX:"증설·시설투자",STAKE:"지분 투자",BONUS:"무상증자·분할",MERGER:"합병·양수도",RISK:"악재 경고"};
+const DART_KIND_LB={ALL:"전체",HOLD5:"5% 대량보유",INSIDER:"내부자",BUYBACK:"자사주 취득",SELLBACK:"자사주 처분·해지",CANCEL:"주식 소각",SUPPLY:"공급 부담",TENDER:"공개매수",MAJOR:"최대주주 변경",ORDER:"수주",CAPEX:"증설·시설투자",STAKE:"지분 투자",BONUS:"무상증자·분할",MERGER:"합병·양수도",RISK:"악재 경고"};
 const DART_POS=["ORDER","CAPEX","STAKE","BONUS"];
 const DART_GRP={ORDER:["ORDER"],INV:["CAPEX","STAKE"],BONUS:["BONUS"],RISK:["RISK"]};
 function dartRatio(r){const d=r.detail||{};const v=d["매출대비%"]!=null?d["매출대비%"]:d["자기자본대비%"];return v==null?-1e9:+v;}
@@ -10532,9 +10533,15 @@ function dartRender(){
   const K=S.dart,body=$("#tdDartBody");if(!K||!K.rows)return;
   const since=+K.period===1?new Date(Date.now()+9*3600e3).toISOString().slice(0,10):dartDay(+K.period-1),rows=K.rows.filter(r=>r.rcept_dt>=since);   // 오늘 = 실제 오늘(KST) 접수분
   $("#tdDartSubWrap").style.display=K.kind==="HOLD5"?"":"none";
-  $("#tdDartSortWrap").style.display=(K.kind==="ORDER"||K.kind==="INV")?"":"none";
+  $("#tdDartSortWrap").style.display=(K.kind==="ORDER"||K.kind==="INV"||K.kind==="ALL")?"":"none";
   let html="",n=0,secList=null,secFn=null;
-  if(K.kind==="HOLD5"){
+  if(K.kind==="ALL"){
+    let a=rows.filter(r=>!(r.kind==="INSIDER"&&+r.shares_delta===0));   // 증감 주식수 없는 내부자 보고는 종류별 화면과 같이 뺌
+    if(K.sort==="amt")a=[...a].sort((x,y)=>(+y.amount||0)-(+x.amount||0));
+    else if(K.sort==="ratio")a=[...a].sort((x,y)=>dartRatio(y)-dartRatio(x));
+    const fn=r=>r.kind==="HOLD5"?dartHoldLine(r,true):r.kind==="INSIDER"?dartInsiderLine(r):dartEtcLine(r);
+    n=a.length;secList=a;secFn=fn;html=a.map(fn).join("");
+  }else if(K.kind==="HOLD5"){
     let a=rows.filter(r=>r.kind==="HOLD5");
     if(K.sub!=="all")a=a.filter(r=>K.sub==="기타"?!["운용사","연기금"].includes(r.filer_type):r.filer_type===K.sub);
     n=a.length;secList=a;secFn=r=>dartHoldLine(r,true);
@@ -10656,7 +10663,7 @@ async function mwInit(){
 }
 async function dartInit(){
   mwInit();
-  if(!S.dart)S.dart={rows:null,kind:"HOLD5",period:"7",sub:"운용사",sort:"date",bySector:true};
+  if(!S.dart)S.dart={rows:null,kind:"ALL",period:"7",sub:"운용사",sort:"date",bySector:true};
   const K=S.dart;
   if(!S._dartWired){
     S._dartWired=true;
