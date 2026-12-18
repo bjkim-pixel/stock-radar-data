@@ -139,6 +139,12 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: python 366_flow_rank_cache.py
+      # 2026-12-18: 오늘의 종목 스캔 표(20일선 돌파·최고거래대금·R/S Flip) 하루 한 번 미리 계산 → scan_daily
+      - name: Refresh scan_daily (스캔 표 캐시)
+        continue-on-error: true
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python 424_scan_cache.py
       - if: always()
         uses: ./.github/actions/publish-report
         with: { branch: sectorflow-report, file: sectorflow_report.md }
