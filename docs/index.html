@@ -1442,6 +1442,41 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 .mw-flow{font-size:13px;margin:2px 0 8px}.mw-flow b{color:var(--faint)}.mw-b{display:inline-block;font-size:10px;font-weight:700;border-radius:4px;padding:1px 6px;color:#fff;margin-right:2px}.mw-01{background:#d9a406}.mw-02{background:#e8761f}.mw-03{background:#d92d3a}.mw-so{background:#7a4fd6}.mw-st{background:#555}.mw-vi{background:#1d7fd8}.mw-sum{font-size:12px;margin:4px 0}.mw-t td,.mw-t th{padding:7px 6px;font-size:12px}.mw-r{cursor:pointer}.mw-x>td{background:var(--sur2,#f4f4f4);padding:8px 10px!important}.mw-fh{font-weight:700;font-size:12px;margin:2px 0 5px}.mw-ft{width:100%;font-size:12px;border-collapse:collapse}.mw-ft td,.mw-ft th{padding:3px 6px;text-align:left}.mw-crit{margin-top:10px;font-size:12px}.mw-ct p{margin:6px 0;line-height:1.55}
 .rv-ct td,.rv-ct th{white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere;vertical-align:top;padding:5px 4px}
 .psgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pssc{border:1px solid var(--line,#e3e3e3);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.6}.pslb{font-weight:700;margin-bottom:2px}.pstbl{font-size:12px}.pstbl td.warn{color:#b26b00}@media(max-width:560px){.psgrid{grid-template-columns:1fr}}
+/* 2026-12-18 주도 업종 거래대금 쏠림 카드 */
+.sg-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.sg-hd:first-of-type{margin-top:0}
+.sg-t{font-size:11px;font-weight:650;color:var(--ink-2)}
+.sg-hd .tl-tabs.per{margin:0 0 0 auto}
+.sg-bars{display:grid;gap:2px}
+.sg-bar{display:grid;grid-template-columns:84px minmax(0,1fr) 128px;align-items:center;gap:6px;font-size:10px;cursor:pointer;border-radius:4px;padding:1px 2px}
+.sg-bar:hover,.sg-bar.on{background:var(--surface-2)}
+.sg-bar .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
+.sg-bar .tr{position:relative;height:11px}
+.sg-bar .fl{display:block;height:100%;border-radius:2px}
+.sg-bar .one{position:absolute;top:-1px;bottom:-1px;border-left:1px dashed var(--ink-3)}
+.sg-bar .ot{position:absolute;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 1px var(--surface)}
+.sg-bar .vl{font-variant-numeric:tabular-nums;color:var(--ink-3);text-align:right;white-space:nowrap}
+.sg-bar .vl b{color:var(--ink)}
+.sg-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--s1);margin-right:4px;vertical-align:1px}
+.sg-dot.no{background:transparent;border:1px solid var(--axis);box-sizing:border-box}
+.sg-hm{display:flex;align-items:flex-start}
+.sg-hm>svg{flex:0 0 auto}
+.sg-sc{overflow-x:auto;flex:1 1 auto;min-width:0}
+#sgCard svg{display:block}
+#sgCard svg text{font-size:10px;fill:var(--ink-3)}
+#sgCard svg text.lb{fill:var(--ink-2)}
+#sgCard svg text.lb.on{fill:var(--ink);font-weight:700}
+#sgHeat:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.sg-leg{display:flex;flex-wrap:wrap;gap:3px 11px;font-size:10px;color:var(--ink-3);margin-top:5px;align-items:center}
+.sg-leg .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.sg-more{font-size:10px;padding:2px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink-2);cursor:pointer;margin-left:auto}
+#sgDet{margin-top:8px;background:var(--surface-2);border-radius:6px;padding:8px 10px;font-size:11px;min-height:56px}
+#sgDet .t{font-weight:650;margin-bottom:3px}
+#sgDet .k{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:1px 10px;font-variant-numeric:tabular-nums}
+#sgDet .k span{color:var(--ink-3);font-size:10px;margin-right:4px}
+#sgDet ol{margin:4px 0 0;padding-left:18px}
+#sgDet li{font-variant-numeric:tabular-nums}
+@media(max-width:520px){.sg-bar{grid-template-columns:72px minmax(0,1fr) 112px}}
 </style>
 </head>
 <body>
@@ -2531,6 +2566,19 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="legend" style="margin:6px 0 0"><span><i style="background:var(--accent,#2f6fed)"></i>위: 대형5(삼성전자·삼성전자우·삼성전기·SK하이닉스·SK스퀘어)</span><span><i style="background:var(--ink-3)"></i>아래: 나머지(코스피+코스닥 전체 − 대형5)</span></div>
     <div id="bigTbl"></div>
     <div class="note" style="margin-top:6px">전체 = 코스피 + 코스닥 시장 거래대금(지수 누적 거래대금). 비중 = 대형5 ÷ 전체. 대형5는 위 카드 "KOSPI 대형5 거래대금 비중"과 같은 5종목입니다.</div>
+  </div>
+  <div class="card" id="sgCard" style="margin-top:16px"><h3>주도 업종 거래대금 쏠림 <span class="r" id="sgSub">대형5 뺀 거래대금 비중 ÷ 평소 비중</span></h3>
+    <div class="sg-hd"><span class="sg-t" id="sgT1">오늘 평소 대비 배수 · 상위 10</span><div class="tl-tabs per" id="sgMode"><button data-m="1" class="on">5일 평균</button><button data-m="0">그날</button></div></div>
+    <div class="sg-bars" id="sgBars"><div class="load sk" style="height:150px"></div></div>
+    <div class="sg-leg"><span><i class="sg-dot"></i>내 종목 테마</span><span><i class="sg-dot no"></i>DB 업종</span><span>점선 = 평소(1배)</span><span id="sgOtLeg"><i class="sw" style="width:5px;height:5px;border-radius:50%;background:var(--ink)"></i>그날 배수</span></div>
+    <div class="sg-hd"><span class="sg-t">최근 60거래일 열지도</span><span class="faint" id="sgMlab" style="font-size:10px">칸 색 = 5일 평균 배수</span><button class="sg-more" id="sgMore" hidden>더보기</button></div>
+    <div class="sg-hm"><svg id="sgHl" aria-hidden="true"></svg><div class="sg-sc" id="sgHs"><svg id="sgHeat" tabindex="0" aria-label="테마·업종별 60거래일 배수 열지도"></svg></div></div>
+    <div class="sg-leg"><span><i class="sw" style="background:var(--surface-3)"></i>1배 이하</span><span><i class="sw" style="background:var(--s1)"></i>2배</span><span><i class="sw" style="background:var(--up)"></i>3배 이상</span><span><i class="sw" style="background:repeating-linear-gradient(45deg,var(--axis) 0 2px,transparent 2px 4px)"></i>자료 빠진 날</span></div>
+    <div id="sgDet" aria-live="polite"></div>
+    <div class="sg-hd"><span class="sg-t">시장 거래대금 구성 (100%)</span><span class="faint" style="font-size:10px">맨 아래 회색 = 대형5</span></div>
+    <div class="sg-sc" id="sgAs"><svg id="sgArea" aria-label="날짜별 시장 거래대금 구성 누적 면적"></svg></div>
+    <div class="sg-leg" id="sgAleg"></div>
+    <div class="note" style="margin-top:6px">배수 = 그 묶음의 비중 ÷ 평소 비중. 비중 = 묶음 거래대금 ÷ (코스피+코스닥 − 대형5), 평소 = 21~80거래일 전 평균. 묶음은 내 종목 테마 → DB 업종 순으로 한 종목을 한 곳에만 넣고, 평소 비중 0.3% 미만 업종은 뺐습니다. 열지도 칸을 누르면 그날 상위 3종목이 보입니다. 평일 19:30·23:30에 새로 계산합니다.</div>
   </div>
   <div class="card" id="hmCard" style="margin-top:16px"><h3>업종 히트맵
     <span class="r" id="hmSub">면적 = 시가총액 · 색 = 등락률 · 시총 1천억원 이상</span></h3>
@@ -6206,7 +6254,7 @@ function go(v,detailCode){
   if(v==="semi")semiOpen();
   if(v==="sw")loadSw().catch(e=>{console.error("국면 전략",e);});
   if(v==="pair"&&!S.pairLoaded){S.pairLoaded=true;loadPairSectors().catch(()=>{});}
-  if(v==="sector"&&!S.sectorTrendLoaded){S.sectorTrendLoaded=true;bigLoad(63);loadHeatmap();loadFlowSectorMap().catch(()=>{});loadFlowTimeline().catch(()=>{});loadSectorTrend().catch(()=>{});loadSectorCluster().catch(()=>{});}
+  if(v==="sector"&&!S.sectorTrendLoaded){S.sectorTrendLoaded=true;bigLoad(63);sgLoad().catch(()=>{});loadHeatmap();loadFlowSectorMap().catch(()=>{});loadFlowTimeline().catch(()=>{});loadSectorTrend().catch(()=>{});loadSectorCluster().catch(()=>{});}
   redraw(detailJustLoaded);
 }
 $("#dBack").onclick=()=>go(S.prevView||"proc");
@@ -7824,6 +7872,104 @@ function hmColor(c){
 }
 /* 대형5 vs 나머지 거래대금(코스피+코스닥 합계) — 위 대형5 · 아래 나머지 막대, 가운데가 날짜 축 */
 const BIG5=["005930","005935","009150","000660","402340"];
+/* 2026-12-18 주도 업종 거래대금 쏠림: DB 함수 get_sector_surge(60) 한 번 읽기(약 37KB, data_version 캐시로 자료가 바뀔 때만 다시 받음).
+   열지도 칸을 누르면 get_sector_surge_top(묶음, 날짜)으로 그날 상위 3종목만 따로 읽음. 계산은 DB(calc_sector_surge, 평일 19:30·23:30) */
+const SG={d:null,mode:1,g:0,i:-1,more:false,top:{},bound:false,scrolled:false,pal:null};
+async function sgLoad(){
+  let D=null;
+  try{D=await q("rpc/get_sector_surge","p_days=60");}catch(e){console.warn("sgLoad",e);}
+  if(!D||!Array.isArray(D.g)||!D.g.length||!Array.isArray(D.dates)){$("#sgBars").innerHTML='<div class="load">쏠림 자료가 아직 없습니다</div>';return;}
+  SG.d=D;SG.i=D.dates.length-1;SG.g=0;
+  $("#sgSub").textContent=`${+D.asof.slice(5,7)}월 ${+D.asof.slice(8)}일 기준 · 대형5 뺀 거래대금 비중 ÷ 평소 비중`;
+  sgBind();sgAll();
+}
+function sgPal(){
+  const h=v=>{const m=/^#?([0-9a-f]{6})$/i.exec(css(v));return m?[0,2,4].map(k=>parseInt(m[1].substr(k,2),16)):[200,200,200];};
+  const a=h("--surface-3"),b=h("--s1"),c=h("--up"),mx=(A,B,t)=>"rgb("+A.map((v,k)=>Math.round(v+(B[k]-v)*t)).join(",")+")";
+  SG.pal=[];for(let k=0;k<=30;k++){const x=k/10;SG.pal.push(x<=1?mx(a,a,0):x<=2?mx(a,b,x-1):x<3?mx(b,c,x-2):mx(c,c,0));}
+}
+const sgCol=x=>x==null?"transparent":SG.pal[Math.max(0,Math.min(30,Math.round(x*10)))];
+const sgMD=d=>`${+d.slice(5,7)}.${+d.slice(8)}`;
+function sgRows(){const n=SG.d.g.length;return SG.more?n:Math.min(16,n);}
+function sgAll(){if(!SG.d)return;sgPal();sgBars();sgHeat();sgArea();sgDet();}
+function sgBars(){
+  const D=SG.d,L=D.dates.length-1,m=SG.mode,o=m?0:1;
+  const ord=D.g.map((g,k)=>k).filter(k=>D.g[k].v[L]&&D.g[k].v[L][m]!=null).sort((a,b)=>D.g[b].v[L][m]-D.g[a].v[L][m]).slice(0,10);
+  const mx=Math.max(4,...ord.map(k=>Math.max(D.g[k].v[L][m],D.g[k].v[L][o]||0)))*1.04;
+  $("#sgBars").innerHTML=ord.map(k=>{const g=D.g[k],v=g.v[L],x=v[m],y=v[o];
+    return `<div class="sg-bar${k===SG.g?" on":""}" data-g="${k}" role="button" tabindex="0"><span class="nm" title="${escH(g.n)}"><i class="sg-dot${g.t?"":" no"}"></i>${escH(g.n)}</span><span class="tr"><span class="fl" style="width:${x/mx*100}%;background:${sgCol(x)}"></span><span class="one" style="left:${100/mx}%"></span>${y==null?"":`<span class="ot" style="left:${y/mx*100}%"></span>`}</span><span class="vl"><b>${N(x,1)}배</b> ${m?"그날":"5일"} ${N(y,1)} · ${N(v[2])}억</span></div>`;}).join("")||'<div class="load">오늘 자료가 없습니다</div>';
+  $("#sgOtLeg").lastChild.textContent=m?"그날 배수":"5일 평균 배수";
+}
+function sgHeat(){
+  const D=SG.d,n=D.dates.length,R=sgRows(),RH=17,T=2,B=16,LW=84,m=SG.mode,box=$("#sgHs");
+  const W=Math.max(n*8,box.clientWidth||0),cw=W/n,H=T+R*RH+B;
+  let l="",o="";
+  for(let r=0;r<R;r++){const g=D.g[r],y=T+r*RH;
+    l+=`<text class="lb${r===SG.g?" on":""}" x="${LW-6}" y="${y+RH/2+3.5}" text-anchor="end">${escH(g.n.length>8?g.n.slice(0,7)+"…":g.n)}</text>${g.t?`<circle cx="4" cy="${y+RH/2}" r="2.5" style="fill:var(--s1)"/>`:""}`;
+    g.v.forEach((v,i)=>{const x=i*cw;
+      o+=(D.day[i]&&D.day[i][3])||v[m]==null?`<rect x="${x+.5}" y="${y+.5}" width="${cw-1}" height="${RH-1}" fill="url(#sgHat)" data-g="${r}" data-i="${i}"/>`
+        :`<rect x="${x+.5}" y="${y+.5}" width="${cw-1}" height="${RH-1}" rx="1.5" fill="${sgCol(v[m])}" data-g="${r}" data-i="${i}"><title>${escH(g.n)} ${sgMD(D.dates[i])} ${N(v[m],1)}배</title></rect>`;});}
+  D.dates.forEach((d,i)=>{if(i%10===0||i===n-1)o+=`<text x="${i===n-1?W-1:i*cw+1}" y="${H-4}" text-anchor="${i===n-1?"end":"start"}">${sgMD(d)}</text>`;});
+  if(SG.g<R)o+=`<rect x="${SG.i*cw}" y="${T+SG.g*RH}" width="${cw}" height="${RH}" fill="none" style="stroke:var(--ink)" stroke-width="1.5" pointer-events="none"/>`;
+  const hl=$("#sgHl"),hs=$("#sgHeat");
+  hl.setAttribute("viewBox",`0 0 ${LW} ${H}`);hl.style.width=LW+"px";hl.style.height=H+"px";hl.innerHTML=l;
+  hs.setAttribute("viewBox",`0 0 ${W} ${H}`);hs.style.width=W+"px";hs.style.height=H+"px";
+  hs.innerHTML=`<defs><pattern id="sgHat" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" style="fill:var(--surface)"/><rect width="1.5" height="4" style="fill:var(--axis)"/></pattern></defs>`+o;
+  const mb=$("#sgMore");mb.hidden=D.g.length<=16;mb.textContent=SG.more?"접기":`더보기 (${D.g.length}묶음)`;
+  if(!SG.scrolled&&box.scrollWidth>box.clientWidth){box.scrollLeft=box.scrollWidth;SG.scrolled=true;}
+}
+async function sgDet(){
+  const D=SG.d,g=D.g[SG.g],i=SG.i,v=g.v[i],day=D.day[i],dt=D.dates[i],gap=!!day[3],ex=day[0]-day[1];
+  const sh=!gap&&ex>0?v[2]/ex*100:null,bs=sh!=null&&v[0]?sh/v[0]:null;
+  $("#sgDet").innerHTML=`<div class="t"><i class="sg-dot${g.t?"":" no"}"></i>${escH(g.n)} · ${+dt.slice(5,7)}월 ${+dt.slice(8)}일${gap?' <span class="faint">(자료 빠진 날)</span>':""}</div>
+    <div class="k"><div><span>거래대금</span>${N(v[2])}억</div><div><span>비중</span>${sh==null?"–":N(sh,1)+"%"}</div><div><span>평소 비중</span>${bs==null?"–":N(bs,2)+"%"}</div><div><span>그날 배수</span>${v[0]==null?"–":N(v[0],1)+"배"}</div><div><span>5일 평균</span>${v[1]==null?"–":N(v[1],1)+"배"}</div></div>
+    <div id="sgTop" class="faint" style="margin-top:4px">상위 종목 읽는 중…</div>`;
+  const key=g.n+"|"+dt;let t=SG.top[key];
+  if(!t){try{t=await q("rpc/get_sector_surge_top",`p_grp=${encodeURIComponent(g.n)}&p_date=${dt}`);SG.top[key]=t;}catch(e){t=null;}}
+  if(SG.d.g[SG.g]!==g||SG.i!==i)return;   // 그새 다른 칸을 누름
+  const el=$("#sgTop");if(!el)return;
+  const known=new Set((S.codes||[]).map(c=>c.code)),a=(t||[]).filter(x=>x&&x[2]>0);
+  el.className="";
+  el.innerHTML=a.length?`<ol>${a.map(x=>`<li>${known.has(x[0])?`<a class="lk" data-code="${escH(x[0])}">${escH(x[1])}</a>`:escH(x[1])} ${N(x[2])}억</li>`).join("")}</ol>`:'<span class="faint">상위 종목 자료가 없습니다</span>';
+}
+function sgArea(){
+  const D=SG.d,n=D.dates.length,box=$("#sgAs"),L=30,R=8,T=6,B=16,H=170,W=Math.max(n*8+L+R,box.clientWidth||0),cw=(W-L-R)/(n-1);
+  const C=["--up","--s1","--s3","--s2","--accent"],pick=D.g.slice(0,5);
+  const amt=(g,i)=>(g.v[i]&&g.v[i][2])||0;
+  const layers=[{n:"대형5",c:"var(--axis)",f:i=>D.day[i][1]}]
+    .concat(pick.map((g,k)=>({n:g.n,c:`var(${C[k]})`,f:i=>amt(g,i)})))
+    .concat([{n:"나머지",c:"var(--surface-3)",f:i=>Math.max(0,D.day[i][0]-D.day[i][1]-pick.reduce((s,g)=>s+amt(g,i),0))}]);
+  const y=p=>T+(H-T-B)*(1-p),x=i=>L+i*cw;let base=new Array(n).fill(0),o="";
+  [0,.25,.5,.75,1].forEach(p=>o+=`<line x1="${L}" x2="${W-R}" y1="${y(p)}" y2="${y(p)}" style="stroke:var(--grid)"/><text x="${L-4}" y="${y(p)+3}" text-anchor="end">${p*100}%</text>`);
+  layers.forEach(ly=>{const top=base.map((b,i)=>b+(D.day[i][0]>0?ly.f(i)/D.day[i][0]:0));
+    o+=`<path d="M${top.map((t,i)=>x(i).toFixed(1)+","+y(t).toFixed(1)).join("L")}L${base.map((b,i)=>x(i).toFixed(1)+","+y(b).toFixed(1)).reverse().join("L")}Z" style="fill:${ly.c};stroke:var(--surface)" stroke-width=".5"/>`;base=top;});
+  D.day.forEach((d,i)=>{if(d[3])o+=`<rect x="${x(i)-cw/2}" y="${T}" width="${cw}" height="${H-T-B}" fill="url(#sgHat2)"/>`;});
+  D.dates.forEach((d,i)=>{if(i%10===0||i===n-1)o+=`<text x="${x(i)}" y="${H-4}" text-anchor="${i===n-1?"end":"middle"}">${sgMD(d)}</text>`;});
+  o+=`<line x1="${x(SG.i)}" x2="${x(SG.i)}" y1="${T}" y2="${H-B}" style="stroke:var(--ink)"/>`;
+  const s=$("#sgArea");s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.width=W+"px";s.style.height=H+"px";
+  s.innerHTML=`<defs><pattern id="sgHat2" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.5" height="4" style="fill:var(--ink-3)"/></pattern></defs>`+o;
+  s._g={L,cw,W,n};
+  const i=SG.i,tot=D.day[i][0];
+  $("#sgAleg").innerHTML=layers.map(ly=>`<span><i class="sw" style="background:${ly.c}"></i>${escH(ly.n)} ${tot>0?N(ly.f(i)/tot*100,1):"–"}%</span>`).join("")+`<span>(${sgMD(D.dates[i])})</span>`;
+  if(!box._sc&&box.scrollWidth>box.clientWidth){box.scrollLeft=box.scrollWidth;box._sc=1;}
+}
+function sgBind(){
+  if(SG.bound)return;SG.bound=true;
+  const pickG=k=>{SG.g=k;if(k>=sgRows())SG.more=true;sgAll();};
+  $("#sgMode").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;SG.mode=+b.dataset.m;
+    $$("#sgMode button").forEach(x=>x.classList.toggle("on",x===b));$("#sgMlab").textContent=SG.mode?"칸 색 = 5일 평균 배수":"칸 색 = 그날 배수";sgAll();});
+  $("#sgBars").addEventListener("click",e=>{const b=e.target.closest(".sg-bar");if(b)pickG(+b.dataset.g);});
+  $("#sgBars").addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const b=e.target.closest(".sg-bar");if(b){e.preventDefault();pickG(+b.dataset.g);}});
+  $("#sgHeat").addEventListener("click",e=>{const r=e.target.closest("rect[data-g]");if(r){SG.g=+r.dataset.g;SG.i=+r.dataset.i;sgAll();}});
+  $("#sgHeat").addEventListener("keydown",e=>{const k={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];if(!k)return;e.preventDefault();
+    SG.g=Math.max(0,Math.min(sgRows()-1,SG.g+k[0]));SG.i=Math.max(0,Math.min(SG.d.dates.length-1,SG.i+k[1]));sgAll();});
+  $("#sgMore").addEventListener("click",()=>{SG.more=!SG.more;if(!SG.more&&SG.g>=16)SG.g=0;sgAll();});
+  $("#sgArea").addEventListener("click",e=>{const s=e.currentTarget,G=s._g;if(!G)return;const r=s.getBoundingClientRect(),px=(e.clientX-r.left)*G.W/r.width;
+    SG.i=Math.max(0,Math.min(G.n-1,Math.round((px-G.L)/G.cw)));sgAll();});
+  $("#sgDet").addEventListener("click",e=>{const a=e.target.closest("a.lk[data-code]");if(a)go("detail",a.dataset.code);});
+  if(typeof ResizeObserver==="function"){let w=0;new ResizeObserver(en=>{const nw=Math.round(en[0].contentRect.width);if(nw&&nw!==w){w=nw;if(SG.d){sgHeat();sgArea();}}}).observe($("#sgCard"));}
+  new MutationObserver(()=>sgAll()).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+}
 async function bigLoad(n){
   n=n||63;const box=$("#bigChart");if(!box)return;
   try{
