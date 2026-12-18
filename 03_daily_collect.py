@@ -316,10 +316,11 @@ def fetch_investor(token, code, date_str, retries=2):
     if not rows:
         return None
     # 첫 행이 기준일. 혹시 어긋나면 날짜가 일치하는 행을 찾습니다.
-    if str(rows[0].get("stck_bsop_date", "")).strip() == date_str:
-        return rows[0]
-    for r0 in rows:
+    # 2026-12-18: 종가를 이 응답에서 쓰므로 전일 종가(_prev_clpr)도 붙여 둡니다.
+    for i, r0 in enumerate(rows):
         if str(r0.get("stck_bsop_date", "")).strip() == date_str:
+            if i + 1 < len(rows):
+                r0["_prev_clpr"] = rows[i + 1].get("stck_clpr")
             return r0
     return None
 
@@ -484,17 +485,40 @@ def collect_stock(token, code):
         mktcap_man = safe_int(pick(pi, "hts_avls"))
         market_cap = mktcap_man * 100_000_000   # 억원 → 원
 
-        price_row = (
-            TARGET_DATE_ISO, code,
+        # 2026-12-18: 장 마감 뒤 inquire-price의 stck_prpr는 시간외 거래가
+        # 섞인 현재가라 공식 종가와 다릅니다(2026-09-22~12-17 약 1.48만 행 어긋남).
+        # 장중 스냅샷이 아니면 일별 투자자 응답(inv)의 일봉(stck_clpr·OHLC·
+        # 거래량·거래대금)을 씁니다. 04_backfill과 같은 출처라 공식 종가와 맞고,
+        # API 호출도 늘지 않습니다. inv에 그날 행이 없을 때만 예전 방식으로.
+        ohlcv = (
             safe_int(pick(pi, "stck_oprc")),
             safe_int(pick(pi, "stck_hgpr")),
             safe_int(pick(pi, "stck_lwpr")),
             safe_int(pick(pi, "stck_prpr", "stck_clpr")),
             safe_int(pick(pi, "acml_vol")),
             safe_int(pick(pi, "acml_tr_pbmn")),
+        )
+        chg = safe_float(pick(pi, "prdy_ctrt"))
+        inv_close = safe_int(pick(inv, "stck_clpr")) if inv else 0
+        if not PARTIAL and inv_close > 0:
+            ohlcv = (
+                safe_int(pick(inv, "stck_oprc")),
+                safe_int(pick(inv, "stck_hgpr")),
+                safe_int(pick(inv, "stck_lwpr")),
+                inv_close,
+                safe_int(pick(inv, "acml_vol")),
+                safe_int(pick(inv, "acml_tr_pbmn")),   # 이 필드만 '원' 단위
+            )
+            prev_close = safe_int(inv.get("_prev_clpr"))
+            if prev_close > 0:
+                chg = round((inv_close - prev_close) / prev_close * 100, 4)
+
+        price_row = (
+            TARGET_DATE_ISO, code,
+            *ohlcv,
             market_cap,
             safe_int(pick(pi, "lstn_stcn")),
-            safe_float(pick(pi, "prdy_ctrt")),
+            chg,
             "KIS",
             PARTIAL,
         ) if (pi and not NO_PRICE) else None
