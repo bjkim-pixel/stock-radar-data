@@ -10540,7 +10540,11 @@ function dartRender(){
     if(K.sort==="amt")a=[...a].sort((x,y)=>(+y.amount||0)-(+x.amount||0));
     else if(K.sort==="ratio")a=[...a].sort((x,y)=>dartRatio(y)-dartRatio(x));
     const fn=r=>r.kind==="HOLD5"?dartHoldLine(r,true):r.kind==="INSIDER"?dartInsiderLine(r):dartEtcLine(r);
-    n=a.length;secList=a;secFn=fn;html=a.map(fn).join("");
+    n=a.length;   // 5% 대량보유가 맨 위 · 나머지 공시는 그 아래
+    const hold=a.filter(r=>r.kind==="HOLD5"),oth=a.filter(r=>r.kind!=="HOLD5");
+    const blk=(L,t)=>L.length?`<div style="margin:10px 0 4px"><b>${t}</b> <span class="faint">${L.length}건</span></div>`+(K.bySector?dartSecHtml(L,fn,K.sort):L.map(fn).join("")):"";
+    if(K.bySector&&!S.flowRaw){loadFlowRawData().then(()=>dartRender()).catch(()=>{});}
+    html=blk(hold,"5% 대량보유")+blk(oth,"그 밖의 공시");
   }else if(K.kind==="HOLD5"){
     let a=rows.filter(r=>r.kind==="HOLD5");
     if(K.sub!=="all")a=a.filter(r=>K.sub==="기타"?!["운용사","연기금"].includes(r.filer_type):r.filer_type===K.sub);
