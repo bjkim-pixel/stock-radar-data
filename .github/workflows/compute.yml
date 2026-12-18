@@ -36,6 +36,11 @@ on:
         type: boolean
         required: false
         default: false
+      no_portfolio:
+        description: '지표·신호만 다시 계산하고 가상매매(포트폴리오)는 건너뜀 — 과거 시세를 고친 뒤 재계산용'
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   compute:
@@ -105,6 +110,7 @@ jobs:
             END="${{ github.event.inputs.end_date }}"
             FLAG=""
             if [ "${{ github.event.inputs.portfolio_only }}" = "true" ]; then FLAG="--portfolio-only"; fi
+            if [ "${{ github.event.inputs.no_portfolio }}" = "true" ]; then FLAG="$FLAG --no-portfolio"; fi
             if [ -z "$START" ]; then
               python 05_compute.py $FLAG
             elif [ -z "$END" ]; then
