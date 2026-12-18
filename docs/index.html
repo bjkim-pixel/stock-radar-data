@@ -412,6 +412,8 @@ select,input[type=date],input[type=number],input[type=text]{width:100%;backgroun
 .ss-hist rect.bd{cursor:pointer}.ss-hist rect.bd:hover{opacity:1!important}
 .ss-hinfo{font-size:12px;padding:4px 6px;min-height:22px;color:var(--ink-2)}
 .ss-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--ink-3);padding:2px 6px}.ss-lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.ss-sh{grid-template-columns:repeat(4,minmax(0,1fr))}.ss-mc2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:760px){.ss-sh{grid-template-columns:1fr 1fr}.ss-mc2{grid-template-columns:1fr}}   /* 2026-12-18 시장 사계 '가상 추적' 칸 */
 .ss-ck{display:grid;gap:4px}.ss-ck div{display:flex;gap:8px;align-items:baseline;font-size:12px;padding:5px 8px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface)}
 .ss-ck b{flex:0 0 auto;font-size:11px;border-radius:4px;padding:0 6px}.ss-ck .on b{background:var(--good);color:#fff}.ss-ck .off b{background:var(--surface-3);color:var(--ink-3)}
 .ss-ck .t{flex:1 1 auto}.ss-ck .v{color:var(--ink-3);font-size:11px;text-align:right}
@@ -9186,6 +9188,48 @@ function ssLine(wk,S,o={}){
   if(o.band)g+=o.band(X,B+6,14);
   return `<svg viewBox="0 0 ${W} ${Hh}">${g}</svg>`;
 }
+/* ── 시장 사계 탭: 가상 추적 · KODEX 200 (2026-12-18 bj 승인 배포) ──
+   season_shadow(calc_season_shadow가 토 10:30·일 09:30 다시 계산)를 읽어 그림. 주문 없음.
+   시험값은 이미 불러온 season_log의 주간 코스피로 같은 규칙(직전 주 국면이 역금융이면 현금, 전환 때 0.2%)을 브라우저에서 계산. 추가 조회 없음. */
+function ssShadowBt(rows){
+  const W=[rows[0].week],E=[1],H=[1];let eq=1,h=1,pk=1,pkh=1,md=0,mdh=0,prev=null,sw=0;
+  for(let i=1;i<rows.length;i++){
+    const k0=rows[i-1].inputs&&rows[i-1].inputs.kospi,k1=rows[i].inputs&&rows[i].inputs.kospi;
+    if(!k0||!k1){W.push(rows[i].week);E.push(eq);H.push(h);continue;}
+    const pos=rows[i-1].phase==="역금융"?0:1,r=k1/k0-1,c=(prev==null?pos===1:pos!==prev)?.002:0;
+    if(prev!=null&&pos!==prev)sw++;
+    eq*=1+pos*r-c;h*=1+r;prev=pos;pk=Math.max(pk,eq);pkh=Math.max(pkh,h);md=Math.min(md,eq/pk-1);mdh=Math.min(mdh,h/pkh-1);
+    W.push(rows[i].week);E.push(eq);H.push(h);
+  }
+  const y=(rows.length-1)/52.18,cg=v=>(Math.pow(v,1/y)-1)*100;
+  return {W,E,H,cg:cg(eq),cgh:cg(h),md:md*100,mdh:mdh*100,sw:sw/y,y};
+}
+function ssShadow(rows,sh){
+  const bt=ssShadowBt(rows),f=v=>v==null?null:v*100;
+  if(sh===null)return `<div class="ss-h">가상 추적 · KODEX 200</div><div class="note">가상 추적 자료를 불러오지 못했습니다. 로그인했는지 확인해 주세요(주인만 볼 수 있는 자료).</div>`;
+  const cur=sh&&sh.at(-1);
+  let h=`<div class="ss-h">가상 추적 · KODEX 200 <small>주문 없는 기록 · 역금융장세만 현금, 나머지는 KODEX 200 100% · 토 10:30 계산</small></div>`;
+  if(cur){
+    const pre=new Date(new Date(sh[0].week).getTime()-7*864e5).toISOString().slice(0,10);
+    const cum=(cur.eq-1)*100,hc=(cur.hold_eq-1)*100,md=cur.mode==="현금";
+    h+=`<div class="ss-now ss-sh">
+      <div class="ss-box"><div class="k">이번 주 판단 · ${cur.week} 주${cur.partial?" (주중)":""}</div><div class="v" style="color:${md?SS_PH.역금융.c:"var(--s2)"}">${cur.mode}</div><div class="s">근거: ${cur.phase_week} 주 ${escH(cur.phase||"–")}장세</div></div>
+      <div class="ss-box"><div class="k">다음 주 판단</div><div class="v">${escH(cur.next_mode||"–")}</div><div class="s">${cur.next_mode&&cur.next_mode!==cur.mode?"바뀜 · 전환 비용 0.2%":"그대로"} · 토 08:00 사계 판정 기준</div></div>
+      <div class="ss-box"><div class="k">이번 주 수익</div><div class="v"><span class="${sgn(cur.ret)}">${pm(f(cur.ret),2)}%</span></div><div class="s">KODEX 200 <span class="${sgn(cur.etf_ret)}">${pm(f(cur.etf_ret),2)}%</span> · ${cur.last_date} 종가</div></div>
+      <div class="ss-box"><div class="k">누적 · ${sh[0].week} 주부터</div><div class="v"><span class="${sgn(cum)}">${pm(cum,1)}%</span></div><div class="s">그냥 보유 <span class="${sgn(hc)}">${pm(hc,1)}%</span> · 차이 ${pm(cum-hc,1)}%p</div></div>
+    </div>`;
+    const W=[pre,...sh.map(r=>r.week)];
+    h+=`<div class="ss-mc ss-mc2">
+      <div><div class="ss-cap">실제 기록 <span>KODEX 200 · ${sh.length}주 · 시작 1.00</span></div>${ssLine(W,[{v:[1,...sh.map(r=>+r.hold_eq)],c:"var(--ink-3)",w:1.2},{v:[1,...sh.map(r=>+r.eq)],c:"var(--accent)",w:1.8}],{fmt:v=>N(v,2)})}</div>
+      <div><div class="ss-cap">시험값 <span>2020년부터 같은 규칙을 코스피 지수에 적용 · 연 ${pm(bt.cg,1)}% · 최대 낙폭 ${N(bt.md,1)}% · 그냥 보유 연 ${pm(bt.cgh,1)}% · ${N(bt.mdh,1)}%</span></div>${ssLine(bt.W,[{v:bt.H,c:"var(--ink-3)",dash:"4 3",w:1.2},{v:bt.E,c:"var(--accent)",dash:"4 3",w:1.6}],{fmt:v=>N(v,1)})}</div>
+    </div>
+    <div class="ss-lg"><span><i style="background:var(--accent)"></i>가상 추적(실선 실제 · 점선 시험값)</span><span><i style="background:var(--ink-3)"></i>그냥 보유</span></div>`;
+    const L=sh.slice(-8).reverse();
+    h+=`<div class="tw" style="overflow-x:auto;margin-top:6px"><table class="ss-st"><thead><tr><th>주</th><th>근거 국면</th><th>판단</th><th>KODEX 200</th><th>가상 수익</th><th>비용</th><th>가상 누적</th><th>보유 누적</th></tr></thead><tbody>${L.map(r=>`<tr><td>${r.week}${r.partial?" (주중)":""}</td><td>${escH(r.phase||"–")}</td><td>${r.mode}</td><td class="${sgn(r.etf_ret)}">${pm(f(r.etf_ret),2)}%</td><td class="${sgn(r.ret)}">${pm(f(r.ret),2)}%</td><td>${+r.cost?N(r.cost*100,1)+"%":"–"}</td><td class="${sgn(r.eq-1)}">${pm((r.eq-1)*100,1)}%</td><td class="${sgn(r.hold_eq-1)}">${pm((r.hold_eq-1)*100,1)}%</td></tr>`).join("")}</tbody></table></div>`;
+  }else h+=`<div class="note">가상 추적 기록이 아직 없습니다. 첫 계산은 2026-12-19 토 10:30입니다.</div>`;
+  h+=`<p class="note">실제 주문이 아닌 기록입니다. 배당은 넣지 않았고, 판단이 바뀌는 주에 거래 비용 0.2%를 뺍니다. 시험값은 국면 기록을 나중에 한꺼번에 계산한 값이라 실제로 그때 판단했을 때보다 좋게 나올 수 있는 참고치입니다. 2020년 이후는 큰 상승장이 들어 있어 성적이 높게 나옵니다. 2011년부터 16년 시험에서는 연 7.3%(그냥 보유 5.9%)였습니다.</p>`;
+  return h;
+}
 function ssSegs(rows){const sg=[];rows.forEach((r,i)=>{if(sg.length&&sg.at(-1).ph===r.phase)sg.at(-1).e=i;else sg.push({ph:r.phase,s:i,e:i});});return sg;}
 function ssCheck(r,rows){
   const i=r.inputs||{},bull=i.kospi>i.ma20,str=ssStrong(i),b3=rows.slice(-13).some(x=>x.egg_orig==="B3"),ap=`거래대금 1년 위치 ${ssF(i.amt_pos52*100,0)}%`;
@@ -9271,6 +9315,12 @@ function ssTheory(cur){
   <p class="note">우라가미 구니오 『주식시장 흐름 읽는 법』(1990)과 앙드레 코스톨라니의 달걀을 사이트 자료로 옮긴 참고 지표입니다. 매매 권유가 아니며, 국면 이름은 지나고 나서 바뀔 수 있습니다. 2020년부터 외부 사계 표와 같은 달은 84개월 중 59개월(70%)이었습니다.</p>
   </div></details>`;
 }
+async function ssShLoad(){   /* 2026-12-18 가상 추적(season_shadow) — 1년 52줄, 주인만 읽음 */
+  if(S.gm.ssh!==undefined)return S.gm.ssh;
+  const r=await q("season_shadow","select=week,phase_week,phase,mode,etf_ret,cost,ret,eq,hold_eq,last_date,partial,next_mode&order=week.asc").catch(()=>null);
+  S.gm.ssh=r?r.map(x=>({...x,week:String(x.week).slice(0,10)})):null;
+  return S.gm.ssh;
+}
 async function ssLoad(){
   if(S.gm.ss)return S.gm.ss;
   const r=await q("season_log","select=week,phase,confirmed,confidence,egg_orig,egg_rate,inputs&order=week.asc").catch(()=>null);
@@ -9290,10 +9340,10 @@ async function loadBuffett(){
 async function loadSeasons(){
   const host=$("#gmBody");
   if(!S.gm.ss)host.innerHTML='<div class="note">불러오는 중…</div>';
-  const rows=await ssLoad();
+  const [rows,ssh]=await Promise.all([ssLoad(),ssShLoad()]);
   if(S.gm.tab!=="SS")return;
   if(!rows){host.innerHTML='<div class="note">사계 판정 자료가 없습니다. 로그인했는지 확인해 주세요(주인만 볼 수 있는 자료).</div>';return;}
-  host.innerHTML=renderSeasons(rows);
+  host.innerHTML=renderSeasons(rows,ssh);
   const hs=$("#ssHist"),inf=$("#ssHinfo");
   if(hs&&inf)hs.addEventListener("click",e=>{const b=e.target.closest("rect.bd");if(b)inf.innerHTML=b.dataset.t;});
   host.onclick=e=>{const a=e.target.closest("a.lk[data-code]");if(a&&typeof go==="function")go("detail",a.dataset.code);};
@@ -9303,7 +9353,7 @@ async function loadSeasons(){
   if(S.gm.tab!=="SS")return;
   ssSecFill(cur,res);
 }
-function renderSeasons(rows){
+function renderSeasons(rows,ssh){
   const cur=rows.at(-1),i=cur.inputs||{},m=SS_PH[cur.phase]||{},er=ssEr(cur.egg_rate),erM=SS_ER[er.pos]||[];
   $("#gmAsOf").textContent=`판정 ${cur.week} 주 · 수출 ${i.exp_month||"–"} 기준 · 2020년부터 ${rows.length}주`;
   const raw=i.raw&&i.raw!==cur.phase?` · 이번 주 즉시 판정은 ${i.raw}(전환 신호)`:"";
@@ -9314,6 +9364,7 @@ function renderSeasons(rows){
     <div class="ss-box"><div class="k">금리 달걀</div><div class="v">${escH(er.pos||"–")}${er.mv?` <span style="font-size:13px">→ ${ssNextEr(er.pos)}</span>`:""}</div><div class="s">${erM[1]||""}${er.mv?" · 10년물이 반대로 꺾여 다음 칸으로 가는 중":""}</div></div>
     <div class="ss-box"><div class="k">원조 달걀</div><div class="v">${escH(cur.egg_orig||"–")}</div><div class="s">${SS_EOL[cur.egg_orig]||""} · 거래대금 1년 위치 ${ssF(i.amt_pos52*100,0)}%</div></div>
   </div>`;
+  h+=ssShadow(rows,ssh);
   h+=ssGuide(cur);
   h+=ssCheck(cur,rows);
   h+=`<div class="ss-h">이번 국면 업종 성적 <small id="ssSecNote">사이트 종목 시세로 계산 중…</small></div><div id="ssSec" class="ss-box"><div class="note">불러오는 중…</div></div>`;
