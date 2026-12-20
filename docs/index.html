@@ -1492,6 +1492,13 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 .sg-date button:disabled{opacity:.4;cursor:default}
 .sg-date input{font-size:12px;padding:2px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-family:inherit}
 #sgDnote{font-size:10px}
+.sg-date input{width:auto;flex:0 1 150px;min-width:0}
+.sg-mt{font-size:10px;color:var(--ink-3);margin:2px 0 3px}
+.sg-mem{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr));gap:1px 8px;font-size:10.5px;font-variant-numeric:tabular-nums}
+.sg-mem>span{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-mem>span.nm{text-align:left}
+.sg-mem>span:nth-child(-n+5){color:var(--ink-3);font-size:10px}
+#sgHl text[data-g]{cursor:pointer}
 </style>
 </head>
 <body>
@@ -7914,8 +7921,8 @@ function hmColor(c){
 const BIG5=["005930","005935","009150","000660","402340"];
 /* 2026-12-18 주도 업종 거래대금 쏠림 + 2026-12-20 시총 대비 회전율: DB 함수 get_sector_surge(60) 한 번 읽기(약 70KB, data_version 캐시로 자료가 바뀔 때만 다시 받음).
    지표 전환: 0 = 평소 대비 거래대금 비중(대형5 뺀 비중 ÷ 21~80일 전 평균), 1 = 시총 대비 회전율((거래대금 비중 ÷ 시총 비중) ÷ 21~250일 전 평균).
-   열지도 칸을 누르면 get_sector_surge_top(묶음, 날짜)으로 그날 상위 3종목만 따로 읽음. 계산은 DB(calc_sector_surge, 평일 19:30·23:30) */
-const SG={d:null,latest:null,k:1,mode:1,g:0,i:-1,more:false,top:{},bound:false,pal:null,ord:[],busy:false};
+   업종 이름·열지도 칸을 누르면 get_sector_members(묶음, 날짜)로 그날 구성 종목을 따로 읽음. 계산은 DB(calc_sector_surge, 평일 19:30·23:30) */
+const SG={d:null,latest:null,full:null,k:1,mode:1,g:0,i:-1,more:false,mem:{},memAll:false,bound:false,pal:null,ord:[],busy:false};
 /* DB v 글자 → 칸 배열 [그날 배수, 5일 배수, 거래대금(억), 거래대금 비중 5일(%), 시총 비중(%), 회전율 배수, 평소 대비, 거래대금 비중 20일 변화, 시총 비중 20일 변화] */
 function sgParse(D){
   const f=t=>t===""||t==null?null:+t;
@@ -7931,38 +7938,46 @@ async function sgLoad(){
   SG.d=SG.latest=sgParse(JSON.parse(JSON.stringify(D)));SG.i=D.dates.length-1;SG.g=-1;
   sgBind();sgAll();
 }
-/* 2026-12-20 날짜 고르기: 지금 받은 60거래일 안이면 다시 받지 않고, 그 밖이면 그 날짜까지 60거래일을 get_sector_surge(60, p_end)로 받음(약 70KB, 주소별 캐시) */
-const sgAddDays=(d,n)=>{const t=new Date(d+"T00:00:00Z");t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10);};
-async function sgGo(dt,end){
-  if(!SG.d||!dt||SG.busy)return;
-  const L=SG.latest,first=L.first||L.dates[0];
-  if(dt<first)dt=first;if(dt>L.asof)dt=L.asof;
-  const pick=D=>{let k=-1;D.dates.forEach((x,j)=>{if(x<=dt)k=j;});return k;};
-  let D=null;
-  if(dt>=SG.d.dates[0]&&dt<=SG.d.asof)D=SG.d;
-  else if(dt>=L.dates[0])D=L;
-  else{
-    const e=end?(end<L.dates[0]?end:sgAddDays(L.dates[0],-1)):dt;
-    SG.busy=true;$("#sgDnote").textContent="그 시기 자료 받는 중…";
-    try{const R=await q("rpc/get_sector_surge",`p_days=60&p_end=${e}`);if(R&&Array.isArray(R.g)&&R.g.length&&Array.isArray(R.dates))D=sgParse(R);}catch(err){console.warn("sgGo",err);}
-    SG.busy=false;
-    if(!D){$("#sgDnote").textContent="그 시기 자료를 받지 못했어요";return;}
-    D.first=D.first||first;
+/* 2026-12-20 날짜 고르기: 날짜를 처음 옮길 때 2025-09-01부터 전체를 get_sector_surge(400)로 한 번 받아 두고(약 350KB, data_version 캐시),
+   고른 날짜로 끝나는 60거래일을 잘라 순위 막대·열지도·업종 상세·사분면·누적 차트를 모두 그 날짜에 맞춤. 그 뒤로는 다시 받지 않음 */
+const SGW=60;
+async function sgFull(){
+  if(SG.full)return SG.full;
+  if(SG.busy)return null;SG.busy=true;$("#sgDnote").textContent="지난 자료 받는 중…";
+  let F=null;
+  try{const R=await q("rpc/get_sector_surge","p_days=400");if(R&&Array.isArray(R.g)&&R.g.length&&Array.isArray(R.dates))F=sgParse(R);}catch(e){console.warn("sgFull",e);}
+  SG.busy=false;
+  if(!F){$("#sgDnote").textContent="지난 자료를 받지 못했어요";return null;}
+  SG.full=F;return F;
+}
+function sgWin(F,e){
+  const s=Math.max(0,e-SGW+1);
+  return {asof:F.dates[e],first:F.dates[0],latest:F.asof,prev:s>0?F.dates[s-1]:null,next:e<F.dates.length-1?F.dates[e+1]:null,
+    dates:F.dates.slice(s,e+1),day:F.day.slice(s,e+1),g:F.g.map(g=>({n:g.n,t:g.t,b:g.b,k:g.k,v:g.v.slice(s,e+1)}))};
+}
+async function sgGo(dt){
+  if(!SG.d||!dt)return;
+  const L=SG.latest;let D=L;
+  if(dt<L.asof){
+    const F=await sgFull();if(!F)return;
+    if(dt<F.dates[0])dt=F.dates[0];
+    let e=-1;F.dates.forEach((x,j)=>{if(x<=dt)e=j;});if(e<0)return;
+    D=F.dates[e]===L.asof?L:sgWin(F,e);
   }
-  const j=pick(D);if(j<0)return;
   const gn=SG.g>=0&&SG.d.g[SG.g]?SG.d.g[SG.g].n:null;
-  if(D!==SG.d){SG.d=D;const k=gn?D.g.findIndex(x=>x.n===gn):-1;SG.g=k;$("#sgHs")._sc=0;$("#sgDs")._sc=0;$("#sgAs")._sc=0;}
-  SG.i=j;sgAll();
+  SG.d=D;SG.g=gn?D.g.findIndex(x=>x.n===gn):-1;SG.i=D.dates.length-1;
+  ["#sgHs","#sgDs","#sgAs"].forEach(k=>{const b=$(k);if(b)b._sc=0;});
+  sgAll();
 }
 function sgDateUI(){
   const D=SG.d,L=SG.latest,dt=D.dates[SG.i],inp=$("#sgDate");
   inp.min=L.first||L.dates[0];inp.max=L.asof;inp.value=dt;
-  $("#sgPrev").disabled=SG.i===0&&!D.prev;
+  $("#sgPrev").disabled=SG.i===0&&!D.prev;   // 막대·칸은 고른 날짜(SG.i), 열지도 창은 날짜 칸·◀▶로 옮김
   const atEnd=D===L&&SG.i===D.dates.length-1;
   $("#sgNext").disabled=atEnd;$("#sgLatest").disabled=atEnd;
   const n=SG.d.g.filter(g=>sgVal(g,SG.i)!=null).length;
   $("#sgDnote").textContent=n?"":(SG.k?"이 날짜에는 회전율 자료가 없어요(2025-12-30부터)":"이 날짜에는 쏠림 배수 자료가 없어요(2025-09-30부터)");
-  $("#sgHT").textContent=D===L?"최근 60거래일 열지도":`${sgMD(D.dates[0])}~${sgMD(D.asof)} 60거래일 열지도`;
+  $("#sgHT").textContent=D===L?"최근 60거래일 열지도":`${sgMD(D.dates[0])}~${sgMD(D.asof)} ${D.dates.length}거래일 열지도`;
 }
 const sgMD=d=>`${+d.slice(5,7)}.${+d.slice(8)}`;
 function sgPal(){
@@ -7977,7 +7992,8 @@ const sgVal=(g,i)=>{const v=g.v[i];return v?(SG.k?v[6]:v[SG.mode]):null;};
 const sgChg=v=>v&&v[7]!=null&&v[8]?v[7]/v[8]:null;
 const sgArr=c=>c==null?"":c>1.05?`<span class="sg-ar up">▲${N(c,2)}</span>`:c<0.95?`<span class="sg-ar down">▼${N(c,2)}</span>`:`<span class="sg-ar faint">–${N(c,2)}</span>`;
 function sgOrder(){const D=SG.d,L=D.dates.length-1;
-  SG.ord=D.g.map((g,k)=>k).filter(k=>SG.k?D.g[k].v[L][6]!=null:true).sort((a,b)=>(sgVal(D.g[b],L)??-1)-(sgVal(D.g[a],L)??-1));
+  SG.ord=D.g.map((g,k)=>k).filter(k=>SG.k?D.g[k].v[L][6]!=null:true);if(!SG.ord.length)SG.ord=D.g.map((g,k)=>k);   // 회전율 자료가 없는 옛 날짜는 모든 묶음을 빈칸으로
+  SG.ord.sort((a,b)=>(sgVal(D.g[b],L)??-1)-(sgVal(D.g[a],L)??-1));
   if(SG.k===0)SG.ord=D.g.map((g,k)=>k).filter(k=>D.g[k].k);/* 쏠림은 5일 배수 순, 테마 또는 평소 비중 0.3% 이상(DB의 k) */
 }
 function sgRows(){return SG.more?SG.ord.length:Math.min(16,SG.ord.length);}
@@ -7994,8 +8010,8 @@ function sgText(){const D=SG.d,k=SG.k;
   $("#sgHleg").innerHTML=`<span><i class="sw" style="background:var(--surface-3)"></i>1배 이하</span><span><i class="sw" style="background:var(--s1)"></i>2배</span><span><i class="sw" style="background:var(--up)"></i>${k?"4배 이상":"3배 이상"}</span><span><i class="sw" style="background:repeating-linear-gradient(45deg,var(--axis) 0 2px,transparent 2px 4px)"></i>자료 없음</span>`;
   $("#sgK1").classList.toggle("hide",!k);$("#sgK0").classList.toggle("hide",!!k);
   $("#sgNote").textContent=k?
-    "회전율 배수 = (묶음 거래대금 ÷ 시장 거래대금) ÷ (묶음 시총 ÷ 추적 종목 시총). 둘 다 대형5를 뺀 값이고 5일 단위예요. 평소 = 그 묶음의 21~250거래일 전 평균이에요. 작은 테마는 원래 회전율이 높아서 순위는 평소 대비로 매겨요. 내 종목 테마 → DB 업종 순으로 한 종목을 한 곳에만 넣었어요.":
-    "배수 = 그 묶음의 비중 ÷ 평소 비중. 비중 = 묶음 거래대금 ÷ (코스피+코스닥 − 대형5), 평소 = 21~80거래일 전 평균. 묶음은 내 종목 테마 → DB 업종 순으로 한 종목을 한 곳에만 넣었어요.";
+    "업종 이름이나 열지도 칸을 누르면 아래에 그날 구성 종목이 보여요. 회전율 배수 = (묶음 거래대금 ÷ 시장 거래대금) ÷ (묶음 시총 ÷ 추적 종목 시총). 둘 다 대형5를 뺀 값이고 5일 단위예요. 평소 = 그 묶음의 21~250거래일 전 평균이에요. 작은 테마는 원래 회전율이 높아서 순위는 평소 대비로 매겨요. 내 종목 테마 → DB 업종 순으로 한 종목을 한 곳에만 넣었어요.":
+    "업종 이름이나 열지도 칸을 누르면 아래에 그날 구성 종목이 보여요. 배수 = 그 묶음의 비중 ÷ 평소 비중. 비중 = 묶음 거래대금 ÷ (코스피+코스닥 − 대형5), 평소 = 21~80거래일 전 평균. 묶음은 내 종목 테마 → DB 업종 순으로 한 종목을 한 곳에만 넣었어요.";
 }
 function sgBars(){
   const D=SG.d,L=SG.i,k=SG.k,m=SG.mode,o=m?0:1;
@@ -8011,7 +8027,7 @@ function sgHeat(){
   const W=Math.max(n*8,box.clientWidth||0),cw=W/n,H=T+R*RH+B,row=SG.ord.indexOf(SG.g);
   let l="",o="";
   for(let r=0;r<R;r++){const j=SG.ord[r],g=D.g[j],y=T+r*RH;
-    l+=`<text class="lb${j===SG.g?" on":""}" x="${LW-6}" y="${y+RH/2+3.5}" text-anchor="end">${escH(g.n.length>8?g.n.slice(0,7)+"…":g.n)}</text>${g.t?`<circle cx="4" cy="${y+RH/2}" r="2.5" style="fill:var(--s1)"/>`:""}`;
+    l+=`<text class="lb${j===SG.g?" on":""}" data-g="${j}" x="${LW-6}" y="${y+RH/2+3.5}" text-anchor="end">${escH(g.n.length>8?g.n.slice(0,7)+"…":g.n)}</text>${g.t?`<circle cx="4" cy="${y+RH/2}" r="2.5" style="fill:var(--s1)"/>`:""}`;
     g.v.forEach((v,i)=>{const x=i*cw,a=sgVal(g,i);
       o+=a==null?`<rect x="${x+.5}" y="${y+.5}" width="${cw-1}" height="${RH-1}" fill="url(#sgHat)" data-g="${j}" data-i="${i}"/>`
         :`<rect x="${x+.5}" y="${y+.5}" width="${cw-1}" height="${RH-1}" rx="1.5" fill="${sgCol(a)}" data-g="${j}" data-i="${i}"><title>${escH(g.n)} ${sgMD(D.dates[i])} ${N(a,1)}배</title></rect>`;});}
@@ -8031,14 +8047,24 @@ async function sgDet(){
     k=`<div><span>거래대금 비중(5일)</span>${v[3]==null?"–":N(v[3],2)+"%"}</div><div><span>시총 비중</span>${v[4]==null?"–":N(v[4],3)+"%"}</div><div><span>회전율 배수</span>${v[5]==null?"–":N(v[5],1)+"배"}</div><div><span>평소</span>${base==null?"–":N(base,1)+"배"}</div><div><span>평소 대비</span>${v[6]==null?"–":N(v[6],2)+"배"}</div><div><span>20일 전 대비</span>${c==null?"–":N(c,2)+"배"}</div><div><span>거래대금(그날)</span>${N(v[2])}억</div>`;}
   else{const ex=day[0]-day[1],sh=ex>0?v[2]/ex*100:null,bs=sh!=null&&v[0]?sh/v[0]:null;
     k=`<div><span>거래대금</span>${N(v[2])}억</div><div><span>비중</span>${sh==null?"–":N(sh,1)+"%"}</div><div><span>평소 비중</span>${bs==null?"–":N(bs,2)+"%"}</div><div><span>그날 배수</span>${v[0]==null?"–":N(v[0],1)+"배"}</div><div><span>5일 평균</span>${v[1]==null?"–":N(v[1],1)+"배"}</div>`;}
-  $("#sgDet").innerHTML=`<div class="t"><i class="sg-dot${g.t?"":" no"}"></i>${escH(g.n)} · ${+dt.slice(5,7)}월 ${+dt.slice(8)}일</div><div class="k">${k}</div><div id="sgTop" class="faint" style="margin-top:4px">상위 종목 읽는 중…</div>`;
-  const key=g.n+"|"+dt;let t=SG.top[key];
-  if(!t){try{t=await q("rpc/get_sector_surge_top",`p_grp=${encodeURIComponent(g.n)}&p_date=${dt}`);SG.top[key]=t;}catch(e){t=null;}}
-  if(SG.d.g[SG.g]!==g||SG.i!==i)return;   // 그새 다른 칸을 누름
-  const el=$("#sgTop");if(!el)return;
-  const known=new Set((S.codes||[]).map(c=>c.code)),a=(t||[]).filter(x=>x&&x[2]>0);
+  $("#sgDet").innerHTML=`<div class="t"><i class="sg-dot${g.t?"":" no"}"></i>${escH(g.n)} · ${+dt.slice(5,7)}월 ${+dt.slice(8)}일</div><div class="k">${k}</div><div id="sgMem" class="faint" style="margin-top:6px">구성 종목 읽는 중…</div>`;
+  sgMem();
+}
+/* 2026-12-20 구성 종목: get_sector_members(묶음, 날짜) — 그날 묶음 종목별 거래대금·시총·등락률(몇 KB, 주소별 캐시). 회전율 = 거래대금 ÷ 시총 */
+async function sgMem(){
+  const g=SG.d.g[SG.g],dt=SG.d.dates[SG.i];if(!g)return;
+  const key=g.n+"|"+dt;let t=SG.mem[key];
+  if(!t){try{t=await q("rpc/get_sector_members",`p_grp=${encodeURIComponent(g.n)}&p_date=${dt}`);SG.mem[key]=t;}catch(e){t=null;}}
+  if(!SG.d.g[SG.g]||SG.d.g[SG.g].n!==g.n||SG.d.dates[SG.i]!==dt)return;   // 그새 다른 칸을 누름
+  const el=$("#sgMem");if(!el)return;
+  const a=Array.isArray(t)?t:[];
+  if(!a.length){el.className="faint";el.textContent="구성 종목 자료가 없습니다";return;}
+  const known=new Set((S.codes||[]).map(c=>c.code)),sh=SG.memAll?a:a.slice(0,10);
   el.className="";
-  el.innerHTML=a.length?`<ol>${a.map(x=>`<li>${known.has(x[0])?`<a class="lk" data-code="${escH(x[0])}">${escH(x[1])}</a>`:escH(x[1])} ${N(x[2])}억</li>`).join("")}</ol>`:'<span class="faint">상위 종목 자료가 없습니다</span>';
+  el.innerHTML=`<div class="sg-mt">구성 종목 ${a.length}개 · 거래대금 순</div><div class="sg-mem"><span>종목</span><span>거래대금</span><span>시총</span><span>회전율</span><span>등락률</span>`+
+    sh.map(x=>{const[c,nm,amt,cap,ch]=x,tr=cap>0?amt/cap*100:null;
+      return `<span class="nm">${known.has(c)?`<a class="lk" data-code="${escH(c)}">${escH(nm)}</a>`:escH(nm)}</span><span>${N(amt)}억</span><span>${cap>=10000?N(cap/10000,1)+"조":N(cap)+"억"}</span><span>${tr==null?"–":N(tr,1)+"%"}</span><span class="${ch>0?"up":ch<0?"down":""}">${ch==null?"–":(ch>0?"+":"")+N(ch,1)+"%"}</span>`;}).join("")+
+    `</div>`+(a.length>10?`<button class="sg-more" id="sgMemMore" style="margin:4px 0 0">${SG.memAll?"접기":`전체 ${a.length}개 보기`}</button>`:"");
 }
 function sgDetail(){
   const D=SG.d,g=D.g[SG.g],n=D.dates.length,box=$("#sgDs"),L=34,R=10,T=8,H1=128,G=14,H2=56,B=16,H=T+H1+G+H2+B;
@@ -8116,8 +8142,10 @@ function sgBind(){
   $("#sgArea").addEventListener("click",pickI);$("#sgDetail").addEventListener("click",pickI);
   $("#sgQ").addEventListener("click",e=>{const c=e.target.closest("circle[data-g]");if(c)pickG(+c.dataset.g);});
   $("#sgDet").addEventListener("click",e=>{const a=e.target.closest("a.lk[data-code]");if(a)go("detail",a.dataset.code);});
-  $("#sgPrev").addEventListener("click",()=>{if(SG.i>0){SG.i--;sgAll();}else if(SG.d.prev)sgGo(SG.d.prev);});
-  $("#sgNext").addEventListener("click",()=>{if(SG.i<SG.d.dates.length-1){SG.i++;sgAll();}else if(SG.d.next)sgGo(SG.d.next,sgAddDays(SG.d.next,88));});
+  $("#sgPrev").addEventListener("click",()=>{const t=SG.i>0?SG.d.dates[SG.i-1]:SG.d.prev;if(t)sgGo(t);});
+  $("#sgNext").addEventListener("click",()=>{const t=SG.i<SG.d.dates.length-1?SG.d.dates[SG.i+1]:SG.d.next;if(t)sgGo(t);});
+  $("#sgHl").addEventListener("click",e=>{const t=e.target.closest("text[data-g]");if(t)pickG(+t.dataset.g);});
+  $("#sgDet").addEventListener("click",e=>{const b=e.target.closest("#sgMemMore");if(b){SG.memAll=!SG.memAll;sgMem();}});
   $("#sgLatest").addEventListener("click",()=>sgGo(SG.latest.asof));
   $("#sgDate").addEventListener("change",e=>{if(e.target.value)sgGo(e.target.value);});
   if(typeof ResizeObserver==="function"){let w=0;new ResizeObserver(en=>{const nw=Math.round(en[0].contentRect.width);if(nw&&nw!==w){w=nw;if(SG.d)sgAll();}}).observe($("#sgCard"));}
