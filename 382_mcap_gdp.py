@@ -12,31 +12,35 @@ MK={"KOSPI":("idx/kospi_dd_trd","코스피"),"KOSDAQ":("idx/kosdaq_dd_trd","코�
 def conn():
     c=psycopg2.connect(os.environ["SUPABASE_DB_URL"]); c.autocommit=True; return c
 def one(args):
-    mk,bd=args; path,nm=MK[mk]
+    """KRX 하루치. 거래소가 잠깐 느려도 버티게 3번까지(사이 10초·30초 대기). 실패 이유를 남긴다."""
+    mk,bd=args; path,nm=MK[mk]; why="?"
     for t in range(3):
+        if t: time.sleep((10,30)[t-1])
         try:
             r=requests.get(f"https://data-dbg.krx.co.kr/svc/apis/{path}",params={"basDd":bd},headers={**UA,"AUTH_KEY":KEY},timeout=40)
             if r.status_code==200:
                 for x in r.json().get("OutBlock_1",[]):
                     if x.get("IDX_NM")==nm and x.get("MKTCAP"): return (bd,mk,float(x["MKTCAP"]),float(x.get("CLSPRC_IDX") or 0) or None)
                 return None
-            if r.status_code in (429,503): time.sleep(2+t*3); continue
-            return ("ERR",r.status_code)
-        except Exception as e: time.sleep(1+t)
-    return ("ERR","retry")
+            why=f"HTTP {r.status_code}"
+            if r.status_code not in (429,500,502,503,504): return ("ERR",why)
+        except Exception as e: why=type(e).__name__
+    return ("ERR",why)
 def mcap(f,t):
+    """반환: (저장 행 수, 오류 수)"""
     d0=dt.datetime.strptime(f,"%Y%m%d").date(); d1=dt.datetime.strptime(t,"%Y%m%d").date()
     jobs=[(mk,(d0+dt.timedelta(n)).strftime("%Y%m%d")) for n in range((d1-d0).days+1) if (d0+dt.timedelta(n)).weekday()<5 for mk in MK]
     log(f"- 요청 {len(jobs)}건 ({f}~{t})")
-    c=conn();cur=c.cursor();ok=0;err=0;buf=[]
+    c=conn();cur=c.cursor();ok=0;err=0;buf=[];whys={}
     with ThreadPoolExecutor(6) as ex:
         for r in ex.map(one,jobs):
             if r is None: continue
-            if r[0]=="ERR": err+=1; continue
+            if r[0]=="ERR": err+=1; whys[r[1]]=whys.get(r[1],0)+1; continue
             buf.append(r)
             if len(buf)>=500: save(cur,buf); ok+=len(buf); buf=[]
     if buf: save(cur,buf); ok+=len(buf)
-    log(f"- 저장 {ok}행 · 오류 {err}건")
+    log(f"- 저장 {ok}행 · 오류 {err}건"+(f" (이유: {', '.join(f'{k} {v}건' for k,v in whys.items())})" if whys else ""))
+    return ok,err
 def save(cur,buf):
     cur.executemany("insert into market_cap_daily(trade_date,market,mktcap,idx_close) values(to_date(%s,'YYYYMMDD'),%s,%s,%s) on conflict (trade_date,market) do update set mktcap=excluded.mktcap,idx_close=excluded.idx_close,updated_at=now()",buf)
 def gdp():
@@ -80,16 +84,22 @@ def report():
     cur.execute("select count(*),min(period),max(period) from gdp_quarterly"); log("## GDP 현황\n- "+str(cur.fetchall()))
     cur.execute("select period,round(gdp_krw/1e12,1) from gdp_quarterly order by period desc limit 8"); log("- 최근(조원): "+str(cur.fetchall()))
 if __name__=="__main__":
-    m=sys.argv[1]; log(f"# 시가총액·GDP ({m})")
+    m=sys.argv[1]; log(f"# 시가총액·GDP ({m})"); res=None
     if m=="setup":
         conn().cursor().execute(open("382_mcap_gdp.sql",encoding="utf-8").read()); log("- 테이블 준비")
-    elif m=="mcap": mcap(sys.argv[2],sys.argv[3])
+    elif m=="mcap": res=mcap(sys.argv[2],sys.argv[3])
     elif m=="daily":
-        n=int(sys.argv[2]); t=dt.date.today(); mcap((t-dt.timedelta(n)).strftime("%Y%m%d"),t.strftime("%Y%m%d")); gdp()
+        n=int(sys.argv[2]); t=dt.date.today(); res=mcap((t-dt.timedelta(n)).strftime("%Y%m%d"),t.strftime("%Y%m%d")); gdp()
         # World Bank 비율은 1년에 한 번 바뀜 → 월요일(KST)만 호출. 수동은 mode=wb
         if (dt.datetime.utcnow()+dt.timedelta(hours=9)).weekday()==0: wb()
         else: log("- World Bank: 월요일만 갱신 (오늘 건너뜀)")
     elif m=="gdp": gdp()
     elif m=="wb": wb()
     report()
+    # 시가총액을 하나도 못 받았는데 오류가 있으면 실패로 끝내 알림이 가게 한다 (GDP 등은 위에서 이미 저장)
+    if res and res[0]==0 and res[1]>0:
+        log(f"\n**실패: 시가총액 0행 저장 · 오류 {res[1]}건 — 거래소(KRX) 응답 확인 필요**")
     open("mcap_gdp_probe.md","w",encoding="utf-8").write("\n".join(L))
+    if res and res[0]==0 and res[1]>0:
+        print(f"::error::시가총액 0행 저장, 오류 {res[1]}건 (KRX 응답 없음)",flush=True); sys.exit(1)
+    if res and res[1]>0: print(f"::warning::시가총액 오류 {res[1]}건 (저장 {res[0]}행)",flush=True)
