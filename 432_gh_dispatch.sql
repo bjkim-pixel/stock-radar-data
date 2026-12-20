@@ -91,10 +91,10 @@ select cron.schedule('ghd_cleanup', '0 19 * * 0',   $$delete from cron.job_run_d
                                                       delete from public.gh_dispatch_log where at < now() - interval '90 days'$$);
 
 -- 정시 실행 (깃허브 예약과 같은 시각)
-select cron.schedule('ghd_g_shadow_1',     '40 9 * * 1-5',  $$select public.gh_dispatch('g_shadow.yml', null, '2027-01-08')$$);      -- 18:40 KST, 1/8까지
-select cron.schedule('ghd_g_shadow_2',     '40 11 * * 1-5', $$select public.gh_dispatch('g_shadow.yml', null, '2027-01-08')$$);      -- 20:40
-select cron.schedule('ghd_prep_signal_1',  '50 9 * * 1-5',  $$select public.gh_dispatch('prep_signal.yml', null, '2027-02-13')$$);   -- 18:50, 2/13까지
-select cron.schedule('ghd_prep_signal_2',  '50 11 * * 1-5', $$select public.gh_dispatch('prep_signal.yml', null, '2027-02-13')$$);   -- 20:50
+-- ghd_g_shadow_1(18:40)은 2026-12-20 뺌: 하루 1번(20:40)만, Supabase 전송량 절감 (435_records_once_daily.sql)
+select cron.schedule('ghd_g_shadow_2',     '40 11 * * 1-5', $$select public.gh_dispatch('g_shadow.yml', null, '2027-01-08')$$);      -- 20:40 KST, 1/8까지
+-- ghd_prep_signal_1(18:50)은 2026-12-20 뺌: 하루 1번(20:50)만, Supabase 전송량 절감
+select cron.schedule('ghd_prep_signal_2',  '50 11 * * 1-5', $$select public.gh_dispatch('prep_signal.yml', null, '2027-02-13')$$);   -- 20:50, 2/13까지
 select cron.schedule('ghd_monthly',        '40 11 * * 1-5', $$select public.gh_dispatch('monthly_collect.yml', '{"mode":"all","dry":"false"}')$$);  -- 20:40
 select cron.schedule('ghd_lt_prices',      '0 12 * * 1-5',  $$select public.gh_dispatch('lt_collect.yml', '{"mode":"prices","limit":"0"}')$$);      -- 21:00
 select cron.schedule('ghd_lt_all',         '30 12 * * 6',   $$select public.gh_dispatch('lt_collect.yml', '{"mode":"all","limit":"0"}')$$);         -- 토 21:30

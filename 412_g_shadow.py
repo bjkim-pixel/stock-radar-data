@@ -16,11 +16,13 @@ cur.execute("select trade_date, index_close from market_daily where market='KOSP
 days = cur.fetchall(); D = [d for d, _ in days]; kc = [float(c) for _, c in days]; ix = {d: i for i, d in enumerate(D)}; n = len(D)
 cur.execute("select trade_date, close from etf_daily where code='114800' and close is not null and trade_date >= '2026-06-01'")
 invc = {d: float(c) for d, c in cur.fetchall()}
-cur.execute("""select p.trade_date, p.code, p.close, p.change_pct, p.weight_per_share, p.market_cap, p.trade_amount, s.name
+# 2026-12-20: 주가 전체를 매번 받지 않고 바뀐 날짜만 받음(px_cache — Supabase 전송량 절감). 결과·순서는 원래 조회와 같음.
+from px_cache import fetch_rows
+_, _px = fetch_rows(cur, "g_shadow_price", """select p.trade_date, p.code, p.close, p.change_pct, p.weight_per_share, p.market_cap, p.trade_amount, s.name
   from daily_price p left join stocks s using(code)
-  where p.trade_date >= '2026-06-01' and coalesce(p.is_partial,false)=false and p.close > 0 order by p.code, p.trade_date""")
+  where p.trade_date >= '2026-06-01' and coalesce(p.is_partial,false)=false and p.close > 0""", sort_key=lambda r: (r[1], r[0]))   # 원래 order by p.code, p.trade_date
 byc = defaultdict(list)
-for d, code, close, chg, wps, cap, amt, name in cur.fetchall():
+for d, code, close, chg, wps, cap, amt, name in _px:
     if d in ix: byc[code].append((ix[d], close, chg, wps, cap, amt, name))
 
 ret = defaultdict(dict)        # ret[i][code]

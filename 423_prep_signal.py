@@ -10,7 +10,7 @@
   - 시장 대비 = 같은 신호일 비교 대상(시총 1000억 이상·120일 이력 보통주) 같은 기간 수익 평균과의 차이
   - 업종 대비 = 같은 신호일 같은 업종(v_stock_sector) 다른 종목 3개 이상 평균과의 차이
   - 업종 동반 = 신호일 포함 최근 5거래일 안에 같은 업종 다른 종목(시총 1000억 이상)이 신기록을 낸 수
-매 평일 저녁 2026-06-01 이후 전체를 다시 계산해 prep_signal 에 덮어씀(데이터 정정 반영). 자동매매 엔진과 무관.
+매 평일 20:50 한 번 2026-06-01 이후 전체를 다시 계산해 prep_signal 에 덮어씀(데이터 정정 반영). 자동매매 엔진과 무관.
 사용: SUPABASE_DB_URL=... python 423_prep_signal.py [--dry] [--check]
   --dry   : DB에 쓰지 않고 계산 결과만 prep_signal.json·prep_signal.md 로 저장
   --check : 분석 숫자(6/1~9/9, 9/10~11/12, 11/13~) 재현 출력
@@ -30,12 +30,14 @@ cur.execute("set statement_timeout='10min'")
 
 cur.execute("select trade_date from market_daily where market='KOSPI' and index_close is not null and trade_date >= %s order by 1", (HIST_FROM,))
 D = [r[0] for r in cur.fetchall()]; ix = {d: i for i, d in enumerate(D)}; n = len(D)
-cur.execute("""select p.code, p.trade_date, p.open, p.high, p.close, p.market_cap, coalesce(p.weight_per_share,0)
+# 2026-12-20: 주가 전체를 매번 받지 않고 바뀐 날짜만 받음(px_cache — Supabase 전송량 절감). 결과·순서는 원래 조회와 같음.
+from px_cache import fetch_rows
+_, _px = fetch_rows(cur, "prep_signal_price", """select p.code, p.trade_date, p.open, p.high, p.close, p.market_cap, coalesce(p.weight_per_share,0)
   from daily_price p join stocks s using(code)
   where s.security_type='STOCK' and p.trade_date >= %s and coalesce(p.is_partial,false)=false
-    and p.close > 0 and p.open > 0 order by p.code, p.trade_date""", (HIST_FROM,))
+    and p.close > 0 and p.open > 0""", (HIST_FROM,), sort_key=lambda r: (r[0], r[1]))   # 원래 order by p.code, p.trade_date
 byc = defaultdict(list)
-for code, d, o, h, c, cap, wps in cur.fetchall():
+for code, d, o, h, c, cap, wps in _px:
     if d in ix: byc[code].append((ix[d], float(o), float(h or c), float(c), float(cap or 0), float(wps)))
 cur.execute("select s.code, s.name, vs.sector from stocks s left join v_stock_sector vs on vs.code=s.code where s.security_type='STOCK'")
 meta = {code: (name, sec) for code, name, sec in cur.fetchall()}

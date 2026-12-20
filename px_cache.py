@@ -25,7 +25,7 @@ FORMAT = 1
 # 바뀐 날짜가 이 비율을 넘으면 날짜 목록 조회 대신 전체를 한 번에 받음(어차피 거의 다 받는 경우)
 FULL_RATIO = 0.5
 # 처음 하루 남짓은 캐시 결과를 원래 조회와 자동 비교(이 날짜가 지나면 비교 안 함 → 전송량 절감 그대로)
-AUTO_VERIFY_UNTIL = "2026-12-18"
+AUTO_VERIFY_UNTIL = os.environ.get("PX_CACHE_VERIFY_UNTIL") or "2026-12-18"   # 작업별로 첫 증분 회차만 비교하고 싶으면 워크플로에서 PX_CACHE_VERIFY_UNTIL 지정
 _last_incremental = False
 
 
