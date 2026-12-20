@@ -525,6 +525,8 @@ function createAuto(deps) {
     }
     return out;
   }
+  /* 2026-12-20 전송량 절감: 관찰 목록용 일봉·개인 순매수 이력을 메모리에 두고 새 날짜(+최근 10일)만 읽음 — hist-cache.js. 문제 시 Render 환경변수 HIST_CACHE_OFF=1 이면 예전 방식 */
+  const HC = D.histCache !== undefined ? D.histCache : process.env.HIST_CACHE_OFF === '1' ? null : require('./hist-cache').createHistCache({ pages: pbPages, kstDate: () => kstParts().date, log: m => console.log(m) });
   const pbOpts = P => ({ wMin: +P.pbWMin || 0.5, capMinEok: P.capMinEok == null ? 1000 : +P.capMinEok || 0, maxAge: +P.pbMaxAge || 63, dipPct: P.pbDipPct == null ? 0 : +P.pbDipPct, breakPct: P.pbBreakPct == null ? 1 : +P.pbBreakPct, chasePct: +P.pbChasePct || 6,
     bodyPct: P.pbBodyPct == null ? 10 : +P.pbBodyPct, closePos: P.pbClosePos == null ? 70 : +P.pbClosePos, barAmtEok: +P.pbBarAmtEok || 500, barAmtX: +P.pbBarAmtX || 4, ref: P.pbRef === 'vwap' ? 'vwap' : P.pbRef === 'open' ? 'open' : 'close' });
   async function loadPbWatch(P, date) {
@@ -545,7 +547,7 @@ function createAuto(deps) {
     const dow = d => new Date(`${d}T00:00:00Z`).getUTCDay();
     for (let i = 0; i < codes.length; i += 40) {
       const cs = codes.slice(i, i + 40).join(',');
-      for (const r of await pbPages(`daily_price?select=code,trade_date,open,high,low,close,volume,trade_amount,weight_per_share,market_cap&code=in.(${cs})&trade_date=gte.${histD}&trade_date=lte.${endD}&order=code.asc,trade_date.asc`, 12)) {
+      for (const r of await (HC ? HC.rows('daily_price', codes.slice(i, i + 40), histD, endD) : pbPages(`daily_price?select=code,trade_date,open,high,low,close,volume,trade_amount,weight_per_share,market_cap&code=in.(${cs})&trade_date=gte.${histD}&trade_date=lte.${endD}&order=code.asc,trade_date.asc`, 12))) {
         const d = String(r.trade_date).slice(0, 10); if (dow(d) === 0 || dow(d) === 6) continue;   // 일요일 같은 휴장일 중복 행은 버린다
         let a = px.get(r.code); if (!a) px.set(r.code, a = []);
         if (a.length && a[a.length - 1].d === d) a.pop();
@@ -669,10 +671,11 @@ function createAuto(deps) {
       let bi = 0;
       const work = async () => {
         while (bi < batches.length) {
-          const cs = batches[bi++].join(','), ind = new Map();
+          const bc = batches[bi++], cs = bc.join(','), ind = new Map();
           const [pr, fl] = await Promise.all([
-            pbPages(`daily_price?select=code,trade_date,high,close,trade_amount,market_cap&code=in.(${cs})&trade_date=gte.${histD}&trade_date=lte.${endD}&close=gt.0&order=code.asc,trade_date.asc`, 12),
-            pbPages(`daily_flow?select=code,trade_date,individual_net&code=in.(${cs})&trade_date=gte.${histD}&trade_date=lte.${endD}&order=code.asc,trade_date.asc`, 12).catch(() => [])]);
+            HC ? HC.rows('daily_price', bc, histD, endD).then(rs => rs.filter(r => r.close != null && +r.close > 0))   // 예전 조회의 close=gt.0 과 같은 거름
+              : pbPages(`daily_price?select=code,trade_date,high,close,trade_amount,market_cap&code=in.(${cs})&trade_date=gte.${histD}&trade_date=lte.${endD}&close=gt.0&order=code.asc,trade_date.asc`, 12),
+            (HC ? HC.rows('daily_flow', bc, histD, endD) : pbPages(`daily_flow?select=code,trade_date,individual_net&code=in.(${cs})&trade_date=gte.${histD}&trade_date=lte.${endD}&order=code.asc,trade_date.asc`, 12)).catch(() => [])]);
           for (const r of fl) ind.set(`${r.code}|${String(r.trade_date).slice(0, 10)}`, +r.individual_net || 0);
           for (const r of pr) {
             const d = String(r.trade_date).slice(0, 10); if (dow(d) === 0 || dow(d) === 6) continue;
@@ -917,7 +920,7 @@ function createAuto(deps) {
     const dow = d => new Date(`${d}T00:00:00Z`).getUTCDay();
     for (let i = 0; i < codes.length; i += 40) {
       const cs = codes.slice(i, i + 40).join(',');
-      for (const r of await pbPages(`daily_price?select=code,trade_date,open,high,low,close,volume,trade_amount,weight_per_share,market_cap&code=in.(${cs})&trade_date=gte.${histD}&trade_date=lte.${endD}&order=code.asc,trade_date.asc`, 12)) {
+      for (const r of await (HC ? HC.rows('daily_price', codes.slice(i, i + 40), histD, endD) : pbPages(`daily_price?select=code,trade_date,open,high,low,close,volume,trade_amount,weight_per_share,market_cap&code=in.(${cs})&trade_date=gte.${histD}&trade_date=lte.${endD}&order=code.asc,trade_date.asc`, 12))) {
         const d = String(r.trade_date).slice(0, 10); if (dow(d) === 0 || dow(d) === 6 || !(+r.close > 0) || !(+r.volume > 0)) continue;
         let a = px.get(r.code); if (!a) px.set(r.code, a = []);
         if (a.length && a[a.length - 1].d === d) a.pop();
