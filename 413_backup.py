@@ -15,6 +15,13 @@
 import os, sys, csv, gzip, io, json, tarfile, tempfile, subprocess, datetime, shutil
 
 EXCLUDE = {"daily_metrics", "kis_token"}
+# 2026-12-20 Supabase 전송량 절감(bj 승인): 2027-01-09까지는 다시 모을 수 있는 시세·수집 표를 빼고 백업(한 번에 약 150MB → 약 45MB).
+#   이 표들의 마지막 전체 사본은 2026-12-19 백업(stock-radar-backup-4, 90일 보관). 2027-01-10부터 자동으로 전체 백업으로 돌아감.
+#   거래 기록·전략·일지·G 기록·키움 계좌·시간봉 등 다시 받을 수 없는 표는 그대로 백업. BACKUP_FULL=1 이면 기간 안에도 전체.
+LIGHT_UNTIL = datetime.date(2027, 1, 10)
+LIGHT_EXCLUDE = {"daily_price", "daily_flow", "us_daily", "daily_program", "signals", "etf_daily", "sector_surge_daily",
+                 "gap_open", "stock_monthly", "us_master", "kis_short_daily", "f13_holding", "kis_credit_daily",
+                 "semi_hold_daily", "etf_holdings_daily", "sector_daily", "global_series_daily", "etf_investor_daily"}
 ITER = "200000"
 KST = datetime.timezone(datetime.timedelta(hours=9))
 csv.field_size_limit(1 << 30)
@@ -26,15 +33,27 @@ def openssl(args, password):
                    check=True, env=env)
 
 
+def excluded_tables(today=None):
+    """백업에서 뺄 표. 전송량 절감 기간(LIGHT_UNTIL 전날까지, KST)에는 다시 모을 수 있는 표도 뺀다."""
+    today = today or datetime.datetime.now(KST).date()
+    if os.environ.get("BACKUP_FULL") == "1" or today >= LIGHT_UNTIL:
+        return set(EXCLUDE)
+    return EXCLUDE | LIGHT_EXCLUDE
+
+
 def dump(conn, outdir):
     """표마다 CSV.gz를 쓰고 manifest를 돌려준다."""
     cur = conn.cursor()
     cur.execute("set transaction isolation level repeatable read read only")
     cur.execute("""select table_name from information_schema.tables
                    where table_schema='public' and table_type='BASE TABLE' order by 1""")
-    tables = [r[0] for r in cur.fetchall() if r[0] not in EXCLUDE]
+    excl = excluded_tables()
+    tables = [r[0] for r in cur.fetchall() if r[0] not in excl]
     os.makedirs(os.path.join(outdir, "tables"), exist_ok=True)
-    man = {"created_kst": datetime.datetime.now(KST).isoformat(timespec="seconds"), "excluded": sorted(EXCLUDE), "tables": {}}
+    man = {"created_kst": datetime.datetime.now(KST).isoformat(timespec="seconds"), "excluded": sorted(excl), "tables": {}}
+    if excl != EXCLUDE:
+        man["light"] = f"전송량 절감 기간(~{LIGHT_UNTIL - datetime.timedelta(days=1)}): 다시 모을 수 있는 표 {len(excl - EXCLUDE)}개 제외, 마지막 전체 사본은 2026-12-19 백업"
+        print(f"  (가벼운 백업: 시세·수집 표 {len(excl - EXCLUDE)}개 제외, {LIGHT_UNTIL}부터 전체로 돌아감)", flush=True)
     for t in tables:
         cur.execute(f'select count(*) from public."{t}"')
         n = cur.fetchone()[0]
