@@ -1487,6 +1487,11 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 .sg-q text.nm.on{fill:var(--ink);font-weight:700}
 .sg-q text.ql{font-size:9.5px;fill:var(--ink-3)}
 .sg-box{margin-top:4px}
+.sg-date{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0 0 10px;font-size:11px}
+.sg-date button{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink-2);cursor:pointer}
+.sg-date button:disabled{opacity:.4;cursor:default}
+.sg-date input{font-size:12px;padding:2px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-family:inherit}
+#sgDnote{font-size:10px}
 </style>
 </head>
 <body>
@@ -2590,10 +2595,11 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   </div>
   <div class="card" id="sgCard" style="margin-top:16px"><h3>주도 업종 거래대금 쏠림 <span class="r" id="sgSub"></span></h3>
     <div class="tl-tabs" id="sgMet"><button data-k="0">평소 대비 거래대금 비중</button><button data-k="1" class="on">시총 대비 회전율</button></div>
+    <div class="sg-date" id="sgDateRow"><button id="sgPrev" aria-label="이전 거래일">◀</button><input type="date" id="sgDate" aria-label="날짜 고르기"><button id="sgNext" aria-label="다음 거래일">▶</button><button id="sgLatest">최근으로</button><span class="faint" id="sgDnote"></span></div>
     <div class="sg-hd"><span class="sg-t" id="sgT1"></span><div class="tl-tabs per" id="sgMode"><button data-m="1" class="on">5일 평균</button><button data-m="0">그날</button></div></div>
     <div class="sg-bars" id="sgBars"><div class="load sk" style="height:150px"></div></div>
     <div class="sg-leg" id="sgBleg"></div>
-    <div class="sg-hd"><span class="sg-t">최근 60거래일 열지도</span><span class="faint" id="sgMlab" style="font-size:10px"></span><button class="sg-more" id="sgMore" hidden>더보기</button></div>
+    <div class="sg-hd"><span class="sg-t" id="sgHT">최근 60거래일 열지도</span><span class="faint" id="sgMlab" style="font-size:10px"></span><button class="sg-more" id="sgMore" hidden>더보기</button></div>
     <div class="sg-hm"><svg id="sgHl" aria-hidden="true"></svg><div class="sg-sc" id="sgHs"><svg id="sgHeat" tabindex="0" aria-label="테마·업종별 60거래일 열지도"></svg></div></div>
     <div class="sg-leg" id="sgHleg"></div>
     <div id="sgDet" aria-live="polite"></div>
@@ -7909,7 +7915,7 @@ const BIG5=["005930","005935","009150","000660","402340"];
 /* 2026-12-18 주도 업종 거래대금 쏠림 + 2026-12-20 시총 대비 회전율: DB 함수 get_sector_surge(60) 한 번 읽기(약 70KB, data_version 캐시로 자료가 바뀔 때만 다시 받음).
    지표 전환: 0 = 평소 대비 거래대금 비중(대형5 뺀 비중 ÷ 21~80일 전 평균), 1 = 시총 대비 회전율((거래대금 비중 ÷ 시총 비중) ÷ 21~250일 전 평균).
    열지도 칸을 누르면 get_sector_surge_top(묶음, 날짜)으로 그날 상위 3종목만 따로 읽음. 계산은 DB(calc_sector_surge, 평일 19:30·23:30) */
-const SG={d:null,k:1,mode:1,g:0,i:-1,more:false,top:{},bound:false,pal:null,ord:[]};
+const SG={d:null,latest:null,k:1,mode:1,g:0,i:-1,more:false,top:{},bound:false,pal:null,ord:[],busy:false};
 /* DB v 글자 → 칸 배열 [그날 배수, 5일 배수, 거래대금(억), 거래대금 비중 5일(%), 시총 비중(%), 회전율 배수, 평소 대비, 거래대금 비중 20일 변화, 시총 비중 20일 변화] */
 function sgParse(D){
   const f=t=>t===""||t==null?null:+t;
@@ -7922,8 +7928,41 @@ async function sgLoad(){
   let D=null;
   try{D=await q("rpc/get_sector_surge","p_days=60");}catch(e){console.warn("sgLoad",e);}
   if(!D||!Array.isArray(D.g)||!D.g.length||!Array.isArray(D.dates)){$("#sgBars").innerHTML='<div class="load">쏠림 자료가 아직 없습니다</div>';return;}
-  SG.d=sgParse(JSON.parse(JSON.stringify(D)));SG.i=D.dates.length-1;SG.g=-1;
+  SG.d=SG.latest=sgParse(JSON.parse(JSON.stringify(D)));SG.i=D.dates.length-1;SG.g=-1;
   sgBind();sgAll();
+}
+/* 2026-12-20 날짜 고르기: 지금 받은 60거래일 안이면 다시 받지 않고, 그 밖이면 그 날짜까지 60거래일을 get_sector_surge(60, p_end)로 받음(약 70KB, 주소별 캐시) */
+const sgAddDays=(d,n)=>{const t=new Date(d+"T00:00:00Z");t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10);};
+async function sgGo(dt,end){
+  if(!SG.d||!dt||SG.busy)return;
+  const L=SG.latest,first=L.first||L.dates[0];
+  if(dt<first)dt=first;if(dt>L.asof)dt=L.asof;
+  const pick=D=>{let k=-1;D.dates.forEach((x,j)=>{if(x<=dt)k=j;});return k;};
+  let D=null;
+  if(dt>=SG.d.dates[0]&&dt<=SG.d.asof)D=SG.d;
+  else if(dt>=L.dates[0])D=L;
+  else{
+    const e=end?(end<L.dates[0]?end:sgAddDays(L.dates[0],-1)):dt;
+    SG.busy=true;$("#sgDnote").textContent="그 시기 자료 받는 중…";
+    try{const R=await q("rpc/get_sector_surge",`p_days=60&p_end=${e}`);if(R&&Array.isArray(R.g)&&R.g.length&&Array.isArray(R.dates))D=sgParse(R);}catch(err){console.warn("sgGo",err);}
+    SG.busy=false;
+    if(!D){$("#sgDnote").textContent="그 시기 자료를 받지 못했어요";return;}
+    D.first=D.first||first;
+  }
+  const j=pick(D);if(j<0)return;
+  const gn=SG.g>=0&&SG.d.g[SG.g]?SG.d.g[SG.g].n:null;
+  if(D!==SG.d){SG.d=D;const k=gn?D.g.findIndex(x=>x.n===gn):-1;SG.g=k;$("#sgHs")._sc=0;$("#sgDs")._sc=0;$("#sgAs")._sc=0;}
+  SG.i=j;sgAll();
+}
+function sgDateUI(){
+  const D=SG.d,L=SG.latest,dt=D.dates[SG.i],inp=$("#sgDate");
+  inp.min=L.first||L.dates[0];inp.max=L.asof;inp.value=dt;
+  $("#sgPrev").disabled=SG.i===0&&!D.prev;
+  const atEnd=D===L&&SG.i===D.dates.length-1;
+  $("#sgNext").disabled=atEnd;$("#sgLatest").disabled=atEnd;
+  const n=SG.d.g.filter(g=>sgVal(g,SG.i)!=null).length;
+  $("#sgDnote").textContent=n?"":(SG.k?"이 날짜에는 회전율 자료가 없어요(2025-12-30부터)":"이 날짜에는 쏠림 배수 자료가 없어요(2025-09-30부터)");
+  $("#sgHT").textContent=D===L?"최근 60거래일 열지도":`${sgMD(D.dates[0])}~${sgMD(D.asof)} 60거래일 열지도`;
 }
 const sgMD=d=>`${+d.slice(5,7)}.${+d.slice(8)}`;
 function sgPal(){
@@ -7942,12 +7981,13 @@ function sgOrder(){const D=SG.d,L=D.dates.length-1;
   if(SG.k===0)SG.ord=D.g.map((g,k)=>k).filter(k=>D.g[k].k);/* 쏠림은 5일 배수 순, 테마 또는 평소 비중 0.3% 이상(DB의 k) */
 }
 function sgRows(){return SG.more?SG.ord.length:Math.min(16,SG.ord.length);}
-function sgAll(){sgPal();sgOrder();if(SG.ord.indexOf(SG.g)<0)SG.g=SG.ord[0];sgText();sgBars();sgHeat();sgDet();
+function sgAll(){sgPal();sgOrder();if(SG.ord.indexOf(SG.g)<0)SG.g=SG.ord[0];sgText();sgDateUI();sgBars();sgHeat();sgDet();
   if(SG.k){sgDetail();sgQuad();}else sgArea();}
 function sgText(){const D=SG.d,k=SG.k;
   $("#sgSub").textContent=`${+D.asof.slice(5,7)}월 ${+D.asof.slice(8)}일 기준 · `+(k?"(거래대금 비중 ÷ 시총 비중) ÷ 평소":"대형5 뺀 거래대금 비중 ÷ 평소 비중");
   $("#sgMode").classList.toggle("hide",!!k);
-  $("#sgT1").textContent=k?"오늘 시총 대비 회전율 · 평소 대비 상위 10":"오늘 평소 대비 배수 · 상위 10";
+  const dl=D.dates[SG.i]===SG.latest.asof?"오늘":`${+D.dates[SG.i].slice(5,7)}월 ${+D.dates[SG.i].slice(8)}일`;
+  $("#sgT1").textContent=k?`${dl} 시총 대비 회전율 · 평소 대비 상위 10`:`${dl} 평소 대비 배수 · 상위 10`;
   $("#sgMlab").textContent=k?"칸 색 = 평소 대비 회전율(5일)":(SG.mode?"칸 색 = 5일 평균 배수":"칸 색 = 그날 배수");
   $("#sgBleg").innerHTML=`<span><i class="sg-dot"></i>내 종목 테마</span><span><i class="sg-dot no"></i>DB 업종</span><span>점선 = 평소(1배)</span>`+
     (k?`<span>회전율 = 묶음이 시장보다 몇 배 자주 거래됐는지</span><span><span class="up">▲</span>/<span class="down">▼</span> 20거래일 전 대비</span>`:`<span><i class="sw" style="width:5px;height:5px;border-radius:50%;background:var(--ink)"></i>${SG.mode?"그날 배수":"5일 평균 배수"}</span>`);
@@ -7958,13 +7998,13 @@ function sgText(){const D=SG.d,k=SG.k;
     "배수 = 그 묶음의 비중 ÷ 평소 비중. 비중 = 묶음 거래대금 ÷ (코스피+코스닥 − 대형5), 평소 = 21~80거래일 전 평균. 묶음은 내 종목 테마 → DB 업종 순으로 한 종목을 한 곳에만 넣었어요.";
 }
 function sgBars(){
-  const D=SG.d,L=D.dates.length-1,k=SG.k,m=SG.mode,o=m?0:1;
-  const top=SG.ord.filter(j=>sgVal(D.g[j],L)!=null).slice(0,10);
+  const D=SG.d,L=SG.i,k=SG.k,m=SG.mode,o=m?0:1;
+  const top=SG.ord.filter(j=>sgVal(D.g[j],L)!=null).sort((a,b)=>sgVal(D.g[b],L)-sgVal(D.g[a],L)).slice(0,10);
   const mx=Math.max(4,...top.map(j=>Math.max(sgVal(D.g[j],L),k?0:(D.g[j].v[L][o]||0))))*1.04;
   $("#sgBars").innerHTML=top.map(j=>{const g=D.g[j],v=g.v[L],x=sgVal(g,L);
     const right=k?`<b>${N(x,1)}배</b> 회전율 ${N(v[5],1)}${sgArr(sgChg(v))}`:`<b>${N(x,1)}배</b> ${m?"그날":"5일"} ${N(v[o],1)} · ${N(v[2])}억`;
     const dot=k?"":(v[o]==null?"":`<span class="ot" style="left:${v[o]/mx*100}%"></span>`);
-    return `<div class="sg-bar${j===SG.g?" on":""}" data-g="${j}" role="button" tabindex="0"><span class="nm" title="${escH(g.n)}"><i class="sg-dot${g.t?"":" no"}"></i>${escH(g.n)}</span><span class="tr"><span class="fl" style="width:${x/mx*100}%;background:${sgCol(x)}"></span><span class="one" style="left:${100/mx}%"></span>${dot}</span><span class="vl">${right}</span></div>`;}).join("");
+    return `<div class="sg-bar${j===SG.g?" on":""}" data-g="${j}" role="button" tabindex="0"><span class="nm" title="${escH(g.n)}"><i class="sg-dot${g.t?"":" no"}"></i>${escH(g.n)}</span><span class="tr"><span class="fl" style="width:${x/mx*100}%;background:${sgCol(x)}"></span><span class="one" style="left:${100/mx}%"></span>${dot}</span><span class="vl">${right}</span></div>`;}).join("")||'<div class="load">이 날짜에는 이 지표 자료가 없어요</div>';
 }
 function sgHeat(){
   const D=SG.d,n=D.dates.length,R=sgRows(),RH=17,T=2,B=16,LW=84,box=$("#sgHs");
@@ -8076,6 +8116,10 @@ function sgBind(){
   $("#sgArea").addEventListener("click",pickI);$("#sgDetail").addEventListener("click",pickI);
   $("#sgQ").addEventListener("click",e=>{const c=e.target.closest("circle[data-g]");if(c)pickG(+c.dataset.g);});
   $("#sgDet").addEventListener("click",e=>{const a=e.target.closest("a.lk[data-code]");if(a)go("detail",a.dataset.code);});
+  $("#sgPrev").addEventListener("click",()=>{if(SG.i>0){SG.i--;sgAll();}else if(SG.d.prev)sgGo(SG.d.prev);});
+  $("#sgNext").addEventListener("click",()=>{if(SG.i<SG.d.dates.length-1){SG.i++;sgAll();}else if(SG.d.next)sgGo(SG.d.next,sgAddDays(SG.d.next,88));});
+  $("#sgLatest").addEventListener("click",()=>sgGo(SG.latest.asof));
+  $("#sgDate").addEventListener("change",e=>{if(e.target.value)sgGo(e.target.value);});
   if(typeof ResizeObserver==="function"){let w=0;new ResizeObserver(en=>{const nw=Math.round(en[0].contentRect.width);if(nw&&nw!==w){w=nw;if(SG.d)sgAll();}}).observe($("#sgCard"));}
   new MutationObserver(()=>{if(SG.d)sgAll();}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 }
