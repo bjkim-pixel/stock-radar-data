@@ -1448,6 +1448,71 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 .rs-tb tr.rs-sub>td{padding:0 0 6px;background:var(--surface-2,#f4f4f4)}.rs-list{display:flex;flex-direction:column}
 .rs-tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:7px 10px;border-top:1px solid var(--grid,#e5e5e5);text-align:left}
 .rs-tr .rs-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rs-tr .rs-r{text-align:right;white-space:nowrap;grid-row:span 2;align-self:center}
+/* ══ MTS형 통일 화면(mx-*, 2026-12-21): 보유 · 매도 계획 · 거래내역 · 자동매매 현황 ══ */
+#trdPaneHold.mx,.mxrep{max-width:760px}
+#trdPaneHold.mx>.card:last-child{background:none;border:0;box-shadow:none;padding:0}
+#trdPaneHold.mx>.card:last-child>h3{display:none}
+#trdPaneHold.mxplan #trdAcctCard{display:none}
+.mx-seg{display:flex;border-bottom:1px solid var(--grid);margin:0 0 10px;background:var(--surface)}
+.mx-seg button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:11px 0 9px;font:inherit;font-size:14px;font-weight:600;color:var(--ink-3);cursor:pointer}
+.mx-seg button.on{color:var(--ink);border-bottom-color:var(--ink)}
+.mx-chips{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}
+.mx-chips button{border:0;border-radius:16px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:600;background:var(--surface-2);color:var(--ink-2);cursor:pointer}
+.mx-chips button.on{background:var(--ink);color:var(--surface)}.mx-chips button b{color:var(--up);margin-left:2px}.mx-chips button.on b{color:inherit}
+.mx-sum{background:var(--surface);border:1px solid var(--grid);border-radius:12px;padding:14px 16px;margin:0 0 10px;font-variant-numeric:tabular-nums}
+.mx-sum .k{font-size:12px;color:var(--ink-3)}.mx-sum .v{font-size:24px;font-weight:700;letter-spacing:-.01em;margin:2px 0 4px;line-height:1.25}
+.mx-sum .s{font-size:12px;color:var(--ink-3);margin-bottom:4px}
+.mx-g{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:7px 12px;font-size:13px;margin-top:8px;align-items:baseline}
+.mx-sum>.mx-g:first-child{margin-top:0}
+.mx-g span{color:var(--ink-3);white-space:nowrap}.mx-g b{text-align:right;font-weight:600;white-space:nowrap}
+@media(max-width:560px){.mx-g{grid-template-columns:1fr auto}}
+.mx-sec{background:var(--surface);border:1px solid var(--grid);border-radius:12px;margin:0 0 10px;overflow:hidden;font-variant-numeric:tabular-nums}
+.mx-sh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 16px 8px;font-size:13px;font-weight:650;color:var(--ink-2)}
+.mx-sh i{font-style:normal;font-weight:400;font-size:12px;color:var(--ink-3);display:flex;gap:2px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.mx-so{border:0;background:none;font:inherit;font-size:12px;color:var(--ink-3);padding:3px 6px;border-radius:6px;cursor:pointer}.mx-so.on{background:var(--surface-2);color:var(--ink);font-weight:650}
+.mx-row{padding:11px 16px;border-top:1px solid var(--grid)}
+.mx-row[role=button]{cursor:pointer}.mx-row[role=button]:hover{background:color-mix(in srgb,var(--surface-2) 55%,transparent)}
+.mx-r1,.mx-r2{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.mx-r1 .n{font-size:15px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mx-r1 .p{font-size:15px;font-weight:700;white-space:nowrap}
+.mx-r2{font-size:12px;color:var(--ink-3);margin-top:3px}.mx-r2>span{min-width:0}.mx-r2 b{font-weight:600;white-space:nowrap}
+.mx-r1 .n a.lk{color:inherit;font-weight:inherit;text-decoration:none}
+.mx-st{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:600;padding:1px 6px 1px 1px;border-radius:5px;background:color-mix(in srgb,var(--accent,#2f6fed) 10%,transparent);color:var(--accent,#2f6fed);margin-right:6px;vertical-align:2px;white-space:nowrap}
+.mx-st b{display:inline-block;min-width:15px;text-align:center;padding:0 3px;border-radius:4px;background:var(--accent,#2f6fed);color:#fff;font-weight:700}
+.mx-st:not(:has(b)){padding-left:6px}.mx-st.l{padding:0;background:none}
+.mx-bl small{font-size:11px;opacity:.85}.mx-g small{font-weight:400;font-size:11px}
+.mxrep .mx-pad svg{max-height:240px}.mxrep>.card{border-radius:12px}
+.mx-r2 .mx-st{font-size:10px;vertical-align:0;margin:0 0 0 2px}
+.mx-sd{display:inline-block;font-size:11px;font-weight:700;padding:1px 5px;border-radius:4px;margin-right:6px;vertical-align:1px}
+.mx-sd.b{background:color-mix(in srgb,var(--up) 13%,transparent);color:var(--up)}.mx-sd.s{background:color-mix(in srgb,var(--down) 13%,transparent);color:var(--down)}
+.mx-wn{display:inline-block;font-size:10.5px;font-weight:700;color:#fff;background:var(--up);padding:1px 6px;border-radius:4px;margin-left:6px;vertical-align:2px}
+.mx-dh{display:flex;justify-content:space-between;padding:8px 16px 6px;font-size:12px;font-weight:650;color:var(--ink-3);background:var(--surface-2);border-top:1px solid var(--grid)}
+.mx-dh:first-child{border-top:0}.mx-dh b{font-weight:650}
+.mx-sh+.mx-dh{border-top:1px solid var(--grid)}
+.mx-bar{position:relative;height:4px;background:var(--surface-2);border-radius:2px;margin:11px 0 5px}
+.mx-bar .fill{position:absolute;top:0;height:4px;border-radius:2px}.mx-bar .fill.dn{background:var(--down)}.mx-bar .fill.up{background:color-mix(in srgb,var(--up) 40%,transparent)}
+.mx-bar i{position:absolute;top:-3px;width:2px;height:10px;margin-left:-1px;border-radius:1px}
+.mx-bar i.s{background:var(--down)}.mx-bar i.a{background:var(--ink-3);height:6px;top:-1px}.mx-bar i.c{background:var(--ink);width:3px;height:12px;top:-4px}.mx-bar i.t{background:var(--up)}
+.mx-bl{display:flex;justify-content:space-between;gap:6px;font-size:11.5px;color:var(--ink-3);flex-wrap:wrap}
+.mx-chs{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
+.mx-ch{font-size:11px;padding:2px 8px;border-radius:10px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+.mx-ch.on{background:color-mix(in srgb,var(--up) 13%,transparent);color:var(--up);font-weight:600}.mx-ch.on.dn{background:color-mix(in srgb,var(--down) 13%,transparent);color:var(--down)}
+.mx-it.open>.mx-row{background:var(--surface-2)}
+.mx-x{padding:4px 16px 12px;background:var(--surface-2);font-size:12.5px}
+.mx-xt{display:flex;gap:4px;margin:0 0 8px}.mx-xt button{border:0;border-radius:14px;padding:4px 10px;font:inherit;font-size:12px;font-weight:600;background:var(--surface);color:var(--ink-2);cursor:pointer}.mx-xt button.on{background:var(--ink);color:var(--surface)}
+.mx-xi{font-size:12px;color:var(--ink-2);margin:0 0 6px;line-height:1.55}
+.mx-xb{background:var(--surface);border-radius:8px;padding:8px 10px}
+.mx-bt{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}.mx-bt .sp{flex:1}
+.mx-bt .b{border:0;border-radius:8px;padding:7px 16px;font:inherit;font-weight:700;color:#fff;cursor:pointer}.mx-bt .b.buy{background:var(--up)}.mx-bt .b.sell{background:var(--down)}
+.mx-sub{background:var(--surface-2)}.mx-sub .mx-row{padding-left:28px}
+.mx-cv{display:inline-block;width:14px;color:var(--ink-3);font-size:11px}
+.mx-empty{padding:18px 16px;color:var(--ink-3);font-size:13px;border-top:1px solid var(--grid)}
+.mx-ft{font-size:11.5px;color:var(--ink-3);margin:-2px 4px 10px;line-height:1.55}.mx-ft.bad{color:var(--up);font-weight:600}
+.mx-more{width:100%;margin:0 0 10px}
+.mx-pad{padding:4px 12px 12px}
+.mx-det{margin:0 0 10px}.mx-det>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-2);padding:10px 4px}
+.mxrep .trd-per{margin:0 0 10px}
+#au-sec-hold .mx-sum,#au-sec-hold .mx-sec{border-radius:10px}
 </style>
 </head>
 <body>
@@ -14629,8 +14694,8 @@ const trdNm=c=>((S.codes||[]).find(x=>x.code===c)||{}).name||c;
 /* ── 쪽 설정표(2026-11-19 화면 분리): 가상매매·실전매매의 차이는 여기에만 둔다. 화면 코드는 하나이고 이 표로 두 쪽을 띄움 ──
    새 기능을 넣을 때: 두 쪽 모두 동작하게 만들고, 한쪽에만 있어야 하는 것은 이 표에 항목을 추가(시험 test/desk-parity 가 표 밖 분기를 셈) */
 const DESKS={
-  paper:{key:"paper",mode:"VIRTUAL",label:"가상매매",short:"가상",base:"/trade/paper",ledger:"paper",side:"paper",band:"virt",limitsKey:"VIRTUAL",realOnly:false,needPin:false,acctPlus:true,acctBox:true,mts:true,uni:true,cond:true},
-  real:{key:"real",mode:"REAL",label:"실전매매",short:"실전",base:"/trade/live",ledger:"live",side:"real",band:"real",limitsKey:"REAL",realOnly:true,needPin:true,acctPlus:false,acctBox:true,mts:false,uni:false,cond:false},
+  paper:{key:"paper",mode:"VIRTUAL",label:"가상매매",short:"가상",base:"/trade/paper",ledger:"paper",side:"paper",band:"virt",limitsKey:"VIRTUAL",realOnly:false,needPin:false,acctPlus:true,acctBox:true,mts:true,uni:true,cond:true,mx:true},
+  real:{key:"real",mode:"REAL",label:"실전매매",short:"실전",base:"/trade/live",ledger:"live",side:"real",band:"real",limitsKey:"REAL",realOnly:true,needPin:true,acctPlus:false,acctBox:true,mts:false,uni:false,cond:false,mx:true},
 };
 const DESK_V=/^(paper|real)-(order|plan|hold|hist|auto)$/;
 const DESK_LEGACY={trade:"paper-order",trplan:"paper-plan",trhold:"paper-hold",trhist:"paper-hist",trauto:"paper-auto"};
@@ -15878,7 +15943,7 @@ function trdRrLine(h){
   return `<div class="sub num">${ls} · ${gs}${rs}</div>`;
 }
 /* 3단계(쪽 설정 uni, 2026-12-13): 매도 계획 한 덩어리 — 손익비 한 줄 + 손절·익절 단계 표 + 손절 변경 이력. 보유현황 펼침과 「매도 계획」 보기가 같은 모양을 씀 */
-const trdHplan=()=>!!TRD.hplan&&trdDeskCfg().uni;
+const trdHplan=()=>!!TRD.hplan&&(trdDeskCfg().uni||trdDeskCfg().mx);
 function trdPlanHist(pl){return pl&&pl.hist&&pl.hist.length?`<details style="margin-top:4px;font-size:12px"><summary class="faint" style="cursor:pointer">손절 변경 이력 ${pl.hist.length}건</summary>${pl.hist.slice().reverse().map(x=>`<div class="num" style="margin-top:2px;line-height:1.5"><span class="faint">${trdTm(x.t)}</span> ${x.from!=null&&x.to!=null?`${N(x.from,0)} → <b>${N(x.to,0)}원</b> · `:x.to!=null?`<b>${N(x.to,0)}원</b> · `:""}${trdEsc(x.why||"")}</div>`).join("")}</details>`:"";}
 function trdPlanBox(h,px){
   const pl=h.plan;
@@ -16035,12 +16100,132 @@ function trdAcctRealHtml(P,px,tBuy,tEval,rc){
     +card("모두 손절되면",risk?trdSgn(Math.round(risk))+"원":"0원",risk?"down":"",(tot>0&&risk?`총자산의 ${N(risk/tot*100,1)}%`:"")+(noStop?`${risk&&tot>0?" · ":""}<b class="down">손절 없는 종목 ${noStop}개</b>`:""))
     +`</div><div class="faint t11 mt4">누적 수익률·자산 추이는 날마다의 총자산 기록이 생기는 실전 전환 때 켭니다.</div></div>`;
 }
+/* ══ MTS형 통일 화면(2026-12-21 bj 기획 승인): 보유 · 매도 계획 · 거래내역 · 자동매매 현황이 같은 부품(mx-*)을 씀 ══
+   틀 = 위 3탭(보유·매도 계획·거래내역) → 요약(큰 숫자 + 2×2) → 구분선 목록. 종목 행 = 1줄 [전략 배지 · 종목명 | 핵심 숫자] / 2줄 [수량·가격(회색) | 수익률]
+   숫자는 오른쪽 정렬·고정폭, 빨강 이익 · 파랑 손실 · 회색 보조. 전략 배지 = 알파벳 + 짧은 한글 이름(bj 선택) */
+const mxW=v=>v==null||isNaN(v)?"–":(v>0?"+":v<0?"−":"")+N(Math.abs(Math.round(v)));
+const mxP=v=>v==null||isNaN(v)?"–":(v>0?"+":v<0?"−":"")+N(Math.abs(v),2)+"%";
+const mxC=v=>v>0?"up":v<0?"down":"";
+const mxP1=v=>v==null||isNaN(v)?"":(v>0?"+":v<0?"−":"")+N(Math.abs(v),1)+"%";
+function mxSt(sid){
+  if(!sid)return "";
+  const l=auLetter(sid)||(auIsCSid(sid)?"N":""),n=String(auName(sid)||sid),sh=n.length>7?n.slice(0,7)+"…":n;
+  return `<span class="mx-st" title="${trdEsc(n)}">${l?`<b>${trdEsc(l)}</b>`:""}${trdEsc(sh)}</span>`;
+}
+/* 전략 이름을 따로 크게 쓰는 줄(전략별 목록)용: 알파벳만 */
+const mxStL=sid=>{const l=sid?auLetter(sid)||(auIsCSid(sid)?"N":""):"";return l?`<span class="mx-st l"><b>${trdEsc(l)}</b></span>`:"";};
+function mxSeg(cur){
+  const b=(k,t)=>`<button type="button" data-mxgo="${k}"${cur===k?' class="on" aria-current="page"':""}>${t}</button>`;
+  return `<div class="mx-seg" role="tablist">${b("hold","보유")}${b("plan","매도 계획")}${b("hist","거래내역")}</div>`;
+}
+/* 요약: o = {k, v, c, s, g:[[이름, 값, 색], …]} */
+function mxSum(o){
+  return `<div class="mx-sum">${o.k?`<div class="k">${o.k}</div><div class="v ${o.c||""}">${o.v}</div>${o.s?`<div class="s">${o.s}</div>`:""}`:""}${o.g&&o.g.length?`<div class="mx-g">${o.g.map(([k,v,c])=>`<span>${k}</span><b class="${c||""}">${v}</b>`).join("")}</div>`:""}</div>`;
+}
+const mxSec=(title,right,body)=>`<div class="mx-sec">${title?`<div class="mx-sh"><span>${title}</span>${right?`<i>${right}</i>`:""}</div>`:""}${body}</div>`;
+/* 종목 행: o = {n:1줄 왼쪽 html, v:1줄 오른쪽, vc, l:2줄 왼쪽, r:2줄 오른쪽, rc, a:속성, x:아래 덧붙임} */
+const mxRow=o=>`<div class="mx-row"${o.a||""}><div class="mx-r1"><span class="n">${o.n}</span><span class="p ${o.vc||""}">${o.v??""}</span></div>${o.l!=null||o.r!=null?`<div class="mx-r2"><span>${o.l??""}</span><b class="${o.rc||""}">${o.r??""}</b></div>`:""}${o.x||""}</div>`;
+const mxSd=side=>`<span class="mx-sd ${side==="buy"?"b":"s"}">${side==="buy"?"매수":"매도"}</span>`;
+const mxDay=d=>`${d.slice(5).replace("-",".")} (${"일월화수목금토"[new Date(d+"T12:00:00Z").getUTCDay()]})`;
+function mxRisk(P,px){let risk=0,noStop=0;for(const p of P.positions){const cp=px(p.code)||p.avg;if(p.stop>0)risk+=Math.min(0,(p.stop-cp)*p.qty);else noStop++;}return {risk,noStop};}
+/* 자동 감시 상태 한 줄(보유·매도 계획 공용) */
+function mxEng(P){
+  const en=P.engine||{},age=en.lastTick?Math.round((P.now-en.lastTick)/1000):null;
+  if(!P.positions.some(p=>p.plan))return {t:"",bad:false};
+  if(!en.enabled)return {t:"서버 매매 기능 꺼짐 — 자동 손절·익절 멈춤",bad:true};
+  if(P.market&&P.market.open)return age!=null&&age<=30?{t:`자동 감시 중 · ${age}초 전`,bad:false}:{t:`자동 감시 응답 없음${age!=null?` · ${age}초 전`:""}`,bad:true};
+  return {t:"장 시간 외 · 감시 대기",bad:false};
+}
+/* 종목을 눌렀을 때 펼침: 계획 · 이력 탭 + 버튼(계획 수정·주문 화면·매수·매도). 데이터 속성은 예전 보유 표와 같아 동작은 그대로 */
+function mxPanel(p,cp){
+  TRD.mxT=TRD.mxT||{};const tab=TRD.mxT[p.code]||"plan",uni=trdDeskCfg().uni,editing=!!TRD.pe[p.code];
+  const q=TRD.hq[p.code]||{},armed=TRD.sellArm&&TRD.sellArm.code===p.code&&Date.now()-TRD.sellArm.t<4000,sopen=TRD.sopen===p.code||armed||q.qty||q.price;
+  const t=(k,x)=>`<button type="button" data-mxt="${trdEsc(p.code)}|${k}"${tab===k?' class="on"':""}>${x}</button>`;
+  const head=`<div class="mx-xi">${p.sid?`${trdEsc(auName(p.sid))} · `:""}${p.openedAt?`첫 매수 ${new Date(p.openedAt+9*3600e3).toISOString().slice(5,16).replace("-","/").replace("T"," ")}`:""}</div>`;
+  const body=editing?trdPeHtml(p):tab==="hist"?trdHistHtml(p):(uni?trdPlanBox(p,cp):`<div style="font-size:12px;line-height:1.55">${trdPlanHtml(p)}</div>`);
+  const bt=editing?"":`<div class="mx-bt"><button type="button" class="lk" data-pe-open="${p.code}">계획 수정</button><button type="button" class="lk" data-plgo="${p.code}">주문 화면</button><span class="sp"></span><button type="button" class="b buy" data-plgo="${p.code}">매수</button><button type="button" class="b sell" data-hsell="${p.code}">매도</button></div>`
+    +(sopen?`<div class="trd-sell"><input data-hq="${p.code}" inputmode="numeric" placeholder="수량 ${p.avail??p.qty}" value="${q.qty||""}"><input data-hp="${p.code}" inputmode="numeric" placeholder="비우면 시장가" value="${q.price||""}"><button type="button" class="btn${armed?"":" ghost"}" data-sell="${p.code}">${armed?"한 번 더 누르면 매도":"매도 확인"}</button></div>`:"");
+  return `<div class="mx-x">${editing?"":`<div class="mx-xt">${t("plan","매도 계획")}${t("hist","매수·매도 이력")}</div>`}${head}<div class="mx-xb">${body}</div>${bt}</div>`;
+}
+/* ── ① 보유 ── */
+function mxHoldHtml(P,px){
+  let tBuy=0,tEval=0;for(const p of P.positions){const cp=px(p.code);tBuy+=p.avg*p.qty;tEval+=(cp||p.avg)*p.qty;}
+  const tPl=tEval-tBuy,tPc=tBuy?tPl/tBuy*100:null,cfg=trdDeskCfg(),{risk,noStop}=mxRisk(P,px);
+  let sum,tot;
+  if(cfg.acctPlus&&P.account){
+    const A=P.account;tot=A.cash+tEval;const cum=A.capital?(tot/A.capital-1)*100:null;
+    sum=mxSum({k:"총자산",v:N(Math.round(tot))+"원",s:`원금 ${trdFmtAmt(A.capital)} 대비 <b class="${mxC(cum)}">${mxW(tot-A.capital)}원 (${mxP(cum)})</b>`,
+      g:[["평가손익",`${mxW(tPl)} (${mxP(tPc)})`,mxC(tPl)],["오늘 실현손익",P.realizedToday==null?"–":mxW(P.realizedToday),mxC(P.realizedToday)],
+         ["예수금",`${N(Math.round(A.cash))}<small class="faint"> 주문가능 ${trdFmtAmt(Math.max(0,A.orderable))}</small>`,""],
+         ["현금 비중",tot>0?N(A.cash/tot*100,0)+"%":"–",""],["모두 손절 시",risk?mxW(risk):"0",risk?"down":""]]});
+  }else{
+    const rc=cfg.acctBox?trdRealCash(P):null;tot=rc!=null?rc+tEval:null;
+    const AC=TRD.acct,bc=AC&&AC.buyable&&AC.buyable.ok?AC.buyable.cash:null;
+    sum=mxSum({k:tot!=null?"총자산":"총 평가금액",v:N(Math.round(tot!=null?tot:tEval))+"원",s:tot!=null?`주식 ${N(Math.round(tEval))} · 현금 ${N(Math.round(rc))}`:"",
+      g:[["평가손익",`${mxW(tPl)} (${mxP(tPc)})`,mxC(tPl)],["오늘 실현손익",P.realizedToday==null?"–":mxW(P.realizedToday),mxC(P.realizedToday)],
+         ["매입금액",N(Math.round(tBuy)),""],["주문가능",bc!=null?N(Math.round(bc)):"–",""],
+         ["현금 비중",tot>0&&rc!=null?N(rc/tot*100,0)+"%":"–",""],["모두 손절 시",risk?mxW(risk):"0",risk?"down":""]]});
+  }
+  const hs=TRD.hsort||"base",wt=p=>tot>0?((px(p.code)||p.avg)*p.qty)/tot*100:null;
+  const sk={pc:p=>{const c=px(p.code);return c?c/p.avg-1:-1e9;},pl:p=>{const c=px(p.code);return c?(c-p.avg)*p.qty:-1e15;},wt:p=>wt(p)||0}[hs];
+  const L=sk?P.positions.slice().sort((a,b)=>sk(b)-sk(a)):P.positions;
+  const sorts=P.positions.length>1?[["base","기본"],["pc","수익률"],["pl","손익"],["wt","비중"]].map(([k,t])=>`<button type="button" class="mx-so${hs===k?" on":""}" data-hsort="${k}">${t}</button>`).join(""):"";
+  const rows=L.map(p=>{
+    const cp=px(p.code),pl=cp?(cp-p.avg)*p.qty:null,pc=cp?(cp/p.avg-1)*100:null,open=TRD.hopen===p.code||!!TRD.pe[p.code]||TRD.sopen===p.code,w=wt(p);
+    const pcls=cp&&p.prev?mxC(cp-p.prev):mxC(pl);
+    return `<div class="mx-it${open?" open":""}">${mxRow({a:` data-hrow="${p.code}" role="button" tabindex="0"`,n:`${mxSt(p.sid)}${trdEsc(p.name||trdNm(p.code))}`,v:mxW(pl),vc:mxC(pl),
+      l:`${N(p.qty)}주${(p.avail??p.qty)!==p.qty?` (가능 ${N(p.avail)})`:""} · ${N(p.avg,0)} → <b class="${pcls}">${cp?N(cp):"–"}</b>${w!=null&&P.positions.length>1?` · ${N(w,0)}%`:""}`,r:mxP(pc),rc:mxC(pc)})}${open?mxPanel(p,cp):""}</div>`;}).join("");
+  const e=mxEng(P);
+  return sum+mxSec(`보유 ${N(P.positions.length)}종목`,sorts,P.positions.length?rows:'<div class="mx-empty">보유 종목이 없습니다.</div>')
+    +(e.t?`<div class="mx-ft${e.bad?" bad":""}">${trdEsc(e.t)}</div>`:"")+'<div class="mx-ft">종목을 누르면 매도 계획 · 이력 · 매수/매도가 펼쳐집니다</div>';
+}
+/* ── ② 매도 계획: 손절가 ─ 현재가 ─ 다음 익절가 막대 + 익절 단계 칩, 손절 가까운 순 ── */
+function mxPlanBar(p,cp){
+  const st=((p.plan&&p.plan.steps)||[]).slice().sort((a,b)=>a.n-b.n),nx=st.find(x=>(x.q||0)-(x.sold||0)>0),cur=cp||p.avg;
+  const vals=[cur,p.avg].concat(p.stop>0?[p.stop]:[]).concat(nx?[nx.p]:[]);
+  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*0.04||cur*0.01;lo-=pad;hi+=pad;
+  const x=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100)).toFixed(1);
+  const s=p.stop>0?+x(p.stop):null,c=+x(cur),dn=cur<p.avg;
+  const fill=s!=null?`<div class="fill ${dn?"dn":"up"}" style="left:${Math.min(s,c)}%;width:${Math.abs(c-s)}%"></div>`:"";
+  const mk=(v,cl,t)=>`<i class="${cl}" style="left:${x(v)}%" title="${t}"></i>`;
+  const g=p.stop>0?(p.stop/cur-1)*100:null,ng=nx?(nx.p/cur-1)*100:null;
+  return `<div class="mx-bar">${fill}${p.stop>0?mk(p.stop,"s","손절"):""}${mk(p.avg,"a","평균 매입가")}${mk(cur,"c","현재가")}${nx?mk(nx.p,"t","다음 익절"):""}</div>
+    <div class="mx-bl"><span class="down">${p.stop>0?`손절 ${N(p.stop)} <small>${mxP1(g)}</small>`:"손절 없음"}</span><span class="up">${nx?`익절${"①②③④⑤"[nx.n-1]||nx.n} ${N(nx.p)} <small>${mxP1(ng)}</small>`:"다음 익절 없음"}</span></div>`;
+}
+function mxPlanHtml(P,px){
+  const L=P.positions.slice().sort((a,b)=>{const g=p=>{const c=px(p.code);return p.stop>0&&c?p.stop/c-1:-1e9;};return g(b)-g(a);});
+  let near=0,noStop=0,sold=0,steps=0;
+  for(const p of P.positions){const c=px(p.code)||p.avg;if(!(p.stop>0))noStop++;else if((p.stop/c-1)*100>-3)near++;for(const s of (p.plan&&p.plan.steps)||[]){steps++;if(s.sold>0)sold++;}}
+  const {risk}=mxRisk(P,px),e=mxEng(P);
+  const sum=mxSum({g:[["손절 3% 안 종목",N(near)+"개",near?"up":""],["손절 없는 종목",N(noStop)+"개",noStop?"up":""],["모두 손절 시",risk?mxW(risk):"0",risk?"down":""],["익절 체결",`${N(sold)} / ${N(steps)}단계`,""]]});
+  const rows=L.map(p=>{
+    const cp=px(p.code),cur=cp||p.avg,g=p.stop>0?(p.stop/cur-1)*100:null,open=TRD.hopen===p.code||!!TRD.pe[p.code]||TRD.sopen===p.code;
+    const warn=!(p.stop>0)?'<span class="mx-wn">손절 없음</span>':g>=0?'<span class="mx-wn">손절가 아래</span>':g>-3?`<span class="mx-wn">손절 ${N(-g,1)}%</span>`:"";
+    const st=((p.plan&&p.plan.steps)||[]).slice().sort((a,b)=>a.n-b.n),pl=p.plan||{};
+    const chips=st.map(s=>`<span class="mx-ch${s.sold>0?" on":""}">${"①②③④⑤"[s.n-1]||s.n} ${N(s.p)}${s.sold>0?" ✓":""}</span>`).join("")+(pl.trail?`<span class="mx-ch">트레일 −${N(pl.trail,1)}%</span>`:"")+(pl.stopped?'<span class="mx-ch on dn">손절 실행됨</span>':"")+(pl.ratchet!==false&&st.length?'<span class="mx-ch">손절 자동 상향</span>':"");
+    const pc=cp?(cp/p.avg-1)*100:null;
+    return `<div class="mx-it${open?" open":""}">${mxRow({a:` data-hrow="${p.code}" role="button" tabindex="0"`,n:`${mxSt(p.sid)}${trdEsc(p.name||trdNm(p.code))}${warn}`,v:cp?N(cp):"–",vc:mxC(pc),
+      x:mxPlanBar(p,cp)+(chips?`<div class="mx-chs">${chips}</div>`:"")+(p.plan?"":'<div class="mx-bl"><span class="down">자동 매도 계획 없음 — 눌러서 「계획 수정」</span></div>')})}${open?mxPanel(p,cp):""}</div>`;}).join("");
+  return sum+mxSec("손절 가까운 순",e.t?`<span class="${e.bad?"down":""}">${trdEsc(e.t)}</span>`:"",P.positions.length?rows:'<div class="mx-empty">보유 종목이 없습니다.</div>')
+    +'<div class="mx-ft">막대: <span class="down">손절가</span> · 평균 매입가 · <b>현재가</b> · <span class="up">다음 익절가</span> · 종목을 누르면 단계표·손절 변경 이력·계획 수정</div>';
+}
+function mxRenderHold(P){
+  const box=$("#trdHold"),hpl=trdHplan();
+  const px=c=>(c===TRD.cur&&TRD.quote?TRD.quote.price:null)||(P.positions.find(x=>x.code===c)||{}).last||null;
+  const pane=$("#trdPaneHold");if(pane){pane.classList.add("mx");pane.classList.toggle("mxplan",hpl);}
+  $("#trdPl").textContent="";
+  const probe=P.real?`<div class="trd-sell" style="margin:6px 0"><button type="button" class="chip" data-probe="1">계좌 연결 점검</button><span class="faint t11">${trdEsc(TRD.probeTx||"")}</span></div>`:"";
+  if(P.positions.some(p=>TRD.hopen===p.code||TRD.pe[p.code]||TRD.sopen===p.code))trdLoadHrep(P);
+  box.innerHTML=mxSeg(hpl?"plan":"hold")+(hpl?mxPlanHtml(P,px):mxHoldHtml(P,px))+probe;
+  trdRenderOrdList(P);
+}
 function trdRenderHold(){
   const box=$("#trdHold");
   if(box.contains(document.activeElement)&&/INPUT/.test(document.activeElement.tagName))return;   // 입력 중엔 다시 그리지 않음
   const P=TRD.ps;
   if(P&&P.account===false){box.innerHTML='<div class="load">실전 계좌가 연결되지 않았습니다. Render 환경변수 KIS_ACCOUNT_NO(계좌번호 8자리-상품코드 2자리)를 넣고 재배포하세요.</div>';$("#trdOpen").innerHTML="";$("#trdFills").innerHTML="";$("#trdPl").textContent="";return;}
   if(!P){box.innerHTML='<div class="load">'+(TRD.psErr?trdEsc(trdErrTx(TRD.psErr)):"불러오는 중…")+"</div>";$("#trdOpen").innerHTML="";$("#trdFills").innerHTML="";return;}
+  if(trdDeskCfg().mx){mxRenderHold(P);return;}   // 2026-12-21 MTS형 통일 화면
   const px=c=>(c===TRD.cur&&TRD.quote?TRD.quote.price:null)||(P.positions.find(x=>x.code===c)||{}).last||null;
   $("#trdPl").textContent=(P.real&&P.cash!=null?`예수금 ${trdFmtAmt(P.cash)} · `:"")+`오늘 실현손익 ${trdSgn(P.realizedToday)}원 · 오늘 매수 ${trdFmtAmt(P.dayBuyKrw)}`+(P.limits?` / 한도 ${trdFmtAmt(P.limits.day)}`:"");
   // 자동 매도 감시 상태
@@ -16660,7 +16845,7 @@ function auStatusHtml(sidF){   // sidF: 없으면 전체, 전략 id 면 그 전�
   const HC=HCall;
   const holdCmpT=HC.length?(()=>{const sS=HC.reduce((a,x)=>a+x.straight,0),sA=HC.reduce((a,x)=>a+x.actual,0);
     return `<div class="au-h4">아침 보류 효과 <span class="faint" style="font-weight:400">09:00에 그냥 팔았다면 vs 장중 전환 후 · 수수료 제외</span></div><div class="trd-scroll"><table class="trd-tb"><thead><tr><th>종목</th><th>보류 시점가</th><th>그냥 팔았다면</th><th>전환 후 실제</th><th>차이</th></tr></thead><tbody>${HC.map(x=>`<tr><td>${auNm(x.name,x.code)}<div class="faint t11">매수가 ${N(x.avg)}원 · ${N(x.qty)}주${x.soldQty?` · 매도 ${N(x.soldQty)}주`:""}${x.restQty?` · 보유 ${N(x.restQty)}주(현재 ${N(x.last)}원)`:""}</div></td><td>${N(x.holdPrice)}원</td><td class="${cl(x.straight)}">${w(x.straight)}</td><td class="${cl(x.actual)}">${w(x.actual)}</td><td class="${cl(x.diff)}"><b>${w(x.diff)}</b></td></tr>`).join("")}</tbody><tfoot><tr><td colspan="2"><b>합계</b></td><td class="${cl(sS)}">${w(sS)}</td><td class="${cl(sA)}">${w(sA)}</td><td class="${cl(sA-sS)}"><b>${w(sA-sS)}</b></td></tr></tfoot></table></div><div class="faint" style="font-size:11px;margin:4px 0 8px">차이가 +이면 보류가 이득, −이면 그냥 파는 게 나았다는 뜻입니다. 남은 수량은 현재가(마감 후엔 종가)로 평가한 값입니다.</div>`;})():"";
-  return `<div class="card au-sec" id="au-sec-hold"><h3>자동매매 현황 <span class="r faint" style="font-size:11px">손절·익절은 매매 엔진이 감시 · ${auReal()?"실전·드라이런 실현손익은 수수료·세금 추정 반영(실전은 자동매매 몫만)":"가상 실현손익은 수수료 반영"}</span></h3>${tiles}${hold}${holdCmpT}${trd}</div>`;
+  return `<div class="card au-sec" id="au-sec-hold"><h3>자동매매 현황 <span class="r faint" style="font-size:11px">손절·익절은 매매 엔진이 감시 · ${auReal()?"실전·드라이런 실현손익은 수수료·세금 추정 반영(실전은 자동매매 몫만)":"가상 실현손익은 수수료 반영"}</span></h3>${trdDeskCfg().mx?mxAuStatus({P,tot,F,stratTx,C,sidF})+holdCmpT:tiles+hold+holdCmpT+trd}</div>`;
 }
 const auIsCSid=sid=>!!sid&&(auCRuns().some(r=>r.sid===sid)||((TRD.aus||{}).active||{}).closing===sid);
 const auHasLive=()=>Object.values((TRD.au||{}).modes||{}).some(m=>m==="live"||m==="dryrun");
@@ -17456,16 +17641,16 @@ const TRD_ORDER_P=["order","sell","mod","fills"];
 const TRD_PANE_T={order:"주식주문 · 매수",sell:"주식주문 · 매도",mod:"주식주문 · 정정/취소",fills:"주식주문 · 체결/미체결",plan:"매도 계획",auto:"자동매매",hold:"보유현황",rep:"거래내역",hist:"거래내역"};
 function trdTab(p){
   if(!TRD_PANE_T[p])p="order";
-  if(p==="plan"&&trdDeskCfg().uni){p="hold";TRD.hplan=true;TRD.hsort="sg";}   // 3단계: 「매도 계획」 = 보유현황의 계획 보기(손절 가까운 순, 모두 펼침)
+  if(p==="plan"&&(trdDeskCfg().uni||trdDeskCfg().mx)){p="hold";TRD.hplan=true;TRD.hsort="sg";}   // 3단계: 「매도 계획」 = 보유현황의 계획 보기(손절 가까운 순, 모두 펼침)
   TRD.pane=p;const op=TRD_ORDER_P.includes(p),hp=p==="rep"||p==="hist";
   $$("#trdTabs button,#trdHistTabs button").forEach(b=>b.classList.toggle("on",b.dataset.tp===p));
-  $("#trdTabs").classList.toggle("hide",!op);$("#trdHistTabs").classList.toggle("hide",!hp);
+  $("#trdTabs").classList.toggle("hide",!op);$("#trdHistTabs").classList.toggle("hide",!hp||!!trdDeskCfg().mx);
   $("#trdPaneOrder").classList.toggle("hide",p!=="order"&&p!=="sell");$("#trdPaneOrder").classList.toggle("sellm",p==="sell");
   $("#trdPaneRep").classList.toggle("hide",p!=="rep");$("#trdPaneHist").classList.toggle("hide",p!=="hist");
   $("#trdPanePlan").classList.toggle("hide",p!=="plan");$("#trdPaneAuto").classList.toggle("hide",p!=="auto");{const ms=$("#trdMktStrip");if(ms){ms.classList.toggle("hide",p!=="auto");if(p==="auto")trdMktStripLoad();}}$("#trdPaneHold").classList.toggle("hide",p!=="hold");
   $("#trdPaneMod").classList.toggle("hide",p!=="mod");{const b=$("#trdBkHint");if(b)b.textContent=p==="sell"?"호가 클릭 = 매도가 입력":"호가 클릭 = 매수가 입력";}$("#trdPaneFills").classList.toggle("hide",p!=="fills");
   if(S.curTab==="trade"){wideSet(p==="plan"||p==="auto"||TRD_ORDER_P.includes(p));setPageW();setTimeout(setPageW,400);}   // 매도 계획만 넓게(표가 오른쪽으로 펼쳐짐)
-  {const h=$("#v-trade>.pg-title");if(h)h.textContent=trdDeskCfg().label+" · "+(p==="hold"&&trdHplan()?"매도 계획":p==="rep"&&trdDeskCfg().uni?"성과":TRD_PANE_T[p]);}
+  {const h=$("#v-trade>.pg-title");if(h)h.textContent=trdDeskCfg().label+" · "+(p==="hold"&&trdHplan()?"매도 계획":hp&&trdDeskCfg().mx?"거래내역":p==="rep"&&trdDeskCfg().uni?"성과":TRD_PANE_T[p]);}
   {const rb=$('#trdHistTabs [data-tp="rep"]');if(rb)rb.textContent=trdDeskCfg().uni?"성과":"수익률";}
   {const mv=trdDeskCfg().key+"-"+(op?"order":p==="plan"?"plan":p==="hold"?(trdHplan()?"plan":"hold"):p==="auto"?"auto":"hist");$$("#tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.v===mv));if(typeof navSync==="function")navSync();}
   if(hp)trdLoadReport();else if(p==="auto")trdLoadAuto();else if(p==="plan")trdRenderPlanAll();else if(p==="hold"||p==="fills")trdRenderHold();else if(p==="mod")trdRenderMod();
@@ -17616,6 +17801,94 @@ function trdPerHtml(R){
   const note=F.length>=1500?'<div class="faint t11 mt6">체결은 최근 1,500건까지만 펼쳐 볼 수 있어요. 기간을 좁혀 보세요.</div>':"";
   return `<div class="card"><h3>기간별 거래내역 <span class="r" style="display:flex;gap:6px;align-items:center"><span class="faint t11">원</span>${b("day","일별")}${b("week","주별")}${b("month","월별")}</span></h3>${body}<div class="faint t11 mt6">위 기간 선택 안의 거래를 묶어 보여요 · 줄을 누르면 그 기간 체결이 펼쳐져요 · ${uni?"순손익 = 실현손익 − 그 기간 수수료·세금(매수 포함) · 수익률 = 순손익 ÷ 판 주식의 매수원가":"수익률 = 실현손익 ÷ 판 주식의 매수원가"}</div>${note}</div>`;
 }
+/* ── ③ 거래내역: 체결 · 손익 · 전략별 · 미체결 ── */
+function mxFillRows(fl,opt){
+  opt=opt||{};const G=trdFlGroup(fl.slice().sort((a,b)=>b.ts-a.ts)),by=new Map();
+  for(const f of G){const d=f.day||new Date((f.ts||0)+9*3600e3).toISOString().slice(0,10);if(!by.has(d))by.set(d,[]);by.get(d).push(f);}
+  let h="",n=0;const lim=opt.limit||1e9;
+  for(const [d,L] of by){
+    if(n>=lim)break;
+    const dz=L.filter(f=>f.side==="sell"&&f.realized!=null).reduce((a,f)=>a+f.realized,0),hasS=L.some(f=>f.side==="sell");
+    if(!opt.noDay)h+=`<div class="mx-dh"><span>${mxDay(d)}</span>${hasS?`<b class="${mxC(dz)}">${mxW(dz)}</b>`:""}</div>`;
+    for(const f of L){
+      if(n++>=lim)break;
+      const sell=f.side==="sell",cost=sell&&f.realized!=null?f.amount-f.realized:0,pc=cost>0?f.realized/cost*100:null;
+      const why=sell?(opt.why?opt.why(f):trdFillWhy(f)):"";
+      h+=mxRow({n:`${mxSd(f.side)}${auNm(f.name||f.code,f.code)}`,v:sell&&f.realized!=null?mxW(f.realized):N(Math.round(f.amount)),vc:sell?mxC(f.realized):"",
+        l:`${N(f.qty)}주 · ${N(Math.round(f.avg))} · ${auHMs(f.ts)}${why&&why!=="매도"?` · ${trdEsc(why)}`:""}${f.sid?` ${mxSt(f.sid)}`:""}`,r:sell?mxP(pc):"",rc:mxC(pc)});
+    }
+  }
+  return {h,n:G.length};
+}
+function mxOpenOrders(){
+  const P=TRD.ps,isOpen=o=>o.status==="open"||o.status==="partial"||o.status==="pending"||o.status==="unknown";
+  const L=P&&P.orders?P.orders.filter(isOpen).sort((a,b)=>b.ts-a.ts):[];
+  return {n:L.length,h:L.length?L.map(o=>{const auto=TRD_RSN(o.reason),left=o.qty-o.filled,canAct=!auto&&o.status!=="unknown"&&o.status!=="pending"&&!o.cancelReq;
+    return mxRow({n:`${mxSd(o.side)}${auNm(o.name||trdNm(o.code),o.code)}${o.sid?` ${mxSt(o.sid)}`:""}`,v:`${N(left)}주 남음`,
+      l:`${o.type==="market"?"시장가":N(o.price)+"원"} × ${N(o.qty)}주 · 체결 ${N(o.filled)}주 · ${trdTm(o.ts)}${auto?` · ${trdEsc(auto)} 자동`:""}`,r:o.cancelReq?"취소 요청 중":o.status==="unknown"?"확인 중":o.filled>0?"부분체결":"대기",
+      x:canAct?`<div class="mx-bt"><span class="sp"></span><button type="button" class="chip" data-gomod="1">정정</button>${trdCclBtn(o.id)}</div>`:""});}).join(""):'<div class="mx-empty">미체결 주문이 없습니다.</div>'};
+}
+function mxStratHtml(R){
+  const T=trdStratTrips(R),g=new Map();
+  for(const t of T){const k=t.sid||"_";if(!g.has(k))g.set(k,{sid:t.sid,trips:[],net:0,base:0,done:0,held:0,wins:0});const a=g.get(k);a.trips.push(t);a.net+=t.net;a.base+=t.base;if(t.done){a.done++;if(t.net>0)a.wins++;}else if(t.held)a.held++;}
+  const L=[...g.values()].map(a=>({...a,pct:a.base>0?a.net/a.base*100:null})).sort((a,b)=>(a.sid==null)-(b.sid==null)||(a.pct==null)-(b.pct==null)||(b.pct??0)-(a.pct??0));
+  if(!L.length)return mxSec("","",'<div class="mx-empty">이 기간에 체결된 매매가 없습니다.</div>');
+  const px=v=>v==null?"–":N(Math.round(v));
+  return mxSec("전략별 수익률","누르면 산 종목",L.map(a=>{
+    const k=a.sid||"_",op=TRD.rsOpen===k;
+    const sub=op?`<div class="mx-sub">${a.trips.slice().sort((x,y)=>String(y.sellDay||y.buyDay||"9").localeCompare(String(x.sellDay||x.buyDay||"9"))).map(t=>mxRow({
+      n:auNm(t.name||t.code,t.code),v:mxP(t.pct),vc:mxC(t.pct),
+      l:`${t.buyDay?trdEsc(t.buyDay.slice(5).replace("-",".")):"기간 전"} → ${t.done?trdEsc(String(t.sellDay).slice(5).replace("-",".")):'<b>보유 중</b>'} · ${px(t.buyAvg)} → ${t.done?px(t.sellAvg):(t.nowPx?px(t.nowPx):"–")}`,r:mxW(t.net),rc:mxC(t.net)})).join("")}</div>`:"";
+    return `<div class="mx-it${op?" open":""}">${mxRow({a:` data-rsk="${trdEsc(k)}" role="button" tabindex="0"`,n:`<span class="mx-cv">${op?"▾":"▸"}</span>${a.sid?mxStL(a.sid)+trdEsc(auName(a.sid)):"직접 매매"}`,v:mxP(a.pct),vc:mxC(a.pct),
+      l:`끝난 매매 ${N(a.done)}${a.done?` · ${N(a.wins)}승 ${N(a.done-a.wins)}패`:""}${a.held?` · 보유 ${N(a.held)}`:""}`,r:mxW(a.net),rc:mxC(a.net)})}${sub}</div>`;}).join(""))
+    +'<div class="mx-ft">수익률 = (실현손익 − 수수료·세금 + 보유 종목 평가손익) ÷ 투입한 매수원가 · 한 번의 매매 = 산 뒤 다 팔 때까지</div>';
+}
+function mxRenderRep(R,P){
+  const box=$(TRD.pane==="hist"?"#trdPaneHist":"#trdPaneRep");if(!box)return;
+  const t=TRD.mxH||"fills",S2=R.summary||{},T=R.stats||{},fee=S2.fee||0,net=(S2.realized||0)-fee,cs=(R.daily||[]).reduce((a,r)=>a+(r.costSold||0),0),np=cs>0?net/cs*100:null;
+  const oo=mxOpenOrders();
+  const c=(k,x)=>`<button type="button" data-mxh="${k}"${t===k?' class="on"':""}>${x}</button>`;
+  const chips=`<div class="mx-chips">${c("fills","체결")}${c("pl","손익")}${c("strat","전략별")}${c("open",`미체결${oo.n?` <b>${oo.n}</b>`:""}`)}</div>`;
+  let body="";
+  if(t==="open")body=mxSec("미체결 주문","오늘",oo.h);
+  else{
+    body=trdPerBar(P);
+    if(t==="fills"){
+      const lim=TRD.mxHN||80,F=mxFillRows(R.fills||[],{limit:lim});
+      body+=mxSum({k:`${trdEsc(P.label)} 실현손익 <span class="faint">(수수료·세금 뒤)</span>`,v:mxW(net)+"원",c:mxC(net),
+          g:[["수익률",mxP(np),mxC(np)],["승률",T.winRate==null?"–":`${N(T.winRate,0)}% · ${N(T.wins||0)}승 ${N((T.trades||0)-(T.wins||0))}패`,""],["매수 / 매도",`${trdFmtAmt(S2.buyAmt)} / ${trdFmtAmt(S2.sellAmt)}`,""],["같은 기간 코스피",mxP(S2.kospiPct),mxC(S2.kospiPct)]]})
+        +mxSec(`체결 ${N(S2.fills||0)}건`,'<button type="button" class="mx-so" data-csv="1">CSV</button>',F.h||'<div class="mx-empty">이 기간 체결이 없습니다.</div>')
+        +(F.n>lim?`<button type="button" class="btn ghost mx-more" data-mxmore="1">더 보기 (${N(F.n-lim)}건 남음)</button>`:"")
+        +((R.fills||[]).length>=1500?'<div class="mx-ft">체결은 최근 1,500건까지 보여요. 기간을 좁혀 보세요.</div>':"");
+    }else if(t==="pl"){
+      const statC=`<div class="mx-sum"><div class="mx-g"><span>매매 횟수</span><b>${N(T.trades||0)}</b><span>승률</span><b>${T.winRate==null?"–":N(T.winRate,1)+"%"}</b><span>평균 이익</span><b class="up">${mxW(T.avgWin)}</b><span>평균 손실</span><b class="down">${mxW(T.avgLoss)}</b><span>손익비</span><b>${T.payoff==null?"–":N(T.payoff,2)+" : 1"}</b><span>손절로 끝난 비율</span><b>${T.stopRate==null?"–":N(T.stopRate,1)+"%"}</b><span>평균 보유</span><b>${T.avgHoldDays==null?"–":N(T.avgHoldDays,1)+"일"}</b></div></div>`;
+      body+=mxSum({k:`${trdEsc(P.label)} 순손익 <span class="faint">(수수료·세금 뒤)</span>`,v:mxW(net)+"원",c:mxC(net),s:`실현 ${mxW(S2.realized)} − 수수료·세금 ${N(Math.round(fee))}`,
+          g:[["순수익률",mxP(np),mxC(np)],["같은 기간 코스피",mxP(S2.kospiPct),mxC(S2.kospiPct)],["평가손익(보유)",mxW(S2.unrealized),mxC(S2.unrealized)],["합계",mxW(net+(S2.unrealized||0)),mxC(net+(S2.unrealized||0))]]})
+        +mxSec("월별 손익","수수료·세금 뒤",`<div class="mx-pad">${trdMonthChart(trdMonNet(R))}</div>`)
+        +trdEqCard()
+        +`<details class="mx-det"><summary>매매 통계 · 기간별 표 · 종목별 · 체결 품질</summary>${statC}${trdPerHtml(R)}${trdCodeCard(R)}${trdStratCard(R)}${TRD._mxQual||""}</details>`;
+    }else body+=mxStratHtml(R);
+  }
+  box.innerHTML=mxSeg("hist")+chips+body;
+}
+/* ── 자동매매 현황(자동매매 › 오늘): 같은 부품으로 요약 · 보유 · 오늘 거래내역 ── */
+function mxAuStatus(o){
+  const {P,tot,F,stratTx,C,sidF}=o;
+  let tBuy=0,tEval=0;for(const p of P){tBuy+=p.avg*p.qty;tEval+=(p.last>0?p.last:p.avg)*p.qty;}
+  const tPl=tEval-tBuy,tPc=tBuy?tPl/tBuy*100:null;
+  const sum=mxSum({k:"오늘 합계 <span class=\"faint\">(실현 + 보유 평가)</span>",v:mxW(tot.total)+"원",c:mxC(tot.total),
+    g:[["오늘 실현손익",mxW(tot.realized),mxC(tot.realized)],["평가손익(보유)",`${mxW(tot.evalPl)}${tPc!=null&&P.length?` (${mxP(tPc)})`:""}`,mxC(tot.evalPl)],["매수 / 매도",`${trdFmtAmt(tot.buyKrw)} / ${trdFmtAmt(tot.sellKrw)}`,""],["보유",`${N(P.length)}종목`,""]]});
+  TRD.auHo=TRD.auHo||{};
+  const hold=P.length?mxSec(`보유 ${N(P.length)}종목`,"누르면 전략·매도 계획",P.map(p=>{
+    const cp=p.last>0?p.last:null,pl=cp?(cp-p.avg)*p.qty:null,pc=cp&&p.avg>0?(cp/p.avg-1)*100:null,stp=((p.plan||{}).steps)||[],open=!!TRD.auHo[p.code],pcls=cp&&p.prev?mxC(cp-p.prev):mxC(pl);
+    const plan=p.plan?`손절 <b class="down">${p.stop?N(p.stop):"없음"}</b>${p.plan.stopped?" · 손절 실행됨":""} · 익절 ${stp.length?stp.map(x=>`${N(x.p)}${x.sold?`<span class="up">✓${x.sold}</span>`:""}`).join(" / "):"없음"}`:"자동 매도 계획 없음";
+    const x=open?`<div class="mx-x"><div class="mx-xi">${stratTx(p)}</div><div class="mx-xi">자동 매도 · ${plan}${stp.length?` · 익절 ${stp.filter(z=>z.sold>0).length}/${stp.length}단계`:""}</div>${/^[0-9A-Z]{6}$/.test(p.code||"")?`<div class="mx-bt"><span class="sp"></span><button type="button" class="lk" data-plgo="${trdEsc(p.code)}">주문 화면</button></div>`:""}</div>`:"";
+    return `<div class="mx-it${open?" open":""}">${mxRow({a:` data-auhrow="${trdEsc(p.code)}" role="button" tabindex="0"`,n:`${mxSt(p.sid)}${trdEsc(p.name||p.code)}${auVn(p.nxt)}${auKd(p)}`,v:mxW(pl),vc:mxC(pl),
+      l:`${N(p.qty)}주 · ${N(p.avg,0)} → <b class="${pcls}">${cp?N(cp):"–"}</b>${p.plan&&p.stop?` · 손절 ${N(p.stop)}`:""}`,r:mxP(pc),rc:mxC(pc)})}${x}</div>`;}).join("")):"";
+  const fr=mxFillRows(F,{noDay:true,why:f=>auFillTx(f)});
+  const trd=mxSec("오늘 거래내역",F.length?`매수 ${N(F.filter(f=>f.side==="buy").length)} · 매도 ${N(F.filter(f=>f.side==="sell").length)}`:"",fr.h||'<div class="mx-empty">오늘 체결(매수·익절·손절·정리)이 아직 없어요.</div>');
+  return sum+hold+trd;
+}
 function trdRenderReport(){
   const R=TRD.rep,P=TRD.repP;if(!R)return;
   const S2=R.summary,T=R.stats,SL=R.slippage;
@@ -17629,6 +17902,7 @@ function trdRenderReport(){
       ${card("손익비",T.payoff==null?"–":N(T.payoff,2)+" : 1",T.payoff!=null&&T.payoff<2?"down":"")}${card("손절로 끝난 비율",T.stopRate==null?"–":N(T.stopRate,1)+"%")}${card("평균 보유",T.avgHoldDays==null?"–":N(T.avgHoldDays,1)+"일")}</div></div>`;
   const qualC=`<div class="card"><h3>체결 품질 <span class="r faint" style="font-size:11px">가상 체결 검증용</span></h3>${SL.rows.length?`<table class="trd-tb"><thead><tr><th>구분</th><th>주문</th><th>평균 불리</th><th>최대</th><th>금액</th></tr></thead><tbody>${SL.rows.map(x=>`<tr><td>${x.kind}</td><td>${N(x.orders)}</td><td>${N(x.avgPct,2)}%</td><td>${N(x.worstPct,2)}%</td><td>${trdFmtAmt(x.krw)}</td></tr>`).join("")}</tbody></table>`:'<div class="faint t12">시장가·손절 체결이 아직 없습니다.</div>'}
       <div class="faint t11 mt6">지정가 체결률 ${SL.limitFillRate==null?"–":N(SL.limitFillRate,1)+"%"} · 지정가 첫 체결까지 평균 ${SL.limitDelayMin==null?"–":N(SL.limitDelayMin,1)+"분"}<br>불리 = 시장가는 주문 순간 상대 1호가, 손절은 손절가보다 나쁘게 체결된 정도. 6단계 실전과 비교해 시뮬레이터 정확도를 확인합니다.</div></div>`+(R.shadow?`<div class="card"><h3>가상 대비 실제 체결 <span class="r faint" style="font-size:11px">같은 순간 호가로 계산한 가상 체결가와 비교</span></h3><div class="trd-sum"><div><div class="k">비교한 주문(시장가·손절)</div><div class="v">${N(R.shadow.orders)}</div></div><div><div class="k">실제가 더 불리한 정도(평균)</div><div class="v ${R.shadow.avgDiffPct>0?"down":""}">${R.shadow.avgDiffPct==null?"–":N(R.shadow.avgDiffPct,2)+"%"}</div></div></div><div class="faint t11 mt6">0%에 가까울수록 가상매매 결과를 실전과 같다고 볼 수 있습니다. 양수면 실제 체결이 가상보다 나빴다는 뜻입니다.</div></div>`:"");
+  if(trdDeskCfg().mx){TRD._mxQual=qualC;$("#trdPaneRep").classList.add("mxrep");$("#trdPaneHist").classList.add("mxrep");mxRenderRep(R,P);return;}
   if(trdDeskCfg().uni)trdRenderRepUni(R,P,statC,qualC);
   else $("#trdPaneRep").innerHTML=trdPerBar(P)+trdEqCard()+sumC+trdPerHtml(R)+`<div class="card"><h3>월별 손익</h3>${trdMonthChart(R.monthly)}</div>`+statC+trdCodeCard(R)+trdStratCard(R)+qualC;
   const rj=R.rejects||[];
@@ -17947,6 +18221,10 @@ document.addEventListener("click",e=>{
   if(t.closest("[data-cdhold]")){TRD.cd.hold=!TRD.cd.hold;return trdRenderReport();}
   if((el=t.closest("[data-cds]"))){const k=el.dataset.cds,C=TRD.cd;if(C.sort===k)C.dir=-C.dir;else{C.sort=k;C.dir=k==="nm"?1:-1;}return trdRenderReport();}
   if((el=t.closest("[data-cdk]"))){const k=el.dataset.cdk;TRD.cd.open=TRD.cd.open===k?null:k;return trdRenderReport();}
+  if((el=t.closest("[data-mxgo]"))){go(trdDeskCfg().key+"-"+el.dataset.mxgo);window.scrollTo(0,0);return;}
+  if((el=t.closest("[data-mxt]"))){const [c,k]=el.dataset.mxt.split("|");TRD.mxT=TRD.mxT||{};TRD.mxT[c]=k;trdRenderHold();return;}
+  if((el=t.closest("[data-mxh]"))){TRD.mxH=el.dataset.mxh;TRD.mxHN=80;trdRenderReport();if(TRD.mxH==="open"&&!TRD.ps)trdLoadState().then(trdRenderReport).catch(()=>{});return;}
+  if((el=t.closest("[data-mxmore]"))){TRD.mxHN=(TRD.mxHN||80)+200;trdRenderReport();return;}
   if((el=t.closest("[data-rsk]"))){const k=el.dataset.rsk;TRD.rsOpen=TRD.rsOpen===k?null:k;return trdRenderReport();}
   if((el=t.closest("[data-stk]"))){const k=el.dataset.stk;TRD.stOpen=TRD.stOpen===k?null:k;return trdRenderReport();}
   if((el=t.closest("[data-perk]"))){const k=el.dataset.perk;TRD.per.open=TRD.per.open===k?null:k;return trdRenderReport();}
