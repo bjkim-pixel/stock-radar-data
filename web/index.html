@@ -1444,6 +1444,10 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 .mw-flow{font-size:13px;margin:2px 0 8px}.mw-flow b{color:var(--faint)}.mw-b{display:inline-block;font-size:10px;font-weight:700;border-radius:4px;padding:1px 6px;color:#fff;margin-right:2px}.mw-01{background:#d9a406}.mw-02{background:#e8761f}.mw-03{background:#d92d3a}.mw-so{background:#7a4fd6}.mw-st{background:#555}.mw-vi{background:#1d7fd8}.mw-sum{font-size:12px;margin:4px 0}.mw-t td,.mw-t th{padding:7px 6px;font-size:12px}.mw-r{cursor:pointer}.mw-x>td{background:var(--sur2,#f4f4f4);padding:8px 10px!important}.mw-fh{font-weight:700;font-size:12px;margin:2px 0 5px}.mw-ft{width:100%;font-size:12px;border-collapse:collapse}.mw-ft td,.mw-ft th{padding:3px 6px;text-align:left}.mw-crit{margin-top:10px;font-size:12px}.mw-ct p{margin:6px 0;line-height:1.55}
 .rv-ct td,.rv-ct th{white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere;vertical-align:top;padding:5px 4px}
 .psgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pssc{border:1px solid var(--line,#e3e3e3);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.6}.pslb{font-weight:700;margin-bottom:2px}.pstbl{font-size:12px}.pstbl td.warn{color:#b26b00}@media(max-width:560px){.psgrid{grid-template-columns:1fr}}
+.rs-tb tr.rs-row{cursor:pointer}.rs-tb tr.rs-row.open td{background:var(--surface-2,#f4f4f4)}.rs-tb td.l .nm{white-space:nowrap}
+.rs-tb tr.rs-sub>td{padding:0 0 6px;background:var(--surface-2,#f4f4f4)}.rs-list{display:flex;flex-direction:column}
+.rs-tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:7px 10px;border-top:1px solid var(--grid,#e5e5e5);text-align:left}
+.rs-tr .rs-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rs-tr .rs-r{text-align:right;white-space:nowrap;grid-row:span 2;align-self:center}
 </style>
 </head>
 <body>
@@ -17635,16 +17639,66 @@ function trdRenderReport(){
 /* 3단계(쪽 설정 uni): 거래내역 › 성과 — 계좌 · 전략별 · 매매 통계. 계좌 탭 숫자는 모두 수수료·세금 뒤 순손익, 전략별은 자동매매 일지 기준 */
 function trdMonNet(R){const m=new Map();for(const r of R.daily||[]){const k=String(r.day).slice(0,7);m.set(k,(m.get(k)||0)+(r.realized||0)-(r.fee||0));}let c=0;return [...m.keys()].sort().map(k=>{c+=m.get(k);return {month:k,realized:Math.round(m.get(k)),cum:Math.round(c)};});}
 function trdRepTabs(){const t=TRD.repTab||"acct",b=(k,x)=>`<button type="button" role="tab" data-rept="${k}"${t===k?' class="on"':""}>${x}</button>`;return `<div class="trd-tabs" role="tablist" style="margin-bottom:10px">${b("acct","계좌")}${b("strat","전략별")}${b("stats","매매 통계")}</div>`;}
-function trdRepStratHtml(){
-  const note='<div class="faint" style="font-size:11px;margin:0 4px 8px;line-height:1.55">자동매매 일지 기준이에요. 들고 있는 종목은 그날 종가로 평가한 손익까지 넣어서, 계좌 탭의 순손익(판 것만)과 다를 수 있어요. 예전 스윙 모의 전략(추세추종·종가베팅·AI추천)은 <button type="button" class="lk" data-goswing="1">스윙 모의 성과</button>에서 따로 봐요.</div>';
-  auSideReset();const J=TRD.auJ;if(J.rows===null&&!J.err&&!J.missing&&!J.busy)auJLoad();
-  if(!TRD.au&&!TRD.auBusy)trdLoadAuto(true).catch(()=>{});   // 예전 일별 표(4단계)용 — 없어도 성과는 보임
-  return note+auPerfHtml();
+/* 2026-12-21 bj: 거래내역 › 성과 › 전략별 — 간결 버전. 체결(R.fills)을 "보유 0 → 0" 한 번의 매매로 묶어 전략마다 수익률 한 줄,
+   누르면 그 전략이 산 종목(매수가 → 매도가 · 수익률)을 펼침. 손익·수익률은 수수료·세금 뒤, 보유 중인 종목은 지금 가격 기준 평가 */
+function trdStratTrips(R){
+  const F=(R.fills||[]).slice().sort((a,b)=>a.ts-b.ts),by=new Map(),out=[];
+  for(const f of F){if(!by.has(f.code))by.set(f.code,[]);by.get(f.code).push(f);}
+  for(const [code,list] of by){
+    let qty=0,cur=null;
+    const open=f=>({code,name:f.name,sid:f.sid||null,buyDay:null,sellDay:null,bq:0,ba:0,sq:0,sa:0,rz:0,fee:0,cost:0});
+    for(const f of list){
+      if(f.side==="buy"){
+        if(!cur||qty<=0){cur=open(f);qty=0;}
+        if(!cur.buyDay)cur.buyDay=f.day;if(!cur.sid&&f.sid)cur.sid=f.sid;
+        qty+=f.qty||0;cur.bq+=f.qty||0;cur.ba+=f.amount||0;cur.fee+=f.fee||0;
+      }else{
+        if(!cur){cur=open(f);qty=0;}   // 기간 시작 전에 산 종목을 기간 안에 판 경우
+        if(!cur.sid&&f.sid)cur.sid=f.sid;
+        qty-=f.qty||0;cur.sq+=f.qty||0;cur.sa+=f.amount||0;cur.rz+=f.realized||0;cur.fee+=f.fee||0;cur.cost+=(f.amount||0)-(f.realized||0);cur.sellDay=f.day;
+        if(qty<=0){cur.done=true;out.push(cur);cur=null;qty=0;}
+      }
+    }
+    if(cur){cur.left=Math.max(0,qty);out.push(cur);}
+  }
+  const hold=new Map((R.codes||[]).filter(c=>c.qty>0).map(c=>[c.code,c]));
+  for(const t of out){
+    t.buyAvg=t.bq?t.ba/t.bq:(t.sq&&t.cost?t.cost/t.sq:null);t.sellAvg=t.sq?t.sa/t.sq:null;
+    if(!t.done){
+      const h=hold.get(t.code),q=h?h.qty:t.left;t.held=q>0?q:0;
+      const oc=t.held&&t.buyAvg?t.buyAvg*t.held:0,un=h?(h.unrealized||0):0;
+      t.nowPx=t.held&&t.buyAvg?t.buyAvg+un/t.held:null;
+      t.net=t.rz-t.fee+un;t.base=t.cost+oc;
+    }else{t.net=t.rz-t.fee;t.base=t.cost;}
+    t.pct=t.base>0?t.net/t.base*100:null;
+  }
+  return out;
 }
-function trdRepStratRefresh(){const b=$("#trdRepStrat");if(b&&TRD.pane==="rep"&&(TRD.repTab||"acct")==="strat"&&trdDeskCfg().uni)b.innerHTML=trdRepStratHtml();}
+function trdRepStratHtml(R,P){
+  R=R||TRD.rep;if(!R)return '<div class="card"><div class="load">불러오는 중…</div></div>';
+  const T=trdStratTrips(R),g=new Map();
+  for(const t of T){const k=t.sid||"_";if(!g.has(k))g.set(k,{sid:t.sid,trips:[],net:0,base:0,done:0,held:0,wins:0});const a=g.get(k);a.trips.push(t);a.net+=t.net;a.base+=t.base;if(t.done){a.done++;if(t.net>0)a.wins++;}else if(t.held)a.held++;}
+  const L=[...g.values()].map(a=>({...a,pct:a.base>0?a.net/a.base*100:null})).sort((a,b)=>(a.sid==null)-(b.sid==null)||(a.pct==null)-(b.pct==null)||(b.pct??0)-(a.pct??0));
+  const bar=P?trdPerBar(P):"";
+  if(!L.length)return bar+'<div class="card"><div class="faint t12">이 기간에 체결된 매매가 없습니다.</div></div>';
+  const nm=sid=>sid?auSidTag(sid)+trdEsc(auName(sid)):"직접 매매";
+  const px=v=>v==null?"–":N(Math.round(v));
+  const rows=L.map(a=>{
+    const k=a.sid||"_",op=TRD.rsOpen===k;
+    const sub=op?`<tr class="rs-sub"><td colspan="4"><div class="rs-list">${a.trips.slice().sort((x,y)=>String(y.sellDay||y.buyDay||"9").localeCompare(String(x.sellDay||x.buyDay||"9"))||(y.done?0:1)-(x.done?0:1)).map(t=>`
+        <div class="rs-tr"><div class="rs-n">${auNm(t.name||t.code,t.code)}<span class="faint t11"> ${t.buyDay?trdEsc(t.buyDay.slice(5)):"기간 전"} → ${t.done?trdEsc(String(t.sellDay).slice(5)):'<b>보유 중</b>'}</span></div>
+          <div class="rs-p faint t11">${px(t.buyAvg)} → ${t.done?px(t.sellAvg):(t.nowPx?px(t.nowPx)+" (현재)":"–")}</div>
+          <div class="rs-r ${trdCls(t.pct)}"><b>${trdPct(t.pct)}</b><span class="t11"> ${trdWon(Math.round(t.net))}</span></div></div>`).join("")}</div></td></tr>`:"";
+    return `<tr class="rs-row${op?" open":""}" data-rsk="${trdEsc(k)}" role="button" tabindex="0"><td class="l"><span class="nm">${op?"▾":"▸"} ${nm(a.sid)}</span></td><td class="${trdCls(a.pct)}"><b>${trdPct(a.pct)}</b></td><td class="${trdCls(a.net)}">${trdWon(Math.round(a.net))}</td><td class="faint">${N(a.done)}${a.held?` · 보유 ${N(a.held)}`:""}</td></tr>${sub}`;
+  }).join("");
+  return bar+`<div class="card"><h3>전략별 수익률 <span class="r faint" style="font-size:11px">줄을 누르면 산 종목</span></h3>
+    <div class="tw"><table class="trd-tb rs-tb"><thead><tr><th class="l">전략</th><th>수익률</th><th>손익</th><th>매매</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="faint t11 mt6" style="line-height:1.55">수익률 = (실현손익 − 수수료·세금 + 보유 종목 평가손익) ÷ 투입한 매수원가. 한 번의 매매 = 산 뒤 다 팔 때까지(분할 매도 포함). 매매 = 끝난 매매 수 · 보유 = 아직 들고 있는 종목 수. 위 기간에 체결된 것만 셉니다.</div></div>`;
+}
+function trdRepStratRefresh(){const b=$("#trdRepStrat");if(b&&TRD.pane==="rep"&&(TRD.repTab||"acct")==="strat"&&trdDeskCfg().uni)b.innerHTML=trdRepStratHtml(TRD.rep,TRD._repP);}
 function trdRenderRepUni(R,P,statC,qualC){
   const box=$("#trdPaneRep"),t=TRD.repTab||"acct";
-  if(t==="strat"){box.innerHTML=trdRepTabs()+`<div id="trdRepStrat">${trdRepStratHtml()}</div>`;return;}
+  if(t==="strat"){TRD._repP=P;box.innerHTML=trdRepTabs()+`<div id="trdRepStrat">${trdRepStratHtml(R,P)}</div>`;return;}
   if(t==="stats"){box.innerHTML=trdRepTabs()+trdPerBar(P)+statC+trdCodeCard(R)+trdStratCard(R)+qualC;return;}
   const S2=R.summary,D=R.daily||[],fee=S2.fee||0,net=S2.realized-fee,cs=D.reduce((a,r)=>a+(r.costSold||0),0),np=cs>0?net/cs*100:null;
   const card=(k,v,c)=>`<div><div class="k">${k}</div><div class="v ${c||""}">${v}</div></div>`;
@@ -17893,6 +17947,7 @@ document.addEventListener("click",e=>{
   if(t.closest("[data-cdhold]")){TRD.cd.hold=!TRD.cd.hold;return trdRenderReport();}
   if((el=t.closest("[data-cds]"))){const k=el.dataset.cds,C=TRD.cd;if(C.sort===k)C.dir=-C.dir;else{C.sort=k;C.dir=k==="nm"?1:-1;}return trdRenderReport();}
   if((el=t.closest("[data-cdk]"))){const k=el.dataset.cdk;TRD.cd.open=TRD.cd.open===k?null:k;return trdRenderReport();}
+  if((el=t.closest("[data-rsk]"))){const k=el.dataset.rsk;TRD.rsOpen=TRD.rsOpen===k?null:k;return trdRenderReport();}
   if((el=t.closest("[data-stk]"))){const k=el.dataset.stk;TRD.stOpen=TRD.stOpen===k?null:k;return trdRenderReport();}
   if((el=t.closest("[data-perk]"))){const k=el.dataset.perk;TRD.per.open=TRD.per.open===k?null:k;return trdRenderReport();}
   if(t.closest("[data-csv]"))return trdCsv();
