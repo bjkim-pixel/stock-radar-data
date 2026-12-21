@@ -2669,15 +2669,6 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   </div>
 
   <!-- 2026-11-16: 수급 동향 페이지 삭제 — 업종 연결 기능(구성 종목)만 이곳으로 이동 -->
-  <div class="card" id="s3"><h3>업종 안의 강한 종목 <span class="r" id="secName"></span></h3>
-    <div class="tw tw-scroll tw-rank"><table><thead><tr>
-      <th class="l">#</th><th class="l">종목</th><th>종가</th><th>등락률</th><th class="grp">시총</th>
-      <th class="opt">거래대금</th><th class="opt">거래량비</th>
-      <th>무게/주식수</th><th class="grp" title="키움증권 회원 보유 계좌수: 최근 ÷ 6월 기준일">매집 6월</th><th title="최근 ÷ 8월 기준일">매집 8월</th>
-      <th class="grp opt">종가위치</th><th class="opt">52주 신고가</th><th class="opt">신고가일</th><th>단계</th>
-    </tr></thead><tbody id="stkBody"><tr><td colspan="15" class="load">업종을 선택하세요</td></tr></tbody></table></div>
-    <div class="note"><span id="stkOut"></span> 종목명을 누르면 종목 상세로 이동합니다.</div>
-  </div>
 
 </section>
 
@@ -6426,7 +6417,7 @@ window.addEventListener("resize",setStickyOffset);
 window.addEventListener("load",setStickyOffset);
 $("#brandHome").onclick=()=>location.reload();
 /* 5단계 퍼널: 각 단계가 있는 탭으로 이동한 뒤 그 위치로 스크롤 (2026-11 재배치: 단계별 카드가 시장/업종·테마/수급 동향/오늘의 종목으로 나뉨) */
-const FUNNEL_GO={s1:["proc","s1"],s2:["sector","s2"],s3:["sector","s3"],s4:["today","s4"],s5:["today","s5"]};
+const FUNNEL_GO={s1:["proc","s1"],s2:["sector","s2"],s3:["sector","s2"],s4:["today","s4"],s5:["today","s5"]};
 $$("#funnel .fstep").forEach(f=>f.onclick=()=>{
   $$("#funnel .fstep").forEach(x=>x.classList.toggle("on",x===f));
   const [v,a]=FUNNEL_GO[f.dataset.g]||["today",f.dataset.g];
@@ -6657,31 +6648,13 @@ async function loadSectors(){
   $("#gSector").innerHTML=secOptions;
   if(S.sectors.length)await loadSectorStocks(S.sectors[0].sector);
 }
-// 2026-11-16: 수급 동향 페이지 삭제 후 — 업종 구성 종목(상위 10)은 업종·테마 화면 하단에 표시.
+// 2026-12-21: 화면 하단 "업종 안의 강한 종목" 표 삭제 — 이 함수는 S.stocks 와 퍼널 3단계 숫자(#fn3)만 채운다.
 // 퍼널 3단계 숫자(#fn3)도 이 함수가 채운다.
 async function loadSectorStocks(sec){
   S.sector=sec;
-  $("#secName").textContent=`${sec} · 거래대금 내림차순`;
   S.stocks=await q("v_sector_stocks",
     `select=*&sector=eq.${encodeURIComponent(sec)}&trade_date=eq.${S.date}&order=trade_amount.desc`);
   const stkShow=S.stocks.slice(0,10);
-  $("#stkBody").innerHTML=stkShow.length?stkShow.map((r,i)=>`
-    <tr><td class="l rank">${i+1}</td>
-      <td class="l"><a class="lk nm" data-code="${r.code}">${r.name}</a></td>
-      <td>${N(+r.close)}</td><td class="${sgn(+r.change_pct)}">${pm(+r.change_pct)}%</td>
-      <td class="grp">${N(+r.market_cap/JO,1)}조</td>
-      <td class="opt">${N(+r.trade_amount/EOK)}억</td>
-      <td class="opt">${r.vol_ratio20_prev==null?"–":N(+r.vol_ratio20_prev,0)+"%"}</td>
-      <td class="${sgn(+r.weight_per_share)}">${r.weight_per_share==null?"–":pm(+r.weight_per_share*100,1)+"%"}</td>
-      ${kwCell(r.code,"r6",1,1)}${kwCell(r.code,"r8",0,1)}
-      <td class="grp opt">${r.close_pos_pct==null?"–":N(+r.close_pos_pct,0)+"%"}</td>
-      <td class="opt">${r.high_period==null?"–":N(+r.high_period)}</td>
-      <td class="opt dim">${shortDate(r.high_period_date)}</td>
-      <td>${stg(stage(r))}</td></tr>`).join("")
-    :`<tr><td colspan="15" class="load">해당 업종 종목이 없습니다</td></tr>`;
-  $$("#stkBody a.lk").forEach(a=>a.onclick=()=>{go("detail",a.dataset.code);});
-  makeSortable('stkBody');
-  $("#stkOut").innerHTML=`<b>${stkShow.length}종목</b>${S.stocks.length>10?` <span class="faint">(전체 ${S.stocks.length}종목 중 상위 10)</span>`:""}`;
   $("#fn3").innerHTML=`${stkShow.length}<small>/${S.stocks.length}</small>`;
 }
 
@@ -6735,7 +6708,7 @@ async function goSectorStocks(sec){
   go("sector");
   try{await selectSectorTrend(sec);}
   catch(e){status("err","업종 조회 실패 — "+loadErr(e));return;}
-  $("#s3").scrollIntoView({behavior:"smooth",block:"start"});
+  const _t=$("#sectorTrendMinisTitle");if(_t)_t.closest(".card").scrollIntoView({behavior:"smooth",block:"start"});
 }
 /* 업종 행 터치 → 그 행(날짜·시장·업종) 바로 아래에 종목별 거래대금·등락률·주체별 순매수 펼침.
    종목 데이터는 v_sector_stocks(업종 구성) + daily_flow(실측 주체별 순매수)라 업종 행 숫자 = 종목 합. */
