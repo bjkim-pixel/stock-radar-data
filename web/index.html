@@ -1513,6 +1513,20 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 .mx-det{margin:0 0 10px}.mx-det>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-2);padding:10px 4px}
 .mxrep .trd-per{margin:0 0 10px}
 #au-sec-hold .mx-sum,#au-sec-hold .mx-sec{border-radius:10px}
+/* 2026-12-21: 페이지 우측 상단 「데이터 갱신」 버튼 — 그 화면 데이터를 만드는 GitHub Actions 바로가기 */
+.gha-host{position:relative}
+.gha-b{position:absolute;top:12px;right:0;z-index:20;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--grid);background:var(--surface);color:var(--ink-2);border-radius:16px;padding:4px 10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.gha-b:hover{color:var(--ink);border-color:var(--ink-3)}
+@media(max-width:960px){.gha-b{top:8px;padding:3px 9px;font-size:11.5px}}
+#ghaPop{position:fixed;z-index:9000;width:min(340px,calc(100vw - 20px));max-height:min(70vh,520px);overflow:auto;background:var(--surface);border:1px solid var(--grid);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.2);padding:6px 0;font-size:13px}
+#ghaPop .gh{padding:8px 14px 6px;font-size:12px;color:var(--ink-3);line-height:1.5}
+#ghaPop .gh b{color:var(--ink)}
+#ghaPop a.gi{display:block;padding:9px 14px;border-top:1px solid var(--grid);text-decoration:none;color:var(--ink)}
+#ghaPop a.gi:hover{background:var(--surface-2)}
+#ghaPop a.gi .t{font-weight:650;display:flex;justify-content:space-between;gap:8px}
+#ghaPop a.gi .t i{font-style:normal;color:var(--ink-3);font-weight:400}
+#ghaPop a.gi .d{font-size:11.5px;color:var(--ink-3);margin-top:2px;line-height:1.45}
+#ghaPop .gs{padding:8px 14px 4px;font-size:11px;font-weight:700;color:var(--ink-3);border-top:1px solid var(--grid)}
 </style>
 </head>
 <body>
@@ -6144,6 +6158,108 @@ function navCount(v){if(!v||!navSrc(v))return;const c=navLS(NAV_CNT_K,{});c[v]=(
 $$("#tabs button[data-v]").forEach(b=>{const sec=document.getElementById("v-"+b.dataset.v);
   if(sec&&!sec.querySelector(":scope>.pg-title")){const h=document.createElement("h1");h.className="pg-title";h.textContent=b.textContent.trim();sec.prepend(h);}});
 {const sec=document.getElementById("v-trade");if(sec&&!sec.querySelector(":scope>.pg-title")){const h=document.createElement("h1");h.className="pg-title";h.textContent="매매";sec.prepend(h);}}   // 매매 화면 제목은 쪽·화면에 따라 trdTab 이 채움(가상매매 · 주식주문 …)
+/* ── 페이지 우측 상단 「데이터 갱신」: 화면별로 그 데이터를 만드는 GitHub Actions 링크(수동 실행은 링크 안 Run workflow 버튼) ── */
+const GHA_REPO="https://github.com/bjkim-pixel/stock-radar-data/actions";
+const GHA_WF={   /* 파일명: [이름, 언제 도는지, 무엇을 채우는지] */
+  daily_collect:["장마감 수집·계산","평일 16:05·18:05","시세·수급·지표·신호 (대부분 화면의 기본 자료)"],
+  compute:["지표·신호 계산","수집 직후 자동","이동평균·RS·신호"],
+  post_compute:["후처리·AI브리핑","16·18시 연쇄","수급비율·업종수급·스마트머니·AI 브리핑·오늘의 종목 스캔"],
+  intraday_update:["장중 업데이트","수동 한 번 클릭","장중 잠정 시세·수급·지표"],
+  global_collect:["글로벌시황·ETF 수집","평일 장마감 후 + 06:30","글로벌 지수·테마·ETF"],
+  asia_collect:["아시아 일봉 수집","월~금 18:30","홍콩·도쿄·상해·심천"],
+  us_collect:["미국 종목·ETF 일봉","화~토 06:50","해외(미국) 시세"],
+  ovs_earnings:["해외 종목 실적","매일 08:10","네이버·SEC 재무"],
+  ovs_profile:["해외 종목 소개·주주","수동·매월 1일","네이버 소개·주주 구성"],
+  earnings_est:["실적·예상실적","평일 20:10","확정+컨센서스·BPS"],
+  kis_est27:["KIS 추정실적(27E)","평일 20:30","실적표·27E PER"],
+  earnings_actual:["확정 실적","실적 시즌","KIS 확정 실적"],
+  hourly_collect:["시간봉 수집","평일 14·15·18·20시","종목상세 시간대별 가격"],
+  monthly_collect:["5년 월봉","평일 20:40","종목상세 월봉 차트"],
+  dart_collect:["DART 공시","평일 20:40","5% 대량보유·내부자·자사주"],
+  dart_bs:["DART 재무상태·현금흐름","분기 공시 후","부채비율·FCF"],
+  dart_fin:["DART 재무 확정","분기 공시 후","실적 확정"],
+  owner_div:["지분 추이·배당 3년","분기 공시 후","종목상세 주요주주·배당"],
+  gov_collect:["지배구조","평일 21:10","이사회·최대주주·소액주주"],
+  dividend_collect:["배당 일정","평일 20:20","확정 배당"],
+  lt_collect:["장기 투자 데이터","평일 21:00 · 토 21:30","시총 100종목 분기말 종가·배당"],
+  semi_collect:["반도체 추종 선물","평일 19:40","KRX 선물"],
+  semi_hold:["반도체 외국인 보유율","평일 19:55","보유율"],
+  semi_short:["반도체 공매도·신용","평일 19:50","공매도·신용·시장 투자자"],
+  smx_state:["스마트머니 진단 상태","평일 20:50","매집·이탈 진단"],
+  sw_engine:["국면 전환 전략","장마감 직후 + 16:25·18:25","상태·신호"],
+  f13_collect:["미국 13F 공시","공시철 매일","SEC EDGAR"],
+  etf_investor_collect:["ETF 투자자 수급·NAV","수동 (30일 백필)","ETF 수급"],
+  kiwoom_accounts:["키움 보유계좌수","수동·엑셀 푸시","매집 종목"],
+  market_events:["시장 이벤트","평일 08:30·10:00·20:50","실적·IR·만기일"],
+  market_regime:["시장 상태 점수","장전 보완·수동","시황 단계"],
+  market_warn:["시장경보·VI","평일 마감 후","단기과열·VI"],
+  vkospi_daily:["VKOSPI","평일 09:10","변동성 지수"],
+  auto_scorecard:["자동매매 주간 성적표","금 16:40","전략별 왕복 기록"],
+  security_summary:["로그인 기록·보안 요약","매일 07:30","보안 로그"],
+  daily_summary_trigger:["텔레그램 일일요약","계산 직후","알림 모음"],
+  run_pipeline:["00 통합 실행","수동","국내 장전·장마감·저녁 / 해외 새벽 묶음 한 번에"]
+};
+const GHA_V={   /* 화면 id → 갱신 워크플로(순서 = 먼저 확인할 것) */
+  proc:["run_pipeline","daily_collect","post_compute","global_collect"],
+  ai:["post_compute","daily_collect","global_collect"],
+  fav:["daily_collect","intraday_update","post_compute"],
+  gm:["global_collect","market_regime","vkospi_daily"],
+  sector:["daily_collect","post_compute"],
+  live:["intraday_update","daily_collect"],
+  lall:["daily_collect","post_compute","intraday_update"],
+  today:["post_compute","daily_collect","intraday_update"],
+  scr:["daily_collect","post_compute","compute"],
+  trend:["daily_collect","compute"],
+  allinfo:["daily_collect","earnings_est","kis_est27","us_collect","asia_collect"],
+  grk:["us_collect","asia_collect","ovs_earnings"],
+  wtgap:["daily_collect","post_compute"],wtrec:["daily_collect","post_compute"],gapbet:["daily_collect","post_compute"],
+  sm:["post_compute","smx_state","daily_collect"],
+  fw:["daily_collect","post_compute"],
+  semi:["semi_collect","semi_hold","semi_short"],
+  pe:["post_compute","daily_collect"],
+  acc:["kiwoom_accounts"],
+  etfhub:["global_collect","etf_investor_collect"],
+  divinv:["dividend_collect","dart_collect"],
+  lt:["lt_collect"],
+  pair:["daily_collect","post_compute"],
+  sw:["sw_engine","daily_collect"],
+  detail:["daily_collect","hourly_collect","monthly_collect","earnings_est","kis_est27","dart_collect","owner_div","gov_collect"],
+  etf:["etf_investor_collect","global_collect","daily_collect"],
+  ovs:["us_collect","asia_collect","ovs_earnings","ovs_profile"],
+  ovse:["us_collect","asia_collect","global_collect"],
+  dart:["dart_collect"],
+  f13:["f13_collect"],
+  journal:["auto_scorecard","daily_collect"],
+  review:["post_compute","daily_collect"],
+  perf:["auto_scorecard","compute"],
+  pushlog:["daily_summary_trigger"],
+  seclog:["security_summary"],
+  trade:["daily_collect","intraday_update","auto_scorecard"]
+};
+function ghaUrl(f){return `${GHA_REPO}/workflows/${f}.yml`;}
+function ghaPopHtml(v){
+  const L=(GHA_V[v]||["daily_collect"]).filter(f=>GHA_WF[f]);
+  const item=f=>{const w=GHA_WF[f];return `<a class="gi" href="${ghaUrl(f)}" target="_blank" rel="noopener"><span class="t">${w[0]}<i>${w[1]}</i></span><div class="d">${w[2]}</div></a>`;};
+  const extra=["intraday_update","run_pipeline"].filter(f=>!L.includes(f));
+  const d=(window.S&&S.date)?`화면 기준일 <b>${S.date}</b> · `:"";
+  return `<div class="gh">${d}이 화면의 데이터를 만드는 작업입니다. 링크를 열고 오른쪽 <b>Run workflow</b> 버튼으로 수동 실행하세요(GitHub 로그인 필요). 마지막 성공 시각은 그 페이지 목록에서 확인합니다.</div>`
+    +L.map(item).join("")+`<div class="gs">그 밖에</div>`+extra.map(item).join("")
+    +`<a class="gi" href="${GHA_REPO}" target="_blank" rel="noopener"><span class="t">전체 Actions 목록</span></a>`;
+}
+function ghaClose(){const e=document.getElementById("ghaPop");if(e)e.remove();}
+document.addEventListener("click",e=>{
+  const b=e.target.closest&&e.target.closest(".gha-b");
+  if(!b){if(!(e.target.closest&&e.target.closest("#ghaPop")))ghaClose();return;}
+  const open=document.getElementById("ghaPop");ghaClose();if(open&&open.dataset.v===b.dataset.v)return;
+  const pop=document.createElement("div");pop.id="ghaPop";pop.dataset.v=b.dataset.v;pop.innerHTML=ghaPopHtml(b.dataset.v);document.body.appendChild(pop);
+  const r=b.getBoundingClientRect();pop.style.top=Math.min(r.bottom+6,innerHeight-120)+"px";pop.style.left=Math.max(10,Math.min(r.right-pop.offsetWidth,innerWidth-pop.offsetWidth-10))+"px";
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")ghaClose();});
+addEventListener("scroll",ghaClose,{passive:true});
+(function ghaInit(){
+  Object.keys(GHA_V).forEach(v=>{const sec=document.getElementById("v-"+v);if(!sec||sec.querySelector(":scope>.gha-b"))return;
+    sec.classList.add("gha-host");const b=document.createElement("button");b.type="button";b.className="gha-b";b.dataset.v=v;b.title="이 화면의 데이터를 갱신하는 GitHub Actions";b.innerHTML="↻ 데이터 갱신";sec.prepend(b);});
+})();
 (function navInit(){
   let shut={};try{shut=JSON.parse(localStorage.getItem("sr_ng")||"{}");}catch(e){}
   $$("#tabs .ng").forEach(g=>{
