@@ -2095,11 +2095,11 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 </section>
 
 <section id="v-fw" class="hide">
-  <div class="card" style="margin-top:16px"><h3>외국인 추종 — 시총 TOP 100 일별 수급 <span class="r" id="fwRng">불러오는 중…</span></h3>
-    <div class="tl-tabs" id="fwTabs"><button data-s="f" class="on">외국인</button><button data-s="i">기관합계</button><button data-s="b">외국인+기관</button></div>
+  <div class="card" style="margin-top:16px"><h3>외국인 추종 — 거래대금 TOP 100 일별 수급 <span class="r" id="fwRng">불러오는 중…</span></h3>
+    <div class="tl-tabs" id="fwTabs2" style="margin-bottom:6px"><button id="fwSecBtn">업종별 보기</button></div><div class="tl-tabs" id="fwTabs"><button data-s="f" class="on">외국인</button><button data-s="i">기관합계</button><button data-s="b">외국인+기관</button></div>
     <div class="tl-legend"><span><i style="width:12px;height:10px;background:color-mix(in srgb,var(--up) 45%,transparent);border-radius:4px"></i>순매수</span><span><i style="width:12px;height:10px;background:color-mix(in srgb,var(--down) 45%,transparent);border-radius:4px"></i>순매도</span><span>단위 억원 · 색 진하기는 종목별 최대치 기준 · 좌우로 밀어서 이동</span></div>
     <div id="fwBody"><div class="load sk"></div></div>
-    <div class="note" style="margin-top:8px">시가총액 상위 100종목(우선주·리츠·스팩 제외)을 업종별로 묶었습니다. 업종 줄은 해당 업종 TOP 100 종목의 합계이고, 종목은 업종 안에서 시총 큰 순서이며 이름 앞 숫자는 업종 내 시총 순위입니다. 종목 이름 아래는 시총과 오늘까지의 연속 순매수(+)/순매도(−) 일수입니다. 오른쪽 5·20·60일 열은 최근 거래일 합계입니다. 종목명을 누르면 종목 상세로 이동합니다.</div>
+    <div class="note" style="margin-top:8px">최근 거래일 거래대금 상위 100종목(우선주·리츠·스팩 제외)입니다. 기본은 거래대금 큰 순서(이름 앞 숫자=거래대금 순위)이고, “업종별 보기”를 누르면 업종으로 묶어 업종 합계와 함께 보여줍니다. 종목 이름 아래는 시총과 오늘까지의 연속 순매수(+)/순매도(−) 일수입니다. 오른쪽 5·20·60일 열은 최근 거래일 합계입니다. 종목명을 누르면 종목 상세로 이동합니다.</div>
   </div>
 </section>
 <section id="v-semi" class="hide">
@@ -6875,7 +6875,7 @@ function renderFlowTimeline(){
 const FW_SUBJ={f:["외국인",r=>+r.foreign_net||0],i:["기관합계",r=>+r.inst_net||0],b:["외국인+기관",r=>(+r.foreign_net||0)+(+r.inst_net||0)]};
 async function fwLoad(){
   const last=(await q("daily_price","select=trade_date&order=trade_date.desc&limit=1"))[0].trade_date;
-  const cap=await q("daily_price",`select=code,market_cap&trade_date=eq.${last}&market_cap=not.is.null&order=market_cap.desc&limit=250`);
+  const cap=await q("daily_price",`select=code,market_cap,trade_amount&trade_date=eq.${last}&market_cap=not.is.null&trade_amount=not.is.null&order=trade_amount.desc&limit=250`);
   const stk=await q("stocks",`select=code,name,market&security_type=eq.STOCK&code=in.(${cap.map(x=>x.code).join(",")})`);
   const nm=Object.fromEntries(stk.map(x=>[x.code,x]));
   const top=cap.filter(x=>nm[x.code]&&!/(우[A-C]?|우\(전환\))$|리츠|스팩|기업인수목적/.test(nm[x.code].name)).slice(0,100);
@@ -6887,7 +6887,7 @@ async function fwLoad(){
     const part=await q("daily_flow",`select=code,trade_date,foreign_net,inst_net&code=in.(${inl})&trade_date=gte.${d0}&order=trade_date.asc,code.asc&limit=1000&offset=${off}`);
     flow.push(...part);if(part.length<1000)break;
   }
-  return {last,top:top.map(x=>({code:x.code,name:nm[x.code].name,market:nm[x.code].market,cap:+x.market_cap,sector:sec[x.code]||"미분류"})),flow};
+  return {last,top:top.map(x=>({code:x.code,name:nm[x.code].name,market:nm[x.code].market,cap:+x.market_cap,amt:+x.trade_amount,sector:sec[x.code]||"미분류"})),flow};
 }
 function fwRender(o){
   o=o||{};
@@ -6897,8 +6897,9 @@ function fwRender(o){
   const dates=[...new Set(D.flow.map(r=>r.trade_date))].filter(d=>wd(d)>=1&&wd(d)<=5).sort();
   if(!dates.length){host.innerHTML='<div class="load">자료 없음</div>';return;}
   const val={};D.flow.forEach(r=>{(val[r.code]=val[r.code]||{})[r.trade_date]=fn(r);});
-  const bySec={};D.top.forEach(t=>{const k=o.flat||t.sector;(bySec[k]=bySec[k]||[]).push(t);});
-  const secs=Object.keys(bySec).sort((a,b)=>bySec[b].reduce((x,t)=>x+t.cap,0)-bySec[a].reduce((x,t)=>x+t.cap,0));
+  const flatK=o.flat||(o.D||S.fwBy?null:"거래대금 TOP 100");
+  const bySec={};D.top.forEach(t=>{const k=flatK||t.sector;(bySec[k]=bySec[k]||[]).push(t);});
+  const secs=Object.keys(bySec).sort((a,b)=>bySec[b].reduce((x,t)=>x+(t.amt??t.cap),0)-bySec[a].reduce((x,t)=>x+(t.amt??t.cap),0));
   const agg=(L,fn)=>o.avg?L.reduce((a,t)=>a+fn(t),0)/Math.max(1,L.length):L.reduce((a,t)=>a+fn(t),0);
   const W=host.clientWidth||360,lw=108,cw=Math.max(28,Math.floor((W-lw-2*10)/10));
   const dv=o.div||EOK;
@@ -6912,14 +6913,14 @@ function fwRender(o){
     const sv=d=>agg(L,t=>(val[t.code]||{})[d]||0);
     const sMax=Math.max(1,...dates.map(d=>Math.abs(sv(d))));
     const sw=wins.map(w=>w.reduce((a,d)=>a+sv(d),0)),swMax=Math.max(1,...sw.map(Math.abs));
-    h+=`<div class="fw-gap"></div><div class="tl-rl fw-sec">${sn}<small>${o.flat?"":`${L.length}종목 · `}${N(L.reduce((a,t)=>a+t.cap,0)/1e12,0)}조</small></div>`
+    h+=`<div class="fw-gap"></div><div class="tl-rl fw-sec">${sn}<small>${flatK?"":`${L.length}종목 · `}${N(L.reduce((a,t)=>a+t.cap,0)/1e12,0)}조</small></div>`
       +dates.map(d=>{const v=sv(d)/dv;return `<div class="tl-tot fw-st ${sgn(v)}" style="${bg(v,sMax/dv)}" title="${sn} TOP100 합계(억원)">${fmtC(v)}</div>`;}).join("")
       +sw.map(v=>`<div class="tl-tot sumc fw-st ${sgn(v)}" style="${bg(v,swMax)}">${fmtC(v/dv)}</div>`).join("");
     L.forEach((t,ti)=>{
       const vv=val[t.code]||{},mx=Math.max(1,...dates.map(d=>Math.abs(vv[d]||0)));
       let streak=0,sg=0;for(let k=dates.length-1;k>=0;k--){const x=vv[dates[k]];if(x==null||x===0)break;const g=x>0?1:-1;if(!sg)sg=g;if(g!==sg)break;streak++;}
       const tw=wins.map(w=>w.reduce((a,d)=>a+(vv[d]||0),0)),twMax=Math.max(1,...tw.map(Math.abs));
-      h+=`<div class="tl-rl fw-s"><span><span class="rk">${ti+1}</span><a class="lk nm" data-code="${t.code}">${t.name}</a></span><small>${t.ratio!=null?`<b>비중 ${N(t.ratio,1)}%</b> · `:""}${N(t.cap/1e12,1)}조${streak?` · <span class="${sg>0?"up":"down"}">${sg>0?"+":"−"}${streak}일</span>`:""}</small></div>`
+      h+=`<div class="tl-rl fw-s"><span><span class="rk">${ti+1}</span><a class="lk nm" data-code="${t.code}">${t.name}</a></span><small>${t.ratio!=null?`<b>비중 ${N(t.ratio,1)}%</b> · `:""}${t.amt!=null?`거래 ${N(t.amt/1e8,0)}억 · `:""}시총 ${N(t.cap/1e12,1)}조${streak?` · <span class="${sg>0?"up":"down"}">${sg>0?"+":"−"}${streak}일</span>`:""}</small></div>`
         +dates.map(d=>{const v=vv[d]||0;return `<div class="tl-cell" style="${bg(v,mx)}"><span class="tl-v">${fmtC(v/dv)}</span></div>`;}).join("")
         +tw.map(v=>`<div class="tl-sum sumc" style="${bg(v,twMax)}"><span class="tl-v">${fmtC(v/dv)}</span></div>`).join("");
     });
@@ -6931,7 +6932,7 @@ function fwRender(o){
   rngEl.textContent=`${label}${o.fmt?"":" 순매수"} · ${dates[0].slice(2).replace(/-/g,".")}~${dates.at(-1).slice(2).replace(/-/g,".")} · ${dates.length}거래일`;
 }
 async function fwOpen(){
-  if(!S._fwBound){S._fwBound=true;$("#fwBody").addEventListener("click",e=>{const a=e.target.closest("a.lk[data-code]");if(a)go("detail",a.dataset.code);});$$("#fwTabs button").forEach(b=>b.onclick=()=>{S.fwSubj=b.dataset.s;$$("#fwTabs button").forEach(x=>x.classList.toggle("on",x===b));fwRender();});
+  if(!S._fwBound){S._fwBound=true;$("#fwBody").addEventListener("click",e=>{const a=e.target.closest("a.lk[data-code]");if(a)go("detail",a.dataset.code);});$("#fwSecBtn").onclick=()=>{S.fwBy=!S.fwBy;$("#fwSecBtn").classList.toggle("on",!!S.fwBy);$("#fwSecBtn").textContent=S.fwBy?"전체 목록 보기":"업종별 보기";fwRender();};$$("#fwTabs button").forEach(b=>b.onclick=()=>{S.fwSubj=b.dataset.s;$$("#fwTabs button").forEach(x=>x.classList.toggle("on",x===b));fwRender();});
     let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(S.fw&&!$("#v-fw").classList.contains("hide"))fwRender();},150);});}
   if(S.fw&&Date.now()-S.fwAt<10*60*1000){fwRender();return;}
   try{S.fw=await fwLoad();S.fwAt=Date.now();fwRender();}
