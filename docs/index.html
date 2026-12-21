@@ -8086,9 +8086,9 @@ function bigDetail(i){
   const hi=$("#bigHi"),G=S._bigGeom;if(hi&&G){hi.setAttribute("x",(G.pl+i*G.bw).toFixed(1));hi.style.display="";}
 }
 function bigTable(R){
-  const L=R.slice(-10).reverse(),mxT=Math.max(...L.map(r=>r.top)),mnT=Math.min(...L.map(r=>r.top)),mxP=Math.max(...L.map(r=>r.pct)),mnP=Math.min(...L.map(r=>r.pct));
+  const L=R.slice(-10),mxT=Math.max(...L.map(r=>r.top)),mnT=Math.min(...L.map(r=>r.top)),mxP=Math.max(...L.map(r=>r.pct)),mnP=Math.min(...L.map(r=>r.pct));
   const tag=(v,mx,mn)=>v===mx?'<span class="bg-tg hi">최고</span>':v===mn?'<span class="bg-tg lo">최저</span>':"";
-  $("#bigTbl").innerHTML=`<div class="tw"><table class="bg-t"><thead><tr><th class="l">날짜</th><th>대형5</th><th>나머지</th><th class="pc">대형5 비중</th></tr></thead><tbody>${L.map((r,i)=>`<tr${i===0?' class="today"':""}><td class="l">${bigD(r.d)}${i===0?'<span class="bg-tg td">오늘</span>':""}</td><td class="bl">${bigF(r.top)}${tag(r.top,mxT,mnT)}</td><td>${bigF(r.rest)}</td><td class="pc"><div class="bg-bar"><i style="width:${Math.min(100,r.pct).toFixed(1)}%"></i></div><b>${N(r.pct,1)}%</b>${tag(r.pct,mxP,mnP)}</td></tr>`).join("")}</tbody></table></div><div class="faint" style="font-size:11px;margin-top:4px">최근 10거래일 · 최고·최저는 이 10일 기준</div>`;
+  $("#bigTbl").innerHTML=`<div class="tw"><table class="bg-t"><thead><tr><th class="l">날짜</th><th>대형5</th><th>나머지</th><th class="pc">대형5 비중</th></tr></thead><tbody>${L.map((r,i)=>`<tr${i===L.length-1?' class="today"':""}><td class="l">${bigD(r.d)}${i===L.length-1?'<span class="bg-tg td">오늘</span>':""}</td><td class="bl">${bigF(r.top)}${tag(r.top,mxT,mnT)}</td><td>${bigF(r.rest)}</td><td class="pc"><div class="bg-bar"><i style="width:${Math.min(100,r.pct).toFixed(1)}%"></i></div><b>${N(r.pct,1)}%</b>${tag(r.pct,mxP,mnP)}</td></tr>`).join("")}</tbody></table></div><div class="faint" style="font-size:11px;margin-top:4px">최근 10거래일 · 최고·최저는 이 10일 기준</div>`;
 }
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#bigTabs button");if(!b)return;$$("#bigTabs button").forEach(x=>x.classList.toggle("on",x===b));bigLoad(+b.dataset.n);});
 async function loadHeatmap(){
