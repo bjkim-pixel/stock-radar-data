@@ -845,6 +845,8 @@ function createAuto(deps) {
       const rows = await pbPages(`v_screener?select=code,name,sector,close,ma20,ma60,pct_from_high,trade_amount,change_pct,weight_per_share,is_new_high&trade_date=eq.${endD}&order=code.asc`, 12);
       res.pool = rows.length;
       res.watch = LD.watchList(rows.filter(r => !EXCL_NAME.test(r.name || '')), o);
+      res.skipped = res.watch.skipped || [];
+      if (res.skipped.length) console.warn(`[leader] ${endD} 스크리너 값이 비어 목록 제외: ${res.skipped.join('·')}`);
       return res;
     })();
     ld.building = { key, p };
@@ -859,6 +861,9 @@ function createAuto(deps) {
     if (W.back || W.amtMissing) stat.mktNote = W.amtMissing ? `전날 거래대금 자료가 없어 ${W.screenDay} 기준으로 관찰 목록을 만들었어요(거래대금 조건 없음)` : `전날(${W.prevD}) 거래대금 자료가 비어 ${W.screenDay} 기준으로 관찰 목록을 만들었어요`;
     const none = (msg, rej) => { stat.scanErr = msg; return { picks: [], dropped: [], stat, scrDate: scr.date, passedAll: [], rejected: rej || [], alt: [], diag: [] }; };
     if (W.stale) return none(`일봉이 ${W.lastD}까지만 있어요(어제 ${W.prevD} 자료가 아직 없음) — 오늘 주도주 추세 선정은 건너뜁니다`);
+    if (W.skipped && W.skipped.length) stat.mktNote = `${stat.mktNote ? stat.mktNote + ' · ' : ''}${W.screenDay || W.prevD} 스크리너의 ${W.skipped.join('·')} 값이 비어 그 목록은 빼고 관찰 목록을 만들었어요`;
+    if (W.skipped && W.skipped.length >= 3) return none(`${W.screenDay || W.prevD} 스크리너 값(거래대금·상승률·무게)이 비어 있어 오늘 주도주 추세 선정은 건너뜁니다`);
+    const wSrc = new Map(W.watch.map(w => [w.code, `${W.screenDay || W.prevD} ${w.tags.join('·')}`]));   // 진단 기록: 어느 날짜 자료의 어떤 목록 몇 위로 들어왔는지
     if (P.ldMktFilter !== false) {
       const mk = await nhMarket(date);
       if (mk.ok === false) return none('시장 필터: 전일 코스피가 20일 평균 아래라 오늘은 신규 매수를 쉽니다(설정에서 끌 수 있어요)');
@@ -895,8 +900,9 @@ function createAuto(deps) {
     const { pick, dropped } = rankAndPick(passed, P.poolTop, P.sectorMax);
     rejected.sort((a, b) => (b.changePct || 0) - (a.changePct || 0));
     const pk = new Set(pick.map(c => c.code));
-    const dg = rejected.slice(0, 60).map(x => ({ code: x.code, name: x.name, stage: 'eval', fails: x.fails, v: { chg: x.changePct } }))
-      .concat(passed.map(c => ({ code: c.code, name: c.name, stage: pk.has(c.code) ? 'pass' : 'rank', fails: pk.has(c.code) ? [] : ['점수 순위 밖'], v: dv(c) })));
+    const src = code => wSrc.get(code) || '관찰 목록 밖';
+    const dg = rejected.slice(0, 60).map(x => ({ code: x.code, name: x.name, stage: 'eval', fails: x.fails, v: { chg: x.changePct, src: src(x.code) } }))
+      .concat(passed.map(c => ({ code: c.code, name: c.name, stage: pk.has(c.code) ? 'pass' : 'rank', fails: pk.has(c.code) ? [] : ['점수 순위 밖'], v: { ...dv(c), src: src(c.code) } })));
     return { picks: pick, dropped, stat, scrDate: scr.date, passedAll: passed, rejected: rejected.slice(0, 20), alt: [], diag: dg };
   }
   /* ── 주도주 컵앤핸들(전략 H, 2026-12-05 · 337~340 백테스트) ──

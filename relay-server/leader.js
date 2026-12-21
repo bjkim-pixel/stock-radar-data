@@ -6,10 +6,17 @@ const PREF_RE = /우[A-C]?$|\d우[A-C]?\(|우선주/;
 const isPref = name => PREF_RE.test(name || '');
 const top = (rows, key, n, f = () => true) => new Map(rows.filter(r => f(r) && r[key] != null && !isNaN(+r[key])).sort((a, b) => +b[key] - +a[key]).slice(0, n).map((r, i) => [r.code, i + 1]));
 /* rows = 전일 v_screener 행. 반환: 관찰 목록 [{code,name,sector,tags,minRank,prevClose,gapPct,...}] */
+/* 2026-12-21: 자료가 아직 안 채워진 날(값이 거의 다 0·빈칸)은 그 목록을 쓰지 않는다.
+   12/08·12/10 장 시작 때 전일 v_screener 값이 0으로 비어 있어 세 목록 순위가 모두 같은 "코드 순서"가 되었고,
+   코드 번호가 앞선 삼천당제약(7위)·DB하이텍(18위)이 주도주로 잘못 들어가 매수됐다(auto_runs 사유 "거래대금 7위 · 상승률 7위 · 무게/주식수 7위"). */
+const LIST_MIN_FILLED = 0.5;
+const filled = (rows, key) => rows.length > 0 && rows.filter(r => r[key] != null && !isNaN(+r[key]) && +r[key] !== 0).length >= rows.length * LIST_MIN_FILLED;
 function watchList(rows, o = DEF) {
   const n = o.ldTopN == null ? 20 : +o.ldTopN;
   const ok = rows.filter(r => !isPref(r.name) && r.is_new_high !== true);   // 신고가 종목은 전략 F 몫
-  const A = top(ok, 'trade_amount', n), C = top(ok, 'change_pct', n), W = top(ok, 'weight_per_share', n);
+  const skipped = [['trade_amount', '거래대금'], ['change_pct', '상승률'], ['weight_per_share', '무게/주식수']].filter(([k]) => !filled(ok, k)).map(([, l]) => l);
+  const use = (k, l) => skipped.includes(l) ? new Map() : top(ok, k, n);
+  const A = use('trade_amount', '거래대금'), C = use('change_pct', '상승률'), W = use('weight_per_share', '무게/주식수');
   const out = [];
   for (const r of ok) {
     const tags = [], ranks = [];
@@ -21,6 +28,7 @@ function watchList(rows, o = DEF) {
     if (!(c > 0)) continue;
     out.push({ code: r.code, name: r.name || r.code, sector: r.sector || '', tags, nTags: tags.length, minRank: Math.min(...ranks), prevClose: c, gapPct: gap, amtEok: (+r.trade_amount || 0) / 1e8 });
   }
+  out.skipped = skipped;   // 자료가 비어 건너뛴 목록 이름(진단·화면 안내용)
   return out;
 }
 /* 장중 판정: cttr undefined = 아직 조회 전 / null = 자료 없음 */
@@ -42,4 +50,4 @@ function reasons(m, w) {
   return [`주도주: ${w.tags.join(' · ')}`, `52주 신고가 종목 아님${w.gapPct != null ? ` · 52주 최고종가 대비 ${w.gapPct.toFixed(1)}%` : ''}`,
     `등락 ${m.chg >= 0 ? '+' : ''}${(+m.chg || 0).toFixed(1)}%${m.px30 != null ? ` · 30분 전 ${f(m.px30)}원보다 상승` : ''}${m.cttr != null ? ` · 체결강도 ${Math.round(m.cttr)}%` : ''}`];
 }
-module.exports = { DEF, isPref, watchList, evaluate, score, reasons };
+module.exports = { DEF, isPref, filled, watchList, evaluate, score, reasons };
