@@ -8548,12 +8548,12 @@ async function loadFlowRawData(){
 }
 const FLOW_RANK_N=10; // Top N
 function flowSubjTableHTML(rows,label,tid){
-  const body=rows.length?rows.map((r,i)=>`<tr><td class="l rank">${i+1}</td>${scrNameCell(r)}
+  const body=rows.length?rows.map((r,i)=>`<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${scrNameCell(r,1)}
       <td class="${sgn(r.v)}">${pm(r.v/EOK,0)}</td>
-      <td class="${sgn(r.ratio)}">${r.ratio!=null?pm(r.ratio,2)+"%":"–"}</td>${scrCells(r)}</tr>`).join("")
+      <td class="${sgn(r.ratio)}">${r.ratio!=null?pm(r.ratio,2)+"%":"–"}</td>${scrCells(r,SCR_ORD_TODAY)}</tr>`).join("")
     :'<tr><td colspan="30" class="load">해당 없음</td></tr>';
   return `<div class="flow-subj-sub">${label}</div>
-    <div class="tw"><table><thead>${scrThead('<th>순매수(억)</th><th>시총대비</th>')}</thead><tbody id="${tid}">${body}</tbody></table></div>`;
+    <div class="tw"><table><thead>${scrThead('<th>순매수(억)</th><th>시총대비</th>',null,1)}</thead><tbody id="${tid}">${body}</tbody></table></div>`;
 }
 function flowSubjPanelHTML(subj,cand){
   const withRatio=cand.filter(r=>r.ratio!=null);
@@ -10466,14 +10466,20 @@ function tdRankMap(universe,def,topMap){
 }
 /* 2026-11-29: 날짜 선택(오늘·최근 5거래일·5일 누적) + 4번째 표(무게/주식수) + 전일 Top 10에 없던 종목 NEW 표시 */
 S.tdTopMode=S.tdTopMode||"d0"; S.tdDayRows=S.tdDayRows||{};
+/* 오늘의 종목 표 공통 머리글(순매수·시총대비): 외국인+기관합계 당일 순매수(억)와 시총 대비 % */
+function tdNfCells(r){
+  if(r.foreign_net==null&&r.inst_net==null)return '<td class="dim">–</td><td class="dim">–</td>';
+  const v=(+r.foreign_net||0)+(+r.inst_net||0),ra=+r.market_cap>0?v/(+r.market_cap)*100:null;
+  return `<td class="${sgn(v)}">${pm(v/EOK,0)}</td><td class="${sgn(ra)}">${ra==null?"–":pm(ra,2)+"%"}</td>`;
+}
 const TD_TOP_LISTS=[["#tdTopBody",r=>+r.market_cap||0],["#tdTopBody2",r=>+r.trade_amount||0],["#tdTopBody3",r=>(r.change_pct==null?-1e9:+r.change_pct)],["#tdTopBody4",r=>(r.weight_per_share==null?-1e9:+r.weight_per_share)],
 /* 2026-12-01: 신고가·위쪽 매물대 표 — 3번째 값 = {f:대상 조건, n:표시 개수, v:기준값 칸} */
 ["#tdTopBody5",r=>+r.trade_amount||0,{f:r=>!!r.is_new_high,n:10,v:r=>"<b>"+N((+r.trade_amount||0)/EOK,0)+"억</b>"}],
-["#tdTopBody6",r=>+r.trade_amount||0,{f:r=>!r.is_new_high&&!r.is_new_high_all&&r.pct_from_high!=null&&+r.pct_from_high>=-15&&+r.pct_from_high<0,n:10,v:r=>"<b>"+N((+r.trade_amount||0)/EOK,0)+"억</b> <small class=\"dim\">"+N(+r.pct_from_high,1)+"%</small>"}],   /* 2026-12-04: 역대 신고가 → 52주 신고가 근처(−15% 이내) */
-["#tdTopBody7",r=>-Math.round((+r.above_high_supply_eok||0)*100)+(+r.change_pct||0)/1000,{f:r=>r.above_high_supply_eok!=null,n:20,v:r=>"<b>"+fmtEokJo(+r.above_high_supply_eok)+"</b>"}],
+["#tdTopBody6",r=>+r.trade_amount||0,{s:r=>"고점 대비 "+N(+r.pct_from_high,1)+"%",f:r=>!r.is_new_high&&!r.is_new_high_all&&r.pct_from_high!=null&&+r.pct_from_high>=-15&&+r.pct_from_high<0,n:10,v:r=>"<b>"+N((+r.trade_amount||0)/EOK,0)+"억</b> <small class=\"dim\">"+N(+r.pct_from_high,1)+"%</small>"}],   /* 2026-12-04: 역대 신고가 → 52주 신고가 근처(−15% 이내) */
+["#tdTopBody7",r=>-Math.round((+r.above_high_supply_eok||0)*100)+(+r.change_pct||0)/1000,{s:r=>"위쪽매물대 "+fmtEokJo(+r.above_high_supply_eok),f:r=>r.above_high_supply_eok!=null,n:20,v:r=>"<b>"+fmtEokJo(+r.above_high_supply_eok)+"</b>"}],
 /* 2026-12-18: 스캔 표 — scan_daily(캐시)/rpc scan_today 결과를 r._sc 로 붙여 씀(오늘 기준만) */
 ["#tdTopBody8",r=>+r.trade_amount||0,{f:r=>!!r.is_new_high_all,n:15,v:r=>"<b>"+N((+r.trade_amount||0)/EOK,0)+"억</b>"}],
-["#tdTopBody9",r=>+r.trade_amount||0,{f:r=>r._sc&&r._sc.ma20_brk,n:15,v:r=>"<b>"+N(r._sc.v5_pct,0)+"%</b> <small class=\"dim\">5일 평균 거래량比</small>"}],
+["#tdTopBody9",r=>+r.trade_amount||0,{s:r=>"5일 평균 거래량比 "+N(r._sc.v5_pct,0)+"%",f:r=>r._sc&&r._sc.ma20_brk,n:15,v:r=>"<b>"+N(r._sc.v5_pct,0)+"%</b> <small class=\"dim\">5일 평균 거래량比</small>"}],
 ["#tdTopBody10",r=>+r.trade_amount||0,{f:r=>r._sc&&r._sc.amt_hi52,n:15,v:r=>"<b>"+N((+r.trade_amount||0)/EOK,0)+"억</b>"}],
 ["#tdTopBody11",r=>+r.trade_amount||0,{f:r=>r._sc&&r._sc.amt_hi20,n:15,v:r=>"<b>"+N((+r.trade_amount||0)/EOK,0)+"억</b>"}],
 ["#tdTopBody12",r=>r._sc&&r._sc.flip_pct!=null?+r._sc.flip_pct:-1e9,{f:r=>r._sc&&r._sc.rs_flip,n:15,v:r=>"<b class=\"up\">"+pm(+r._sc.flip_pct,1)+"%</b> <small class=\"dim\">저항 "+N(+r._sc.flip_lvl,0)+" · "+String(r._sc.flip_date||"").slice(5).replace("-","/")+" 돌파</small>"}]];
@@ -10574,7 +10580,7 @@ async function renderTodayTop(universe){
     :multi?`<span style="font-size:10px;line-height:1.5;display:block">${crits.map((c,k)=>`${TD_TOP_CRITERIA[c].lbl} <b>${rankInfo.get(r.code)[k]}위</b>`).join("<br>")}</span>`
     :`<b>${def.keyFmt(def.keyFn(r),r)}</b>`;
   const NEWB='<span class="tdNew" style="margin-left:4px;font-size:9px;font-weight:700;color:#fff;background:#e5484d;border-radius:4px;padding:0 4px;vertical-align:1px">NEW</span>';
-  const rowsOf=(list,li)=>list.map((r,i)=>{const nm=scrNameCell(r,1);return `<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${prevTop&&!prevTop[li].has(r.code)?nm.replace(/<\/td>$/,NEWB+"</td>"):nm}<td>${TD_TOP_LISTS[li][2]?TD_TOP_LISTS[li][2].v(r):keyCell(r)}</td>${scrCells(r,SCR_ORD_TODAY)}</tr>`;}).join("");
+  const rowsOf=(list,li)=>list.map((r,i)=>{let nm=scrNameCell(r,1);{const o=TD_TOP_LISTS[li][2],sub=o&&o.s?o.s(r):(!o&&multi?keyCell(r):"");if(sub)nm=nm.replace(/<\/td>$/,`<div class="dim" style="font-size:10px;line-height:1.35;font-weight:400">${sub}</div></td>`);}return `<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${prevTop&&!prevTop[li].has(r.code)?nm.replace(/<\/td>$/,NEWB+"</td>"):nm}${li===11?`<td>${TD_TOP_LISTS[li][2].v(r)}</td>`:tdNfCells(r)}${scrCells(r,SCR_ORD_TODAY)}</tr>`;}).join("");
   const emptyTx=`<tr><td colspan="30" class="load">${multi?"선택한 조건을 모두 만족하는 종목이 없습니다 — 조건을 줄여 보세요":"해당 종목 없음"}</td></tr>`;
   TD_TOP_LISTS.forEach(([id,fn,o],li)=>{
     const list=tdTopListOf(pool,li);
@@ -11058,8 +11064,9 @@ function scrThead(extra,ord,sec){
 }
 
 $("#tdFlowBody").closest("table").querySelector("thead").innerHTML=scrThead('<th>순매수(억)</th><th>시총대비</th>',null,1);
-["#tdTopBody","#tdTopBody2","#tdTopBody3","#tdTopBody4","#tdTopBody5","#tdTopBody6","#tdTopBody7"].forEach(id=>{$(id).closest("table").querySelector("thead").innerHTML=scrThead('<th class="tdTopKeyHd">기준값</th>',null,1);});
-["#tdTopBody8","#tdTopBody9","#tdTopBody10","#tdTopBody11","#tdTopBody12"].forEach(id=>{$(id).closest("table").querySelector("thead").innerHTML=scrThead("<th>기준값</th>",null,1);});
+["#tdTopBody","#tdTopBody2","#tdTopBody3","#tdTopBody4","#tdTopBody5","#tdTopBody6","#tdTopBody7"].forEach(id=>{$(id).closest("table").querySelector("thead").innerHTML=scrThead('<th>순매수(억)</th><th>시총대비</th>',null,1);});
+["#tdTopBody8","#tdTopBody9","#tdTopBody10","#tdTopBody11"].forEach(id=>{$(id).closest("table").querySelector("thead").innerHTML=scrThead('<th>순매수(억)</th><th>시총대비</th>',null,1);});
+$("#tdTopBody12").closest("table").querySelector("thead").innerHTML=scrThead("<th>기준값</th>",null,1);   // R/S Flip 표만 기준값 머리글 유지
 $("#favBody").closest("table").querySelector("thead").innerHTML=scrThead("",SCR_ORD_FAV);
 $("#scrBody").closest("table").querySelector("thead").innerHTML=scrThead();
 async function runScreener(){
