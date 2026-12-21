@@ -3,6 +3,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const ST = require('../auto-strategy');
+/* 2026-12-21: 기본 전략 F 가 오늘의 종목 표 추종(tf)으로 바뀌어, 예전 장중 돌파 규칙(newhigh 선택 방식) 시험은 예전 기본값을 그대로 씀 */
+const OLD_NEWHIGH_PRESET = { selector: 'newhigh', capMinEok: 0, capMaxEok: 0, amtMinEok: 100, openRiseMax: 8, maTrend: true, smx: 'off', flowForeign: 'req', flowInst: 'req', flowProgram: 'req', altFlowOn: false, kwOn: false,
+  selectAt: '09:30', noticeAfter: 0, approveWindow: 5, roundMin: 30, roundEnd: '14:30', cttrMin: 110, poolTop: 5, notifyTop: 5, sectorMax: 2, maxBuys: 3, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
+  buyType: 'market', stopPct: 5, rr: 5, minRr: 0, tpStyle: 'fixed', tp1Pct: 15, tp2Pct: 30, tp1Share: 50, runnerPct: 30, ratchet: true, trail: 2, flatOn: false, execMode: 'paper',
+  nhNearPct: 15, nhBreakPct: 0.5, nhImminentPct: 3, nhExtMax: 10, nhCttrBreak: 110, nhCttrNear: 130, nhLiqMinEok: 10, nhMktFilter: true };
 const { createAuto } = require('../auto');
 const { fakeDb, boot } = require('./paper-harness');
 const MIN = 60e3, DAY = 86400e3;
@@ -12,7 +17,7 @@ async function rig({ mktUp = true, price = 10100, cttr = 120, flow = { fq: 100, 
   const c = await boot(db, {});
   const runs = {}, cfg = { main: { on: true, liveOn: true, perStockKrw: 1000000 } }, sent = [];
   const kst = () => { const d = new Date(c.st.clock + 9 * 3600e3); return { date: d.toISOString().slice(0, 10), min: d.getUTCHours() * 60 + d.getUTCMinutes() }; };
-  const v = ST.validate('intraday', { ...ST.defaults('intraday'), ...ST.BUILTIN.find(b => b.id === 'newhigh-default').preset, cttrMin: 80 }); assert.ok(v.val, JSON.stringify(v.errs));
+  const v = ST.validate('intraday', { ...ST.defaults('intraday'), ...OLD_NEWHIGH_PRESET, cttrMin: 80 }); assert.ok(v.val, JSON.stringify(v.errs));
   const I = { id: 'newhigh-default', name: '52주 신고가 돌파', version: 1, enabled: true, params: v.val, letter: 'A' };
   const C = { id: 'closing-default', version: 1, enabled: false, params: ST.defaults('closing') };
   I.T = ST.timesOf(I.params, C.params);
