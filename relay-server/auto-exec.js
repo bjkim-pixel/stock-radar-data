@@ -266,6 +266,7 @@ function createExec(deps) {
     let q; try { q = await D.getQuote(code); } catch (e) { return { st: 'skipped', why: '시세 조회 실패: ' + e.message }; }
     if (notice && notice.pb && notice.pb.stopPx > 0) opt = { ...opt, stopAbs: notice.pb.stopPx };
     if (notice && notice.ch && notice.ch.stopPx > 0) opt = { ...opt, stopAbs: notice.ch.stopPx };   // 컵앤핸들(H): 손절 = 가짜하락 저점 −2%(최대 −15%)
+    if (notice && notice.jh && notice.jh.stopPx > 0) opt = { ...opt, stopAbs: notice.jh.stopPx };   // 전황: 손절 없음(10일선 이탈 매도) — 엔진용 안전선만 −30%(종가 마감 기준)
     { const t = new Date(now() + 9 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes(); if (opt && opt.buyType === 'market' && (m < 9 * 60 || m >= 15 * 60 + 30)) opt = { ...opt, noMarket: true }; }   // 정규장 밖(애프터마켓 등)은 시장가 불가
     if (notice && notice.inv) opt = { ...opt, tag: notice.inv.tag || '' };
     const why = recheck(q, notice, opt), snap = snapOf(q, notice, opt);

@@ -26,7 +26,7 @@ const ENUM = {
   unfilledEnd: { cancel: '취소', keep: '장 마감까지 유지' },
   execMode: { paper: '가상(가상 엔진으로 주문)', dryrun: '드라이런(실제 계좌로 금액·점검만, 주문은 가상)', live: '실전(실제 계좌로 주문)' },
   pbRef: { close: '기준봉 종가', open: '기준봉 시가', vwap: '기준봉 평균가(거래대금÷거래량)' },
-  selector: { cuph2: '주도주 컵앤핸들 2(H 보강: 가짜하락 −12% · 대기 60일 · 절반 +20% 즉시 익절)', cuph: '주도주 컵앤핸들(무게·거래대금이 아주 큰 기준봉 → 가짜하락 → 기준봉 종가 회복 + 무게 재돌파 때 15:10 매수, 1~3개월 보유)', flow: '수급 돌파(외국인·기관·프로그램 + 체결강도)', ignite: '장초 상승 포착(거래 붙으며 오르기 시작하는 종목)', pullback: '눌림목(3개월 내 기준봉 시가 아래로 빠진 뒤 스마트머니 유지 확인 → 시가 돌파 매수)', leader: '주도주 추세(오늘의 종목 거래대금·상승률·무게/주식수 상위·52주 신고가 중 상승 추세 종목을 장중에 매수)', newhigh: '52주 신고가 돌파(오늘의 종목 52주 신고가·−15% 이내 종목이 신고가를 돌파하거나 돌파 임박·상승 추세일 때)', overhead: '매물대 공백 돌파(위쪽 개인 매물대가 가벼운 종목이 거래대금·상승률이 터지며 전일 고가를 돌파)', inverse: '인버스·사이드카(지수 ETF 매매: 하락 국면 보유 · 외국인 동반 순매도 · 매도 사이드카 반등)' },
+  selector: { jh: '전황(정배열 종목이 20일선 재돌파 + 외국인 대량 순매수 · 10일선 아래로 내려가면 전량 매도)', cuph2: '주도주 컵앤핸들 2(H 보강: 가짜하락 −12% · 대기 60일 · 절반 +20% 즉시 익절)', cuph: '주도주 컵앤핸들(무게·거래대금이 아주 큰 기준봉 → 가짜하락 → 기준봉 종가 회복 + 무게 재돌파 때 15:10 매수, 1~3개월 보유)', flow: '수급 돌파(외국인·기관·프로그램 + 체결강도)', ignite: '장초 상승 포착(거래 붙으며 오르기 시작하는 종목)', pullback: '눌림목(3개월 내 기준봉 시가 아래로 빠진 뒤 스마트머니 유지 확인 → 시가 돌파 매수)', leader: '주도주 추세(오늘의 종목 거래대금·상승률·무게/주식수 상위·52주 신고가 중 상승 추세 종목을 장중에 매수)', newhigh: '52주 신고가 돌파(오늘의 종목 52주 신고가·−15% 이내 종목이 신고가를 돌파하거나 돌파 임박·상승 추세일 때)', overhead: '매물대 공백 돌파(위쪽 개인 매물대가 가벼운 종목이 거래대금·상승률이 터지며 전일 고가를 돌파)', inverse: '인버스·사이드카(지수 ETF 매매: 하락 국면 보유 · 외국인 동반 순매도 · 매도 사이드카 반등)' },
   invMode: { regime: 'A 하락 국면 보유(코스피200 < 60일선이면 보유)', flow: 'B 외국인 현물·선물 동반 순매도 다음날 장중 매수', sidecar: 'C 매도 사이드카 반등 매수(이틀째 정리)' },
   invCode: { '114800': 'KODEX 인버스(1X)', '252670': 'KODEX 200선물인버스2X', '251340': 'KODEX 코스닥150선물인버스', '0197X0': 'SOL SK하이닉스단일종목인버스2X', '069500': 'KODEX 200(1X)', '122630': 'KODEX 레버리지(2X)', '494310': 'KODEX 반도체레버리지(2X)' },
   sizeMode: { fixed: '고정(종목당 금액)', balance: '계좌 잔고 기준 자동' },
@@ -124,6 +124,9 @@ const SCHEMA = {
     F('chStopCap', '주도주 컵앤핸들', '손절 한도: 손절가(가짜하락 저점 −2%)가 매수가보다 이 % 넘게 아래면 이 % 에서 손절', 'num', 15, { min: 5, max: 25, step: 1, unit: '%' }),
     F('chHoldDays', '주도주 컵앤핸들', '시간 청산: 매수 후 이 거래일째 15:05 에 남은 수량 전량 매도(60 ≈ 3개월, 0 = 없음)', 'num', 60, { min: 0, max: 120, step: 5, unit: '일' }),
     F('chMrMin', '주도주 컵앤핸들', '시장 필터: 전날 시장 상태 점수가 이 점수 미만이면 신규 매수 쉼(0 = 끔 · 백테스트 40)', 'num', 40, { min: 0, max: 80, step: 5, unit: '점' }),
+    F('jhFrnEok', '전황', '매수: 외국인 장중 잠정 순매수 하한', 'num', 30, { min: 0, max: 500, step: 5, unit: '억' }),
+    F('jhReclaim', '전황', '20일선 재돌파만(전일 종가가 20일선 이하였던 종목이 오늘 20일선 위로) — 끄면 20일선 위 종목 전부', 'bool', true),
+    F('jhExitMa', '전황', '매도: 15:15 현재가가 이 일수 이동평균선 아래면 전량 매도(매수 당일 제외)', 'num', 10, { min: 5, max: 60, step: 1, unit: '일' }),
     F('ldMktFilter', '주도주 추세', '시장 필터: 전일 코스피(합성지수)가 그 앞 20일 평균 아래면 오늘 신규 매수 쉼', 'bool', true),
     F('invMode', '인버스·사이드카', '전략 종류(A·B·C)', 'enum', 'regime', { opts: ENUM.invMode }),
     F('invCode', '인버스·사이드카', '매매할 ETF', 'enum', '114800', { opts: ENUM.invCode }),
@@ -402,6 +405,14 @@ BUILTIN.push(
   { id: 'inverse-flow', name: '인버스 B(외국인 동반 순매도)', kind: 'intraday', builtin: true, off: true, preset: { ...INV_BASE, invMode: 'flow', invCode: '252670', selectAt: '09:10', stopPct: 4, flatOn: true, flatAt: '15:15' }, desc: '어제 외국인이 코스피 현물과 코스피200 선물을 둘 다 순매도하면 09:10 에 KODEX 200선물인버스2X 를 가상 매수, 15:15 에 청산 · 손절 −4% · 검증: 상승장 24건 승률 62% 평균 +3.3%, 하락장 19건 본전(검증 중)' },
   { id: 'sidecar-rebound', name: '사이드카 C(매도 사이드카 반등)', kind: 'intraday', builtin: true, off: true, preset: { ...INV_BASE, invMode: 'sidecar', invCode: '122630', stopPct: 10 }, desc: '매도 사이드카(발동 기록 또는 KODEX 200 −4% 이하)가 난 날 15:10 에 KODEX 레버리지를 가상 매수, 이틀째 15:15 정리(하락 국면이면 다음날) · 손절 −10%(1X는 −5%) · 검증: 38건 이틀째 종가 레버리지 +4.3%, 하락장 9건은 약함' }
 );
+/* 전황(2026-12-21, 사용자 지정 규칙 · jh.js): 09:30~14:30 30분마다 점검 · 시장가 · 종목당 100만원 · 하루 3종목(가상).
+   손절·익절 없음 — 15:15 현재가가 10일선 아래면 전량 매도. 엔진용 안전선(−30%, 종가 마감 기준)만 둔다.
+   일봉 백테스트(2026-03~12, 재돌파 + 외국인 30억↑ + 상승): 342건 평균 +0.82% · 중앙값 −3.7% · 승률 25% · 이익 +21% / 손실 −6% · 4월(+12.7%) 편중 */
+const JH_PRESET = { selector: 'jh', capMinEok: 0, capMaxEok: 0, amtMinEok: 50, maTrend: true, smx: 'off', flowForeign: 'req', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, kwOn: false,
+  selectAt: '09:30', noticeAfter: 0, approveWindow: 5, roundMin: 30, roundEnd: '14:30', poolTop: 5, notifyTop: 5, sectorMax: 2, maxBuys: 3, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
+  buyType: 'market', stopPct: 10, rr: 3, minRr: 0, tpStyle: 'fixed', tp1Pct: 30, tp2Pct: 50, tp1Share: 50, runnerPct: 0, ratchet: false, trail: 10, flatOn: false, execMode: 'paper',
+  jhFrnEok: 30, jhReclaim: true, jhExitMa: 10 };
+BUILTIN.push({ id: 'jh-default', name: '전황', kind: 'intraday', builtin: true, preset: JH_PRESET, desc: '60일선·120일선 위(정배열) 종목 중 전일 20일선 아래였던 종목이 오늘 20일선 위로 다시 올라서고, 외국인 장중 잠정 순매수 30억 이상 · 상승 중이면 09:30부터 30분마다 가상 매수(종목당 100만원·하루 3종목). 매도는 15:15 현재가가 10일선 아래면 전량(매수 당일 제외), 익절·손절 없음. 일봉 백테스트(3~12월) 342건 평균 +0.82% · 승률 25% · 4월 편중 — 가상매매로 검증 중.' });
 const builtinRow = b => ({ ...b, enabled: !b.off, archived: false, version: 1, params: b.preset ? (validate(b.kind, b.preset).val || defaults(b.kind)) : defaults(b.kind), updated_at: null });
 
 /* 저장소: auto_strategies · auto_strategy_versions. 30초 캐시, 테이블이 없으면 기본 전략으로 동작 */
