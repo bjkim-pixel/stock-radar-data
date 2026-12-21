@@ -1444,61 +1444,6 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 .mw-flow{font-size:13px;margin:2px 0 8px}.mw-flow b{color:var(--faint)}.mw-b{display:inline-block;font-size:10px;font-weight:700;border-radius:4px;padding:1px 6px;color:#fff;margin-right:2px}.mw-01{background:#d9a406}.mw-02{background:#e8761f}.mw-03{background:#d92d3a}.mw-so{background:#7a4fd6}.mw-st{background:#555}.mw-vi{background:#1d7fd8}.mw-sum{font-size:12px;margin:4px 0}.mw-t td,.mw-t th{padding:7px 6px;font-size:12px}.mw-r{cursor:pointer}.mw-x>td{background:var(--sur2,#f4f4f4);padding:8px 10px!important}.mw-fh{font-weight:700;font-size:12px;margin:2px 0 5px}.mw-ft{width:100%;font-size:12px;border-collapse:collapse}.mw-ft td,.mw-ft th{padding:3px 6px;text-align:left}.mw-crit{margin-top:10px;font-size:12px}.mw-ct p{margin:6px 0;line-height:1.55}
 .rv-ct td,.rv-ct th{white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere;vertical-align:top;padding:5px 4px}
 .psgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pssc{border:1px solid var(--line,#e3e3e3);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.6}.pslb{font-weight:700;margin-bottom:2px}.pstbl{font-size:12px}.pstbl td.warn{color:#b26b00}@media(max-width:560px){.psgrid{grid-template-columns:1fr}}
-/* 2026-12-18 주도 업종 거래대금 쏠림 카드 */
-.sg-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
-.sg-hd:first-of-type{margin-top:0}
-.sg-t{font-size:11px;font-weight:650;color:var(--ink-2)}
-.sg-hd .tl-tabs.per{margin:0 0 0 auto}
-.sg-bars{display:grid;gap:2px}
-.sg-bar{display:grid;grid-template-columns:84px minmax(0,1fr) 128px;align-items:center;gap:6px;font-size:10px;cursor:pointer;border-radius:4px;padding:1px 2px}
-.sg-bar:hover,.sg-bar.on{background:var(--surface-2)}
-.sg-bar .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
-.sg-bar .tr{position:relative;height:11px}
-.sg-bar .fl{display:block;height:100%;border-radius:2px}
-.sg-bar .one{position:absolute;top:-1px;bottom:-1px;border-left:1px dashed var(--ink-3)}
-.sg-bar .ot{position:absolute;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 1px var(--surface)}
-.sg-bar .vl{font-variant-numeric:tabular-nums;color:var(--ink-3);text-align:right;white-space:nowrap}
-.sg-bar .vl b{color:var(--ink)}
-.sg-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--s1);margin-right:4px;vertical-align:1px}
-.sg-dot.no{background:transparent;border:1px solid var(--axis);box-sizing:border-box}
-.sg-hm{display:flex;align-items:flex-start}
-.sg-hm>svg{flex:0 0 auto}
-.sg-sc{overflow-x:auto;flex:1 1 auto;min-width:0}
-#sgCard svg{display:block}
-#sgCard svg text{font-size:10px;fill:var(--ink-3)}
-#sgCard svg text.lb{fill:var(--ink-2)}
-#sgCard svg text.lb.on{fill:var(--ink);font-weight:700}
-#sgHeat:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.sg-leg{display:flex;flex-wrap:wrap;gap:3px 11px;font-size:10px;color:var(--ink-3);margin-top:5px;align-items:center}
-.sg-leg .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
-.sg-more{font-size:10px;padding:2px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink-2);cursor:pointer;margin-left:auto}
-#sgDet{margin-top:8px;background:var(--surface-2);border-radius:6px;padding:8px 10px;font-size:11px;min-height:56px}
-#sgDet .t{font-weight:650;margin-bottom:3px}
-#sgDet .k{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:1px 10px;font-variant-numeric:tabular-nums}
-#sgDet .k span{color:var(--ink-3);font-size:10px;margin-right:4px}
-#sgDet ol{margin:4px 0 0;padding-left:18px}
-#sgDet li{font-variant-numeric:tabular-nums}
-@media(max-width:520px){.sg-bar{grid-template-columns:72px minmax(0,1fr) 112px}}
-/* 2026-12-20 시총 대비 회전율(지표 전환·업종 상세·흐름 사분면) */
-#sgMet{margin:0 0 10px}
-.sg-ar{font-size:9px;margin-left:3px}
-#sgDetail text,#sgQ text{font-size:10px;fill:var(--ink-3)}
-.sg-q text.nm{fill:var(--ink-2)}
-.sg-q text.nm.on{fill:var(--ink);font-weight:700}
-.sg-q text.ql{font-size:9.5px;fill:var(--ink-3)}
-.sg-box{margin-top:4px}
-.sg-date{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0 0 10px;font-size:11px}
-.sg-date button{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink-2);cursor:pointer}
-.sg-date button:disabled{opacity:.4;cursor:default}
-.sg-date input{font-size:12px;padding:2px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-family:inherit}
-#sgDnote{font-size:10px}
-.sg-date input{width:auto;flex:0 1 150px;min-width:0}
-.sg-mt{font-size:10px;color:var(--ink-3);margin:2px 0 3px}
-.sg-mem{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr));gap:1px 8px;font-size:10.5px;font-variant-numeric:tabular-nums}
-.sg-mem>span{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sg-mem>span.nm{text-align:left}
-.sg-mem>span:nth-child(-n+5){color:var(--ink-3);font-size:10px}
-#sgHl text[data-g]{cursor:pointer}
 </style>
 </head>
 <body>
@@ -2599,33 +2544,6 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="legend" style="margin:6px 0 0"><span><i style="background:var(--accent,#2f6fed)"></i>위: 대형5(삼성전자·삼성전자우·삼성전기·SK하이닉스·SK스퀘어)</span><span><i style="background:var(--ink-3)"></i>아래: 나머지(코스피+코스닥 전체 − 대형5)</span></div>
     <div id="bigTbl"></div>
     <div class="note" style="margin-top:6px">전체 = 코스피 + 코스닥 시장 거래대금(지수 누적 거래대금). 비중 = 대형5 ÷ 전체. 대형5는 위 카드 "KOSPI 대형5 거래대금 비중"과 같은 5종목입니다.</div>
-  </div>
-  <div class="card" id="sgCard" style="margin-top:16px"><h3>주도 업종 거래대금 쏠림 <span class="r" id="sgSub"></span></h3>
-    <div class="tl-tabs" id="sgMet"><button data-k="0">평소 대비 거래대금 비중</button><button data-k="1" class="on">시총 대비 회전율</button></div>
-    <div class="sg-date" id="sgDateRow"><button id="sgPrev" aria-label="이전 거래일">◀</button><input type="date" id="sgDate" aria-label="날짜 고르기"><button id="sgNext" aria-label="다음 거래일">▶</button><button id="sgLatest">최근으로</button><span class="faint" id="sgDnote"></span></div>
-    <div class="sg-hd"><span class="sg-t" id="sgT1"></span><div class="tl-tabs per" id="sgMode"><button data-m="1" class="on">5일 평균</button><button data-m="0">그날</button></div></div>
-    <div class="sg-bars" id="sgBars"><div class="load sk" style="height:150px"></div></div>
-    <div class="sg-leg" id="sgBleg"></div>
-    <div class="sg-hd"><span class="sg-t" id="sgHT">최근 60거래일 열지도</span><span class="faint" id="sgMlab" style="font-size:10px"></span><button class="sg-more" id="sgMore" hidden>더보기</button></div>
-    <div class="sg-hm"><svg id="sgHl" aria-hidden="true"></svg><div class="sg-sc" id="sgHs"><svg id="sgHeat" tabindex="0" aria-label="테마·업종별 60거래일 열지도"></svg></div></div>
-    <div class="sg-leg" id="sgHleg"></div>
-    <div id="sgDet" aria-live="polite"></div>
-
-    <div id="sgK1">
-      <div class="sg-hd"><span class="sg-t" id="sgDT"></span><span class="faint" style="font-size:10px">60거래일 전 = 100</span></div>
-      <div class="sg-sc sg-box" id="sgDs"><svg id="sgDetail" aria-label="선택한 묶음의 거래대금 비중과 시총 비중 흐름"></svg></div>
-      <div class="sg-leg"><span><i class="sw" style="background:var(--up)"></i>거래대금 비중(5일)</span><span><i class="sw" style="background:var(--down)"></i>시총 비중</span><span><i class="sw" style="background:var(--s1)"></i>평소 대비 회전율(아래 막대)</span><span>점선 = 평소(1배)</span></div>
-      <div class="sg-hd"><span class="sg-t" id="sgQT"></span><span class="faint" style="font-size:10px">20거래일 전 대비 · 점을 누르면 그 묶음으로 바뀜</span></div>
-      <div id="sgQuad" class="sg-box"><svg class="sg-q" id="sgQ" aria-label="20일 동안 시총 비중 변화와 거래대금 비중 변화"></svg></div>
-      <div class="sg-leg"><span>대각선 위 = 회전율이 높아짐</span><span><i class="sg-dot"></i>내 종목 테마</span><span><i class="sg-dot no"></i>DB 업종</span></div>
-    </div>
-
-    <div id="sgK0" class="hide">
-      <div class="sg-hd"><span class="sg-t">시장 거래대금 구성 (100%)</span><span class="faint" style="font-size:10px">맨 아래 회색 = 대형5</span></div>
-      <div class="sg-sc" id="sgAs"><svg id="sgArea" aria-label="날짜별 시장 거래대금 구성 누적 면적"></svg></div>
-      <div class="sg-leg" id="sgAleg"></div>
-    </div>
-    <div class="note" id="sgNote" style="margin-top:6px"></div>
   </div>
   <div class="card" id="hmCard" style="margin-top:16px"><h3>업종 히트맵
     <span class="r" id="hmSub">면적 = 시가총액 · 색 = 등락률 · 시총 1천억원 이상</span></h3>
@@ -6301,7 +6219,7 @@ function go(v,detailCode){
   if(v==="semi")semiOpen();
   if(v==="sw")loadSw().catch(e=>{console.error("국면 전략",e);});
   if(v==="pair"&&!S.pairLoaded){S.pairLoaded=true;loadPairSectors().catch(()=>{});}
-  if(v==="sector"&&!S.sectorTrendLoaded){S.sectorTrendLoaded=true;bigLoad(63);sgLoad().catch(()=>{});loadHeatmap();loadFlowSectorMap().catch(()=>{});loadFlowTimeline().catch(()=>{});loadSectorTrend().catch(()=>{});loadSectorCluster().catch(()=>{});}
+  if(v==="sector"&&!S.sectorTrendLoaded){S.sectorTrendLoaded=true;bigLoad(63);loadHeatmap();loadFlowSectorMap().catch(()=>{});loadFlowTimeline().catch(()=>{});loadSectorTrend().catch(()=>{});loadSectorCluster().catch(()=>{});}
   redraw(detailJustLoaded);
 }
 $("#dBack").onclick=()=>go(S.prevView||"proc");
@@ -7919,238 +7837,6 @@ function hmColor(c){
 }
 /* 대형5 vs 나머지 거래대금(코스피+코스닥 합계) — 위 대형5 · 아래 나머지 막대, 가운데가 날짜 축 */
 const BIG5=["005930","005935","009150","000660","402340"];
-/* 2026-12-18 주도 업종 거래대금 쏠림 + 2026-12-20 시총 대비 회전율: DB 함수 get_sector_surge(60) 한 번 읽기(약 70KB, data_version 캐시로 자료가 바뀔 때만 다시 받음).
-   지표 전환: 0 = 평소 대비 거래대금 비중(대형5 뺀 비중 ÷ 21~80일 전 평균), 1 = 시총 대비 회전율((거래대금 비중 ÷ 시총 비중) ÷ 21~250일 전 평균).
-   업종 이름·열지도 칸을 누르면 get_sector_members(묶음, 날짜)로 그날 구성 종목을 따로 읽음. 계산은 DB(calc_sector_surge, 평일 19:30·23:30) */
-const SG={d:null,latest:null,full:null,k:1,mode:1,g:0,i:-1,more:false,mem:{},memAll:false,bound:false,pal:null,ord:[],busy:false};
-/* DB v 글자 → 칸 배열 [그날 배수, 5일 배수, 거래대금(억), 거래대금 비중 5일(%), 시총 비중(%), 회전율 배수, 평소 대비, 거래대금 비중 20일 변화, 시총 비중 20일 변화] */
-function sgParse(D){
-  const f=t=>t===""||t==null?null:+t;
-  D.g.forEach(g=>{if(typeof g.v!=="string")return;
-    g.v=g.v.split(";").map(c=>{const a=c.split(",").map(f);const[x1,x5,amt,tx,trx,cs,tc,cc]=a;
-      return[x1,x5,amt,tx!=null&&cs!=null?tx*cs:null,cs,tx,trx,tc!=null&&cc!=null?tc*cc:null,cc];});});
-  return D;
-}
-async function sgLoad(){
-  let D=null;
-  try{D=await q("rpc/get_sector_surge","p_days=60");}catch(e){console.warn("sgLoad",e);}
-  if(!D||!Array.isArray(D.g)||!D.g.length||!Array.isArray(D.dates)){$("#sgBars").innerHTML='<div class="load">쏠림 자료가 아직 없습니다</div>';return;}
-  SG.d=SG.latest=sgParse(JSON.parse(JSON.stringify(D)));SG.i=D.dates.length-1;SG.g=-1;
-  sgBind();sgAll();
-}
-/* 2026-12-20 날짜 고르기: 날짜를 처음 옮길 때 2025-09-01부터 전체를 get_sector_surge(400)로 한 번 받아 두고(약 350KB, data_version 캐시),
-   고른 날짜로 끝나는 60거래일을 잘라 순위 막대·열지도·업종 상세·사분면·누적 차트를 모두 그 날짜에 맞춤. 그 뒤로는 다시 받지 않음 */
-const SGW=60;
-async function sgFull(){
-  if(SG.full)return SG.full;
-  if(SG.busy)return null;SG.busy=true;$("#sgDnote").textContent="지난 자료 받는 중…";
-  let F=null;
-  try{const R=await q("rpc/get_sector_surge","p_days=400");if(R&&Array.isArray(R.g)&&R.g.length&&Array.isArray(R.dates))F=sgParse(R);}catch(e){console.warn("sgFull",e);}
-  SG.busy=false;
-  if(!F){$("#sgDnote").textContent="지난 자료를 받지 못했어요";return null;}
-  SG.full=F;return F;
-}
-function sgWin(F,e){
-  const s=Math.max(0,e-SGW+1);
-  return {asof:F.dates[e],first:F.dates[0],latest:F.asof,prev:s>0?F.dates[s-1]:null,next:e<F.dates.length-1?F.dates[e+1]:null,
-    dates:F.dates.slice(s,e+1),day:F.day.slice(s,e+1),g:F.g.map(g=>({n:g.n,t:g.t,b:g.b,k:g.k,v:g.v.slice(s,e+1)}))};
-}
-async function sgGo(dt){
-  if(!SG.d||!dt)return;
-  const L=SG.latest;let D=L;
-  if(dt<L.asof){
-    const F=await sgFull();if(!F)return;
-    if(dt<F.dates[0])dt=F.dates[0];
-    let e=-1;F.dates.forEach((x,j)=>{if(x<=dt)e=j;});if(e<0)return;
-    D=F.dates[e]===L.asof?L:sgWin(F,e);
-  }
-  const gn=SG.g>=0&&SG.d.g[SG.g]?SG.d.g[SG.g].n:null;
-  SG.d=D;SG.g=gn?D.g.findIndex(x=>x.n===gn):-1;SG.i=D.dates.length-1;
-  ["#sgHs","#sgDs","#sgAs"].forEach(k=>{const b=$(k);if(b)b._sc=0;});
-  sgAll();
-}
-function sgDateUI(){
-  const D=SG.d,L=SG.latest,dt=D.dates[SG.i],inp=$("#sgDate");
-  inp.min=L.first||L.dates[0];inp.max=L.asof;inp.value=dt;
-  $("#sgPrev").disabled=SG.i===0&&!D.prev;   // 막대·칸은 고른 날짜(SG.i), 열지도 창은 날짜 칸·◀▶로 옮김
-  const atEnd=D===L&&SG.i===D.dates.length-1;
-  $("#sgNext").disabled=atEnd;$("#sgLatest").disabled=atEnd;
-  const n=SG.d.g.filter(g=>sgVal(g,SG.i)!=null).length;
-  $("#sgDnote").textContent=n?"":(SG.k?"이 날짜에는 회전율 자료가 없어요(2025-12-30부터)":"이 날짜에는 쏠림 배수 자료가 없어요(2025-09-30부터)");
-  $("#sgHT").textContent=D===L?"최근 60거래일 열지도":`${sgMD(D.dates[0])}~${sgMD(D.asof)} ${D.dates.length}거래일 열지도`;
-}
-const sgMD=d=>`${+d.slice(5,7)}.${+d.slice(8)}`;
-function sgPal(){
-  const h=v=>{const m=/^#?([0-9a-f]{6})$/i.exec(css(v));return m?[0,2,4].map(k=>parseInt(m[1].substr(k,2),16)):[200,200,200];};
-  const a=h("--surface-3"),b=h("--s1"),c=h("--up"),mx=(A,B,t)=>"rgb("+A.map((v,k)=>Math.round(v+(B[k]-v)*t)).join(",")+")";
-  SG.pal=[];for(let k=0;k<=30;k++){const x=k/10;SG.pal.push(x<=1?mx(a,a,0):x<=2?mx(a,b,x-1):x<3?mx(b,c,x-2):mx(c,c,0));}
-}
-/* 쏠림: 1배·2배·3배 / 회전율: 1배·2배·4배(로그) 에서 같은 색 */
-const sgSc=x=>x==null?null:(SG.k?(x<=0?0:1+Math.log2(x)):x);
-const sgCol=x=>x==null?"transparent":SG.pal[Math.max(0,Math.min(30,Math.round(sgSc(x)*10)))];
-const sgVal=(g,i)=>{const v=g.v[i];return v?(SG.k?v[6]:v[SG.mode]):null;};
-const sgChg=v=>v&&v[7]!=null&&v[8]?v[7]/v[8]:null;
-const sgArr=c=>c==null?"":c>1.05?`<span class="sg-ar up">▲${N(c,2)}</span>`:c<0.95?`<span class="sg-ar down">▼${N(c,2)}</span>`:`<span class="sg-ar faint">–${N(c,2)}</span>`;
-function sgOrder(){const D=SG.d,L=D.dates.length-1;
-  SG.ord=D.g.map((g,k)=>k).filter(k=>SG.k?D.g[k].v[L][6]!=null:true);if(!SG.ord.length)SG.ord=D.g.map((g,k)=>k);   // 회전율 자료가 없는 옛 날짜는 모든 묶음을 빈칸으로
-  SG.ord.sort((a,b)=>(sgVal(D.g[b],L)??-1)-(sgVal(D.g[a],L)??-1));
-  if(SG.k===0)SG.ord=D.g.map((g,k)=>k).filter(k=>D.g[k].k);/* 쏠림은 5일 배수 순, 테마 또는 평소 비중 0.3% 이상(DB의 k) */
-}
-function sgRows(){return SG.more?SG.ord.length:Math.min(16,SG.ord.length);}
-function sgAll(){sgPal();sgOrder();if(SG.ord.indexOf(SG.g)<0)SG.g=SG.ord[0];sgText();sgDateUI();sgBars();sgHeat();sgDet();
-  if(SG.k){sgDetail();sgQuad();}else sgArea();}
-function sgText(){const D=SG.d,k=SG.k;
-  $("#sgSub").textContent=`${+D.asof.slice(5,7)}월 ${+D.asof.slice(8)}일 기준 · `+(k?"(거래대금 비중 ÷ 시총 비중) ÷ 평소":"대형5 뺀 거래대금 비중 ÷ 평소 비중");
-  $("#sgMode").classList.toggle("hide",!!k);
-  const dl=D.dates[SG.i]===SG.latest.asof?"오늘":`${+D.dates[SG.i].slice(5,7)}월 ${+D.dates[SG.i].slice(8)}일`;
-  $("#sgT1").textContent=k?`${dl} 시총 대비 회전율 · 평소 대비 상위 10`:`${dl} 평소 대비 배수 · 상위 10`;
-  $("#sgMlab").textContent=k?"칸 색 = 평소 대비 회전율(5일)":(SG.mode?"칸 색 = 5일 평균 배수":"칸 색 = 그날 배수");
-  $("#sgBleg").innerHTML=`<span><i class="sg-dot"></i>내 종목 테마</span><span><i class="sg-dot no"></i>DB 업종</span><span>점선 = 평소(1배)</span>`+
-    (k?`<span>회전율 = 묶음이 시장보다 몇 배 자주 거래됐는지</span><span><span class="up">▲</span>/<span class="down">▼</span> 20거래일 전 대비</span>`:`<span><i class="sw" style="width:5px;height:5px;border-radius:50%;background:var(--ink)"></i>${SG.mode?"그날 배수":"5일 평균 배수"}</span>`);
-  $("#sgHleg").innerHTML=`<span><i class="sw" style="background:var(--surface-3)"></i>1배 이하</span><span><i class="sw" style="background:var(--s1)"></i>2배</span><span><i class="sw" style="background:var(--up)"></i>${k?"4배 이상":"3배 이상"}</span><span><i class="sw" style="background:repeating-linear-gradient(45deg,var(--axis) 0 2px,transparent 2px 4px)"></i>자료 없음</span>`;
-  $("#sgK1").classList.toggle("hide",!k);$("#sgK0").classList.toggle("hide",!!k);
-  $("#sgNote").textContent=k?
-    "업종 이름이나 열지도 칸을 누르면 아래에 그날 구성 종목이 보여요. 회전율 배수 = (묶음 거래대금 ÷ 시장 거래대금) ÷ (묶음 시총 ÷ 추적 종목 시총). 둘 다 대형5를 뺀 값이고 5일 단위예요. 평소 = 그 묶음의 21~250거래일 전 평균이에요. 작은 테마는 원래 회전율이 높아서 순위는 평소 대비로 매겨요. 내 종목 테마 → DB 업종 순으로 한 종목을 한 곳에만 넣었어요.":
-    "업종 이름이나 열지도 칸을 누르면 아래에 그날 구성 종목이 보여요. 배수 = 그 묶음의 비중 ÷ 평소 비중. 비중 = 묶음 거래대금 ÷ (코스피+코스닥 − 대형5), 평소 = 21~80거래일 전 평균. 묶음은 내 종목 테마 → DB 업종 순으로 한 종목을 한 곳에만 넣었어요.";
-}
-function sgBars(){
-  const D=SG.d,L=SG.i,k=SG.k,m=SG.mode,o=m?0:1;
-  const top=SG.ord.filter(j=>sgVal(D.g[j],L)!=null).sort((a,b)=>sgVal(D.g[b],L)-sgVal(D.g[a],L)).slice(0,10);
-  const mx=Math.max(4,...top.map(j=>Math.max(sgVal(D.g[j],L),k?0:(D.g[j].v[L][o]||0))))*1.04;
-  $("#sgBars").innerHTML=top.map(j=>{const g=D.g[j],v=g.v[L],x=sgVal(g,L);
-    const right=k?`<b>${N(x,1)}배</b> 회전율 ${N(v[5],1)}${sgArr(sgChg(v))}`:`<b>${N(x,1)}배</b> ${m?"그날":"5일"} ${N(v[o],1)} · ${N(v[2])}억`;
-    const dot=k?"":(v[o]==null?"":`<span class="ot" style="left:${v[o]/mx*100}%"></span>`);
-    return `<div class="sg-bar${j===SG.g?" on":""}" data-g="${j}" role="button" tabindex="0"><span class="nm" title="${escH(g.n)}"><i class="sg-dot${g.t?"":" no"}"></i>${escH(g.n)}</span><span class="tr"><span class="fl" style="width:${x/mx*100}%;background:${sgCol(x)}"></span><span class="one" style="left:${100/mx}%"></span>${dot}</span><span class="vl">${right}</span></div>`;}).join("")||'<div class="load">이 날짜에는 이 지표 자료가 없어요</div>';
-}
-function sgHeat(){
-  const D=SG.d,n=D.dates.length,R=sgRows(),RH=17,T=2,B=16,LW=84,box=$("#sgHs");
-  const W=Math.max(n*8,box.clientWidth||0),cw=W/n,H=T+R*RH+B,row=SG.ord.indexOf(SG.g);
-  let l="",o="";
-  for(let r=0;r<R;r++){const j=SG.ord[r],g=D.g[j],y=T+r*RH;
-    l+=`<text class="lb${j===SG.g?" on":""}" data-g="${j}" x="${LW-6}" y="${y+RH/2+3.5}" text-anchor="end">${escH(g.n.length>8?g.n.slice(0,7)+"…":g.n)}</text>${g.t?`<circle cx="4" cy="${y+RH/2}" r="2.5" style="fill:var(--s1)"/>`:""}`;
-    g.v.forEach((v,i)=>{const x=i*cw,a=sgVal(g,i);
-      o+=a==null?`<rect x="${x+.5}" y="${y+.5}" width="${cw-1}" height="${RH-1}" fill="url(#sgHat)" data-g="${j}" data-i="${i}"/>`
-        :`<rect x="${x+.5}" y="${y+.5}" width="${cw-1}" height="${RH-1}" rx="1.5" fill="${sgCol(a)}" data-g="${j}" data-i="${i}"><title>${escH(g.n)} ${sgMD(D.dates[i])} ${N(a,1)}배</title></rect>`;});}
-  D.dates.forEach((d,i)=>{if(i%10===0||i===n-1)o+=`<text x="${i===n-1?W-1:i*cw+1}" y="${H-4}" text-anchor="${i===n-1?"end":"start"}">${sgMD(d)}</text>`;});
-  if(row>=0&&row<R)o+=`<rect x="${SG.i*cw}" y="${T+row*RH}" width="${cw}" height="${RH}" fill="none" style="stroke:var(--ink)" stroke-width="1.5" pointer-events="none"/>`;
-  const hl=$("#sgHl"),hs=$("#sgHeat");
-  hl.setAttribute("viewBox",`0 0 ${LW} ${H}`);hl.style.width=LW+"px";hl.style.height=H+"px";hl.innerHTML=l;
-  hs.setAttribute("viewBox",`0 0 ${W} ${H}`);hs.style.width=W+"px";hs.style.height=H+"px";
-  hs.innerHTML=`<defs><pattern id="sgHat" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" style="fill:var(--surface)"/><rect width="1.5" height="4" style="fill:var(--axis)"/></pattern></defs>`+o;
-  const mb=$("#sgMore");mb.hidden=SG.ord.length<=16;mb.textContent=SG.more?"접기":`더보기 (${SG.ord.length}묶음)`;
-  if(!box._sc&&box.scrollWidth>box.clientWidth){box.scrollLeft=box.scrollWidth;box._sc=1;}
-}
-async function sgDet(){
-  const D=SG.d,g=D.g[SG.g],i=SG.i,v=g.v[i],day=D.day[i],dt=D.dates[i];
-  let k;
-  if(SG.k){const c=sgChg(v),base=v[5]!=null&&v[6]?v[5]/v[6]:null;
-    k=`<div><span>거래대금 비중(5일)</span>${v[3]==null?"–":N(v[3],2)+"%"}</div><div><span>시총 비중</span>${v[4]==null?"–":N(v[4],3)+"%"}</div><div><span>회전율 배수</span>${v[5]==null?"–":N(v[5],1)+"배"}</div><div><span>평소</span>${base==null?"–":N(base,1)+"배"}</div><div><span>평소 대비</span>${v[6]==null?"–":N(v[6],2)+"배"}</div><div><span>20일 전 대비</span>${c==null?"–":N(c,2)+"배"}</div><div><span>거래대금(그날)</span>${N(v[2])}억</div>`;}
-  else{const ex=day[0]-day[1],sh=ex>0?v[2]/ex*100:null,bs=sh!=null&&v[0]?sh/v[0]:null;
-    k=`<div><span>거래대금</span>${N(v[2])}억</div><div><span>비중</span>${sh==null?"–":N(sh,1)+"%"}</div><div><span>평소 비중</span>${bs==null?"–":N(bs,2)+"%"}</div><div><span>그날 배수</span>${v[0]==null?"–":N(v[0],1)+"배"}</div><div><span>5일 평균</span>${v[1]==null?"–":N(v[1],1)+"배"}</div>`;}
-  $("#sgDet").innerHTML=`<div class="t"><i class="sg-dot${g.t?"":" no"}"></i>${escH(g.n)} · ${+dt.slice(5,7)}월 ${+dt.slice(8)}일</div><div class="k">${k}</div><div id="sgMem" class="faint" style="margin-top:6px">구성 종목 읽는 중…</div>`;
-  sgMem();
-}
-/* 2026-12-20 구성 종목: get_sector_members(묶음, 날짜) — 그날 묶음 종목별 거래대금·시총·등락률(몇 KB, 주소별 캐시). 회전율 = 거래대금 ÷ 시총 */
-async function sgMem(){
-  const g=SG.d.g[SG.g],dt=SG.d.dates[SG.i];if(!g)return;
-  const key=g.n+"|"+dt;let t=SG.mem[key];
-  if(!t){try{t=await q("rpc/get_sector_members",`p_grp=${encodeURIComponent(g.n)}&p_date=${dt}`);SG.mem[key]=t;}catch(e){t=null;}}
-  if(!SG.d.g[SG.g]||SG.d.g[SG.g].n!==g.n||SG.d.dates[SG.i]!==dt)return;   // 그새 다른 칸을 누름
-  const el=$("#sgMem");if(!el)return;
-  const a=Array.isArray(t)?t:[];
-  if(!a.length){el.className="faint";el.textContent="구성 종목 자료가 없습니다";return;}
-  const known=new Set((S.codes||[]).map(c=>c.code)),sh=SG.memAll?a:a.slice(0,10);
-  el.className="";
-  el.innerHTML=`<div class="sg-mt">구성 종목 ${a.length}개 · 거래대금 순</div><div class="sg-mem"><span>종목</span><span>거래대금</span><span>시총</span><span>회전율</span><span>등락률</span>`+
-    sh.map(x=>{const[c,nm,amt,cap,ch]=x,tr=cap>0?amt/cap*100:null;
-      return `<span class="nm">${known.has(c)?`<a class="lk" data-code="${escH(c)}">${escH(nm)}</a>`:escH(nm)}</span><span>${N(amt)}억</span><span>${cap>=10000?N(cap/10000,1)+"조":N(cap)+"억"}</span><span>${tr==null?"–":N(tr,1)+"%"}</span><span class="${ch>0?"up":ch<0?"down":""}">${ch==null?"–":(ch>0?"+":"")+N(ch,1)+"%"}</span>`;}).join("")+
-    `</div>`+(a.length>10?`<button class="sg-more" id="sgMemMore" style="margin:4px 0 0">${SG.memAll?"접기":`전체 ${a.length}개 보기`}</button>`:"");
-}
-function sgDetail(){
-  const D=SG.d,g=D.g[SG.g],n=D.dates.length,box=$("#sgDs"),L=34,R=10,T=8,H1=128,G=14,H2=56,B=16,H=T+H1+G+H2+B;
-  const W=Math.max(n*8+L+R,box.clientWidth||0),cw=(W-L-R)/(n-1),x=i=>L+i*cw;
-  $("#sgDT").textContent=`업종 상세: ${g.n}`;
-  const f3=g.v.findIndex(v=>v[3]!=null&&v[4]!=null);
-  const ia=g.v.map(v=>v[3]==null||f3<0?null:v[3]/g.v[f3][3]*100),ic=g.v.map(v=>v[4]==null||f3<0?null:v[4]/g.v[f3][4]*100);
-  const all=ia.concat(ic).filter(a=>a!=null&&a>0),lo=Math.min(80,...all)*0.92,hi=Math.max(125,...all)*1.08;
-  const y1=a=>T+H1*(1-(Math.log(a)-Math.log(lo))/(Math.log(hi)-Math.log(lo)));
-  let o="";
-  [12.5,25,50,100,200,400,800,1600].filter(t=>t>=lo&&t<=hi).forEach(t=>o+=`<line x1="${L}" x2="${W-R}" y1="${y1(t)}" y2="${y1(t)}" style="stroke:var(--grid)"${t===100?' stroke-dasharray="3 3"':""}/><text x="${L-4}" y="${y1(t)+3}" text-anchor="end">${t}</text>`);
-  const line=(a,c)=>{let p="",pen=false;a.forEach((v,i)=>{if(v==null){pen=false;return;}p+=(pen?"L":"M")+x(i).toFixed(1)+","+y1(v).toFixed(1);pen=true;});return `<path d="${p}" fill="none" style="stroke:var(${c})" stroke-width="1.6"/>`;};
-  o+=line(ic,"--down")+line(ia,"--up");
-  const tv=g.v.map(v=>v[6]),mx=Math.max(2,...tv.filter(a=>a!=null))*1.08,y2=a=>T+H1+G+H2*(1-a/mx),bw=Math.max(1,cw*0.7);
-  o+=`<text x="${L-4}" y="${T+H1+G+8}" text-anchor="end">${N(mx,0)}배</text>`;
-  tv.forEach((a,i)=>{if(a!=null)o+=`<rect x="${x(i)-bw/2}" y="${y2(a)}" width="${bw}" height="${T+H1+G+H2-y2(a)}" fill="${sgCol(a)}"/>`;});
-  o+=`<line x1="${L}" x2="${W-R}" y1="${y2(1)}" y2="${y2(1)}" style="stroke:var(--ink-3)" stroke-dasharray="3 3"/><text x="${L-4}" y="${y2(1)+3}" text-anchor="end">1배</text>`;
-  D.dates.forEach((d,i)=>{if(i%10===0||i===n-1)o+=`<text x="${x(i)}" y="${H-4}" text-anchor="${i===n-1?"end":"middle"}">${sgMD(d)}</text>`;});
-  o+=`<line x1="${x(SG.i)}" x2="${x(SG.i)}" y1="${T}" y2="${H-B}" style="stroke:var(--ink)" stroke-width=".8"/>`;
-  const v=g.v[SG.i];
-  if(ia[SG.i]!=null)o+=`<text x="${Math.min(x(SG.i)+4,W-R-90)}" y="${T+10}" style="fill:var(--ink-2)">${sgMD(D.dates[SG.i])} 거래대금 ${N(ia[SG.i])} · 시총 ${N(ic[SG.i])}</text>`;
-  const s=$("#sgDetail");s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.width=W+"px";s.style.height=H+"px";s.innerHTML=o;s._g={L,cw,W,n};
-  if(!box._sc&&box.scrollWidth>box.clientWidth){box.scrollLeft=box.scrollWidth;box._sc=1;}
-}
-function sgQuad(){
-  const D=SG.d,i=SG.i,box=$("#sgQuad"),W=Math.max(300,box.clientWidth||600),H=Math.min(320,Math.max(240,W*0.5)),P=30;
-  $("#sgQT").textContent=`흐름 사분면 · ${+D.dates[i].slice(5,7)}월 ${+D.dates[i].slice(8)}일`;
-  const pts=SG.ord.map(j=>({j,g:D.g[j],v:D.g[j].v[i]})).filter(p=>p.v&&p.v[7]!=null&&p.v[8]!=null&&p.v[7]>0&&p.v[8]>0);
-  const lx=p=>Math.log2(p.v[8]),ly=p=>Math.log2(p.v[7]);
-  const ex=Math.max(0.6,...pts.map(p=>Math.abs(lx(p))))*1.1,ey=Math.max(1,...pts.map(p=>Math.abs(ly(p))))*1.1;
-  const X=a=>P+(W-2*P)*(a+ex)/(2*ex),Y=a=>P/2+(H-P-P/2)*(1-(a+ey)/(2*ey));
-  let o=`<rect x="${P}" y="${P/2}" width="${W-2*P}" height="${H-P-P/2}" fill="none" style="stroke:var(--grid)"/>`;
-  o+=`<line x1="${X(0)}" x2="${X(0)}" y1="${P/2}" y2="${H-P}" style="stroke:var(--axis)"/><line x1="${P}" x2="${W-P}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--axis)"/>`;
-  const d=Math.min(ex,ey);o+=`<line x1="${X(-d)}" y1="${Y(-d)}" x2="${X(d)}" y2="${Y(d)}" style="stroke:var(--ink-3)" stroke-dasharray="3 3"/>`;
-  o+=`<text class="ql" x="${P+4}" y="${P/2+11}">돈이 먼저 들어옴</text><text class="ql" x="${W-P-4}" y="${P/2+11}" text-anchor="end">가격도 함께 오름</text><text class="ql" x="${W-P-4}" y="${H-P-5}" text-anchor="end">가격만 오름</text><text class="ql" x="${P+4}" y="${H-P-5}">식음</text>`;
-  const tk=[0.25,0.5,1,2,4,8];
-  tk.filter(t=>Math.abs(Math.log2(t))<=ex).forEach(t=>o+=`<text x="${X(Math.log2(t))}" y="${H-P+12}" text-anchor="middle">${t}배</text>`);
-  tk.filter(t=>Math.abs(Math.log2(t))<=ey).forEach(t=>o+=`<text x="${P-4}" y="${Y(Math.log2(t))+3}" text-anchor="end">${t}배</text>`);
-  o+=`<text x="${W/2}" y="${H-3}" text-anchor="middle">시총 비중 변화 →</text><text transform="translate(9 ${H/2}) rotate(-90)" text-anchor="middle">거래대금 비중 변화 →</text>`;
-  const lab=new Set(pts.slice().sort((a,b)=>(b.v[6]||0)-(a.v[6]||0)).slice(0,6).map(p=>p.j));lab.add(SG.g);
-  pts.forEach(p=>{const cx=X(lx(p)),cy=Y(ly(p)),on=p.j===SG.g;
-    o+=`<circle cx="${cx}" cy="${cy}" r="${on?5:3.6}" fill="${p.v[6]==null?"var(--surface-3)":sgCol(p.v[6])}" style="stroke:${on?"var(--ink)":"var(--ink-3)"}" stroke-width="${on?1.5:.6}" data-g="${p.j}"><title>${escH(p.g.n)} 거래대금 비중 ${N(p.v[7],2)}배 · 시총 비중 ${N(p.v[8],2)}배</title></circle>`;
-    if(lab.has(p.j))o+=`<text class="nm${on?" on":""}" x="${cx+6}" y="${cy+3.5}">${escH(p.g.n)}</text>`;});
-  const s=$("#sgQ");s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.width="100%";s.style.height=H+"px";s.innerHTML=o;
-}
-function sgArea(){
-  const D=SG.d,n=D.dates.length,box=$("#sgAs"),L=30,R=8,T=6,B=16,H=170,W=Math.max(n*8+L+R,box.clientWidth||0),cw=(W-L-R)/(n-1);
-  const C=["--up","--s1","--s3","--s2","--accent"],pick=D.g.slice(0,5);
-  const amt=(g,i)=>(g.v[i]&&g.v[i][2])||0;
-  const layers=[{n:"대형5",c:"var(--axis)",f:i=>D.day[i][1]}].concat(pick.map((g,k)=>({n:g.n,c:`var(${C[k]})`,f:i=>amt(g,i)})))
-    .concat([{n:"나머지",c:"var(--surface-3)",f:i=>Math.max(0,D.day[i][0]-D.day[i][1]-pick.reduce((s,g)=>s+amt(g,i),0))}]);
-  const y=p=>T+(H-T-B)*(1-p),x=i=>L+i*cw;let base=new Array(n).fill(0),o="";
-  [0,.25,.5,.75,1].forEach(p=>o+=`<line x1="${L}" x2="${W-R}" y1="${y(p)}" y2="${y(p)}" style="stroke:var(--grid)"/><text x="${L-4}" y="${y(p)+3}" text-anchor="end">${p*100}%</text>`);
-  layers.forEach(ly=>{const top=base.map((b,i)=>b+(D.day[i][0]>0?ly.f(i)/D.day[i][0]:0));
-    o+=`<path d="M${top.map((t,i)=>x(i).toFixed(1)+","+y(t).toFixed(1)).join("L")}L${base.map((b,i)=>x(i).toFixed(1)+","+y(b).toFixed(1)).reverse().join("L")}Z" style="fill:${ly.c};stroke:var(--surface)" stroke-width=".5"/>`;base=top;});
-  D.dates.forEach((d,i)=>{if(i%10===0||i===n-1)o+=`<text x="${x(i)}" y="${H-4}" text-anchor="${i===n-1?"end":"middle"}">${sgMD(d)}</text>`;});
-  o+=`<line x1="${x(SG.i)}" x2="${x(SG.i)}" y1="${T}" y2="${H-B}" style="stroke:var(--ink)"/>`;
-  const s=$("#sgArea");s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.style.width=W+"px";s.style.height=H+"px";s.innerHTML=o;s._g={L,cw,W,n};
-  const i=SG.i,tot=D.day[i][0];
-  $("#sgAleg").innerHTML=layers.map(ly=>`<span><i class="sw" style="background:${ly.c}"></i>${escH(ly.n)} ${tot>0?N(ly.f(i)/tot*100,1):"–"}%</span>`).join("")+`<span>(${sgMD(D.dates[i])})</span>`;
-  if(!box._sc&&box.scrollWidth>box.clientWidth){box.scrollLeft=box.scrollWidth;box._sc=1;}
-}
-function sgBind(){
-  if(SG.bound)return;SG.bound=true;
-  const pickG=j=>{SG.g=j;if(SG.ord.indexOf(j)>=16)SG.more=true;sgAll();};
-  $("#sgMet").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;SG.k=+b.dataset.k;$$("#sgMet button").forEach(x=>x.classList.toggle("on",x===b));sgAll();});
-  $("#sgMode").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;SG.mode=+b.dataset.m;$$("#sgMode button").forEach(x=>x.classList.toggle("on",x===b));sgAll();});
-  $("#sgBars").addEventListener("click",e=>{const b=e.target.closest(".sg-bar");if(b)pickG(+b.dataset.g);});
-  $("#sgBars").addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const b=e.target.closest(".sg-bar");if(b){e.preventDefault();pickG(+b.dataset.g);}});
-  $("#sgHeat").addEventListener("click",e=>{const r=e.target.closest("rect[data-g]");if(r){SG.g=+r.dataset.g;SG.i=+r.dataset.i;sgAll();}});
-  $("#sgHeat").addEventListener("keydown",e=>{const k={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];if(!k)return;e.preventDefault();
-    const r=Math.max(0,Math.min(sgRows()-1,SG.ord.indexOf(SG.g)+k[0]));SG.g=SG.ord[r];SG.i=Math.max(0,Math.min(SG.d.dates.length-1,SG.i+k[1]));sgAll();});
-  $("#sgMore").addEventListener("click",()=>{SG.more=!SG.more;sgAll();});
-  const pickI=e=>{const s=e.currentTarget,G=s._g;if(!G)return;const r=s.getBoundingClientRect(),px=(e.clientX-r.left)*G.W/r.width;SG.i=Math.max(0,Math.min(G.n-1,Math.round((px-G.L)/G.cw)));sgAll();};
-  $("#sgArea").addEventListener("click",pickI);$("#sgDetail").addEventListener("click",pickI);
-  $("#sgQ").addEventListener("click",e=>{const c=e.target.closest("circle[data-g]");if(c)pickG(+c.dataset.g);});
-  $("#sgDet").addEventListener("click",e=>{const a=e.target.closest("a.lk[data-code]");if(a)go("detail",a.dataset.code);});
-  $("#sgPrev").addEventListener("click",()=>{const t=SG.i>0?SG.d.dates[SG.i-1]:SG.d.prev;if(t)sgGo(t);});
-  $("#sgNext").addEventListener("click",()=>{const t=SG.i<SG.d.dates.length-1?SG.d.dates[SG.i+1]:SG.d.next;if(t)sgGo(t);});
-  $("#sgHl").addEventListener("click",e=>{const t=e.target.closest("text[data-g]");if(t)pickG(+t.dataset.g);});
-  $("#sgDet").addEventListener("click",e=>{const b=e.target.closest("#sgMemMore");if(b){SG.memAll=!SG.memAll;sgMem();}});
-  $("#sgLatest").addEventListener("click",()=>sgGo(SG.latest.asof));
-  $("#sgDate").addEventListener("change",e=>{if(e.target.value)sgGo(e.target.value);});
-  if(typeof ResizeObserver==="function"){let w=0;new ResizeObserver(en=>{const nw=Math.round(en[0].contentRect.width);if(nw&&nw!==w){w=nw;if(SG.d)sgAll();}}).observe($("#sgCard"));}
-  new MutationObserver(()=>{if(SG.d)sgAll();}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
-}
 async function bigLoad(n){
   n=n||63;const box=$("#bigChart");if(!box)return;
   try{
@@ -9250,7 +8936,7 @@ function wgBuild(T,w,g){
         <td class="l" style="white-space:nowrap"><b${e.rk==1?' style="color:#f26a00"':""}>${e.lb}</b></td><td>${e.d.slice(5)}</td>
         <td>${first?"첫 신호":"+"+dd(x.ev[0].d,e.d)+"일"}</td><td class="up">${e.val}</td>
         <td>${e.t==="G"?px(e.pc)+"→"+px(e.op):"–"}</td><td class="${sgn(e.chg)}">${e.chg==null||isNaN(e.chg)?"–":pm(e.chg,1)+"%"}</td>
-        <td class="${e.oc==null?"":sgn(e.oc)}">${e.oc==null||isNaN(e.oc)?"–":pm(e.oc,1)+"%"}</td><td>${e.amt==null?"–":N(e.amt,0)}</td>${scrCells(x.r)}</tr>`;
+        <td class="${e.oc==null?"":sgn(e.oc)}">${e.oc==null||isNaN(e.oc)?"–":pm(e.oc,1)+"%"}</td><td>${e.amt==null?"–":N(e.amt,0)}</td>${scrCells(x.r,SCR_ORD_TODAY)}</tr>`;
     });
   });
   $("#tdWgBody").innerHTML=h||'<tr><td colspan="30" class="load">조건에 맞는 종목이 없습니다</td></tr>';
@@ -9317,7 +9003,7 @@ function psBuild(T,all,raw){
       <td>${x.signal_date.slice(5)}</td><td>${first?"첫 신호":"+"+dd(o.ev[0].signal_date,x.signal_date)+"일"}</td>
       <td>${+x.sec_peers?`<b>${x.sec_peers}</b>`:"0"}</td><td>${N(+x.cap/1e8,0)}</td><td class="${hi!=null&&hi<-60?"warn":""}">${hi==null?"–":N(hi,1)+"%"}</td>
       <td>${x.aligned?"○":"–"}</td><td>${x.days_held==null?"–":x.days_held+"일"}</td>
-      <td class="${cl(n)}">${f(n,"%")}</td><td class="${cl(m)}">${f(m,"%p")}</td><td class="${cl(sc)}">${f(sc,"%p")}</td><td class="${cl(s20)}">${f(s20,"%p")}</td>${scrCells(o.r)}</tr>`;}));
+      <td class="${cl(n)}">${f(n,"%")}</td><td class="${cl(m)}">${f(m,"%p")}</td><td class="${cl(sc)}">${f(sc,"%p")}</td><td class="${cl(s20)}">${f(s20,"%p")}</td>${scrCells(o.r,SCR_ORD_TODAY)}</tr>`;}));
   $("#tdPsBody").innerHTML=h;
   $$("#tdPsBody a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
   if(typeof smxFill==="function")smxFill();if(typeof kwFill==="function")kwFill();
@@ -9350,7 +9036,7 @@ function recView(pre,T,rows,tag){
   smxFill();kwFill();return true;
 }
 function recBody(host,rows,mk,emptyMsg){
-  $(host).innerHTML=rows.length?rows.map((x,i)=>`<tr><td class="l rank">${i+1}</td>${scrSecCell(x.r)}${scrNameCell(x.r,1)}${mk(x)}${scrCells(x.r)}</tr>`).join(""):`<tr><td colspan="30" class="load">${emptyMsg}</td></tr>`;
+  $(host).innerHTML=rows.length?rows.map((x,i)=>`<tr><td class="l rank">${i+1}</td>${scrSecCell(x.r)}${scrNameCell(x.r,1)}${mk(x)}${scrCells(x.r,SCR_ORD_TODAY)}</tr>`).join(""):`<tr><td colspan="30" class="load">${emptyMsg}</td></tr>`;
   $$(host+" a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
   makeSortable(host.slice(1));
 }
@@ -9385,7 +9071,7 @@ function renderTodayFlow(raw){
   const sorted=[...rows].sort((a,b)=>S.tdFlowSort==="ratio"?(b.ratio-a.ratio):(b.v-a.v)).slice(0,10);
   $("#tdFlowBody").innerHTML=sorted.length?sorted.map((r,i)=>`<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${scrNameCell(r,1)}
       <td class="${sgn(r.v)}">${pm(r.v/EOK,0)}</td>
-      <td class="${sgn(r.ratio)}">${r.ratio!=null?pm(r.ratio,2)+"%":"–"}</td>${scrCells(r)}</tr>`).join("")
+      <td class="${sgn(r.ratio)}">${r.ratio!=null?pm(r.ratio,2)+"%":"–"}</td>${scrCells(r,SCR_ORD_TODAY)}</tr>`).join("")
     :`<tr><td colspan="30" class="load">해당 없음</td></tr>`;
   $$("#tdFlowBody a.lk").forEach(a=>a.onclick=()=>{go("detail",a.dataset.code);});
   makeSortable("tdFlowBody");
@@ -10701,7 +10387,7 @@ async function renderTodayTop(universe){
     :multi?`<span style="font-size:10px;line-height:1.5;display:block">${crits.map((c,k)=>`${TD_TOP_CRITERIA[c].lbl} <b>${rankInfo.get(r.code)[k]}위</b>`).join("<br>")}</span>`
     :`<b>${def.keyFmt(def.keyFn(r),r)}</b>`;
   const NEWB='<span class="tdNew" style="margin-left:4px;font-size:9px;font-weight:700;color:#fff;background:#e5484d;border-radius:4px;padding:0 4px;vertical-align:1px">NEW</span>';
-  const rowsOf=(list,li)=>list.map((r,i)=>{const nm=scrNameCell(r,1);return `<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${prevTop&&!prevTop[li].has(r.code)?nm.replace(/<\/td>$/,NEWB+"</td>"):nm}<td>${TD_TOP_LISTS[li][2]?TD_TOP_LISTS[li][2].v(r):keyCell(r)}</td>${scrCells(r)}</tr>`;}).join("");
+  const rowsOf=(list,li)=>list.map((r,i)=>{const nm=scrNameCell(r,1);return `<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${prevTop&&!prevTop[li].has(r.code)?nm.replace(/<\/td>$/,NEWB+"</td>"):nm}<td>${TD_TOP_LISTS[li][2]?TD_TOP_LISTS[li][2].v(r):keyCell(r)}</td>${scrCells(r,SCR_ORD_TODAY)}</tr>`;}).join("");
   const emptyTx=`<tr><td colspan="30" class="load">${multi?"선택한 조건을 모두 만족하는 종목이 없습니다 — 조건을 줄여 보세요":"해당 종목 없음"}</td></tr>`;
   TD_TOP_LISTS.forEach(([id,fn,o],li)=>{
     const list=tdTopListOf(pool,li);
@@ -11107,7 +10793,7 @@ function kwFill(root){
 function scrSecCell(r){return `<td class="l scsec" title="${String(r.sector||"").replace(/"/g,"&quot;")}">${r.sector?String(r.sector):"–"}</td>`;}   /* 오늘의 종목 표: 종목명 왼쪽 업종 열 */
 function scrNameCell(r,ns){return `<td class="l">${favStar(r.code)}<a class="lk nm" data-code="${r.code}" title="${String(r.name).replace(/"/g,"&quot;")}${r.sector?" · "+r.sector:""}">
         ${r.market?`<span class="cd" title="${r.market}"${r.market==="ETF"?' style="color:var(--accent,#2f6fed);font-weight:700"':""}>${r.market==="KOSPI"?"피":r.market==="KOSDAQ"?"닥":r.market}</span> `:""}${r.sector&&!ns?`<span class="cd sc">[${r.sector}]</span> `:""}<span class="nmt">${r.name}</span></a>${nxTag(r.code)}</td>`;}
-function scrCellChunks(r){return [
+function scrCellChunks0(r){return [
 `      <td>${N(+r.close,0)}</td><td class="${sgn(+r.change_pct)}">${pm(+r.change_pct,1)}%</td>
       <td class="${sgn(+r.weight_per_share)}">${r.weight_per_share==null?"–":pm(+r.weight_per_share*100,1)+"%"}</td>
       <td class="opt${+r.vol_ratio20_prev>=300?" up":""}" data-sort-val="${r.vol_ratio20_prev??''}">${r.vol_ratio20_prev==null?"–":N(+r.vol_ratio20_prev/100,1)+"배"}<br><small class="dim">${r.amt_cap_pct==null?"–":N(+r.amt_cap_pct,+r.amt_cap_pct<10?2:1)+"%"}</small></td>`,
@@ -11138,7 +10824,17 @@ function scrCellChunks(r){return [
       <td class="opt ${sgn(+r.corp_other_net)}">${flowAmtRankCell(r.corp_other_net,r.corp_other_rank,r.corp_other_total)}</td>
       <td class="grp opt ${sgn(+r.pgtr_net_amt)}">${r.pgtr_net_amt==null?"–":pm(+r.pgtr_net_amt/EOK,0)}</td>`,
 `      <td class="grp" data-per="p26" data-code="${r.code}" data-px="${r.close}">–</td><td data-per="p27" data-code="${r.code}" data-px="${r.close}">–</td>`];}
+/* 오늘의 종목 표: 종가·등락률 바로 오른쪽에 시총·거래대금(새 조각 11~14로 분리) */
+function scrCellChunks(r){const c=scrCellChunks0(r);return c.concat([
+`      <td>${N(+r.close,0)}</td><td class="${sgn(+r.change_pct)}">${pm(+r.change_pct,1)}%</td>`,
+`      <td class="grp">${N(+r.market_cap/JO,1)}</td>
+      <td class="opt">${N(+r.trade_amount/EOK,0)}</td>`,
+`      <td class="${sgn(+r.weight_per_share)}">${r.weight_per_share==null?"–":pm(+r.weight_per_share*100,1)+"%"}</td>
+      <td class="opt${+r.vol_ratio20_prev>=300?" up":""}" data-sort-val="${r.vol_ratio20_prev??''}">${r.vol_ratio20_prev==null?"–":N(+r.vol_ratio20_prev/100,1)+"배"}<br><small class="dim">${r.amt_cap_pct==null?"–":N(+r.amt_cap_pct,+r.amt_cap_pct<10?2:1)+"%"}</small></td>`,
+`      <td class="grp opt">${r.high_period==null?"–":N(+r.high_period,0)}</td>
+      <td class="opt dim">${shortDate(r.high_period_date)}</td>`]);}
 const SCR_ORD_DEF=[0,1,2,3,4,5,6,7,10,8,9];
+const SCR_ORD_TODAY=[11,12,13,1,2,3,4,5,6,14,10,8,9];
 // 내 종목 표: 기본 → 외+기 1개월·2개월 → 외+기 순매수/시총 → 위쪽매물대 → 매집 → 개별RS → 나머지
 const SCR_ORD_FAV=[0,3,4,6,5,1,2,7,10,8,9];
 function scrCells(r,ord){const c=scrCellChunks(r);return (ord||SCR_ORD_DEF).map(i=>c[i]).join("");}
@@ -11165,8 +10861,8 @@ const SCR_HD=[
 function scrThead(extra,ord,sec){
   const rs=h=>(h||"").replace(/<th(?=[\s>])/g,'<th rowspan="2"');
   let r1='<th class="l g0" rowspan="2">#</th>'+(sec?'<th class="l g0" rowspan="2">업종</th>':'')+'<th class="l g0" rowspan="2">종목<span class="nmh" title="드래그: 종목명 폭 조절 · 탭: 6자→11자→전체 순환">↔</span></th>'+rs(extra),r2="";
-  const hch=[[0,1,2,11],[3],[4],[5],[6],[7],[8],[9,10,12,13],[14],[15,16],[18,19]];
-  (ord||SCR_ORD_DEF).flatMap(k=>hch[k]).map(i=>SCR_HD[i]).forEach(c=>{
+  const hch=[[0,1,2,11],[3],[4],[5],[6],[7],[8],[9,10,12,13],[14],[15,16],[18,19],[0,1],[9,10],[2,11],[12,13]];
+  (ord||(sec?SCR_ORD_TODAY:SCR_ORD_DEF)).flatMap(k=>hch[k]).map(i=>SCR_HD[i]).forEach(c=>{
     if(Array.isArray(c)){r1+=`<th rowspan="2" class="g-${c[1]}${c[3]?" "+c[3]:""}"${c[2]?` title="${c[2]}"`:""}>${c[0]}</th>`;return;}
     r1+=`<th class="gh g-${c.g}" colspan="${c.subs.length}"${c.title?` title="${c.title}"`:""}>${c.top}</th>`;
     c.subs.forEach((x,k)=>{r2+=`<th class="g-${c.g}${(k===0&&!c.nogrp)||x[2]?" grp":""}"${x[1]?` title="${x[1]}"`:""}>${x[0]}</th>`;});
@@ -19588,6 +19284,7 @@ const SCR_COL_GROUP_BASE=["g1","g1","g1","g1","g1","g2","g2","g3","g3","g3","g3"
   "g5","g5","g5","g5","g5","g5","g5","g5","g5"];
 const SCR_COL_CH=(()=>{const L=[3,2,2,2,2,1,3,5,6,10,2],B=SCR_COL_GROUP_BASE.concat(["g1","g1"]),ch=[];let o=0;L.forEach(n=>{ch.push(B.slice(o,o+n));o+=n;});ch[0].push("g4");ch[7].splice(2,1);return ch;})();
 const SCR_COL_GROUP=SCR_ORD_DEF.flatMap(k=>SCR_COL_CH[k]);
+const SCR_COL_GROUP_TODAY=SCR_ORD_TODAY.flatMap(k=>k===11?SCR_COL_CH[0].slice(0,2):k===12?SCR_COL_CH[7].slice(0,2):k===13?[SCR_COL_CH[0][2],SCR_COL_CH[0][3]]:k===14?SCR_COL_CH[7].slice(2):SCR_COL_CH[k]);
 const SCR_COL_GROUP_FAV=SCR_ORD_FAV.flatMap(k=>SCR_COL_CH[k]);
 function hgState(){try{return JSON.parse(localStorage.getItem("sr_hg")||"{}")||{};}catch(e){return {};}}
 function applyHg(){
@@ -19600,7 +19297,7 @@ function tagScrTable(t){
   t.querySelectorAll("tr").forEach(tr=>{
     if(tr.dataset.gt)return;
     const c=tr.children;if(c.length<30||tr.querySelector("[colspan]"))return;
-    const G=t.querySelector("#favBody")?SCR_COL_GROUP_FAV:SCR_COL_GROUP;
+    const td0=t.querySelector("thead tr.h1 th:nth-child(2)");const G=t.querySelector("#favBody")?SCR_COL_GROUP_FAV:(td0&&td0.textContent==="업종")?SCR_COL_GROUP_TODAY:SCR_COL_GROUP;
     const base=c.length-G.length;
     for(let i=0;i<G.length;i++)c[base+i].classList.add("g-"+G[i]);
     tr.dataset.gt="1";
