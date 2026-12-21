@@ -12895,7 +12895,15 @@ function combMonthly(host,wt,rows,code,again){
   S.monMap=S.monMap||{};const mm=S.monMap[code];
   if(mm===undefined){S.monMap[code]=null;q("stock_monthly",`select=ym,open,high,low,close,volume&code=eq.${code}&order=ym.asc`).then(o=>{S.monMap[code]=o||[];if(again&&host.isConnected){try{again();}catch(e){}}}).catch(e=>{console.error("월봉",e);S.monMap[code]=[];if(again&&host.isConnected){try{again();}catch(e2){}}});}
   if(!mm){host.innerHTML='<div class="load">'+(mm===null?"불러오는 중…":"자료 없음")+'</div>';if(wt)wt.innerHTML="";return {first:"",last:"",n:0,mon:true};}
-  const ml=mm.filter(m=>m.ym>="2022-01-01").slice(-60);if(!ml.length){host.innerHTML='<div class="load">월봉 자료 없음</div>';if(wt)wt.innerHTML="";return {first:"",last:"",n:0,mon:true};}
+  /* 월봉 수집(20:40)이 하루 늦거나 빠진 날에도 이번 달 캔들이 현재가와 맞도록, 일봉으로 마지막 달(들)을 덮어씀 */
+  const mm2=mm.map(m=>({...m}));
+  {const dr=(rows||[]).filter(r=>r.close!=null&&+r.close>0),lastYm=mm2.length?mm2[mm2.length-1].ym.slice(0,7):"";
+   const byM={};dr.forEach(r=>{const k=r.trade_date.slice(0,7);if(k>=lastYm)(byM[k]=byM[k]||[]).push(r);});
+   Object.keys(byM).sort().forEach(k=>{const a=byM[k],hi=Math.max(...a.map(r=>+(r.high??r.close))),lo=Math.min(...a.map(r=>+(r.low??r.close))),cl=+a[a.length-1].close;
+     const ex=mm2.find(m=>m.ym.slice(0,7)===k);
+     if(ex){ex.high=Math.max(+ex.high,hi);ex.low=Math.min(+ex.low,lo);ex.close=cl;}
+     else mm2.push({ym:k+"-01",open:+(a[0].open??a[0].close),high:hi,low:lo,close:cl,volume:0});});}
+  const ml=mm2.filter(m=>m.ym>="2022-01-01").slice(-60);if(!ml.length){host.innerHTML='<div class="load">월봉 자료 없음</div>';if(wt)wt.innerHTML="";return {first:"",last:"",n:0,mon:true};}
   const ym=m=>m.slice(0,7),lb=ml.map(m=>m.ym.slice(2,7).replace("-","/"));
   const yrT=l=>"20"+l.slice(0,2)+"년";   /* x축: 해가 바뀌는 달에 연도 */
   /* 일별 수급 → 월별: 누적은 그 달 마지막 값(수급 첫날 전=0), 무게는 그 달 합계(%) */
