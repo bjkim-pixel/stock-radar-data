@@ -8,7 +8,7 @@
    · 승인하지 않은 후보도 auto_runs 에 남겨(그림자 기록) 점수와 내 판단을 나중에 비교한다 */
 
 const LTH = require('./live-theme');
-const ST = require('./auto-strategy'), XE = require('./auto-exec'), IG = require('./ignite'), PB = require('./pullback'), CH = require('./cuph'), INV = require('./inverse'), OH = require('./overhead'), NH = require('./newhigh'), LD = require('./leader'), JH = require('./jh'), TF = require('./tf');
+const ST = require('./auto-strategy'), XE = require('./auto-exec'), IG = require('./ignite'), PB = require('./pullback'), CH = require('./cuph'), INV = require('./inverse'), OH = require('./overhead'), NH = require('./newhigh'), LD = require('./leader'), JH = require('./jh'), TF = require('./tf'), WL = require('./wl');
 const DEFP = Object.freeze(ST.defaults('intraday'));   // 기본 장중 전략 조건값(= 1~3단계 확정값). 함수 인자를 안 주면 이 값
 const EXCL_NAME = /스팩|ETN|KODEX|TIGER|KBSTAR|ARIRANG|HANARO|KOSEF|SOL |ACE |RISE |PLUS |TIMEFOLIO|WON |BNK |마이티|히어로즈|인버스|레버리지|선물/;
 const RULES = Object.freeze({
@@ -191,9 +191,10 @@ function formatMessage(date, picks, ctx = {}) {
     else if (c.pb) lines.push(`   ${fmtN(c.price)}원 ${c.changePct >= 0 ? '+' : ''}${(+c.changePct || 0).toFixed(2)}% · ${c.pb.barDate.slice(5)} 기준봉 ${c.pb.refKind === 'vwap' ? '평균가' : c.pb.refKind === 'close' ? '종가' : '시가'} ${fmtN(Math.round(c.pb.ref || c.pb.vw))}원 대비 ${c.pb.gapPct >= 0 ? '+' : ''}${c.pb.gapPct.toFixed(1)}% 돌파 · 손절 ${fmtN(Math.floor(c.pb.stopPx))}원 아래 종가 마감`);
     else if (c.ch) lines.push(`   ${fmtN(c.price)}원 ${c.changePct >= 0 ? '+' : ''}${(+c.changePct || 0).toFixed(2)}% · ${c.ch.barDate.slice(5)} 기준봉 종가 ${fmtN(c.ch.R)}원 대비 ${c.ch.gapPct >= 0 ? '+' : ''}${c.ch.gapPct}% · 손절 ${fmtN(Math.round(c.ch.stopPx))}원`);
     else if (c.tf) lines.push(`   ${fmtN(c.price)}원 ${c.changePct >= 0 ? '+' : ''}${(+c.changePct || 0).toFixed(2)}% · 거래대금 ${Math.round((c.amt || 0) / 1e8).toLocaleString('ko-KR')}억${c.tf.eve ? ' · 저녁 NXT 지정가' : ''}`);
+    else if (c.wl) lines.push(`   ${fmtN(c.price)}원 ${c.changePct >= 0 ? '+' : ''}${(+c.changePct || 0).toFixed(2)}% · 무게/주식수 ${c.wl.rank}위 · 매도: 10일선 이탈 또는 −10%(15:15)`);
     else if (c.jh) lines.push(`   ${fmtN(c.price)}원 ${c.changePct >= 0 ? '+' : ''}${(+c.changePct || 0).toFixed(2)}% · 20일선 ${fmtN(c.jh.ma20)}원 재돌파 · 매도: 10일선 이탈 시 전량`);
     else lines.push(ctx.cb ? `   종가 ${fmtN(c.price)}원 ${c.changePct >= 0 ? '+' : ''}${c.changePct.toFixed(2)}% · 고가 대비 ${c.dd != null ? c.dd.toFixed(1) + '%' : '–'}${s.penalty ? ` (감점 −${s.penalty})` : ''}` : `   ${fmtN(c.price)}원 ${c.changePct >= 0 ? '+' : ''}${c.changePct.toFixed(2)}% (시가대비 ${c.open > 0 ? ((c.price / c.open - 1) * 100).toFixed(1) : '–'}%) · 체결강도 ${m.cttr.toFixed(0)}%`);
-    if (!c.pb && !c.inv && !c.ch && !c.jh && !c.tf) lines.push(`   순매수 외 ${won(m.fAmt)} · 기 ${won(m.oAmt)} · 프 ${won(m.pAmt)} (거래대금 대비 ${(s.ratio * 100).toFixed(1)}%)`);
+    if (!c.pb && !c.inv && !c.ch && !c.jh && !c.tf && !c.wl) lines.push(`   순매수 외 ${won(m.fAmt)} · 기 ${won(m.oAmt)} · 프 ${won(m.pAmt)} (거래대금 대비 ${(s.ratio * 100).toFixed(1)}%)`);
     lines.push(`   ${c.sector} · ${(c.reasons || []).join(' · ')}`);
     if (c.warns && c.warns.length) lines.push(`   ⚠ ${c.warns.join(' · ')}`);
   });
@@ -394,6 +395,7 @@ function createAuto(deps) {
     if (P.selector === 'newhigh' && !X) return diagRec(sid, await selectNewHigh(P, sid));
     if (isCH(P.selector) && !X) return diagRec(sid, await selectCuph(P, sid));   // 주도주 컵앤핸들(전략 H)
     if (P.selector === 'leader' && !X) return diagRec(sid, await selectLeader(P, sid));
+    if (P.selector === 'wl' && !X) return diagRec(sid, await selectWl(P, sid));   // 당일 주도주(무게/주식수 상위 + 시장 조건)
     if (P.selector === 'jh' && !X) return diagRec(sid, await selectJh(P, sid));
     if (P.selector === 'tf' && !X) return diagRec(sid, await selectTf(P, sid));   // 오늘의 종목 표 추종(52주 신고가 · 거래대금 신기록)   // 전황(60·120일선 위 → 20일선 재돌파 + 외국인 대량 순매수)   // 주도주 추세(전략 G)   // 52주 신고가 돌파(전략 F)
     if (P.selector === 'ignite' && !X) return diagRec(sid, await selectIgnite(P, sid));   // 장초 상승 포착(시동) 전략은 자기 방식으로 고름
@@ -923,13 +925,18 @@ function createAuto(deps) {
       const res = { lastD, prevD, stale: !!(prevD && lastD && lastD < prevD), rows: [], hist: new Map() };
       if (res.stale) return res;
       res.screenDay = prevD || lastD;
-      res.rows = await pbPages(`v_screener?select=code,name,sector,high_period&trade_date=eq.${res.screenDay}&order=code.asc`, 12);
+      res.rows = await pbPages(`v_screener?select=code,name,sector,high_period,close,market_cap&trade_date=eq.${res.screenDay}&order=code.asc`, 12);
       res.hpMissing = res.rows.length > 0 && res.rows.filter(r => +r.high_period > 0).length < res.rows.length * 0.5;
       if (needHist) (await D.sbGet(`rpc/tf_hist?d=${date}`).catch(() => []) || []).forEach(h => res.hist.set(h.code, h));
       return res;
     })();
     tfC.building = { key, p };
     try { const res = await p; tfC.data = res; tfC.key = key; return res; } finally { tfC.building = null; }
+  }
+  /* 추종 전략(F·거래대금 신기록)과 당일 주도주가 같은 분에 돌면 시세를 한 번만 읽음(멀티시세 30개씩 · 20초 재사용) */
+  async function tfQuotes(U, min, stat) {
+    if (!(tfQ.p && Date.now() - tfQ.at < 20000 && tfQ.key === `${U.screenDay}|${min}`)) { tfQ.at = Date.now(); tfQ.key = `${U.screenDay}|${min}`; tfQ.p = U.rows.length ? D.pbQuotes(U.rows.map(r => r.code)) : Promise.resolve([]); }
+    return tfQ.p.catch(e => { stat.scanErr = e.message; tfQ.p = null; return []; });
   }
   async function tfMine(sid) {   // 이 전략이 이미 들고 있는 종목(같은 종목을 날마다 겹쳐 사지 않음)
     try { const S = await BR.of(sid).state(); return new Set(((S && S.positions) || []).filter(x => x.qty > 0 && x.plan && x.plan.sid === sid).map(x => x.code)); } catch (_) { return new Set(); }
@@ -943,9 +950,7 @@ function createAuto(deps) {
     if (U.stale) return none(`일봉이 ${U.lastD}까지만 있어요(어제 ${U.prevD} 자료가 아직 없음) — 오늘 선정은 건너뜁니다`);
     if (mode === 'nh' && U.hpMissing) return none(`${U.screenDay} 스크리너의 52주 최고 종가가 비어 있어 오늘 선정은 건너뜁니다`);
     if (mode === 'amt' && !TF.histOk(U.hist, U.rows)) return none('직전 거래대금 이력(tf_hist)을 읽지 못해 오늘 선정은 건너뜁니다');
-    // 두 추종 전략(F·거래대금 신기록)이 같은 분에 돌면 시세를 한 번만 읽음(멀티시세 30개씩 · 20초 재사용)
-    if (!(tfQ.p && Date.now() - tfQ.at < 20000 && tfQ.key === `${U.screenDay}|${min}`)) { tfQ.at = Date.now(); tfQ.key = `${U.screenDay}|${min}`; tfQ.p = U.rows.length ? D.pbQuotes(U.rows.map(r => r.code)) : Promise.resolve([]); }
-    const qs = await tfQ.p.catch(e => { stat.scanErr = e.message; tfQ.p = null; return []; });
+    const qs = await tfQuotes(U, min, stat);
     stat.scanAt = new Date().toISOString();
     stat.errs = U.rows.length - qs.length;
     if (U.rows.length && qs.length < U.rows.length * 0.5) return none(`시세를 절반 넘게 못 읽어(${qs.length}/${U.rows.length}) 오늘 이 회차는 건너뜁니다`);
@@ -968,6 +973,79 @@ function createAuto(deps) {
     const dg = rejected.map(x => ({ code: x.code, name: x.name, stage: 'eval', fails: x.fails, v: { src: '오늘의 종목 표' } }))
       .concat(passed.map(c => ({ code: c.code, name: c.name, stage: 'pass', fails: [], v: { ...dv(c), src: src(c) } })));
     return { picks: passed, dropped: [], stat, scrDate: U.screenDay, passedAll: passed, rejected: rejected.slice(0, 20), alt: [], diag: dg };
+  }
+  /* ── 당일 주도주(2026-12-22 · wl.js) ── 대상·시세는 오늘의 종목 추종과 같은 것을 함께 씀 */
+  const wlOpts = P => { const o = { capMaxEok: +P.capMaxEok || 0 }; for (const k of Object.keys(WL.DEF)) o[k] = P[k] == null ? WL.DEF[k] : +P[k]; return o; };
+  const wlC = { key: '', p: null };
+  async function selectWl(P, sid) {
+    const { date, min } = kstParts(), o = wlOpts(P);
+    const stat = { pool: 0, base: 0, flowPass: 0, errs: 0, wl: true, scanAt: null, scanErr: null };
+    const none = (msg, diag) => { stat.scanErr = msg; return { picks: [], dropped: [], stat, scrDate: null, passedAll: [], rejected: [], alt: [], diag: diag || [] }; };
+    const U = await loadTfUniv(date, true);
+    stat.pool = U.rows.length;
+    if (U.stale) return none(`일봉이 ${U.lastD}까지만 있어요(어제 ${U.prevD} 자료가 아직 없음) — 오늘 선정은 건너뜁니다`);
+    if (!WL.filled(U.rows)) return none(`${U.screenDay} 스크리너의 종가·시가총액이 비어 있어 오늘 선정은 건너뜁니다`);
+    if (wlC.key !== date || !wlC.p) { wlC.key = date; wlC.p = D.sbGet(`rpc/wl_mkt?d=${date}`); }
+    const hist = await wlC.p.catch(e => { wlC.p = null; stat.scanErr = e.message; return null; });
+    const lastH = hist && hist.length ? String(hist[hist.length - 1].trade_date).slice(0, 10) : null;
+    if (!hist || lastH !== U.screenDay) { wlC.p = null; return none(`전체 종목 평균 등락률 이력이 ${lastH || '없음'}까지라(필요 ${U.screenDay}) 오늘 선정은 건너뜁니다`); }
+    const qs = await tfQuotes(U, min, stat);
+    stat.scanAt = new Date().toISOString(); stat.errs = U.rows.length - qs.length;
+    if (qs.length < U.rows.length * 0.5) return none(`시세를 절반 넘게 못 읽어(${qs.length}/${U.rows.length}) 오늘 선정은 건너뜁니다`);
+    const qm = new Map(qs.map(q => [q.code, q])), av = WL.avgChg(U.rows, qm), mk = WL.market(hist, av.avg, o.wlMktMa);
+    stat.mkt = { on: mk.on, gap: mk.gap == null ? null : Math.round(mk.gap * 100) / 100, today: av.avg == null ? null : Math.round(av.avg * 100) / 100 };
+    const top = WL.rank(U.rows, qm, o), v = x => ({ chg: Math.round(x.chg * 100) / 100, w: Math.round(x.w * 1000) / 1000, src: `무게/주식수 ${x.rank}위` });
+    stat.base = top.length; stat.hist = top.length;
+    if (mk.on == null) return none('시장 조건을 계산할 자료가 부족해 오늘 선정은 건너뜁니다');
+    if (!mk.on) return none(`전체 종목 평균이 ${o.wlMktMa}일선보다 ${Math.abs(mk.gap).toFixed(1)}% 낮아 오늘은 쉽니다(오늘 평균 ${av.avg >= 0 ? '+' : ''}${av.avg.toFixed(1)}%)`, top.map(x => ({ code: x.code, name: x.name, stage: 'eval', fails: [`시장 조건: 전체 평균이 ${o.wlMktMa}일선 아래`], v: v(x) })));
+    // 다른 전략 보유 · 오늘 추종 전략이 살 종목 · 내 보유 수
+    let pos;
+    try { const S = await BR.of(sid).state(); if (!S || S.ok === false) throw new Error('상태 없음'); pos = (S.positions || []).filter(x => x.qty > 0); } catch (e) { return none('보유 종목을 확인하지 못해 오늘 선정은 건너뜁니다'); }
+    const heldBy = new Map(pos.map(p => [p.code, p.plan && p.plan.sid === sid ? '이미 보유 중(이 전략)' : '다른 전략이 보유 중'])), room = Math.max(0, o.wlMaxHold - pos.filter(p => p.plan && p.plan.sid === sid).length);
+    const modes = new Set(((await actives().catch(() => null)) || { Is: [] }).Is.filter(I => I.id !== sid && I.params.selector === 'tf' && I.params.execMode === 'paper').map(I => (I.params.tfLists === 'amt' ? 'amt' : 'nh')));
+    const T = modes.size ? TF.tables(U.rows, qm, U.hist) : null, taken = new Set(); for (const m of modes) TF.picksOf(T, m).forEach(x => taken.add(x.code));
+    const rejected = [], passed = [];
+    for (const x of top) {
+      const why = !(x.amt >= (+P.amtMinEok || 0) * 1e8) ? `거래대금 ${Math.round(x.amt / 1e8)}억 (하한 ${P.amtMinEok}억)` : heldBy.has(x.code) ? heldBy.get(x.code) : taken.has(x.code) ? '오늘의 종목 추종 전략이 사는 종목(겹치면 매도 규칙이 바뀜)' : null;
+      if (why) { rejected.push({ code: x.code, name: x.name, changePct: x.chg, fails: [why], x }); continue; }
+      const q = qm.get(x.code), c = { code: x.code, name: x.name, price: q.price, open: q.open, high: q.high, low: q.low, changePct: q.changePct, vol: q.vol, amt: q.amt, sector: x.sector || `미분류-${x.code}`, rs20: null, smx: null, m: { cttr: null },
+        wl: { rank: x.rank, w: Math.round(x.w * 1000) / 1000, stopPx: q.price * (1 - WL.DEF.wlSafetyPct / 100), mktGap: stat.mkt.gap, screenDay: U.screenDay } };
+      c.score = WL.score(x); c.reasons = WL.reasons(x, mk); passed.push(c);
+    }
+    stat.flowPass = passed.length;
+    const k = Math.min(P.poolTop, room), pick = passed.slice(0, k);
+    if (!pick.length && passed.length) stat.scanErr = `이미 ${o.wlMaxHold}종목을 보유해 더 사지 않습니다`;
+    const dg = rejected.map(r => ({ code: r.code, name: r.name, stage: 'eval', fails: r.fails, v: v(r.x) })).concat(passed.map((c, i) => ({ code: c.code, name: c.name, stage: i < k ? 'pass' : 'rank', fails: i < k ? [] : [room < P.poolTop ? '보유 한도' : '하루 매수 수 밖'], v: { ...dv(c), src: `무게/주식수 ${c.wl.rank}위` } })));
+    return { picks: pick, dropped: [], stat, scrDate: U.screenDay, passedAll: passed, rejected: rejected.map(({ x, ...r }) => r), alt: [], diag: dg };
+  }
+  /* 당일 주도주 매도: 15:15~15:20, 이 전략이 산 종목(plan.tag WL · 매수 당일 제외)을 WL.exitCheck 로 판정해 전량 시장가. 실패하면 30초 뒤 다시(하루 최대 6번) */
+  async function wlExitFor(I, date) {
+    state.wlexit = state.wlexit || {};
+    const k = `${date}|${I.id}`, f = state.wlexit[k] = state.wlexit[k] || { done: false, tries: 0, kept: {} };
+    if (f.done || f.tries >= 6 || (f.at && Date.now() - f.at < 25000)) return { ok: true, skipped: true };
+    f.at = Date.now(); f.tries++;
+    const b = BR.of(I.id), S = await b.state(), o = wlOpts(I.params);
+    if (!S || !S.ok) return { ok: false, err: '매매 상태를 읽지 못했어요' };
+    const od = p => new Date(p.openedAt + 9 * 3600e3).toISOString().slice(0, 10);
+    const mine = (S.positions || []).filter(p => p.qty > 0 && p.plan && p.plan.tag === 'WL' && (!p.plan.sid || p.plan.sid === I.id) && p.openedAt && od(p) < date);
+    if (!mine.length) { f.done = true; return { ok: true, none: true }; }
+    const [closes, qs] = await Promise.all([jhCloses(mine.map(p => p.code), date, Math.max(40, o.wlExitMa * 3)), D.pbQuotes(mine.map(p => p.code)).catch(() => [])]);
+    const qm = new Map(qs.map(q => [q.code, q])), res = []; let wait = 0;
+    for (const p of mine) {
+      const q = qm.get(p.code), px = q && q.price > 0 ? q.price : null;
+      const ex = WL.exitCheck({ closes: closes[p.code], price: px, avg: p.avg, held: PB.tradingDaysBetween(od(p), date, D.isTradingDay), o });
+      if (ex.sell !== true) { f.kept[p.code] = ex.why; if (px == null) wait++; continue; }      // 시세를 못 읽은 종목은 다음 시도에서 다시 본다
+      const qty = p.avail > 0 ? p.avail : p.qty;
+      const r = await b.place({ code: p.code, name: p.name, side: 'sell', type: 'market', qty, cid: `wlx_${I.id}_${p.code}_${date.replace(/-/g, '')}_${f.tries}` }).catch(e => ({ ok: false, error: e.message }));
+      res.push({ code: p.code, name: p.name, why: ex.why, ok: !!(r && r.ok), qty: r && r.ok ? (r.fills || []).reduce((a, x) => a + x.qty, 0) : 0, err: r && !r.ok ? r.error : null });
+    }
+    const left = res.filter(x => !x.ok || x.qty < 1).length;
+    if (!left && !wait) f.done = true;
+    if (res.length) {
+      await mutateRun(date, I.id, r => { LOG.push(r.payload, 'flat', `15:15 매도: ${res.map(x => `${x.name || x.code} ${x.ok ? x.qty + '주' : '실패(' + x.err + ')'} — ${x.why}`).join(', ')}`); state.runs[I.id] = r; }).catch(() => {});
+      await tgFor(I.id)(`📉 [${I.name}] 15:15 매도\n` + res.map(x => `· ${x.name || x.code}: ${x.why} → ${x.ok ? `${x.qty}주 시장가 매도` : '실패 — ' + x.err}`).join('\n') + (left ? '\n(남은 종목은 30초 뒤 다시 시도)' : '')).catch(() => {});
+    }
+    return { ok: true, res, kept: f.kept, done: f.done };
   }
   /* ── 전황(2026-12-21, 사용자 지정 규칙 · jh.js) ──
      관찰 목록 = 전일 v_screener 의 정배열(종가 > 60일 > 120일선) 중 전일 종가가 20일선 이하인 종목(재돌파 대기) — 하루 한 번 캐시.
@@ -1387,7 +1465,7 @@ function createAuto(deps) {
   /* 엔진별로 쓰는 형태 */
   async function execOpt(sid) {
     const p = (await intraOf(sid)).I.params;
-    return { stopPct: p.stopPct, rr: p.rr, noSupplyPct: p.noSupplyPct == null ? 30 : +p.noSupplyPct, minRr: +p.minRr || 0, tpStyle: p.tpStyle || 'even', buyType: p.buyType === 'market' ? 'market' : 'limit', tag: p.selector === 'overhead' ? 'OH' : p.selector === 'newhigh' ? 'NH' : p.selector === 'leader' ? 'LD' : p.selector === 'jh' ? 'JH' : p.selector === 'tf' ? 'TF' : isCH(p.selector) ? chTagOf(p.selector) : '', noRatchet: isCH(p.selector) || p.selector === 'jh', noTape: p.selector === 'pullback' || p.selector === 'inverse' || p.selector === 'jh' || p.selector === 'tf' || isCH(p.selector), tp2Fixed: !!p.tp2Fixed, closeStop: p.selector === 'pullback' || p.selector === 'jh' || (p.selector === 'inverse' && p.invMode === 'regime'), noTp: p.selector === 'inverse' || p.selector === 'jh', runnerPct: p.runnerPct == null ? 20 : +p.runnerPct, tp1Pct: +p.tp1Pct || 6, tp2Pct: +p.tp2Pct || 9, tp1Share: +p.tp1Share || 50, ratchet: !!p.ratchet, trail: p.trail, split: p.split, minPct: p.minPct, recheckPct: p.recheckPct, openRiseMax: p.openRiseMax, cttrMin: p.cttrMin, buyPick: p.buyPick, smartBuy: p.smartBuy !== false, smartCttr: +p.smartCttr || 120, smartRise: p.smartRise == null ? 2 : +p.smartRise, q1GapPct: +p.q1GapPct || 0.8, chaseAsk: p.chaseAsk !== false, chasePct: +p.chasePct || 1, chaseWaitMs: (+p.chaseWaitMin || 3) * 60e3, rrSlack: p.rrSlack == null ? 10 : +p.rrSlack, intentLostMs: (+p.intentLostSec || 60) * 1e3, fillWaitMs: p.fillWaitMin * 60e3, cancelWaitMs: (p.cancelWaitMin || p.fillWaitMin) * 60e3, repriceTo: p.repriceTo || 'bid1', unfilledEnd: p.unfilledEnd || 'cancel', totalCapKrw: +p.totalCapKrw || 0,
+    return { stopPct: p.stopPct, rr: p.rr, noSupplyPct: p.noSupplyPct == null ? 30 : +p.noSupplyPct, minRr: +p.minRr || 0, tpStyle: p.tpStyle || 'even', buyType: p.buyType === 'market' ? 'market' : 'limit', tag: p.selector === 'overhead' ? 'OH' : p.selector === 'newhigh' ? 'NH' : p.selector === 'leader' ? 'LD' : p.selector === 'jh' ? 'JH' : p.selector === 'wl' ? 'WL' : p.selector === 'tf' ? 'TF' : isCH(p.selector) ? chTagOf(p.selector) : '', noRatchet: isCH(p.selector) || p.selector === 'jh' || p.selector === 'wl', noTape: p.selector === 'pullback' || p.selector === 'inverse' || p.selector === 'jh' || p.selector === 'wl' || p.selector === 'tf' || isCH(p.selector), tp2Fixed: !!p.tp2Fixed, closeStop: p.selector === 'pullback' || p.selector === 'jh' || p.selector === 'wl' || (p.selector === 'inverse' && p.invMode === 'regime'), noTp: p.selector === 'inverse' || p.selector === 'jh' || p.selector === 'wl', runnerPct: p.runnerPct == null ? 20 : +p.runnerPct, tp1Pct: +p.tp1Pct || 6, tp2Pct: +p.tp2Pct || 9, tp1Share: +p.tp1Share || 50, ratchet: !!p.ratchet, trail: p.trail, split: p.split, minPct: p.minPct, recheckPct: p.recheckPct, openRiseMax: p.openRiseMax, cttrMin: p.cttrMin, buyPick: p.buyPick, smartBuy: p.smartBuy !== false, smartCttr: +p.smartCttr || 120, smartRise: p.smartRise == null ? 2 : +p.smartRise, q1GapPct: +p.q1GapPct || 0.8, chaseAsk: p.chaseAsk !== false, chasePct: +p.chasePct || 1, chaseWaitMs: (+p.chaseWaitMin || 3) * 60e3, rrSlack: p.rrSlack == null ? 10 : +p.rrSlack, intentLostMs: (+p.intentLostSec || 60) * 1e3, fillWaitMs: p.fillWaitMin * 60e3, cancelWaitMs: (p.cancelWaitMin || p.fillWaitMin) * 60e3, repriceTo: p.repriceTo || 'bid1', unfilledEnd: p.unfilledEnd || 'cancel', totalCapKrw: +p.totalCapKrw || 0,
       sizeMode: p.sizeMode || 'fixed', maxOrdersDay: +p.maxOrdersDay || 20, rejectStop: +p.rejectStop || 3, unsureStop: +p.unsureStop || 2 };
   }
   /* 종목당 금액(2단계 C-2): 가상·고정이면 null(지금처럼 perStock). 실전·드라이런은 고정이어도 실제 계좌의 미수 없는 매수 가능 금액·1회 상한 안에서만 */
@@ -1690,7 +1768,7 @@ function createAuto(deps) {
       regime: regime ? { date: regime.date, score: regime.score, stage: regime.stage, mult: regimeMult(I.params, regime), mode: I.params.regimeMode || 'info' } : null,
       strategy: { id: I.id, version: I.version, name: I.name }, params: I.params, letter: I.letter || 'A',
       events: EV.marketNotes(evs, date, 1),
-      picks: listP.slice(0, I.params.notifyTop).map(c => ({ ...(c.pb ? { pb: c.pb } : {}), ...(c.ch ? { ch: c.ch } : {}), ...(c.jh ? { jh: c.jh } : {}), ...(c.tf ? { tf: c.tf } : {}), ...(c.inv ? { inv: c.inv } : {}), ...(useAlt ? { alt: true, altSum: Math.round(c.altSum || 0) } : {}), ...(c.kw8 != null ? { kw8: Math.round(c.kw8 * 1000) / 1000, kwHigh: !!c.kwHigh } : {}), code: c.code, name: c.name, score: c.score.total, ratio: c.score.ratio, amt: c.amt, price: c.price, open: c.open, changePct: c.changePct, sector: c.sector, smx: c.smx, reasons: c.reasons, m: c.m, parts: c.score.parts, ev: EV.stockBadges(evs, c.code, date), ...(ltm.get(c.code) ? { lt: ltm.get(c.code) } : {}) })),
+      picks: listP.slice(0, I.params.notifyTop).map(c => ({ ...(c.pb ? { pb: c.pb } : {}), ...(c.ch ? { ch: c.ch } : {}), ...(c.jh ? { jh: c.jh } : {}), ...(c.tf ? { tf: c.tf } : {}), ...(c.wl ? { wl: c.wl } : {}), ...(c.inv ? { inv: c.inv } : {}), ...(useAlt ? { alt: true, altSum: Math.round(c.altSum || 0) } : {}), ...(c.kw8 != null ? { kw8: Math.round(c.kw8 * 1000) / 1000, kwHigh: !!c.kwHigh } : {}), code: c.code, name: c.name, score: c.score.total, ratio: c.score.ratio, amt: c.amt, price: c.price, open: c.open, changePct: c.changePct, sector: c.sector, smx: c.smx, reasons: c.reasons, m: c.m, parts: c.score.parts, ev: EV.stockBadges(evs, c.code, date), ...(ltm.get(c.code) ? { lt: ltm.get(c.code) } : {}) })),
       shadow, dropped: sel.dropped, rejected: sel.rejected.slice(0, 40), approved: [], decision: null, noticeSent: false,
     };
     const st0 = sel.stat || {};
@@ -1950,6 +2028,11 @@ function createAuto(deps) {
       if (!(await onFor(sideOfSid(I.id)))) continue;
       (out.jhExit = out.jhExit || {})[I.id] = await jhExitFor(I, date).catch(err);
     }
+    for (const I of A.Is) {   // 당일 주도주: 15:15~15:20 10일선 이탈 · −10% · 20거래일
+      if (I.params.selector !== 'wl' || min < 15 * 60 + 15 || min >= 15 * 60 + 20) continue;
+      if (!(await onFor(sideOfSid(I.id)))) continue;
+      (out.wlExit = out.wlExit || {})[I.id] = await wlExitFor(I, date).catch(err);
+    }
     for (const I of A.Is) {   // 인버스·사이드카 정리: A(하락 국면 끝) · C(보유 거래일) — 15:15~15:20, 선정 창 밖에서도 돈다
       if (I.params.selector !== 'inverse' || I.params.invMode === 'flow' || min < 15 * 60 + 15 || min >= 15 * 60 + 20) continue;
       if (!(await onFor(sideOfSid(I.id)))) continue;
@@ -2057,7 +2140,7 @@ function createAuto(deps) {
       return { ok: true, fresh: 0, dropped: dropped.length };
     }
     const ltm = wantLT(I) ? await liveTheme(fresh) : new Map();
-    const mk = c => ({ ...(c.pb ? { pb: c.pb } : {}), ...(c.ch ? { ch: c.ch } : {}), ...(c.jh ? { jh: c.jh } : {}), ...(c.tf ? { tf: c.tf } : {}), ...(c.inv ? { inv: c.inv } : {}), ...(c.kw8 != null ? { kw8: Math.round(c.kw8 * 1000) / 1000, kwHigh: !!c.kwHigh } : {}), code: c.code, name: c.name, score: c.score.total, ratio: c.score.ratio, amt: c.amt, price: c.price, open: c.open, changePct: c.changePct, sector: c.sector, smx: c.smx, reasons: c.reasons, m: c.m, parts: c.score.parts, ev: EV.stockBadges(evs, c.code, date), round: n, ...(ltm.get(c.code) ? { lt: ltm.get(c.code) } : {}) });
+    const mk = c => ({ ...(c.pb ? { pb: c.pb } : {}), ...(c.ch ? { ch: c.ch } : {}), ...(c.jh ? { jh: c.jh } : {}), ...(c.tf ? { tf: c.tf } : {}), ...(c.wl ? { wl: c.wl } : {}), ...(c.inv ? { inv: c.inv } : {}), ...(c.kw8 != null ? { kw8: Math.round(c.kw8 * 1000) / 1000, kwHigh: !!c.kwHigh } : {}), code: c.code, name: c.name, score: c.score.total, ratio: c.score.ratio, amt: c.amt, price: c.price, open: c.open, changePct: c.changePct, sector: c.sector, smx: c.smx, reasons: c.reasons, m: c.m, parts: c.score.parts, ev: EV.stockBadges(evs, c.code, date), round: n, ...(ltm.get(c.code) ? { lt: ltm.get(c.code) } : {}) });
     let startNum = 0, text = null, nums = [], nRetry = 0, holdNums = [];
     await mutateRun(date, I.id, r => {
       const P = r.payload; startNum = (P.picks || []).length; P.orders = P.orders || {};

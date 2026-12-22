@@ -1,0 +1,103 @@
+'use strict';
+/* 당일 주도주(wl.js): 15:10 무게/주식수 상위 · 시장 조건 · 겹침 제외 → 15:15 10일선 이탈·−10%·20거래일 매도 */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const ST = require('../auto-strategy');
+const WL = require('../wl');
+const { createAuto } = require('../auto');
+const { fakeDb, boot } = require('./paper-harness');
+const MIN = 60e3, DAY = 86400e3;
+
+test('순수 함수: 시장 조건 · 무게 순위 · 매도 판정', () => {
+  const H = r => Array.from({ length: 30 }, () => ({ r }));
+  assert.equal(WL.market(H(1), 1).on, true); assert.equal(WL.market(H(-1), -1).on, false); assert.equal(WL.market(H(1), -30).on, false);
+  assert.equal(WL.market(H(1).slice(0, 10), 1).on, null, '자료 부족');
+  const rows = ['A', 'B', 'C', 'D', 'E', 'F'].map(code => ({ code, name: code, close: 10000, market_cap: 1e12 })); rows[5].name = '삼성우';
+  const q = (code, changePct, vol) => ({ code, price: 10000 * (1 + changePct / 100), changePct, vol, amt: vol * 10000 });
+  const qm = new Map([q('A', 5, 1e6), q('B', 10, 1e6), q('C', 29, 9e6), q('D', -3, 9e6), q('E', 6, 9e6), q('F', 9, 9e6)].map(x => [x.code, x]));
+  rows[4].market_cap = 5e12;
+  assert.deepEqual(WL.rank(rows, qm, { ...WL.DEF, capMaxEok: 30000 }).map(x => x.code), ['B', 'A'], '상한가 근처·하락·시총 상한·우선주 제외, 무게 큰 순');
+  const c = Array.from({ length: 12 }, () => 100);
+  assert.equal(WL.exitCheck({ closes: c, price: 101, avg: 100, held: 3 }).sell, false);
+  assert.equal(WL.exitCheck({ closes: c, price: 99, avg: 98, held: 3 }).sell, true, '10일선 아래');
+  assert.match(WL.exitCheck({ closes: c.map(() => 50), price: 89, avg: 100, held: 3 }).why, /손절/);
+  assert.match(WL.exitCheck({ closes: c, price: 120, avg: 100, held: 20 }).why, /20거래일/);
+  assert.equal(WL.exitCheck({ closes: [100], price: 120, avg: 100, held: 1 }).sell, null);
+});
+
+async function rig({ mkt = 1, others = [] } = {}) {
+  const db = fakeDb(), codes = ['111111', '222222', '333333', '444444', '555555'];
+  for (const c of codes) db.t.stocks.set(c, { code: c, nxt_ok: true, security_type: 'STOCK' });
+  const c = await boot(db, {}), runs = {}, cfg = { main: { on: true, liveOn: true, perStockKrw: 1000000 } }, sent = [];
+  const kst = () => { const d = new Date(c.st.clock + 9 * 3600e3); return { date: d.toISOString().slice(0, 10), min: d.getUTCHours() * 60 + d.getUTCMinutes() }; };
+  const mkI = (id, letter) => { const b = ST.BUILTIN.find(x => x.id === id), v = ST.validate('intraday', { ...ST.defaults('intraday'), ...b.preset }); assert.ok(v.val, JSON.stringify(v.errs)); return { id, name: b.name, version: 1, enabled: true, params: v.val, letter }; };
+  const C = { id: 'closing-default', version: 1, enabled: false, params: ST.defaults('closing') };
+  const Is = [...others.map((id, i) => mkI(id, 'AB'[i])), mkI('wl-default', 'L')]; Is.forEach(I => { I.T = ST.timesOf(I.params, C.params); });
+  const strategies = { pair: async () => ({ I: Is[0], C, T: Is[0].T }), actives: async () => ({ Is, C }), list: async () => [...Is, C], byId: async id => Is.find(I => I.id === id) || null, isMissing: () => false };
+  const date0 = kst().date, isWk = d => { const w = new Date(`${d}T00:00:00Z`).getUTCDay(); return w !== 0 && w !== 6; };
+  const step = (d, s) => { let x = Date.parse(d + 'T00:00:00Z') + s * DAY; while (!isWk(new Date(x).toISOString().slice(0, 10))) x += s * DAY; return new Date(x).toISOString().slice(0, 10); };
+  // 회전율 순서: 111111 > 222222 > 333333 > 444444(거래대금 미달) · 555555 하락
+  const Q = { '111111': [5, 3e6], '222222': [5, 2e6], '333333': [5, 1e6], '444444': [5, 9e5], '555555': [-2, 9e6] }, px = { v: 10000 }, clos = { v: 9000 };
+  const A = createAuto({
+    strategies,
+    sbGet: async p => {
+      if (p.startsWith('auto_config')) { const k = (p.match(/key=eq\.(\w+)/) || [])[1]; return cfg[k] ? [{ key: k, value: JSON.parse(JSON.stringify(cfg[k])) }] : []; }
+      if (p.startsWith('auto_runs')) return Object.values(runs).filter(r => !/strategy_id=eq/.test(p) || p.includes(r.strategy_id)).map(r => JSON.parse(JSON.stringify(r)));
+      if (p.startsWith('v_screener?select=code,name,sector,high_period')) return p.includes('offset=0') ? codes.map(code => ({ code, name: 'N' + code, sector: 'IT', high_period: 99999, close: 10000, market_cap: 1e12 })) : [];
+      if (p.startsWith('rpc/tf_hist')) return codes.map(code => ({ code, a250: 1e15, c250: 250, a20: code === '111111' ? 1e9 : 1e14, c20: 20 }));   // 111111 만 20일 최고 거래대금 돌파
+      if (p.startsWith('rpc/wl_mkt')) { let d = kst().date; const L = []; for (let i = 0; i < 30; i++) { d = step(d, -1); L.unshift({ trade_date: d, r: mkt }); } return L; }
+      if (p.startsWith('stocks?select=code,nxt_ok')) return [...db.t.stocks.values()].map(s => ({ code: s.code, nxt_ok: s.nxt_ok }));
+      if (p.startsWith('daily_price?select=trade_date')) return [{ trade_date: step(kst().date, -1) }];
+      if (p.startsWith('daily_price?select=code,trade_date,close')) return p.includes('offset=0') ? codes.filter(x => p.includes(x)).flatMap(code => Array.from({ length: 15 }, (_, i) => ({ code, trade_date: String(i), close: clos.v }))) : [];
+      return [];
+    },
+    sbWrite: async (p, m, b) => { b.forEach(x => { if (p.startsWith('auto_runs')) runs[x.strategy_id] = JSON.parse(JSON.stringify(x)); else if (x && x.key) cfg[x.key] = JSON.parse(JSON.stringify(x.value)); }); },
+    sendTelegram: async t => sent.push(t), kstNow: kst, isTradingDay: d => (d ? isWk(d) : true), now: () => c.st.clock, prevTradingDay: d => step(d, -1),
+    paper: c.t.paper, getQuote: async code => ({ ...(await c.t.getQuote(code, true)), strength: 50 }), loadChart: async () => Array.from({ length: 30 }, (_, i) => ({ close: 9000 + i * 30, high: 9100 + i * 30, low: 8900 + i * 30, trade_amount: 5e10, individual_net: 0 })),
+    pbQuotes: async L => L.map(code => ({ code, name: 'N' + code, price: px.v, open: 9900, high: 10100, low: 9800, changePct: Q[code][0], vol: Q[code][1], amt: code === '444444' ? 1e9 : 2e10 })),
+    livePool: async () => [], fetchFlow: async () => ({ fq: -100, oq: -100 }), fetchPower: async () => ({ pgQty: -1 }), fetchCttr: async () => ({ cttr: 50 }), marketState: async () => null, marketIdx: async () => ({ 코스피: 0.2, 코스닥: 0.1 }),
+  });
+  const at = (hh, mm, d = date0) => { c.st.clock = Date.parse(`${d}T00:00:00+09:00`) + (hh * 60 + mm) * MIN; };
+  const quote = p => { const st = c.st; px.v = p; st.price = p; st.asks = Array.from({ length: 10 }, (_, i) => [p + 10 * (i + 1), 1000]); st.bids = Array.from({ length: 10 }, (_, i) => [p - 10 * i, 1000]); st.low = Math.min(st.low || p, p); st.high = Math.max(st.high || p, p); };
+  return { c, A, runs, sent, at, quote, clos, date0, next: step, pos: async () => ((await c.t.paper.state()).positions || []).filter(p => p.qty > 0) };
+}
+
+test('시장이 20일선 위면 무게 큰 순으로 60만원씩 매수 · 거래대금 미달·하락 제외 → 다음 날 10일선 이탈이면 전량 매도', async () => {
+  const g = await rig();
+  try {
+    g.at(15, 10); g.quote(10000); await g.A.tick();
+    const P = g.runs['wl-default'].payload;
+    assert.deepEqual(P.picks.map(p => p.code), ['111111', '222222', '333333'], JSON.stringify(P.stat));
+    let ps = await g.pos(); assert.equal(ps.length, 3, JSON.stringify(P.orders).slice(0, 800));
+    assert.ok(ps.every(p => p.plan.tag === 'WL' && p.plan.closeStop && p.plan.sid === 'wl-default' && p.plan.steps.length === 0 && p.qty >= 55 && p.qty <= 60), JSON.stringify(ps[0]));
+    g.at(15, 16); g.quote(8900); g.clos.v = 9900; await g.A.tick();
+    assert.equal((await g.pos()).length, 3, '매수 당일은 팔지 않음');
+    const d1 = g.next(g.date0, 1);
+    g.at(15, 16, d1); g.quote(10000); g.clos.v = 9900; await g.A.tick(); assert.equal((await g.pos()).length, 3, '10일선 위면 보유');
+    const d2 = g.next(d1, 1);
+    g.at(15, 16, d2); g.quote(9800); g.clos.v = 9900; await g.A.tick();
+    assert.equal((await g.pos()).length, 0, '10일선 아래면 전량 매도'); assert.ok(g.sent.some(t => /15:15 매도/.test(t)));
+  } finally { await g.c.close(); }
+});
+
+test('시장이 20일선 아래면 쉬고 이유를 남김', async () => {
+  const g = await rig({ mkt: -1 });
+  try {
+    // 오늘 평균은 +이지만 지수는 20일선 아래
+    g.at(15, 10); g.quote(10000); await g.A.tick();
+    const P = g.runs['wl-default'] && g.runs['wl-default'].payload;
+    assert.equal(((P && P.picks) || []).length, 0); assert.equal((await g.pos()).length, 0);
+    assert.match(JSON.stringify(P || {}), /20일선보다/);
+  } finally { await g.c.close(); }
+});
+
+test('오늘의 종목 추종 전략이 사는 종목은 건너뛰고, 서로의 포지션을 합치지 않음', async () => {
+  const g = await rig({ others: ['tfamt-default'] });
+  try {
+    g.at(15, 10); g.quote(10000); await g.A.tick();
+    const by = Object.fromEntries((await g.pos()).map(p => [p.code, p.plan]));
+    assert.deepEqual(Object.keys(by).sort(), ['111111', '222222', '333333'], JSON.stringify(Object.values(g.runs).map(r => [r.strategy_id, r.payload.orders])).slice(0, 1200));
+    assert.equal(by['111111'].tag, 'TF'); assert.equal(by['222222'].tag, 'WL'); assert.equal(by['333333'].tag, 'WL');
+    assert.ok(!g.runs['wl-default'].payload.picks.some(p => p.code === '111111'));
+  } finally { await g.c.close(); }
+});

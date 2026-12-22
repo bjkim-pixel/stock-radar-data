@@ -263,7 +263,12 @@ function createExec(deps) {
     let held; try { held = await heldNow(); } catch (e) { return { st: 'skipped', why: '보유 종목 확인 실패 — ' + ((e && e.message) || '알 수 없음') }; }
     if (held && held.has(code)) return { st: 'skipped', why: '이미 보유·주문 중(다른 전략 또는 직접 매매)' };
     }
+    else {   // 2026-12-22: 자기 규칙(이동평균 이탈)으로만 파는 전략(전황 JH · 당일 주도주 WL)의 종목은 다른 전략과 합치지 않음 — 합쳐지면 매도 계획이 바뀐다
+      const SOLO = ['JH', 'WL'], S0 = await B.state().catch(() => null), h = S0 && (S0.positions || []).find(p => p.code === code && p.qty > 0), t0 = h && h.plan && h.plan.tag, t1 = opt && opt.tag;
+      if (h && (SOLO.includes(t0) || SOLO.includes(t1))) return { st: 'skipped', why: t0 === t1 ? '이미 보유 중(이 전략)' : '다른 전략이 보유 중 — 매도 규칙이 달라 겹쳐 사지 않음' };
+    }
     let q; try { q = await D.getQuote(code); } catch (e) { return { st: 'skipped', why: '시세 조회 실패: ' + e.message }; }
+    if (notice && notice.wl && notice.wl.stopPx > 0) opt = { ...opt, stopAbs: notice.wl.stopPx };   // 당일 주도주: −10% 손절은 15:15 매도 판정(wlExitFor)이 맡고, 엔진에는 안전선 −30%만
     if (notice && notice.pb && notice.pb.stopPx > 0) opt = { ...opt, stopAbs: notice.pb.stopPx };
     if (notice && notice.ch && notice.ch.stopPx > 0) opt = { ...opt, stopAbs: notice.ch.stopPx };   // 컵앤핸들(H): 손절 = 가짜하락 저점 −2%(최대 −15%)
     if (notice && notice.jh && notice.jh.stopPx > 0) opt = { ...opt, stopAbs: notice.jh.stopPx };   // 전황: 손절 없음(10일선 이탈 매도) — 엔진용 안전선만 −30%(종가 마감 기준)

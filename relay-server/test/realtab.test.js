@@ -26,6 +26,7 @@ async function rig({ realOn = true, pParams = {}, rParams = {}, cParams = {}, cR
     { id: 'cuph-default', name: '컵앤핸들', kind: 'intraday', builtin: true, enabled: false, archived: false, version: 1, params: { ...D0 } },
     { id: 'cuph2-default', name: '컵앤핸들 2', kind: 'intraday', builtin: true, enabled: false, archived: false, version: 1, params: { ...D0 } },
     { id: 'jh-default', name: '전황', kind: 'intraday', builtin: true, enabled: false, archived: false, version: 1, params: { ...D0 } },
+    { id: 'wl-default', name: '당일 주도주', kind: 'intraday', builtin: true, enabled: false, archived: false, version: 1, params: { ...D0 } },
     { id: 'tfamt-default', name: '거래대금 신기록', kind: 'intraday', builtin: true, enabled: false, archived: false, version: 1, params: { ...D0 } },
     { id: 'newhigh-default', name: '신고가', kind: 'intraday', builtin: true, enabled: false, archived: false, version: 1, params: { ...D0 } },
     { id: 'intraday-default', name: '기본', kind: 'intraday', builtin: true, enabled: false, archived: false, version: 1, params: { ...D0, ...dParams } },
@@ -313,7 +314,7 @@ test('전략 켜기: 쪽마다 4개를 켜도 되고(상한 12) 글자 A~H', asy
     sbWrite: async (p, m, b) => { if (p.startsWith('auto_strategies')) b.forEach(x => { const i = db.auto_strategies.findIndex(r => r.id === x.id); if (i >= 0) db.auto_strategies[i] = { ...db.auto_strategies[i], ...x }; else db.auto_strategies.push(x); }); else db.versions.push(...b); },
     now: () => (t += 1000),
   };
-  for (const b of ST.BUILTIN) db.auto_strategies.push({ ...b, enabled: b.kind === 'closing', archived: b.id === 'jh-default' || b.id === 'tfamt-default', version: 1, params: ST.defaults(b.kind) });   // 전황·거래대금 신기록(2026-12-21)은 보관 처리 — 기본 12개 + 새 8개가 '최대 20개' 한도를 넘지 않게
+  for (const b of ST.BUILTIN) db.auto_strategies.push({ ...b, enabled: b.kind === 'closing', archived: b.id === 'jh-default' || b.id === 'tfamt-default' || b.id === 'wl-default', version: 1, params: ST.defaults(b.kind) });   // 전황·거래대금 신기록(2026-12-21)은 보관 처리 — 기본 12개 + 새 8개가 '최대 20개' 한도를 넘지 않게
   const st = ST.createStore(io), P = [], R = [];
   for (let i = 0; i < 4; i++) P.push((await st.create({ kind: 'intraday', name: `가상${i}` })).strategy.id);
   for (let i = 0; i < 4; i++) { const id = (await st.create({ kind: 'intraday', name: `실전${i}` })).strategy.id; await st.save(id, { params: { execMode: 'dryrun' } }, 'test', { allowSide: true }); R.push(id); }   // 새 복제본만 쪽을 정할 수 있음(「실전에 적용」과 같은 경로)
