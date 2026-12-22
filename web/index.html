@@ -552,7 +552,9 @@ ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 .smhead{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0 12px}
 .smbadge{border:2px solid var(--c);background:color-mix(in srgb,var(--c) 8%,var(--surface))}
 /* 주도주 상황판(2026-12-22) */
-#v-lb .lb-cap{font-size:11px;margin:-2px 0 10px}
+#v-proc>.card,#v-proc .lb-two>.card,#v-proc .lb-two2>.card{margin-top:12px}#v-proc>*{scroll-margin-top:var(--scroll-margin,100px)}
+.mk-jump{margin-top:14px;padding-top:12px;border-top:1px solid var(--grid)}
+.lb-cap{font-size:11px;margin:-2px 0 10px}
 .lb-hd{display:flex;flex-wrap:wrap;gap:14px 36px;align-items:center}.lb-hd>div:first-child{flex:1 1 300px}
 .lb-hd p{margin:4px 0 0;font-size:13px;color:var(--ink-2)}.lb-hd p.lb-v{font-size:26px;line-height:1.25;font-weight:700;margin:0;color:var(--ink)}
 .lb-k{flex:2 1 460px;display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:12px 18px;margin:0}.lb-k dt{font-size:11px;color:var(--ink-3)}.lb-k dd{margin:0;font-size:12px;font-variant-numeric:tabular-nums}.lb-k dd.b{font-size:18px;font-weight:650}
@@ -1614,10 +1616,9 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <button data-v="real-hist">거래내역</button>
       <button data-v="real-auto">자동매매</button></div></div>
     <div class="ng" data-g="g4mkt"><div class="ngh" role="button" tabindex="0" aria-expanded="true">시황 · 요약</div><div class="ngi">
-      <button data-v="lb">주도주 상황판</button>
+      <button data-v="proc" aria-selected="true">오늘의 시장</button>
       <button data-v="ai">AI 브리핑</button>
       <button data-v="fav">★ 내 종목</button>
-      <button data-v="proc" aria-selected="true">시장</button>
       <button data-v="gm">글로벌 시황</button>
       <button data-v="sector">업종·테마</button></div></div>
     <div class="ng" data-g="g4find"><div class="ngh" role="button" tabindex="0" aria-expanded="true">종목 찾기</div><div class="ngi">
@@ -1667,11 +1668,14 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 <button id="aiBackBtn" class="ai-back hide" type="button">← AI 브리핑으로</button>
 <section id="v-proc">
   <!-- STEP 1 -->
-  <div class="step-hd" id="s1"><span class="n">STEP 1</span><h2>오늘의 시장</h2>
+  <div class="step-hd" id="s1">
     <span class="q">오늘 매매해도 되는 날인가?</span>
     <span class="out" id="mktVerdict"></span></div>
 
-  <div class="card" style="margin-top:8px"><h3>오늘의 시장 요약 <span class="r" id="todayMktNote">불러오는 중…</span></h3>
+  <div class="card lb-top" style="margin-top:8px"><div id="lbTop"><div class="load">불러오는 중…</div></div>
+    <div class="qf mk-jump"><button class="fchip" type="button" data-jump="mkSum">시장 요약</button><button class="fchip" type="button" data-jump="mkLead">주도 업종·테마</button><button class="fchip" type="button" data-jump="mkPick">매수 후보</button><button class="fchip" type="button" data-jump="mrCard">시장 점수</button><button class="fchip" type="button" data-jump="mkIdx">지수 차트</button><button class="fchip" type="button" data-jump="mktInvCard">수급</button></div></div>
+
+  <div class="card" id="mkSum" style="margin-top:12px"><h3>오늘의 시장 요약 <span class="r" id="todayMktNote">불러오는 중…</span></h3>
     <div class="tiles">
       <div class="tile"><div class="lb">시장 레짐</div><div class="vl" id="tdRegime">–</div><div class="sub" id="tdRegimeSub"></div></div>
       <div class="tile"><div class="lb">KOSPI</div><div class="vl" id="tdKospi">–</div><div class="sub" id="tdKospiSub"></div></div>
@@ -1689,10 +1693,20 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   </div>
 
 
+  <!-- 주도 업종·종목 (구 주도주 상황판) -->
+  <div class="lb-two" id="mkLead"><div class="card"><h3>돈이 몰리는 업종·테마</h3><div class="faint lb-cap">1~3위가 후보를 고르는 묶음입니다. 누르면 이유가 나옵니다</div><div class="qf seg" id="lbVw" style="display:inline-flex;margin-bottom:10px"><button class="fchip" data-v="map">지도</button><button class="fchip" data-v="list">순위표</button></div><div id="lbMap"></div></div>
+    <div class="card" id="lbSel" aria-live="polite"></div></div>
+  <div class="card" id="mkPick"><h3>매수 후보 <span class="r faint" id="lbPickCap"></span></h3><div id="lbPick"></div></div>
+  <div class="card"><h3>왜 이 업종·테마인가 <span class="r"><button class="chip" id="lbMore" type="button">모두 보기</button></span></h3><div class="faint lb-cap">고르는 기준은 20일 시장 대비 1~3위 하나이고, 나머지 칸은 참고 정보입니다. 수급은 억 원입니다</div><div class="tw" id="lbRank"></div><div id="lbSmall"></div></div>
+  <div class="lb-two2"><div class="card"><h3>단체로 오르는 중</h3><div id="lbUp"></div></div><div class="card"><h3>단체로 내리는 중</h3><div id="lbDn"></div></div></div>
+  <div class="card"><h3>눈에 띄지만 빠진 종목</h3><div class="tw" id="lbMiss"></div></div>
+  <div class="card"><h3>고르는 규칙과 과거 성적</h3><div id="lbNote"></div></div>
+
+  <!-- 시장 자세히 -->
   <div class="card" id="mrCard" style="margin-top:12px"><h3>시장 상태 점수 <span class="r faint" id="mrAsOf"></span></h3><div id="mrBody"><div class="load">불러오는 중…</div></div>
   <div class="card" id="evCard" style="margin-top:12px;display:none"><h3>시장 일정 <span class="r faint">앞으로 2주 · 표시용</span></h3><div id="evBody"></div></div></div>
 
-  <div style="margin-top:12px;display:grid;grid-template-columns:1fr;gap:12px">
+  <div id="mkIdx" style="margin-top:12px;display:grid;grid-template-columns:1fr;gap:12px">
     <div class="card"><h3>KOSPI<span class="r" id="mkRngKospi">2025-09-01~오늘</span></h3>
       <div class="qf seg" id="mkWinKospi" style="margin:6px 0 4px"><button class="fchip" data-v="21" aria-pressed="false">1개월</button><button class="fchip" data-v="63" aria-pressed="false">3개월</button><button class="fchip" data-v="126" aria-pressed="true">6개월</button><button class="fchip" data-v="all" aria-pressed="false">전체</button></div><div class="chart" id="cKospi"></div></div>
     <div class="card"><h3>KOSDAQ<span class="r" id="mkRngKosdaq">2025-09-01~오늘</span></h3>
@@ -2260,16 +2274,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   <div class="note" style="margin-top:8px">출처: 한국투자증권 KIS(구성종목·NAV·분배금, 매일 장마감 후 갱신), 일봉은 KRX 종가. 구성종목은 KIS 제공 한도인 상위 30개까지 표시합니다. 주식수는 CU(설정단위)당 수량, 보유금액은 상장좌수로 환산한 추정치입니다.</div>
   <div style="margin:16px 0 40px"><button class="btn ghost" id="eBack">← 이전 화면으로</button></div>
 </section>
-<section id="v-lb" class="hide">
-  <div class="card lb-top" style="margin-top:16px"><div id="lbTop"><div class="load">불러오는 중…</div></div></div>
-  <div class="lb-two"><div class="card"><h3>돈이 몰리는 업종·테마</h3><div class="faint lb-cap">1~3위가 후보를 고르는 묶음입니다. 누르면 이유가 나옵니다</div><div class="qf seg" id="lbVw" style="display:inline-flex;margin-bottom:10px"><button class="fchip" data-v="map">지도</button><button class="fchip" data-v="list">순위표</button></div><div id="lbMap"></div></div>
-    <div class="card" id="lbSel" aria-live="polite"></div></div>
-  <div class="card"><h3>왜 이 업종·테마인가 <span class="r"><button class="chip" id="lbMore" type="button">모두 보기</button></span></h3><div class="faint lb-cap">고르는 기준은 20일 시장 대비 1~3위 하나이고, 나머지 칸은 참고 정보입니다. 수급은 억 원입니다</div><div class="tw" id="lbRank"></div><div id="lbSmall"></div></div>
-  <div class="lb-two2"><div class="card"><h3>단체로 오르는 중</h3><div id="lbUp"></div></div><div class="card"><h3>단체로 내리는 중</h3><div id="lbDn"></div></div></div>
-  <div class="card"><h3>매수 후보 <span class="r faint" id="lbPickCap"></span></h3><div id="lbPick"></div></div>
-  <div class="card"><h3>눈에 띄지만 빠진 종목</h3><div class="tw" id="lbMiss"></div></div>
-  <div class="card"><h3>고르는 규칙과 과거 성적</h3><div id="lbNote"></div></div>
-</section>
+
 <section id="v-ldr" class="hide">
   <div class="card" style="margin-top:16px"><h3>글로벌 주도주 레이더 <span class="r"><button class="btn" id="ldrGo">다시 불러오기</button></span></h3><div id="ldrTop"><div class="load">불러오는 중…</div></div></div>
   <div class="card"><h3>주도주 후보</h3><div id="ldrPick"></div></div>
@@ -6106,6 +6111,7 @@ function navSync(){
 /* 2026-12-12 화면 통일 4단계: 즐겨찾기 — 메뉴 이름 옆 ☆로 맨 위에 고정(이 기기에 저장).
    고정한 게 없으면 자주 연 화면 5개를 대신 보여 줌. 화면 이동 방식(data-v)은 그대로 */
 const NAV_PIN_K="sr_pin",NAV_CNT_K="sr_navcnt";
+try{const a=JSON.parse(localStorage.getItem(NAV_PIN_K)||"[]");if(a.includes("lb"))localStorage.setItem(NAV_PIN_K,JSON.stringify([...new Set(a.map(v=>v==="lb"?"proc":v))]));}catch(e){}   // 합친 화면의 즐겨찾기 옮김
 function navLS(k,d){try{const v=JSON.parse(localStorage.getItem(k)||"null");return v==null?d:v;}catch(e){return d;}}
 function navLSset(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 function navSrc(v){return document.querySelector(`#tabs .ng:not(.ng-pin) button[data-v="${v}"]`);}
@@ -6314,6 +6320,7 @@ function go(v,detailCode){
   if(v==="detail"&&detailCode&&S.etfMap&&S.etfMap[detailCode])v="etf";   // 2026-11-14: ETF는 ETF 상세 페이지로
   /* 2026-11-19 화면 분리: 매매는 메뉴에서 「가상매매」·「실전매매」로 들어가고(주소 #paper/… · #real/…), 들어간 쪽은 화면 안에서 바꿀 수 없음.
      예전 주소(#trade·#trauto 등)는 실수로 실전에 들어가지 않게 항상 가상매매로. 쪽이 바뀌면 입력 중이던 값을 모두 비움 */
+  if(v==="lb")v="proc";   // 2026-12-22: 주도주 상황판 + 시장 → 오늘의 시장
   if(v==="traderl")v="real-order";
   if(DESK_LEGACY[v])v=DESK_LEGACY[v];
   const vOrig=v;
@@ -6338,7 +6345,7 @@ function go(v,detailCode){
    $$("#tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.v===sel));
    if(typeof navCount==="function")navCount(sel);}
   if(typeof navSync==="function")navSync();
-  ["proc","gm","today","pe","acc","scr","fav","pair","sector","detail","ai","journal","sw","live","lall","pushlog","fw","semi","trade","trend","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","ldr","lb","f13","divinv","lt","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
+  ["proc","gm","today","pe","acc","scr","fav","pair","sector","detail","ai","journal","sw","live","lall","pushlog","fw","semi","trade","trend","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","ldr","f13","divinv","lt","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
   wideSet(v==="scr"||v==="trend"||v==="allinfo"||v==="wtrec"||v==="dart"||v==="today"||v==="fav"||v==="pe"||v==="acc"||(v==="trade"&&(TRD.pane==="plan"||TRD_ORDER_P.includes(TRD.pane))));setPageW();setTimeout(setPageW,400);   // 폭 넓은 표 화면에서만 가로 숨김 해제
   scrollTo(0,0);
   // 2026-09-19: 다른 메뉴에서 종목명을 클릭하면 예전엔 go("detail") 안에서
@@ -6377,12 +6384,11 @@ function go(v,detailCode){
   if(v==="etf"){const c=detailCode||S.etf.code;if(c&&(c!==S.etf.code||detailCode))etfLoad(c);}
   if(v==="grk")grkOpen();
   if(v==="ldr")ldrLoad();
-  if(v==="lb")lbLoad();
   if(v==="f13")f13Load();
   if(v==="divinv")divInvLoad();
   if(v==="lt")ltLoad();
   if(v==="ovs"){const c=detailCode||S.ovs.code||"NVDA";if(c!==S.ovs.code||detailCode||!S.ovs.d.length)ovsLoad(c);}
-  if(v==="proc")procEnter();
+  if(v==="proc"){procEnter();lbLoad();}
   if(v==="gm"&&!S.gmEntered){S.gmEntered=true;loadGlobal().catch(e=>{console.error(e);S.gmEntered=false;});}
   if(v==="fav")wlPull().finally(()=>{loadFav();wlPush();});
   renderAsOf();
@@ -6559,6 +6565,7 @@ function drawMktAmt(){
   volumeBars($("#cAmt"),vals,lb,{h:230,w:1100,pr:70,barMarks:true,colors,refLine:ma,refLabel:"MA20",fy:v=>N(v,1)+"조",ft:v=>N(v,1)+"조원"});
   mkRng("mkRngAmt",rows," · 조원");
 }
+$$("#v-proc [data-jump]").forEach(b=>b.onclick=()=>$("#"+b.dataset.jump).scrollIntoView({behavior:"smooth",block:"start"}));
 for(const [k,fn] of [["Kospi",()=>drawMktIdx("KOSPI")],["Kosdaq",()=>drawMktIdx("KOSDAQ")],["Amt",drawMktAmt],["Inv",drawMktInv]]){
   const g=document.getElementById("mkWin"+k);if(g)g.addEventListener("seg-change",e=>{S.mWin[k]=e.detail;try{fn();}catch(err){console.error(err);}});
 }
@@ -18118,17 +18125,14 @@ async function lbLoad(){
   try{
     if(!L.B||Date.now()-L.at0>1800e3){
       const k=kstNow(),from=new Date(Date.parse(k.day+"T00:00:00Z")-30*864e5).toISOString().slice(0,10);
-      const [b,mr,md,ld,wn]=await Promise.all([q("lead_board","select=payload,updated_at&id=eq.1"),q("market_regime","select=trade_date,score,stage&order=trade_date.desc&limit=2").catch(()=>[]),
-        q("market_daily",`select=trade_date,market,index_close,index_change_pct,index_ma20,index_amount,foreign_net,inst_net&trade_date=gt.${from}&market=in.(KOSPI,KOSDAQ)&order=trade_date.desc&limit=20`).catch(()=>[]),
-        q("lead_radar","select=payload->themes,ai&order=d.desc&limit=1").catch(()=>[]),q("v_market_warn_latest","select=code,warn_cls&warn_cls=in.(01,02,03)").catch(()=>[])]);
+      const [b,ld,wn]=await Promise.all([q("lead_board","select=payload,updated_at&id=eq.1"),q("lead_radar","select=payload->themes,ai&order=d.desc&limit=1").catch(()=>[]),q("v_market_warn_latest","select=code,warn_cls&warn_cls=in.(01,02,03)").catch(()=>[])]);
       if(!b.length)throw new Error("아직 계산된 자료가 없습니다. 로그인했는지도 확인해 주세요");
-      L.B=b[0].payload;L.at0=Date.now();L.X={mr,md,us:(ld[0]||{}).themes||[],why:((ld[0]||{}).ai||{}).why||{},warn:new Map(wn.map(x=>[x.code,x.warn_cls])),dart:{}};
+      L.B=b[0].payload;L.at0=Date.now();L.X={us:(ld[0]||{}).themes||[],why:((ld[0]||{}).ai||{}).why||{},warn:new Map(wn.map(x=>[x.code,x.warn_cls])),dart:{}};
     }
-    const [qt,lm]=await Promise.all([lbQuotes().catch(e=>{console.warn("상황판 시세",e);return null;}),fetch(RELAY_HTTP_BASE+"/live-market",{cache:"no-store"}).then(r=>r.json()).catch(()=>null)]);
-    L.qt=qt;L.lm=lm&&lm.ok?lm:null;lbCompute();lbRender();lbDart();
-  }catch(e){console.error("주도주 상황판",e);if(!L.R)$("#lbTop").innerHTML=`<div class="load">불러오지 못했습니다 — ${escH(String(e&&e.message||e).slice(0,160))} <button class="btn" type="button" onclick="lbLoad()">다시 시도</button></div>`;}
+    L.qt=await lbQuotes().catch(e=>{console.warn("상황판 시세",e);return null;});lbCompute();lbRender();lbDart();
+  }catch(e){console.error("오늘의 시장 · 주도주",e);if(!L.R)$("#lbTop").innerHTML=`<div class="load">불러오지 못했습니다 — ${escH(String(e&&e.message||e).slice(0,160))} <button class="btn" type="button" onclick="lbLoad()">다시 시도</button></div>`;}
   L.busy=false;
-  if(!L.tm)L.tm=setInterval(()=>{const k=kstNow();if(S.curTab==="lb"&&!document.hidden&&k.min>=540&&k.min<=935)lbLoad();},60e3);
+  if(!L.tm)L.tm=setInterval(()=>{const k=kstNow();if((S.curTab||"proc")==="proc"&&!document.hidden&&k.min>=540&&k.min<=935)lbLoad();},60e3);
 }
 function lbCompute(){const L=S.lb,th=thList();L.R=lbCalc(L.B,L.qt&&L.qt.m,th.length?th:L.B.themes||[],L.qt&&L.qt.day);
   if(!L.R.groups.some(o=>o.id===L.sel))L.sel=(L.R.groups[0]||{}).id;if(!L.R.pick.some(x=>x.c===L.pk))L.pk=(L.R.pick[0]||{}).c||null;}
@@ -18138,17 +18142,9 @@ async function lbDart(){
 }
 function lbRender(){lbTop();lbMap();lbSel();lbRank();lbMove();lbPick();lbMiss();lbNote();}
 const lbUs=o=>S.lb.X.us.filter(t=>(t.kr||[]).includes(o.name)).sort((a,b)=>b.x21-a.x21)[0];
-function lbTop(){
-  const L=S.lb,R=L.R,m=R.mkt,md=L.X.md||[],lv=L.lm&&L.lm.idx||{},K=k=>md.filter(x=>x.market===k),mr=L.X.mr||[];
-  const box=(k,n)=>{const D=K(k)[0]||{},V=lv[k]&&lv[k].price>0?lv[k]:null,v=V?V.price:+D.index_close,p=V?V.pct:+D.index_change_pct,g=D.index_ma20?(v/D.index_ma20-1)*100:null;return `<div><dt>${n}</dt><dd class="b">${N(v,0)}</dd><dd><span class="${sgn(p)}">${pm(p,2)}%</span> · 20일선 ${pm(g,1)}%</dd></div>`;};
-  const inv=[...new Set(md.map(x=>x.trade_date))].map(d=>md.filter(x=>x.trade_date===d)).find(a=>a.length===2&&a.every(x=>x.foreign_net!=null)),sum=k=>inv.reduce((a,x)=>a+ +x[k],0)/1e8;
-  const amt=R.X.some(x=>x.amt!=null)?R.X.reduce((a,x)=>a+(x.amt||0),0):null,at=R.live?`${R.day.slice(5)} ${fmtKstHm(L.qt.at)} ${L.qt.src}`:`${R.day.slice(5)} 종가`,late=R.live&&Date.now()-Date.parse(L.qt.at)>600e3;
-  $("#lbTop").innerHTML=`<div class="lb-hd"><div><p class="lb-v">${m.on?"오늘은 사도 되는 장":"오늘은 쉬는 장"}</p><p>${m.on?`시장 평균이 20일선보다 ${N(m.gap,1)}% 위입니다.${m.up!=null&&m.up<45?" 다만 오른 종목이 "+N(m.up,0)+"%뿐이라 주도업종 밖은 쉽니다.":""}`:`시장 평균이 20일선보다 ${N(-m.gap,1)}% 아래입니다. 위로 올라올 때까지 새로 사지 않습니다.`}</p></div>
-    <dl class="lb-k">${box("KOSPI","코스피")}${box("KOSDAQ","코스닥")}<div><dt>오른 종목</dt><dd class="b">${N(m.up,0)}%</dd><dd><span class="lb-bar"><i style="width:${m.up||0}%"></i></span></dd></div>
-    ${amt!=null?`<div><dt>추적 종목 거래대금</dt><dd class="b">${N(amt/1e4,1)}조</dd></div>`:""}${inv?`<div><dt>${inv[0].trade_date.slice(5)} 수급</dt><dd>외국인 ${lbE(sum("foreign_net"))}억</dd><dd>기관 ${lbE(sum("inst_net"))}억</dd></div>`:""}</dl></div>
-    <div class="lb-why"><div><b class="t">판정에 쓴 조건</b><b class="${m.on?"good":"warn"}">${m.on?"충족":"미충족"}</b> 추적 종목 ${N(m.n)}개의 평균 지수가 20일선 위 (지금 ${pm(m.gap,1)}%)</div>
-    <div><b class="t">함께 볼 참고 정보</b>${mr.length?`시장 상태 점수 ${N(mr[0].score,1)}점${mr[1]?`, 전 거래일 ${N(mr[1].score,1)}점`:""}`:"시장 상태 점수 없음"}</div>
-    <div><b class="t">기준 시각</b><span class="${late?"warn":""}">${at}${late?" · 갱신이 늦습니다":""}</span></div></div>`;
+function lbTop(){   // 지수·상승 종목수·거래대금·수급·시장 점수는 같은 화면의 시장 카드에 있어 여기서는 매매 판정만
+  const L=S.lb,R=L.R,m=R.mkt,at=R.live?`${R.day.slice(5)} ${fmtKstHm(L.qt.at)} ${L.qt.src}`:`${R.day.slice(5)} 종가`,late=R.live&&Date.now()-Date.parse(L.qt.at)>600e3;
+  $("#lbTop").innerHTML=`<div class="lb-hd"><div><p class="lb-v">${m.on?"오늘은 사도 되는 장":"오늘은 쉬는 장"}</p><p>${m.on?`추적 종목 ${N(m.n)}개의 평균이 20일선보다 ${N(m.gap,1)}% 위입니다.${m.up!=null&&m.up<45?" 다만 오른 종목이 "+N(m.up,0)+"%뿐이라 주도업종 밖은 쉽니다.":""}`:`추적 종목 ${N(m.n)}개의 평균이 20일선보다 ${N(-m.gap,1)}% 아래입니다. 위로 올라올 때까지 새로 사지 않습니다.`}</p><p style="font-size:11px" class="${late?"warn":""}">주도주 전략의 판정 · ${at}${late?" · 갱신이 늦습니다":""}</p></div></div>`;
 }
 /* 세로 = 20일 강세 순위(한 줄에 한 묶음이라 이름이 겹치지 않음), 가로 = 돈 쏠림(로그 눈금) */
 /* 돈 흐름 지도(버블) — 가로 = 20일 강세 순위, 세로 = 돈 쏠림(로그). 화면 폭에 맞춰 원·이름 위치를 계산해 가로로 밀지 않아도 다 보이게 */
@@ -18240,7 +18236,7 @@ function lbMiss(){
 }
 function lbNote(){$("#lbNote").innerHTML=`<div style="font-size:12.5px"><b>사는 규칙</b> 시장 평균이 20일선 위일 때만, 20일 강세 1~3위 업종·테마의 20일 상승 1~3위 종목을 장 마감 무렵에 삽니다. 묶음당 ${LB.PER}종목, 모두 ${LB.N}종목까지입니다.<br><b>파는 규칙</b> 종가가 10일선 아래이거나, 산 가격보다 ${LB.STOP}% 이상 내리거나, 20거래일이 지나면 팝니다.<br><b>묶는 방법</b> 내 테마(${LB.MIN}종목 이상)를 먼저 쓰고, 나머지 종목은 기존 업종으로 묶습니다.</div>
   <div class="note" style="margin-top:10px"><b>과거 모의 계산</b>(2025.12~2026.12.21, 비용 0.4% 포함) · 같은 신호를 담는 순서만 150번 바꾼 중간값은 2026년 6월까지 +99%, 그 뒤 +25%, 최대 손실폭은 −35%였습니다. 신호 1,363번 중 10거래일 뒤 오른 경우는 56%, 중간값은 +2.3%입니다. 내 테마는 이미 오른 뒤에 만든 것이 있어 실제보다 좋게 나왔을 수 있습니다. 같은 규칙을 가상매매 자동매매의 '주도주 상황판' 전략으로 확인하고 있습니다. 한 종목에 계좌의 20%까지만 넣는 것을 기준으로 한 계산이며 투자 권유가 아닙니다.</div>`;}
-$("#v-lb").addEventListener("click",e=>{const L=S.lb,a=e.target.closest("a[data-lbc]");if(a){go("detail",a.dataset.lbc);return;}const p=e.target.closest("[data-lbp]");if(p){L.pk=p.dataset.lbp;lbPick();return;}
+$("#v-proc").addEventListener("click",e=>{const L=S.lb,a=e.target.closest("a[data-lbc]");if(a){go("detail",a.dataset.lbc);return;}const p=e.target.closest("[data-lbp]");if(p){L.pk=p.dataset.lbp;lbPick();return;}
   if(e.target.closest("#lbMore")){L.all=!L.all;lbRank();return;}const g=e.target.closest("[data-lb]");if(g){L.sel=g.dataset.lb;lbMap();lbSel();if(g.tagName==="TR"||innerWidth<=1000)$("#lbSel").scrollIntoView({block:"nearest",behavior:"smooth"});}});
 /* ══ 글로벌 주도주 레이더(2026-12-22) — 426_lead_radar.py 가 하루 1행으로 미리 계산한 lead_radar 만 읽음. 규칙·검증값은 그 파일 머리말 ══ */
 S.ldr={d:null,tab:"start",per:"1",fl:"f20",all:false,at:0,busy:false};
@@ -19827,7 +19823,7 @@ async function boot(){
     const deepSector=new URLSearchParams(location.search).get("sector");
     if(deepSector)goSectorStocks(deepSector);
     else if(location.hash)navFromHash();
-    if(!deepSector&&(!location.hash||(S.curTab||"proc")==="proc"))procEnter();   // 첫 화면이 "시장"이면 go()를 거치지 않으므로 여기서 시작
+    if(!deepSector&&(!location.hash||(S.curTab||"proc")==="proc")){procEnter();lbLoad();}   // 첫 화면이 "시장"이면 go()를 거치지 않으므로 여기서 시작
   }catch(e){
     status("err",`연결 실패: ${e.message}<br><span style="font-size:11px">anon 키가 맞는지, 19_web_views.sql을 적용했는지 확인해주세요.</span>`);
     console.error(e);
