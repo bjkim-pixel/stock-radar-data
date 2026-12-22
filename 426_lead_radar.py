@@ -249,6 +249,21 @@ def main():
         psycopg2.extras.execute_values(cur, """update lead_signal t set entry=v.e::numeric, r5=coalesce(v.a::numeric,t.r5), r20=coalesce(v.b::numeric,t.r20), r60=coalesce(v.c::numeric,t.r60),
             m5=coalesce(v.x::numeric,t.m5), m20=coalesce(v.y::numeric,t.m20), m60=coalesce(v.z::numeric,t.m60), updated_at=now()
             from (values %s) v(d,code,e,a,b,c,x,y,z) where t.d=v.d::date and t.code=v.code""", upd)
+    # 추천 성적 요약(화면은 이 묶음만 읽음)
+    T = {}
+    for h in (5, 20, 60):
+        cur.execute(f"""select src, kind, case when d >= %s::date - 90 then 1 else 0 end, count(*), avg(r{h}), avg(r{h}-m{h}), percentile_cont(0.5) within group (order by r{h}-m{h}),
+            avg((r{h}>m{h})::int)*100, sum(r{h}), sum(r{h}-m{h}), sum((r{h}>m{h})::int) from lead_signal where r{h} is not null and m{h} is not null
+            group by grouping sets ((src,kind),(src,kind,3)) order by 1,2,3""", (d,))
+        for src, kind, rec, n, r, x, md, w, *_ in cur.fetchall():
+            if rec == 0: continue
+            T.setdefault(src, {}).setdefault(kind, {})[f"{h}" if rec is None else f"{h}r"] = [n, num(r), num(x), num(md), num(w, 0)]
+    cur.execute("select src, kind, count(*) from lead_signal group by 1,2")
+    for src, kind, n in cur.fetchall(): T.setdefault(src, {}).setdefault(kind, {})["n"] = n
+    cur.execute("select d::text, code, name, sector, kind, src, entry::float, r5::float, r20::float, m20::float from lead_signal order by d desc, amt_x desc nulls last limit 40")
+    T["recent"] = [list(r) for r in cur.fetchall()]
+    pl["track"] = T; js = json.dumps(pl, ensure_ascii=False, allow_nan=False)
+    cur.execute("update lead_radar set payload=%s where d=%s", (js, d))
     con.commit()
     msg = f"레이더 {d}(미국 {pl['us_d']}) · 묶음 {len(js)//1024}KB · 강한 업종 {[s['s'] for s in pl['sectors'] if s.get('on')]} · " + " ".join(f"{k}{len(v)}" for k, v in pl["st"].items()) + f" · 신호 저장 {len(rows)} · 수익률 갱신 {len(upd)}"
     print(msg, flush=True)
