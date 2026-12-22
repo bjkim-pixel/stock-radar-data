@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- 2026-11-12 보안: 페이지가 통신할 수 있는 곳을 우리 서버(Supabase·relay)로 제한 — 혹시 악성 스크립트가 끼어들어도 로그인 토큰을 외부로 보내지 못하게 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://frurnmrwuopvttoqdvgj.supabase.co https://kis-relay-server.onrender.com wss://kis-relay-server.onrender.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://frurnmrwuopvttoqdvgj.supabase.co https://kis-relay-server.onrender.com wss://kis-relay-server.onrender.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=0.79, viewport-fit=cover">
 <title>STOCK RADAR</title>
 <!-- PWA: 홈화면 설치 + 웹푸시 지원 -->
@@ -573,6 +573,12 @@ ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 @media(min-width:1001px){.lb-cx,.lb-cr{grid-template-columns:170px 60px minmax(0,1fr) 56px}.lb-cr{font-size:12.5px;height:23px}.lb-cr em{font-size:11px}.lb-cx{font-size:11px}}
 .lb-row{display:grid;grid-template-columns:minmax(0,1fr) 58px 64px;gap:8px;padding:7px 0;border-top:1px solid var(--grid);align-items:center;font-size:12.5px;font-variant-numeric:tabular-nums}.lb-row>*:nth-child(n+2){text-align:right}.lb-row small{display:block;font-size:10.5px;color:var(--ink-3)}
 .lb-news{background:var(--surface-2);border-radius:6px;padding:9px 11px;font-size:12px;margin:10px 0}
+/* 급등 무게수 종목 · 재료 기사(2026-12-22) */
+.sn-st{border-top:1px solid var(--border);padding:8px 0}.sn-st:first-child{border-top:0}
+.sn-sh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.sn-sh .lk{font-weight:700}
+.sn-nw{margin:3px 0 0;padding:0 0 0 2px;list-style:none}.sn-nw li{margin:2px 0;font-size:13px;line-height:1.45}
+.sn-nw a{color:var(--accent);text-decoration:none}.sn-nw a:hover{text-decoration:underline}.sn-nw .s{color:var(--ink-3);font-size:11.5px;margin-left:5px;white-space:nowrap}
+.sn-more{margin-top:6px;width:100%;padding:7px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--ink);font-size:13px;cursor:pointer}
 .lb-t{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}.lb-t th{font-size:11px;font-weight:600;color:var(--ink-3);text-align:right;padding:6px 7px;border-bottom:1px solid var(--axis)}.lb-t td{text-align:right;padding:8px 7px;border-bottom:1px solid var(--grid);font-variant-numeric:tabular-nums}.lb-t .l{text-align:left}.lb-t tr.y td{background:color-mix(in srgb,var(--up) 7%,transparent)}.lb-t tr[data-lb]{cursor:pointer}
 .lb-g{padding:9px 0;border-top:1px solid var(--grid);font-size:12.5px;display:grid;grid-template-columns:104px minmax(0,1fr);gap:3px 12px;align-items:center}.lb-g:first-child{border-top:0}
 .lb-pk{display:grid;grid-template-columns:minmax(220px,280px) minmax(0,1fr);gap:18px}@media(max-width:820px){.lb-pk{grid-template-columns:minmax(0,1fr)}}
@@ -2580,6 +2586,10 @@ button,a,[role=button],.fchip{-webkit-tap-highlight-color:transparent}
 </section>
 <section id="v-wtrec" class="hide">
   <div style="margin-top:16px"></div>
+  <div class="card hide" id="snWt" style="margin-top:12px"><h3>급등 무게수 종목 · 재료 기사 <span class="r" id="snWtSub"></span></h3>
+    <div id="snWtBody"></div>
+    <div class="note">아래 표 조건 중 주식무게수 신호일 그날 +20% 이상 오른 종목을 무게 큰 순으로 최대 10종목 보여줍니다. 기사는 네이버 증권 종목 뉴스의 최신 3개이고 누르면 새 창에서 원문이 열립니다. 최신순이라 오래전 급등은 그때 재료가 아닌 기사가 보일 수 있습니다. 투자 권유가 아닙니다.</div>
+  </div>
   <div class="card" id="tdWtCard" style="margin-top:12px"><h3>무게/주식수 역대 1·2위일 종목 <span class="r" id="tdWtSub"></span></h3>
     <div class="qf-group"><div class="qf-lb">기간</div><div class="qf seg" id="tdWtPer">
       <button class="fchip" data-v="183">6개월</button><button class="fchip" data-v="92">3개월</button><button class="fchip" data-v="62">2개월</button><button class="fchip" data-v="31" aria-pressed="true">1개월</button><button class="fchip" data-v="14">2주</button><button class="fchip" data-v="7">1주</button><button class="fchip" data-v="0">오늘</button></div></div>
@@ -2620,6 +2630,10 @@ button,a,[role=button],.fchip{-webkit-tap-highlight-color:transparent}
 <section id="v-wtgap" class="hide">
   <div style="margin-top:16px"></div>
   <div class="qf seg" id="tdWgTab" style="margin-top:4px"><button class="fchip" data-v="wg" aria-pressed="true">종합</button><button class="fchip" data-v="ps" aria-pressed="false">준비 신호</button></div>
+  <div class="card hide" id="snWg" style="margin-top:12px"><h3>급등 무게수 종목 · 재료 기사 <span class="r" id="snWgSub"></span></h3>
+    <div id="snWgBody"></div>
+    <div class="note">아래 표 조건 중 주식무게수 신호일 그날 +20% 이상 오른 종목을 무게 큰 순으로 최대 10종목 보여줍니다. 기사는 네이버 증권 종목 뉴스의 최신 3개이고 누르면 새 창에서 원문이 열립니다. 최신순이라 오래전 급등은 그때 재료가 아닌 기사가 보일 수 있습니다. 투자 권유가 아닙니다.</div>
+  </div>
   <div class="card" id="tdWgCard" style="margin-top:12px"><h3>무게수 · 종가베팅 종합 <span class="r" id="tdWgSub"></span></h3>
     <div class="qf-group"><div class="qf-lb">기간</div><div class="qf seg" id="tdWgPer">
       <button class="fchip" data-v="183">6개월</button><button class="fchip" data-v="92">3개월</button><button class="fchip" data-v="62">2개월</button><button class="fchip" data-v="31" aria-pressed="true">1개월</button><button class="fchip" data-v="14">2주</button><button class="fchip" data-v="7">1주</button></div></div>
@@ -9149,7 +9163,7 @@ S.wg=S.wg||{per:"31",min:"5",rk:"all",sig:"any",view:"table"};
 function wgInit(){
   if(S._wgInit)return;S._wgInit=true;
   $$("#tdWgTab .fchip").forEach(b=>b.onclick=()=>{$$("#tdWgTab .fchip").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));
-    const ps=b.dataset.v==="ps";$("#tdWgCard").classList.toggle("hide",ps);$("#tdPsCard").classList.toggle("hide",!ps);if(ps)psInit();});
+    const ps=b.dataset.v==="ps";$("#tdWgCard").classList.toggle("hide",ps);$("#tdPsCard").classList.toggle("hide",!ps);$("#snWg").classList.toggle("hide",ps||!S._snWgOn);if(ps)psInit();});
   [["tdWgPer","per"],["tdWgMin","min"],["tdWgRk","rk"],["tdWgSig","sig"],["tdWgView","view"]].forEach(([id,k])=>$("#"+id).querySelectorAll(".fchip").forEach(b=>b.onclick=()=>{
     $$("#"+id+" .fchip").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));S.wg[k]=b.dataset.v;}));
   $("#tdWgBody").closest("table").querySelector("thead").innerHTML=scrThead('<th>구분</th><th>신호</th><th>발생일</th><th>첫 신호 후</th><th>핵심 값</th><th>전일종가→시가</th><th>그날 등락</th><th>시가→종가</th><th>거래대금(억)</th>',null,1);
@@ -9174,6 +9188,9 @@ function wgBuild(T,w,g){
   const WN="주식무게수",GN="종가베팅(시가갭)";
   w.forEach(x=>{const r=raw[x.code];if(!r||!(+r.market_cap>=TODAY_FLOW_CAP))return;if(T.rk!=="all"&&String(x.rk)!==T.rk)return;
     ent(x.code).ev.push({d:x.trade_date,t:"W",rk:x.rk,lb:`${WN} ${x.rk}위`,val:`무게 ${N(+x.w*100,1)}%`,chg:+x.change_pct,amt:x.trade_amount==null?null:+x.trade_amount/EOK});});
+  S._snWgOn=true;
+  snRender("snWg",w.filter(x=>{const r=raw[x.code];return r&&+r.market_cap>=TODAY_FLOW_CAP&&(T.rk==="all"||String(x.rk)===T.rk);})
+    .map(x=>({code:x.code,r:raw[x.code],rk:x.rk,d:x.trade_date,w:+x.w,chg:+x.change_pct})));
   const gb={};g.forEach(x=>(gb[x.code]=gb[x.code]||[]).push(x));
   Object.keys(gb).forEach(c=>{if(!raw[c])return;const l=gb[c].sort((p,q2)=>(+q2.gap_pct)-(+p.gap_pct)||(q2.trade_date>p.trade_date?1:-1));
     l.slice(0,2).forEach((x,i)=>{if(T.rk!=="all"&&String(i+1)!==T.rk)return;
@@ -9290,6 +9307,36 @@ function recLoading(pre,T){
   const wrap=$("#"+pre+"Wrap"),host=$("#"+pre+"Cards");
   wrap.classList.remove("hide");host.classList.add("hide");$("#"+pre+"Card").classList.remove("cardmode");
 }
+/* ══ 급등 무게수 종목 · 재료 기사 (2026-12-22): 436_surge_news.py 가 평일 하루 4번 news-feed 브랜치에 올린 surge_news.json
+   (네이버 증권 종목 뉴스 최신 3개) — Supabase 전송 없음. 대상 = 표 조건 중 무게수 신호일 그날 +20%↑, 종목당 1번, 무게 큰 순 10종목 ══ */
+const SN_URL="https://raw.githubusercontent.com/bjkim-pixel/stock-radar-data/news-feed/surge_news.json",SN_MIN=20,SN_MAX=10,SN_FIRST=5;
+function snLoad(){
+  if(!S._snP){S._snP=fetch(SN_URL+"?h="+Math.floor(Date.now()/36e5),{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();});
+    S._snP.catch(()=>{S._snP=null;});}
+  return S._snP;
+}
+const snUrlOk=u=>/^https:\/\/n\.news\.naver\.com\/mnews\/article\/\d+\/\d+$/.test(String(u||""));
+async function snRender(id,ev){
+  const card=$("#"+id),body=$("#"+id+"Body"),sub=$("#"+id+"Sub");if(!card)return;
+  const by={};ev.forEach(e=>{if(!(e.chg>=SN_MIN)||!e.r)return;const o=by[e.code];if(!o||e.w>o.w)by[e.code]=e;});
+  const L=Object.values(by).sort((a,b)=>b.w-a.w).slice(0,SN_MAX),my=(S["_snGen"+id]=(S["_snGen"+id]||0)+1);
+  if(id==="snWg"&&$("#tdPsCard")&&!$("#tdPsCard").classList.contains("hide")){card.classList.add("hide");}else card.classList.toggle("hide",!L.length);
+  if(!L.length)return;
+  sub.textContent=`${L.length}종목`;body.innerHTML='<div class="load sk" style="height:60px"></div>';
+  let J=null,err="";try{J=await snLoad();}catch(e){err=String(e.message||e);}
+  if(my!==S["_snGen"+id])return;
+  const it=(J&&J.items)||{},upd=J&&J.updated?String(J.updated).slice(5,16).replace("T"," "):"";
+  if(upd)sub.textContent=`${L.length}종목 · 기사 갱신 ${upd}`;
+  const news=c=>{const a=(it[c]||[]).filter(x=>x&&x.t&&snUrlOk(x.u)).slice(0,3);
+    if(!a.length)return `<li class="faint">${J?"아직 받은 기사가 없습니다(다음 갱신 때 채워집니다)":"기사를 불러오지 못했습니다"+(err?" — "+escH(err):"")}</li>`;
+    return a.map(x=>`<li><a href="${escH(x.u)}" target="_blank" rel="noopener noreferrer">${escH(x.t)}</a><span class="s">${escH(x.s||"")}${x.d?" · "+escH(String(x.d).slice(5)):""}</span></li>`).join("")+(a.length<3?`<li class="faint" style="font-size:11.5px">최근 기사가 ${a.length}개뿐입니다</li>`:"");};
+  const row=(e,i)=>`<div class="sn-st"${i>=SN_FIRST?' data-snx="1" style="display:none"':""}><div class="sn-sh"><a class="lk" data-code="${escH(e.code)}">${escH(e.r.name||e.code)}</a>
+    <span class="faint" style="font-size:12px"><b${e.rk==1?' style="color:#f26a00"':""}>${e.rk}위</b> · ${escH(String(e.d).slice(5))} · 무게 ${N(e.w*100,1)}% · 그날 <span class="up">${pm(e.chg,1)}%</span></span></div><ul class="sn-nw">${news(e.code)}</ul></div>`;
+  const rest=L.slice(SN_FIRST);
+  body.innerHTML=L.map(row).join("")+(rest.length?`<button type="button" class="sn-more">${rest.length}종목 더 보기 (${rest.map(e=>escH(e.r.name||e.code)).join(" · ")})</button>`:"");
+  body.querySelectorAll("a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
+  const mb=body.querySelector(".sn-more");if(mb)mb.onclick=()=>{body.querySelectorAll("[data-snx]").forEach(x=>x.style.display="");mb.remove();};
+}
 async function recFetch(table,extra,per){
   const st=recStart(per),f=`&trade_date=gte.${st}`+(per==="0"?`&trade_date=lte.${S.date||"9999"}`:"");
   const res=await Promise.all([1,2].map(k=>q(table,`select=*&rk=eq.${k}${extra}${f}&limit=1000`).catch(()=>[])));
@@ -9318,6 +9365,7 @@ async function recWtRender(){
   const a=await recFetch("record_wt","",T.per);if(my!==S._recWtGen)return;
   const rows=a.filter(x=>T.rk==="all"||String(x.rk)===T.rk).map(x=>({...x,r:S._recRaw[x.code]})).filter(x=>x.r&&+x.r.market_cap>=TODAY_FLOW_CAP).sort((p,q2)=>(+q2.w)-(+p.w)).slice(0,60);
   $("#tdWtSub").textContent=`${T.per==="0"?"오늘":recStart(T.per).slice(5)+" ~ "+(S.date||"").slice(5)} 발생 · ${rows.length}종목`;
+  snRender("snWt",rows.map(x=>({code:x.code,r:x.r,rk:x.rk,d:x.trade_date,w:+x.w,chg:+x.change_pct})));
   if(recView("tdWt",T,rows,x=>`<b${x.rk==1?' style="color:#f26a00"':""}>${x.rk}위</b> · ${x.trade_date.slice(5)} 발생 · 무게 <span class="up">${N(+x.w*100,1)}%</span> · 그날 <span class="${sgn(+x.change_pct)}">${pm(+x.change_pct,1)}%</span> · 거래대금 ${x.trade_amount==null?"–":N(+x.trade_amount/EOK,0)}억`))return;
   recBody("#tdWtBody",rows,x=>`${recRkTag(x.rk)}<td>${x.trade_date.slice(5)}</td><td class="up">${N(+x.w*100,1)}%</td><td class="${sgn(+x.change_pct)}">${pm(+x.change_pct,1)}%</td><td>${x.trade_amount==null?"–":N(+x.trade_amount/EOK,0)}</td>`,"해당 기간에 무게 1·2위일이 나온 종목이 없습니다");
 }

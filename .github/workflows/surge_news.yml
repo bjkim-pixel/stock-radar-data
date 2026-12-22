@@ -1,0 +1,30 @@
+name: "[화면] 급등 무게수 종목 기사 3개(네이버 증권 뉴스) | 평일 08:40·12:40·16:40·20:40 KST · 수동"
+# 436_surge_news.py: record_wt(무게수 1·2위일) 중 최근 6개월 그날 +20% 종목의 최신 기사 3개 → surge_news.json
+# → news-feed 브랜치(덮어쓰기). 사이트(주식무게수 종목 · 무게수·종가베팅 종합)가 raw.githubusercontent.com 에서 읽음.
+# Supabase 는 record_wt 몇십 줄만 읽고 쓰지 않음. 실패하면 이전 결과를 그대로 둠. 매매·엔진과 무관. 2026-12-22 bj 요청.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '40 23 * * 0-4'      # 08:40 KST (월~금)
+    - cron: '40 3,7,11 * * 1-5'  # 12:40 · 16:40 · 20:40 KST
+permissions:
+  contents: write
+concurrency: {group: surge-news, cancel-in-progress: false}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install psycopg2-binary requests
+      - run: python 436_surge_news.py
+      - name: Publish (news-feed 브랜치)
+        if: success()
+        uses: ./.github/actions/publish-report
+        with:
+          branch: news-feed
+          file: surge_news.json
