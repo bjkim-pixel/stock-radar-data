@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""스마트머니 매집·분산 국면/신호 계산 → smart_money_state / smart_money_signal 저장.
+"""스마트머니 매집·분산 국면/신호 계산 → smart_money_state 저장.
+(2026-12-22: 스마트머니 페이지와 신호 이력 표 smart_money_signal 삭제(bj 승인) — 국면 표는 종목상세·종목 후보 국면 필터와 AI 브리핑이 써서 남김)
 
 사용:
   SUPABASE_DB_URL=... python 91_smart_money.py [--report sm_report.md] [--backtest] [--dry-run]
@@ -209,13 +210,12 @@ def main():
     log("\n**매도 경고 Top 10**: " + ", ".join(f"{r[1]}({r[25]}·{r[29]})" for r in top))
 
     if not DRY:
-        cur.execute("truncate smart_money_state; truncate smart_money_signal;")
+        cur.execute("truncate smart_money_state;")
         execute_values(cur, """insert into smart_money_state (code,name,market,sector,as_of,close,trade_amount,phase,phase_days,phase_prev,
             changed_today,quiet,d_w,d_20,ind_w,hold_pct,peak_pct,cost,gap,buy_days20,transfer20,ret_w,
             buy_sig,buy_sig_ago,buy_sig_date,sell_sig,sell_sig_ago,sell_sig_date,buy_score,sell_score) values %s""", state, page_size=1000)
-        execute_values(cur, "insert into smart_money_signal (code,trade_date,signal,close,phase) values %s on conflict do nothing", sigs, page_size=2000)
         conn.commit()
-        log("- 저장 완료 (smart_money_state, smart_money_signal)")
+        log("- 저장 완료 (smart_money_state)")
 
     if BACKTEST:
         evs = [("A 외국인+투신+사모+연기금 · 120일 (기본)", backtest(by, series, regime, "A 외국인+투신+사모+연기금 · 120일 (기본)"))]

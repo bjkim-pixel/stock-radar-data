@@ -541,20 +541,10 @@ ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 .dd thead th{position:sticky;top:0;background:var(--surface);z-index:2}
 .dd td:first-child,.dd th:first-child{position:sticky;left:0;background:var(--surface);z-index:1;text-align:left}
 .dd tr.sum td{font-weight:700;background:color-mix(in srgb,var(--ink) 5%,var(--surface))}
-.smlogic{margin-top:8px;border-top:1px dashed var(--grid);padding-top:8px}
-.smlogic summary{cursor:pointer;font-size:12px;font-weight:650;color:var(--ink-2);list-style:none}
-.smlogic summary::-webkit-details-marker{display:none}
-.smlogic summary::before{content:"▸ ";color:var(--ink-3)} .smlogic[open] summary::before{content:"▾ "}
 .smlogic-t{width:100%;border-collapse:collapse;font-size:11px;line-height:1.55;margin:6px 0}
 .smlogic-t th{white-space:nowrap;text-align:left;vertical-align:top;padding:5px 8px 5px 0;width:1%}
 .smlogic-t{table-layout:fixed}.smlogic-t th{width:62px!important}
 .smlogic-t td{padding:5px 0;border-top:1px solid var(--grid);white-space:normal!important;text-align:left!important;word-break:keep-all} .smlogic-t tr:first-child td{border-top:0}
-.smmap{display:flex;gap:6px;flex-wrap:wrap}
-.smseg{flex:var(--w) 1 0;min-width:92px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;cursor:pointer;
-  border:1.5px solid var(--c);border-radius:8px;padding:8px 10px;color:var(--ink);font:inherit;font-size:11px;
-  background:color-mix(in srgb,var(--c) 9%,var(--surface))}
-.smseg b{font-size:13px;color:var(--c)} .smseg span{color:var(--ink-2)}
-.smseg[aria-pressed=true]{box-shadow:0 0 0 2px var(--c);background:color-mix(in srgb,var(--c) 20%,var(--surface))}
 .smsig{display:inline-block;padding:0 6px;border-radius:4px;font-size:11px;font-weight:650;border:1px solid;line-height:17px}
 .smsig.b{color:var(--up);border-color:var(--up)} .smsig.s{color:var(--down);border-color:var(--down)} .smsig.r{color:var(--ink-3);border-color:var(--border);border-style:dashed}
 .smx{border:1px solid var(--border);background:var(--surface);color:var(--ink-2);border-radius:8px;width:24px;height:22px;cursor:pointer;padding:0}
@@ -1619,7 +1609,6 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <button data-v="wtrec">주식무게수 종목(세력 종목)</button>
       <button data-v="gapbet">종가베팅 종목</button></div></div>
     <div class="ng" data-g="flow"><div class="ngh" role="button" tabindex="0" aria-expanded="true">수급</div><div class="ngi">
-      <button data-v="sm">스마트머니</button>
       <button data-v="fw">외국인 추종</button>
       <button data-v="semi">반도체 추종</button>
       <button data-v="pe">사모 추종</button>
@@ -1896,52 +1885,6 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 </section>
 
 
-<!-- ═══════════ 스마트머니 ═══════════ -->
-<section id="v-sm" class="hide">
-  <div class="card" style="margin-top:16px"><h3>스마트머니 국면 지도 <span class="r" id="smAsOf">불러오는 중…</span></h3>
-    <div class="smmap" id="smMap"><div class="load sk"></div></div>
-    <div class="note">칸 너비 = 그 국면 종목 수 비율 · "오늘 +n" = 오늘 그 국면으로 들어온 종목 수 · 칸을 누르면 아래 목록이 그 국면만 남습니다.
-      스마트머니(SM) = 외국인+투신+사모+연기금. 국면은 크게 매집(①보합 · ②상승) → 분산(③전가 · ④이탈) 순으로 돕니다.</div>
-    <details class="smlogic"><summary>국면 산출 로직 보기</summary>
-      <div class="note" style="margin-top:6px">SM 지분 = 순매수 금액 ÷ 당일 평균가(거래대금÷거래량)로 추정한 주식수 ÷ 상장주식수. 판정 구간 W 기본 120일(60일 선택 시 지분 +0.5%p · 주가 +10% 기준).
-        평단은 순매수일만 갱신하는 평균단가법이고, 매도일은 수량만 줄이며 보유가 0 이하가 되면 초기화합니다.
-        보유 추정은 수집 시작일(2025-09-01) 이후 순매수만 알 수 있어 0 밑으로는 내려가지 않지만, "SM 지분 변화"는 마이너스까지 그대로 누적해 그 이전 보유분 매도(순유출)도 보여줍니다.</div>
-      <table class="smlogic-t"><tbody>
-        <tr><th style="color:var(--good)">①매집(보합)</th><td>최근 120일 SM 지분 변화 <b>+1.0%p 이상</b> · 같은 기간 주가 상승률 <b>15% 미만</b> · 같은 기간 개인 지분 <b>감소</b>.
-          주가가 오르지 않고 잔잔하거나 내렸는데 SM이 모으는 모습(내렸으면 "조용한 매집"으로 따로 표시).</td></tr>
-        <tr><th style="color:var(--up)">②매집(상승)</th><td>오르는 중에 SM이 산 경우. ⓐ SM 추정 보유가 보유 고점의 <b>80% 이상</b> · 현재가가 SM 평단보다 <b>5% 넘게 위</b> · 20일선이 5거래일 전보다 <b>상승</b>,
-          또는 ⓑ SM 지분 <b>+1.0%p 이상</b>·개인 지분 <b>감소</b>인데 주가 상승률이 <b>15% 이상</b>. 매집→상승 전환은 주가 상승률 15% 이상이 필요하고, B1 신호가 뜨면 바로 ②.</td></tr>
-        <tr><th style="color:var(--warn-ink)">③분산(전가)</th><td><b>고점권</b>(평단 대비 +20% 이상 또는 종가가 60일 고가의 90% 이상)에서 SM이 개인에게 넘기는 단계. 보유가 있거나 SM 지분 변화가 마이너스이고, 다음 중 하나.
-          ⓐ 최근 20일 SM 지분 <b>감소</b> · 개인 지분 <b>증가</b> · 최근 5일 평균 거래량이 직전 20일 평균 <b>이상</b>. ⓑ <b>순유출</b>: 최근 120일 SM 지분 변화 <b>-1.0%p 이하</b>(60일 선택 시 -0.5%p · 40일 -0.35%p · 20일 -0.2%p)이면서 개인 지분 <b>증가</b> — 보유 추정이 없어도 적용(수집이 2025-09부터라 그 이전 보유분을 판 경우 포함).</td></tr>
-        <tr><th style="color:var(--down)">④분산(이탈)</th><td>고점권이 <b>아닌데</b>(주가가 내려왔는데) 계속 넘기는 단계. 위 순유출 조건, 또는 최근 20일 SM 지분 <b>감소</b> 이면서 (보유가 고점의 <b>절반 이하</b>로 줄었음(고점 0.5% 이상일 때) 또는 현재가가 SM 평단 <b>아래</b>).
-          주가가 고점권이면 ③분산(전가)이 우선합니다.</td></tr>
-        <tr><th>중립</th><td>위 조건에 모두 해당하지 않을 때, 또는 매집 중 지분 변화가 0 이하로 떨어졌을 때, 보유가 0일 때.</td></tr>
-        <tr><th>전환 규칙</th><td>새 국면 조건이 <b>3거래일 연속</b> 충족돼야 바뀝니다(하루짜리 흔들림 제외). 예외: B1 신호는 즉시 ②매집(상승).</td></tr>
-      </tbody></table>
-      <div class="note"><b>신호(B1·S2 등)</b> — 국면과 별개로, 특정한 날에 뜨는 매수·매도 표시입니다. 종목 목록의 "신호" 칸과 차트의 ▲▼에 같은 코드가 쓰입니다.</div>
-      <div id="smSigTblHost"></div>
-      <div class="note">참고: 백테스트(20일 초과수익)에서 분산 진입(S1)은 이후에도 더 오르는 경향이 있어 매도 근거가 아니라 참고 표시입니다. 기준값은 <code>sm_core.py</code>와 화면 계산(<code>smSeries</code>)이 같습니다.</div>
-    </details>
-  </div>
-  <div class="card"><h3>종목 목록 <span class="r">★ 내 종목은 각 목록 맨 위 고정 · ▸ = 가격·평단·국면 미리보기</span></h3>
-    <div class="qf seg" id="smTabs" style="margin-bottom:8px">
-      <button class="fchip" data-v="buy" aria-pressed="true">매수 후보</button>
-      <button class="fchip" data-v="sell">매도 경고</button>
-      <button class="fchip" data-v="acc">매집 진행</button>
-      <button class="fchip" data-v="fav">★ 내 종목</button>
-    </div>
-    <div class="note" id="smNote" style="margin:0 0 8px"></div>
-    <div class="tw tw-scroll"><table><thead><tr><th class="l"></th><th class="l">#</th><th class="l">종목</th><th class="l">단계 ①②③④</th><th class="l">신호</th>
-      <th title="최근 120거래일 SM 순매수 주식수 합 ÷ 상장주식수">SM 120일 지분</th><th title="데이터 시작 이후 SM 순매수 누적(0 이하로 내려가면 초기화) ÷ 상장주식수">SM 추정 보유</th>
-      <th title="현재가 ÷ SM 평균 매입단가 − 1">평단 괴리</th><th title="최근 20일 SM 순매도 물량 중 같은 날 개인이 순매수한 비율">개인 이전율</th>
-      <th>20일 매수일</th><th>120일 수익률</th><th>점수</th><th class="opt">거래대금(억)</th></tr></thead>
-      <tbody id="smBody"><tr><td colspan="13" class="load sk"></td></tr></tbody></table></div>
-    <div class="note"><b>신호</b> — <span class="smsig b">B1</span> 매집 20일 이상 뒤 거래량 1.5배 돌파 · <span class="smsig s">S2</span> 평단 아래 2일 · <span class="smsig s">S4</span> 평단 +30%↑에서 거래량 급증·윗꼬리.
-      <span class="smsig r">B2</span> 평단 눌림 · <span class="smsig r">S1</span> 분산 진입 · <span class="smsig r">S3</span> 보유 절반 청산은 1차 백테스트(2025-09~2026-10, 309종목)에서 효과가 없어 <b>참고</b>로만 표시합니다.
-      장 마감 후 수급이 확정된 뒤 계산하므로 신호는 다음 날 시가 기준입니다. 시장 레짐이 "위험"이어도 신호를 그대로 보여줍니다.</div>
-  </div>
-</section>
-
 <!-- ═══════════ 사모 추종 ═══════════ -->
 <section id="v-pe" class="hide">
   <div class="card" style="margin-top:16px"><h3>사모 추종 — 사모 비중 TOP 20 일별 수급 <span class="r" id="peRng">불러오는 중…</span></h3>
@@ -2006,7 +1949,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
             <option value="p20">종가 &gt; 20일선</option><option value="p60">종가 &gt; 60일선</option><option value="p120">종가 &gt; 120일선</option></optgroup>
           <optgroup label="정배열">
             <option value="a5">정배열 전체 (종가&gt;5&gt;20&gt;60&gt;120)</option><option value="a20">정배열 20일 이상 (종가&gt;20&gt;60&gt;120)</option><option value="a60">정배열 60일 이상 (종가&gt;60&gt;120)</option></optgroup></select></div>
-      <div class="field"><label>스마트머니 국면<span class="pop"><b>스마트머니 탭과 같은 국면 기준</b>
+      <div class="field"><label>스마트머니 국면<span class="pop"><b>매일 계산한 스마트머니 국면(외국인+투신+사모+연기금, 120일 판정)</b>
         <p>ETF는 국면이 계산되지 않아 중립으로 취급됩니다. 매집 전체 = ①매집(보합)+②매집(상승), 분산 전체 = ③분산(전가)+④분산(이탈).</p></span></label>
         <select id="fPh"><option value="">전체</option>
           <optgroup label="큰 구분"><option value="ACC,MARKUP">매집 전체</option><option value="DIST,DOWN">분산 전체</option></optgroup>
@@ -2727,7 +2670,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
         <optgroup label="정배열">
           <option value="a5">정배열 전체 (종가&gt;5&gt;20&gt;60&gt;120)</option><option value="a20">정배열 20일 이상 (종가&gt;20&gt;60&gt;120)</option><option value="a60">정배열 60일 이상 (종가&gt;60&gt;120)</option></optgroup>
       </select>
-      <select id="dPh" class="df" title="스마트머니 국면으로 종목 목록 좁히기 (스마트머니 탭과 같은 기준·같은 업데이트 날짜)">
+      <select id="dPh" class="df" title="스마트머니 국면(매일 계산, 120일 판정)으로 종목 목록 좁히기">
         <option value="">국면</option>
         <optgroup label="큰 구분"><option value="ACC,MARKUP">매집 전체</option><option value="DIST,DOWN">분산 전체</option></optgroup>
         <optgroup label="세부"><option value="ACC">①매집(보합)</option><option value="MARKUP">②매집(상승)</option><option value="DIST">③분산(전가)</option><option value="DOWN">④분산(이탈)</option><option value="NEUTRAL">중립</option></optgroup>
@@ -2850,7 +2793,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <div><div class="faint" style="font-size:11px;margin-bottom:4px"><b>매집/분산</b> — 구간 시작 대비 누적 순매수 주식수 ÷ 상장주식수(%) · 두 선이 벌어지면 매집, 좁혀지면 분산 · 회색 = 종가(최고·최저·종가 가격 표시) · 주황 점선 = 2026-08 이후 박스권 상·하단</div><div class="chart" id="dSmFlow"></div>
         <div class="legend" style="margin:6px 0 0"><span><i style="background:var(--good)"></i>스마트머니(외국인+투신+사모+연기금)</span><span><i style="background:var(--down)"></i>개인</span><span><i style="background:var(--axis)"></i>종가</span><span><i class="bx" style="border:1.5px dashed var(--warn)"></i>박스권(2026-08~) 상·하단</span></div></div>
     </div>
-    <div class="note">위 기간 입력을 따릅니다. 주체·판정 구간을 바꾸면 이 카드만 다시 계산합니다(스마트머니 탭 목록은 기본값 외국인+투신+사모+연기금·120일 고정).
+    <div class="note">위 기간 입력을 따릅니다. 주체·판정 구간을 바꾸면 이 카드만 다시 계산합니다(종목상세·종목 후보의 국면 필터는 기본값 외국인+투신+사모+연기금·120일 고정).
       보유·평단은 순매수 금액 ÷ 당일 평균가로 추정한 수량 기준이라 실제 보유와 차이가 있을 수 있습니다.</div>
   </div>
 
@@ -6275,8 +6218,8 @@ function go(v,detailCode){
    $$("#tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.v===sel));
    if(typeof navCount==="function")navCount(sel);}
   if(typeof navSync==="function")navSync();
-  ["proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","ai","journal","sw","live","lall","pushlog","fw","semi","trade","trend","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","ldr","f13","divinv","lt","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
-  wideSet(v==="scr"||v==="trend"||v==="allinfo"||v==="wtrec"||v==="dart"||v==="today"||v==="fav"||v==="sm"||v==="pe"||v==="acc"||(v==="trade"&&(TRD.pane==="plan"||TRD_ORDER_P.includes(TRD.pane))));setPageW();setTimeout(setPageW,400);   // 폭 넓은 표 화면에서만 가로 숨김 해제
+  ["proc","gm","today","pe","acc","scr","fav","pair","sector","detail","ai","journal","sw","live","lall","pushlog","fw","semi","trade","trend","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","ldr","f13","divinv","lt","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
+  wideSet(v==="scr"||v==="trend"||v==="allinfo"||v==="wtrec"||v==="dart"||v==="today"||v==="fav"||v==="pe"||v==="acc"||(v==="trade"&&(TRD.pane==="plan"||TRD_ORDER_P.includes(TRD.pane))));setPageW();setTimeout(setPageW,400);   // 폭 넓은 표 화면에서만 가로 숨김 해제
   scrollTo(0,0);
   // 2026-09-19: 다른 메뉴에서 종목명을 클릭하면 예전엔 go("detail") 안에서
   // "아직 종목상세를 한 번도 안 봤으면(S.chart.code 없음) 디폴트 SK하이닉스를
@@ -6321,7 +6264,6 @@ function go(v,detailCode){
   if(v==="proc")procEnter();
   if(v==="gm"&&!S.gmEntered){S.gmEntered=true;loadGlobal().catch(e=>{console.error(e);S.gmEntered=false;});}
   if(v==="fav")wlPull().finally(()=>{loadFav();wlPush();});
-  if(v==="sm"){if(!S.smLoaded){S.smLoaded=true;loadSm().catch(e=>{console.error(e);S.smLoaded=false;$("#smMap").innerHTML='<div class="load">불러오기 실패 — Actions의 Post Compute를 한 번 실행했는지 확인</div>';});}else renderSm();}
   renderAsOf();
   if(!_hashNav)setHash(v==="etf"?"etf":vOrig,v==="detail"?S.chart.code:v==="etf"?(detailCode||S.etf.code):v==="ovs"?encodeURIComponent(detailCode||S.ovs.code||"NVDA"):null);
   if(v==="journal")jrOpen();
@@ -11564,7 +11506,7 @@ async function loadDetailPh(){
   S.dPhMap=m;S.dPhAsOf=asof;
   S.codes.forEach(c=>{const p=m[c.code]||"NEUTRAL";cnt[p]=(cnt[p]||0)+1;});
   const sel=$("#dPh"),n=(...ks)=>ks.reduce((t,k)=>t+(cnt[k]||0),0);
-  sel.title=`스마트머니 국면 필터 — ${asof||"–"} 기준(스마트머니 탭과 같은 계산)`;
+  sel.title=`스마트머니 국면 필터 — ${asof||"–"} 기준(외국인+투신+사모+연기금, 120일 판정)`;
   [["","국면",S.codes.length],["ACC,MARKUP","매집 전체",n("ACC","MARKUP")],["DIST,DOWN","분산 전체",n("DIST","DOWN")],
    ["ACC","①매집(보합)",n("ACC")],["MARKUP","②매집(상승)",n("MARKUP")],["DIST","③분산(전가)",n("DIST")],["DOWN","④분산(이탈)",n("DOWN")],["NEUTRAL","중립",n("NEUTRAL")]]
    .forEach(([v,l,c])=>{const o=[...sel.options].find(x=>x.value===v);if(o)o.textContent=`${l} (${c})`;});
@@ -11870,10 +11812,6 @@ function smStageHtml(phase){
   return `<span class="smstage" title="${SM_PH_KR[phase]||""}">`+SM_ORDER.map((p,i)=>
     `<i class="${i+1===k?"on":i+1<k?"past":""}" style="--c:${SM_PH_C[p]}"></i>`).join("")+`</span>`;
 }
-function smPhaseSub(p,days,changed,prev){
-  if(changed)return `<span style="color:${SM_PH_C[p]};font-weight:650">오늘 ${SM_PH_KR[prev]||"중립"}→${SM_PH_KR[p]}</span>`;
-  return `<span class="faint">${SM_PH_KR[p]} ${days}일째</span>`;
-}
 /* ── 신호(B1·S2…) 설명: 범례·상세 설명·목록 안내가 같은 문구를 쓰도록 한 곳에 ── */
 const SM_SIG_INFO=[
   ["B1","매집 돌파","▲ 매수","①매집(보합)이 <b>20일 이상</b> 이어진 뒤, 종가가 직전 20일 고가를 <b>돌파</b>하고 그날 SM이 순매수 · 거래량이 20일 평균의 <b>1.5배 이상</b>. 조용히 모으던 물량이 가격으로 드러나는 날이라 즉시 ②매집(상승)으로 전환.","백테스트 20일 초과수익 <b>+2.6%</b> (검증 구간 +5.8%)"],
@@ -11956,122 +11894,6 @@ function smPriceChart(host,ser,opt={}){
     tip.style.left=Math.min(hx+12,host.clientWidth-180)+"px";tip.style.top="8px";
   };
   svg.onmouseleave=()=>{tip.style.display="none";cx.setAttribute("visibility","hidden");};
-}
-
-/* ══ 스마트머니 탭 ══════════════════════════════════════════════════ */
-S.smTab=S.smTab||"buy"; S.smPhase=null;
-async function loadSm(){
-  if(!S.smRows){
-    const all=[];
-    for(let off=0;off<10000;off+=1000){
-      const part=await q("smart_money_state",`select=*&order=code.asc&limit=1000&offset=${off}`);
-      all.push(...part);if(part.length<1000)break;
-    }
-    S.smRows=all;
-  }
-  renderSm();
-}
-/* 표 머리글 클릭 정렬: 열 번호 → 정렬 키 (# 열은 기본 순서로 되돌리기) */
-const SM_COLKEY={2:"name",3:"phase",4:"sig",5:"d_w",6:"hold_pct",7:"gap",8:"transfer20",9:"buy_days20",10:"ret_w",11:"score",12:"trade_amount"};
-function smHeadMark(){
-  $$("#v-sm thead th").forEach((th,i)=>{
-    if(!th.dataset.smInit&&(SM_COLKEY[i]||i===1)){
-      th.dataset.smInit="1";th.style.cursor="pointer";th.style.userSelect="none";
-      th.addEventListener("click",()=>{
-        if(i===1){S.smSort=null;}
-        else{const k=SM_COLKEY[i];S.smSort=(S.smSort&&S.smSort.k===k)?{k,dir:S.smSort.dir==="desc"?"asc":"desc"}:{k,dir:k==="name"?"asc":"desc"};}
-        renderSm();
-      });
-    }
-    const k=SM_COLKEY[i];th.querySelector(".smar")?.remove();if(k){th.classList.add("sortable");th.classList.toggle("active",!!(S.smSort&&S.smSort.k===k));}
-    if(k&&S.smSort&&S.smSort.k===k)th.insertAdjacentHTML("beforeend",`<span class="smar"> ${S.smSort.dir==="desc"?"▼":"▲"}</span>`);
-  });
-}
-function renderSm(){
-  {const h=$("#smSigTblHost"); if(h&&!h._ok){h._ok=1; h.innerHTML=SM_SIG_TABLE;}}
-  const rows=S.smRows||[];
-  if(!rows.length){$("#smMap").innerHTML='<div class="load">아직 계산 결과가 없습니다 — Actions의 "Post Compute"(parts=smartmoney 또는 all)를 한 번 실행하세요.</div>';$("#smBody").innerHTML="";return;}
-  $("#smAsOf").textContent=`${rows[0].as_of} 기준 · ${N(rows.length)}종목 · SM = 외국인+투신+사모+연기금 · 판정 120일`;
-  const cnt={},chg={};["ACC","MARKUP","DIST","DOWN","NEUTRAL"].forEach(p=>{cnt[p]=0;chg[p]=0;});
-  rows.forEach(r=>{cnt[r.phase]=(cnt[r.phase]||0)+1;if(r.changed_today)chg[r.phase]=(chg[r.phase]||0)+1;});
-  $("#smMap").innerHTML=["ACC","MARKUP","DIST","DOWN","NEUTRAL"].map(p=>
-    `<button class="smseg" data-p="${p}" aria-pressed="${S.smPhase===p}" style="--c:${SM_PH_C[p]};--w:${Math.max(1,cnt[p])}">
-      <b>${SM_PH_KR[p]}</b><span>${N(cnt[p])}개${p!=="NEUTRAL"?` · 오늘 +${chg[p]}`:""}</span></button>`).join("");
-  $$("#smMap .smseg").forEach(b=>b.onclick=()=>{S.smPhase=S.smPhase===b.dataset.p?null:b.dataset.p;S.smSort=null;renderSm();});
-  $$("#smTabs .fchip").forEach(b=>{b.setAttribute("aria-pressed",!S.smPhase&&b.dataset.v===S.smTab);
-    b.onclick=()=>{S.smTab=b.dataset.v;S.smPhase=null;S.smSort=null;renderSm();};});
-  const favs=new Set(favList());
-  let list,scoreK,note;
-  if(S.smPhase){
-    list=rows.filter(r=>r.phase===S.smPhase);
-    const desc=S.smPhase==="ACC"||S.smPhase==="MARKUP";
-    list.sort((a,b)=>desc?(+b.d_w)-(+a.d_w):(+a.d_20)-(+b.d_20));
-    scoreK=null;note=`<b>${SM_PH_KR[S.smPhase]}</b> 국면 종목 — ${desc?"SM 120일 지분 증가 큰 순":"SM 20일 순매도 큰 순"} (국면 칸을 다시 누르면 해제)`;
-  }else if(S.smTab==="buy"){
-    list=rows.filter(r=>r.buy_score!=null).sort((a,b)=>b.buy_score-a.buy_score);scoreK="buy_score";
-    note="최근 5거래일 안에 <b>B1 매집 돌파</b>가 나온 종목 — 점수 = 신호 신선도 40 + 매집 강도 30 + 지속성 15 + 평단 근접 15"+(list.length?"":" · 지금은 없음 — <b>매집 진행</b> 탭에서 돌파 전 종목을 보세요");
-  }else if(S.smTab==="sell"){
-    list=rows.filter(r=>r.sell_score!=null).sort((a,b)=>b.sell_score-a.sell_score);scoreK="sell_score";
-    note="최근 5거래일 안에 <b>S2 평단 이탈·S4 이익 실현</b>이 나온 종목 — 점수 = 신선도 40 + 분산 강도 30 + 개인 이전율 15 + 평단 괴리 15";
-  }else if(S.smTab==="acc"){
-    list=rows.filter(r=>r.phase==="ACC"||r.quiet).sort((a,b)=>(+b.d_w)-(+a.d_w));scoreK=null;
-    note="아직 신호 전인 <b>①매집(보합)</b> 국면 + 조용한 매집(가격은 120일간 안 올랐는데 SM이 모은 종목) — SM 120일 지분 증가 큰 순";
-  }else{
-    const rk=r=>(r.changed_today?0:1)*10+(r.sell_score!=null?1:r.buy_score!=null?2:3);
-    list=rows.filter(r=>favs.has(r.code)).sort((a,b)=>rk(a)-rk(b)||(+b.d_w)-(+a.d_w));scoreK=null;
-    note="★ 내 종목 — 오늘 국면이 바뀐 종목 → 매도 경고 → 매수 후보 순";
-  }
-  const sigOf=r=>S.smTab==="sell"&&!S.smPhase?[r.sell_sig,r.sell_sig_ago]:S.smTab==="buy"&&!S.smPhase?[r.buy_sig,r.buy_sig_ago]
-    :(r.buy_sig_ago!=null&&(r.sell_sig_ago==null||r.buy_sig_ago<=r.sell_sig_ago))?[r.buy_sig,r.buy_sig_ago]:[r.sell_sig,r.sell_sig_ago];
-  /* 2026-10-30: 헤더 클릭 정렬(내림차순↔오름차순). 값이 없는 종목은 항상 맨 아래, ★ 내 종목은 정렬 뒤에도 맨 위 고정 */
-  const SMV={name:r=>r.name||r.code,phase:r=>SM_PH_IDX[r.phase]??0,sig:r=>{const a=sigOf(r)[1];return a==null?null:1000-a;},
-    d_w:r=>r.d_w,hold_pct:r=>r.hold_pct,gap:r=>r.gap,transfer20:r=>r.transfer20,buy_days20:r=>r.buy_days20,ret_w:r=>r.ret_w,
-    score:r=>(scoreK?r[scoreK]:(r.buy_score??r.sell_score)),trade_amount:r=>r.trade_amount};
-  if(S.smSort&&SMV[S.smSort.k]){
-    const g=SMV[S.smSort.k],dir=S.smSort.dir==="asc"?1:-1,isStr=S.smSort.k==="name";
-    const has=r=>{const v=g(r);return v!=null&&v!==""&&(isStr||!isNaN(+v));};
-    list=[...list.filter(has).sort((a,b)=>isStr?dir*String(g(a)).localeCompare(String(g(b)),"ko"):dir*(+g(a)-+g(b))),...list.filter(r=>!has(r))];
-  }
-  if(!S.smPhase&&S.smTab!=="fav")list=[...list.filter(r=>favs.has(r.code)),...list.filter(r=>!favs.has(r.code))];
-  smHeadMark();
-  $("#smNote").innerHTML=note+(S.smSort?" · <span class=\"faint\">표 머리글 정렬 적용 중(# 를 누르면 기본 순서)</span>":"")+` · ${N(list.length)}종목`;
-  const shown=list.slice(0,200);
-  const f=(v,d)=>v==null?"–":pm(+v,d);
-  $("#smBody").innerHTML=shown.length?shown.map((r,i)=>{const [sg,ago]=sigOf(r);
-    const score=scoreK?r[scoreK]:(r.buy_score??r.sell_score);
-    return `<tr data-code="${r.code}">
-      <td class="l"><button class="smx" data-code="${r.code}" title="가격·평단·국면 미리보기">▸</button></td>
-      <td class="l rank">${i+1}</td>
-      <td class="l">${favStar(r.code)}<a class="lk nm" data-code="${r.code}">${r.name||r.code}</a><div class="faint" style="font-size:10px">${r.sector||""}</div></td>
-      <td class="l">${smStageHtml(r.phase)}<div style="font-size:10px">${smPhaseSub(r.phase,r.phase_days,r.changed_today,r.phase_prev)}</div></td>
-      <td class="l">${smSigHtml(sg,ago)}</td>
-      <td class="${sgn(+r.d_w)}">${f(r.d_w,2)}%p</td>
-      <td>${r.hold_pct==null?"–":N(+r.hold_pct,2)+"%"}</td>
-      <td class="${sgn(+r.gap)}">${r.gap==null?"–":pm(r.gap*100,1)+"%"}</td>
-      <td>${r.transfer20==null?"–":N(r.transfer20*100,0)+"%"}</td>
-      <td>${r.buy_days20??"–"}/20</td>
-      <td class="${sgn(+r.ret_w)}">${r.ret_w==null?"–":pm(r.ret_w*100,1)+"%"}</td>
-      <td><b>${score==null?"–":N(+score,0)}</b></td>
-      <td class="opt">${r.trade_amount==null?"–":N(r.trade_amount/EOK,0)}</td></tr>`;}).join("")
-    :'<tr><td colspan="13" class="load">해당 종목 없음</td></tr>';
-  $$("#smBody a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
-  $$("#smBody .smx").forEach(b=>b.onclick=()=>smToggle(b));
-}
-async function smToggle(btn){
-  const tr=btn.closest("tr"), nx=tr.nextElementSibling;
-  if(nx&&nx.classList.contains("smpv")){nx.remove();btn.textContent="▸";return;}
-  btn.textContent="▾";
-  const pv=document.createElement("tr");pv.className="smpv";
-  pv.innerHTML=`<td colspan="13" style="padding:6px 8px 12px"><div class="note" style="margin:0 0 4px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span>최근 250거래일</span>
-    <a class="lk" data-code="${tr.dataset.code}">종목상세 →</a></div><div class="chart"></div></td>`;
-  tr.after(pv);
-  pv.querySelector("a.lk").onclick=e=>go("detail",e.target.dataset.code);
-  const rows=await q("v_stock_chart",`select=trade_date,close,high,low,volume,trade_amount,market_cap,foreign_net,inst_net,individual_net,inv_trust_cum,pe_cum,pension_cum,fin_inv_cum,corp_other_cum&code=eq.${tr.dataset.code}&order=trade_date.asc`);
-  const ser=smSeries(smRowsFrom(rows),120);
-  smPriceChart(pv.querySelector(".chart"),ser.slice(-250),{h:260});
-  pv.querySelector(".chart").insertAdjacentHTML("afterend",`<div class="legend" style="margin:6px 0 0;flex-wrap:nowrap;white-space:nowrap"><span class="faint">배경</span>`
-    +SM_ORDER.map(p=>`<span><i class="bx" style="background:color-mix(in srgb,${SM_PH_C[p]} 30%,transparent);border:1px solid ${SM_PH_C[p]}"></i>${SM_PH_KR[p]}</span>`).join("")+`</div>`
-    +`<div class="legend" style="margin:2px 0 0"><span><i style="background:var(--ink)"></i>종가</span><span><i style="background:var(--s3)"></i>SM 평단(보라 점선)</span></div>`+SM_SIG_LEG);
 }
 
 /* ══ 종목상세 · 스마트머니 카드 ══ */
@@ -18963,7 +18785,7 @@ document.addEventListener("click",e=>{
   const tr=t.closest("tr.ltr");if(tr){LT.open=LT.open===tr.dataset.c?null:tr.dataset.c;ltRender();}
 });
 document.addEventListener("input",e=>{if(e.target.id==="ltQ"){LT.q=e.target.value;LT.open=null;ltRender();}});
-const VIEW_IDS=["lall","pushlog","review","semi","seclog","etfhub","etf","ovs","grk","ldr","f13","divinv","lt","trend","allinfo","wtrec","gapbet","wtgap","dart","proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","ai","journal","trade","trplan","trhold","trhist","trauto"];
+const VIEW_IDS=["lall","pushlog","review","semi","seclog","etfhub","etf","ovs","grk","ldr","f13","divinv","lt","trend","allinfo","wtrec","gapbet","wtgap","dart","proc","gm","today","pe","acc","scr","fav","pair","sector","detail","ai","journal","trade","trplan","trhold","trhist","trauto"];
 function setHash(v,code){
   const h="#"+(DESK_V.test(v)?v.replace("-","/"):v)+(code?"/"+code:"");   // 매매 화면: #paper/order · #real/auto
   if(location.hash!==h)history.pushState(null,"",h);

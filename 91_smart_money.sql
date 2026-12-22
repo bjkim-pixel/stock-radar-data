@@ -3,8 +3,8 @@
 -- ============================================================================
 -- 91_smart_money.py 가 매 거래일 Compute 후 전 종목을 다시 계산해 채웁니다(계산 로직: sm_core.py,
 -- 화면 종목상세 카드는 같은 로직을 브라우저에서 다시 계산 — web/index.html smSeries()).
---   smart_money_state  : 종목당 1행 — 오늘 국면·지속일·평단·점수 (스마트머니 탭 목록용)
---   smart_money_signal : 신호 발생 이력 (B1 매집 돌파 · B2 평단 눌림 · S1 분산 개시 · S2 평단 이탈 · S3 보유 소진 · S4 이익 실현)
+--   smart_money_state  : 종목당 1행 — 오늘 국면·지속일·평단·점수 (종목상세·종목 후보 국면 필터, AI 브리핑용)
+--   (smart_money_signal 신호 이력 표는 2026-12-22 삭제 — 읽는 곳이 없었음. 백업: 주간 백업 수동 실행 only=smart_money_signal)
 -- 추가 수집 없음 — daily_flow(외국인·투신·사모·연기금·개인)와 daily_price만 사용.
 -- ============================================================================
 
@@ -38,21 +38,11 @@ create table if not exists smart_money_state (
   updated_at      timestamptz default now()
 );
 
-create table if not exists smart_money_signal (
-  code        text not null,
-  trade_date  date not null,
-  signal      text not null,
-  close       bigint,
-  phase       text,
-  primary key (code, trade_date, signal)
-);
-create index if not exists idx_sm_signal_date on smart_money_signal (trade_date desc);
-
 -- RLS: 읽기만 공개 (78번 원칙)
 do $$
 declare t text;
 begin
-  foreach t in array array['smart_money_state','smart_money_signal'] loop
+  foreach t in array array['smart_money_state'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "public read" on public.%I', t);
     execute format('create policy "public read" on public.%I for select using (true)', t);
