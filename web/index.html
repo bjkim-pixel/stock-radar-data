@@ -1305,6 +1305,8 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 .trd-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .trd-hsort .chip.on{border-color:var(--ink);background:var(--surface-3)}
 .trd-sum>div{background:var(--surface-2);border-radius:8px;padding:8px 10px}.trd-sum .k{font-size:11px;color:var(--ink-3)}.trd-sum .v{font-size:16px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+#v-trade .trd-scroll th{position:static}   /* 2026-12-22: 가로로 미는 표 안에서 머리글이 첫 줄을 덮던 오류 수정 */
+@media(max-width:700px){.trd-band{flex-wrap:wrap}.trd-band>#trdBandTx{flex:1 1 100%}.trd-kill,.trd-band .chip{white-space:nowrap;flex:none}}   /* 휴대폰: 긴급 정지 버튼이 세로로 찌그러지던 오류 수정 */
 .trd-tb{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}.trd-tb th{font-size:11px;color:var(--ink-3);font-weight:650;text-align:right;padding:5px 6px;border-bottom:1px solid var(--border)}
 .trd-cdt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 .trd-cdt th{font-size:11px;color:var(--ink-3);font-weight:650;text-align:right;padding:8px 8px;border-bottom:1px solid var(--border);background:var(--surface-2);white-space:nowrap}
