@@ -1827,7 +1827,7 @@ const _liveBusy = new Map();
 function refreshLiveTop(min, side = 'up') {
   const key = side === 'down' ? min + 'd' : min;
   if (_liveBusy.has(key)) return _liveBusy.get(key);
-  const pr = _kisPrio.run(min ? 1 : 2, async () => {   // 시총 기준(1조↑ 등) 풀은 자동매매가 쓰므로 우선순위 1, 순위 목록은 화면 전용(2)
+  const pr = _kisPrio.run(min > 1 ? 1 : 2, async () => {   // 시총 기준(1조↑ 등) 풀은 자동매매가 쓰므로 우선순위 1, 순위 목록은 화면 전용(2)
     const shares = c => listedSharesMap.get(c) || 0;
     try {
       let rows;
@@ -1853,8 +1853,8 @@ function refreshLiveTop(min, side = 'up') {
         rows = upAll.slice(0, 40); allUp = upAll;     // 화면에서 이평선 등 조건을 걸면 상위 40위 밖 종목도 봐야 해서 전체도 보관
         loseRows = dnAll.slice(0, 40); allDn = dnAll;
       }
-      const fin = arr => { let x = arr.filter(r => r.code && !isPreferred(r.code, r.name)).map((r, i) => ({ ...r, rank: i + 1, shares: shares(r.code), cap: shares(r.code) * r.price }));
-        if (min) x = x.filter(r => !r.cap || r.cap >= min * 1e8);   // 실시간 가격으로 다시 계산한 시총이 기준 아래로 내려간 종목 제외
+      const fin = arr => { let x = arr.filter(r => r.code && (min === 1 || !isPreferred(r.code, r.name))).map((r, i) => ({ ...r, rank: i + 1, shares: shares(r.code), cap: shares(r.code) * r.price }));
+        if (min > 1) x = x.filter(r => !r.cap || r.cap >= min * 1e8);   // 실시간 가격으로 다시 계산한 시총이 기준 아래로 내려간 종목 제외
         return x; };
       const put = (k, arr, all) => _liveTop.set(k, { at: Date.now(), err: arr.length ? null : '순위 응답 없음', rows: arr, all: all || arr });
       if (loseRows) { put(min, fin(rows), fin(allUp)); put(min + 'd', fin(loseRows), fin(allDn)); }   // 시총 필터(유니버스 방식)는 한 번 조회로 상승·하락 둘 다 채움
@@ -2117,13 +2117,13 @@ function handleLiveTop(req, res) {
   accessCors(req, res, 'GET, OPTIONS');
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return true; }
   const m = Number(new URLSearchParams((req.url.split('?')[1]) || '').get('min')) || 0;
-  const min = [10000, 40000, 100000].includes(m) ? m : 0;
+  const min = [1, 10000, 40000, 100000].includes(m) ? m : 0;   // 1 = 추적 종목 전체(주도주 상황판)
   const side = new URLSearchParams((req.url.split('?')[1]) || '').get('side') === 'down' ? 'down' : 'up';
   const ckey = side === 'down' ? min + 'd' : min;
   const wantAll = new URLSearchParams((req.url.split('?')[1]) || '').get('all') === '1';   // 조건 필터용: 상위 40위 밖 종목까지 전체(1조↑ 방식일 때만)
   const send = () => { const c = _liveTop.get(ckey) || { at: 0, rows: [], err: '없음' }; res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: !c.err, ts: c.at, err: c.err, min, side, rows: wantAll && c.all ? c.all : c.rows })); };
   const c = _liveTop.get(ckey);
-  if (c && Date.now() - c.at < 8000) { send(); return true; }
+  if (c && Date.now() - c.at < (min === 1 ? 50e3 : 8000)) { send(); return true; }   // 전체(454종목 = 16회 호출)는 1분에 한 번만
   refreshLiveTop(min, side).then(send).catch(e => { res.writeHead(500, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: e.message })); });
   return true;
 }
