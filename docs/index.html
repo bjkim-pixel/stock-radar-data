@@ -2124,7 +2124,7 @@ th{background:color-mix(in srgb,var(--pt) 11%,var(--surface));color:var(--pt-ink
     <div class="note">공통매수는 외국인·금융투자·투신·연기금·사모·개인·기타법인 등 서로 독립적인 7개 주체 중 오늘 동시에 순매수 중인 주체 수입니다.</div>
   </div>
 
-  <div class="card" id="flowRankCard" style="margin-top:12px"><h3>종목별 수급 랭킹 · 주체별 시가총액 대비 수급 비중 <span class="r">순매수 거래대금 ÷ 시총 · 기간 누적 · 주체별 매수·매도 Top 10 · 조건은 종목 후보와 별개로 이 화면에서만 적용</span></h3>
+  <div class="card" id="flowRankCard" style="margin-top:12px"><h3>종목별 수급 랭킹 · 주체별 시가총액 대비 수급 비중 <span class="r">순매수 거래대금 ÷ 시총 · 기간 누적 · 주체별 매수·매도 Top 20 · 조건은 종목 후보와 별개로 이 화면에서만 적용</span></h3>
     <div class="qf-group"><div class="qf-lb">기간</div><div class="qf seg" id="flowPeriodSel">
       <button class="fchip" data-v="6m">6개월</button>
       <button class="fchip" data-v="3m">3개월</button>
@@ -2828,7 +2828,7 @@ th{background:color-mix(in srgb,var(--pt) 11%,var(--surface));color:var(--pt-ink
     <div class="qf-group"><button type="button" class="btn" id="tdWgGo" style="padding:4px 18px">조회</button></div>
     <div class="tw scrlike" id="tdWgWrap" style="margin-top:10px"><table><thead></thead><tbody id="tdWgBody"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
     <div id="tdWgCards" class="trcards hide" style="margin-top:10px"></div>
-    <div class="note">한 종목이 위에서 아래로 <b>날짜순</b>(과거 → 최근)으로 이어집니다. <b>주식무게수</b> = 무게/주식수(등락률 × 거래량 ÷ 상장주식수)가 그 종목 전체 이력(2025-09~)에서 가장 컸던 날(1위)·두 번째로 컸던 날(2위) 중 선택 기간 안에 있는 날(종목 차트의 ①·② 표시와 같은 기준, 주식무게수 종목 페이지와 같은 규칙), <b>종가베팅(시가갭)</b> = 전 거래일 종가 대비 다음 거래일 시가가 기준 이상 오른 날 중 선택 기간 안에서 1위·2위인 날입니다. <b>첫 신호 후</b> = 그 종목의 첫 신호일로부터 며칠 뒤인지(달력일). 두 신호가 모두 있는 종목(<b>두 신호 겹침</b>)을 먼저 보여줍니다. 어떤 신호가 먼저 나오고 며칠 뒤 다른 신호가 따라오는지 비교해 보세요. 차트 카드 보기는 종목 추세 카드 아래 한 줄에 같은 흐름을 적습니다. 투자 권유가 아니며 참고용입니다.</div>
+    <div class="note">한 종목이 위에서 아래로 <b>날짜순</b>(과거 → 최근)으로 이어집니다. <b>주식무게수</b> = 무게/주식수(등락률 × 거래량 ÷ 상장주식수)가 그 종목 전체 이력(2025-09~)에서 가장 컸던 날(1위)·두 번째로 컸던 날(2위) 중 선택 기간 안에 있는 날(종목 차트의 ①·② 표시와 같은 기준, 주식무게수 종목 페이지와 같은 규칙), <b>종가베팅(시가갭)</b> = 전 거래일 종가 대비 다음 거래일 시가가 기준 이상 오른 날 중 선택 기간 안에서 1위·2위인 날입니다. <b>첫 신호 후</b> = 그 종목의 첫 신호일로부터 며칠 뒤인지(달력일). 두 신호가 모두 있는 종목(<b>두 신호 겹침</b>)을 먼저 보여줍니다. 어떤 신호가 먼저 나오고 며칠 뒤 다른 신호가 따라오는지 비교해 보세요. <b>외국인·기관·개인</b>은 신호일 하루 순매수(억원), <b>5일 뒤·10일 뒤</b>는 신호일 종가에서 5·10거래일 뒤 종가까지의 수익률이며 아직 날짜가 안 지났으면 –로 표시합니다. 차트 카드 보기는 종목 추세 카드 아래 한 줄에 같은 흐름을 적습니다. 투자 권유가 아니며 참고용입니다.</div>
   </div>
   <div class="card hide" id="tdPsCard" style="margin-top:12px"><h3>준비 신호 기록 <span class="r" id="tdPsSub"></span></h3>
     <div class="qf-group"><div class="qf-lb">신호일</div><div class="qf seg" id="tdPsPer"><button class="fchip" data-v="7">1주</button><button class="fchip" data-v="31" aria-pressed="true">1개월</button><button class="fchip" data-v="92">3개월</button></div></div>
@@ -8964,7 +8964,7 @@ function flowHot(bySubj){
     l.filter(r=>r.v<0).sort((a,b)=>a[k]-b[k]).slice(0,FLOW_HOT_N).forEach(r=>(H.sell[r.code]=H.sell[r.code]||[]).push(FLOW_SUBJ[sj]));});
   return H;
 }
-const FLOW_RANK_N=10; // Top N
+const FLOW_RANK_N=20; // Top N
 function flowSubjTableHTML(rows,label,tid,side){
   const hot=(S.flowHotMap||{})[side]||{},nm=r=>{const h=hot[r.code],c=scrNameCell(r,1);
     return h&&h.length>1?c.replace('<td class="l">',`<td class="l fh-${side}${h.length>2?" fh3":""}" title="${side==="buy"?"함께 산 곳":"함께 판 곳"}: ${h.join(" · ")}">`):c;};
@@ -9521,7 +9521,7 @@ function wgInit(){
     const ps=b.dataset.v==="ps";$("#tdWgCard").classList.toggle("hide",ps);$("#wsCard").classList.toggle("hide",ps);$("#tdPsCard").classList.toggle("hide",!ps);$("#snWg").classList.toggle("hide",ps||!S._snWgOn);if(ps)psInit();});
   [["tdWgPer","per"],["tdWgMin","min"],["tdWgRk","rk"],["tdWgSig","sig"],["tdWgMa","ma"],["tdWgView","view"]].forEach(([id,k])=>$("#"+id).querySelectorAll(".fchip").forEach(b=>b.onclick=()=>{
     $$("#"+id+" .fchip").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));S.wg[k]=b.dataset.v;}));
-  $("#tdWgBody").closest("table").querySelector("thead").innerHTML=scrThead('<th>구분</th><th title="종가와 5·20·60·120일 이동평균선의 순서, 아래 작은 글씨는 20·60·120일선보다 몇 % 위(+)·아래(−)인지">이동평균선</th><th>신호</th><th>발생일</th><th>첫 신호 후</th><th>핵심 값</th><th>전일종가→시가</th><th>그날 등락</th><th>시가→종가</th><th>거래대금(억)</th>',null,1);
+  $("#tdWgBody").closest("table").querySelector("thead").innerHTML=scrThead('<th>구분</th><th title="종가와 5·20·60·120일 이동평균선의 순서, 아래 작은 글씨는 20·60·120일선보다 몇 % 위(+)·아래(−)인지">이동평균선</th><th>신호</th><th>발생일</th><th>첫 신호 후</th><th>핵심 값</th><th>전일종가→시가</th><th>그날 등락</th><th>시가→종가</th><th>거래대금(억)</th><th title="신호일 하루 외국인 순매수">외국인(억)</th><th title="신호일 하루 기관 순매수">기관(억)</th><th title="신호일 하루 개인 순매수">개인(억)</th><th title="신호일 종가 → 5거래일 뒤 종가">5일 뒤</th><th title="신호일 종가 → 10거래일 뒤 종가">10일 뒤</th>',null,1);
   $("#tdWgGo").onclick=wgRender;$("#tdWgBody").innerHTML=REC_HINT;
   S._wgRawP=loadFlowRawData().then(raw=>{const by={};raw.forEach(r=>by[r.code]=r);return S._wgRaw=by;});
   S._wgRawP.catch(e=>{console.error("무게수·종가베팅 종합",e);S._wgRawP=null;});
@@ -9534,10 +9534,23 @@ async function wgRender(){
     if(!S._wgRawP)S._wgRawP=loadFlowRawData().then(raw=>{const by={};raw.forEach(r=>by[r.code]=r);return S._wgRaw=by;});
     [w,g]=await Promise.all([recFetch("record_wt_top","",T.per),gbFetch(T.per,T.min),S._wgRawP,loadDetailMa().catch(e=>console.error("이평선",e))]);
     if(my!==S._wgGen)return;
-    wgBuild(T,w,g);
+    await wgBuild(T,w,g,my);
   }catch(e){console.error("무게수·종가베팅 종합",e);$("#tdWgBody").innerHTML=`<tr><td colspan="30" class="load">불러오지 못했습니다 — ${escH(String(e.message||e))}</td></tr>`;}
 }
-function wgBuild(T,w,g){
+/* 신호일 수급(외·기·개)과 그 뒤 5·10거래일 수익(신호일 종가 기준) — 각 신호에 e.net·e.r5·e.r10 을 붙임. 아직 날짜가 안 지났으면 비움 */
+async function wgExtra(rows){
+  if(!rows.length)return;
+  const codes=rows.map(x=>x.code).join(","),from=rows.reduce((p,x)=>x.ev[0].d<p?x.ev[0].d:p,"9999");
+  const f=`code=in.(${codes})&trade_date=gte.${from}&trade_date=lte.${S.date||"9999"}&order=trade_date.asc,code.asc`;
+  const [px,fl]=await Promise.all([semiAll("daily_price",`select=code,trade_date,close&close=gt.0&${f}`),semiAll("daily_flow",`select=code,trade_date,foreign_net,inst_net,individual_net&${f}`)]);
+  const P={},F={};
+  px.forEach(r=>(P[r.code]=P[r.code]||[]).push(r));
+  fl.forEach(r=>F[r.code+"|"+r.trade_date]=r);
+  rows.forEach(x=>{const l=P[x.code]||[],ix={};l.forEach((r,i)=>ix[r.trade_date]=i);
+    x.ev.forEach(e=>{e.net=F[x.code+"|"+e.d]||null;const i=ix[e.d],aft=n=>i!=null&&l[i+n]?(+l[i+n].close/+l[i].close-1)*100:null;e.r5=aft(5);e.r10=aft(10);});});
+}
+const wgEok=v=>v==null||v===""?null:+v/EOK;
+async function wgBuild(T,w,g,my){
   const raw=S._wgRaw,by={};
   const ent=c=>by[c]||(by[c]={code:c,r:raw[c],ev:[]});
   const WN="주식무게수",GN="종가베팅(시가갭)";
@@ -9555,6 +9568,8 @@ function wgBuild(T,w,g){
   rows=rows.filter(x=>T.sig==="any"||(T.sig==="wt"&&x.hw&&!x.hg)||(T.sig==="gap"&&x.hg&&!x.hw)||(T.sig==="both"&&x.hw&&x.hg));
   if(T.ma)rows=rows.filter(x=>{const m=(S.dMaMap||{})[x.code];return m&&MA_COND[T.ma](m);});
   rows.sort((a,b)=>((b.hw&&b.hg)-(a.hw&&a.hg))||(b.last>a.last?1:b.last<a.last?-1:0)).splice(60);
+  await wgExtra(rows).catch(e=>console.error("신호일 수급·수익",e));
+  if(my!==S._wgGen)return;
   $("#tdWgSub").textContent=`${recStart(T.per).slice(5)} ~ ${(S.date||"").slice(5)} · 갭 ${T.min}%↑ · ${rows.length}종목 · 두 신호 겹침 ${rows.filter(x=>x.hw&&x.hg).length}`+(T.ma?` · ${MU_NM[T.ma]}`:"")+(S.dMaDate&&S.dMaDate!==S.date?` · 이평선 ${S.dMaDate.slice(5)} 기준`:"");
   const kind=x=>x.hw&&x.hg?"두 신호 겹침":x.hw?`${WN}만`:`${GN}만`;
   const CIR="①②③④⑤⑥⑦⑧⑨⑩",COLW="#f26a00",COLG="#7b3fe4";
@@ -9566,7 +9581,10 @@ function wgBuild(T,w,g){
     const det=e.t==="W"
       ?`무게/주식수 <b class="up">${e.val.replace("무게 ","")}</b>(등락률 × 거래량 ÷ 상장주식수 · 이 종목 2025-09 이후 전체 기간 ${e.rk}번째로 큰 날 — 종목 차트의 ①②와 같은 기준) · 그날 등락 <span class="${sgn(e.chg)}">${pm(e.chg,1)}%</span>${e.amt!=null?` · 거래대금 ${N(e.amt,0)}억`:""}`
       :`전일 종가 ${N(e.pc,0)} → 시가 ${N(e.op,0)} <b class="up">${e.val.replace("시가갭 ","")}</b>(선택 기간 시가갭 ${e.rk}위) · 시가→종가 <span class="${sgn(e.oc)}">${pm(e.oc,1)}%</span> · 그날 등락 <span class="${sgn(e.chg)}">${pm(e.chg,1)}%</span>${e.amt!=null?` · 거래대금 ${N(e.amt,0)}억`:""}`;
-    return `<div style="margin:2px 0">${base}<br><span style="padding-left:14px;display:inline-block">${det}</span></div>`;};
+    const nv=(lb,v)=>{const k=wgEok(v);return k==null?"":`${lb} <span class="${sgn(k)}">${pm(k,0)}억</span> · `;};
+    const rv=(lb,v)=>`${lb} ${v==null?'<span class="dim">–</span>':`<span class="${sgn(v)}">${pm(v,1)}%</span>`}`;
+    const aft=`${e.net?nv("외국인",e.net.foreign_net)+nv("기관",e.net.inst_net)+nv("개인",e.net.individual_net):""}${rv("5일 뒤",e.r5)} · ${rv("10일 뒤",e.r10)}`;
+    return `<div style="margin:2px 0">${base}<br><span style="padding-left:14px;display:inline-block">${det}<br>${aft}</span></div>`;};
   const flow=x=>{const seq=x.ev.map(e=>e.t==="W"?"주식무게수":"시가갭").join(" → "),span=ddays(x.ev[0].d,x.last);
     return `<div style="margin:2px 0 4px"><b>${kind(x)}</b> · 신호 순서: ${seq}${x.ev.length>1?` · 첫 신호~마지막 신호 ${span}일`:""}</div>`;};
   if(recView("tdWg",T,rows.map(x=>({...x,r:x.r})),x=>`<div style="font-size:12px;line-height:1.55"><div class="wgma">${maNow(x.code)}</div>${flow(x)}${x.ev.map((e,i)=>evLine(e,i,x)).join("")}<div class="faint" style="font-size:12px;margin-top:3px">차트의 세로 점선 = 신호일 (<span style="color:${COLW}">주황 = 주식무게수</span> · <span style="color:${COLG}">보라 = 종가베팅 시가갭</span>), 번호는 위 목록과 같음</div></div>`))return;
@@ -9580,7 +9598,7 @@ function wgBuild(T,w,g){
         <td class="l" style="white-space:nowrap"><b${e.rk==1?' style="color:#f26a00"':""}>${e.lb}</b></td><td>${e.d.slice(5)}</td>
         <td>${first?"첫 신호":"+"+dd(x.ev[0].d,e.d)+"일"}</td><td class="up">${e.val}</td>
         <td>${e.t==="G"?px(e.pc)+"→"+px(e.op):"–"}</td><td class="${sgn(e.chg)}">${e.chg==null||isNaN(e.chg)?"–":pm(e.chg,1)+"%"}</td>
-        <td class="${e.oc==null?"":sgn(e.oc)}">${e.oc==null||isNaN(e.oc)?"–":pm(e.oc,1)+"%"}</td><td>${e.amt==null?"–":N(e.amt,0)}</td>${scrCells(x.r,SCR_ORD_TODAY)}</tr>`;
+        <td class="${e.oc==null?"":sgn(e.oc)}">${e.oc==null||isNaN(e.oc)?"–":pm(e.oc,1)+"%"}</td><td>${e.amt==null?"–":N(e.amt,0)}</td>${["foreign_net","inst_net","individual_net"].map(k=>{const v=wgEok(e.net&&e.net[k]);return `<td class="${v==null?"dim":sgn(v)}">${v==null?"–":pm(v,0)}</td>`;}).join("")}${[e.r5,e.r10].map(v=>`<td class="${v==null?"dim":sgn(v)}">${v==null?"–":pm(v,1)+"%"}</td>`).join("")}${scrCells(x.r,SCR_ORD_TODAY)}</tr>`;
     });
   });
   $("#tdWgBody").innerHTML=h||'<tr><td colspan="30" class="load">조건에 맞는 종목이 없습니다</td></tr>';
@@ -9747,7 +9765,7 @@ async function renderTodayFlow(raw0){
   }).filter(r=>r.v>0);
   const plb=(typeof FLOW_PERIOD!=="undefined"&&FLOW_PERIOD[S.tdFlowPeriod||"1d"])||"오늘";
   const sub=$("#tdFlowSub");if(sub)sub.textContent=`${p1?(day.date!==S.date?flowDayTx(day.date)+"(오늘 수급은 마감 뒤 집계)":"오늘 1일"):plb+" 누적"} 기준 · 시가총액 1천억원 이상`;
-  const sorted=[...rows].sort((a,b)=>S.tdFlowSort==="ratio"?(b.ratio-a.ratio):(b.v-a.v)).slice(0,10);
+  const sorted=[...rows].sort((a,b)=>S.tdFlowSort==="ratio"?(b.ratio-a.ratio):(b.v-a.v)).slice(0,FLOW_RANK_N);
   $("#tdFlowBody").innerHTML=sorted.length?sorted.map((r,i)=>`<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${scrNameCell(r,1)}
       <td class="${sgn(r.v)}">${pm(r.v/EOK,0)}</td>
       <td class="${sgn(r.ratio)}">${r.ratio!=null?pm(r.ratio,2)+"%":"–"}</td>${scrCells(r,SCR_ORD_TODAY)}</tr>`).join("")
