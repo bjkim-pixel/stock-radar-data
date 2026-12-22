@@ -27,7 +27,8 @@ def build(P, F, names, sec, days):
         f = lambda col, n: int(round(np.nansum(F[col][s].tail(n)) / 1e8)) if s in F[col] else None
         st[s] = [names.get(s, s), sec.get(s, "-"), [None if x is None else (round(x) if x >= 1000 else round(x, 1)) for x in adj],
                  round(float(a20.mean()) / 1e8, 1) if a20.notna().sum() >= 20 else None, round(float(share[s].tail(20).fillna(0).mean()), 5),
-                 f("f", 5), f("i", 5), f("f", 20), f("i", 20), int(round(P["cap"][s].iloc[-1] / 1e8)) if np.isfinite(P["cap"][s].iloc[-1]) else None]
+                 f("f", 5), f("i", 5), f("f", 20), f("i", 20), int(round(P["cap"][s].iloc[-1] / 1e8)) if np.isfinite(P["cap"][s].iloc[-1]) else None,
+                 round(float(amt[s].iloc[-1]) / 1e8, 1) if np.isfinite(amt[s].iloc[-1]) else None]
     return dict(d=str(days[-1]), days=[str(x) for x in days], st=st)
 
 def main():

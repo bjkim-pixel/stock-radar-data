@@ -559,9 +559,11 @@ ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 .lb-bar{display:block;height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden;margin-top:6px}.lb-bar i{display:block;height:100%;background:var(--up)}
 .lb-why{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:8px 36px;margin-top:14px;padding-top:12px;border-top:1px solid var(--grid);font-size:12px}.lb-why b.t{display:block;margin-bottom:2px}
 .lb-two{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:0 12px}.lb-two2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 12px}@media(max-width:1000px){.lb-two{grid-template-columns:minmax(0,1fr)}}
-.lb-m{position:relative;height:430px;border:1px solid var(--grid);border-radius:6px;background:var(--page);overflow:hidden}.lb-m .z{position:absolute;right:0;top:0;width:50%;background:color-mix(in srgb,var(--up) 7%,transparent)}
-.lb-m .ax{position:absolute;background:var(--axis)}.lb-m .q{position:absolute;font-size:11px;font-weight:650;color:var(--ink-2)}.lb-m .e{font-weight:400;color:var(--ink-3)}
-.lb-o{position:absolute;padding:0;border:0;background:none;cursor:pointer;color:var(--ink);font:inherit}.lb-o i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 1.5px var(--surface);opacity:.92}.lb-o span{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;line-height:1.2}.lb-o.on i{box-shadow:0 0 0 3px var(--ink)}.lb-o.t span{font-weight:700;font-size:12.5px}
+.lb-lg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:2px 20px;font-size:11px;color:var(--ink-2);margin-bottom:8px}.lb-lg b{color:var(--ink);margin-right:3px}
+.lb-cx,.lb-cr{display:grid;grid-template-columns:112px 38px minmax(0,1fr) 38px;gap:4px;align-items:center;width:100%;font-variant-numeric:tabular-nums}.lb-cx{font-size:10px;color:var(--ink-3);height:18px}.lb-cx>span:nth-child(2),.lb-cx>span:last-child,.lb-cr>span:nth-child(2),.lb-cr>span:last-child{text-align:right}.lb-cx>div{position:relative;height:14px;margin:0 8px}.lb-cx>div span{position:absolute;transform:translateX(-50%);white-space:nowrap}.lb-cx .n{color:var(--ink);font-weight:650}
+.lb-cr{height:22px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:11px;text-align:left;cursor:pointer}.lb-cr .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lb-cr .nm small{font-size:9.5px;color:var(--ink-3);margin-left:3px}.lb-cr .nm small:first-child{display:inline-block;width:15px;margin:0 4px 0 0;text-align:right}.lb-cr.t{background:color-mix(in srgb,var(--up) 8%,transparent);font-weight:700}.lb-cr.e{border-bottom:1.5px solid var(--up)}.lb-cr.on{outline:1.5px solid var(--ink);outline-offset:-1px;border-radius:4px}.lb-cr:hover{background:var(--surface-2)}
+.lb-cr>div{position:relative;height:100%;margin:0 8px}.lb-cr u{position:absolute;top:0;bottom:0;width:1px;background:var(--grid)}.lb-cr u.n{background:var(--ink-3)}.lb-cr i{position:absolute;top:50%;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 1px var(--surface)}.lb-cr em{position:absolute;top:50%;transform:translateY(-50%);font-style:normal;font-weight:400;font-size:9.5px;color:var(--ink-2);line-height:1;padding:1px 0;background:color-mix(in srgb,var(--surface) 75%,transparent)}
+@media(min-width:1001px){.lb-cx,.lb-cr{grid-template-columns:170px 60px minmax(0,1fr) 56px}.lb-cr{font-size:12.5px;height:23px}.lb-cr em{font-size:11px}.lb-cx{font-size:11px}}
 .lb-row{display:grid;grid-template-columns:minmax(0,1fr) 58px 64px;gap:8px;padding:7px 0;border-top:1px solid var(--grid);align-items:center;font-size:12.5px;font-variant-numeric:tabular-nums}.lb-row>*:nth-child(n+2){text-align:right}.lb-row small{display:block;font-size:10.5px;color:var(--ink-3)}
 .lb-news{background:var(--surface-2);border-radius:6px;padding:9px 11px;font-size:12px;margin:10px 0}
 .lb-t{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}.lb-t th{font-size:11px;font-weight:600;color:var(--ink-3);text-align:right;padding:6px 7px;border-bottom:1px solid var(--axis)}.lb-t td{text-align:right;padding:8px 7px;border-bottom:1px solid var(--grid);font-variant-numeric:tabular-nums}.lb-t .l{text-align:left}.lb-t tr.y td{background:color-mix(in srgb,var(--up) 7%,transparent)}.lb-t tr[data-lb]{cursor:pointer}
@@ -2256,7 +2258,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 </section>
 <section id="v-lb" class="hide">
   <div class="card lb-top" style="margin-top:16px"><div id="lbTop"><div class="load">불러오는 중…</div></div></div>
-  <div class="lb-two"><div class="card"><h3>돈이 몰리는 업종·테마</h3><div class="faint lb-cap">굵은 1·2·3위가 후보를 고르는 묶음입니다. 원 크기는 거래대금, 색은 오늘 등락입니다. 누르면 이유가 나옵니다</div><div id="lbMap"></div></div>
+  <div class="lb-two"><div class="card"><h3>돈이 몰리는 업종·테마</h3><div class="faint lb-cap">붉은 줄 위의 1~3위가 후보를 고르는 묶음입니다. 줄을 누르면 이유가 나옵니다</div><div id="lbMap"></div></div>
     <div class="card" id="lbSel" aria-live="polite"></div></div>
   <div class="card"><h3>왜 이 업종·테마인가 <span class="r"><button class="chip" id="lbMore" type="button">모두 보기</button></span></h3><div class="faint lb-cap">고르는 기준은 20일 시장 대비 1~3위 하나이고, 나머지 칸은 참고 정보입니다. 수급은 억 원입니다</div><div class="tw" id="lbRank"></div><div id="lbSmall"></div></div>
   <div class="lb-two2"><div class="card"><h3>단체로 오르는 중</h3><div id="lbUp"></div></div><div class="card"><h3>단체로 내리는 중</h3><div id="lbDn"></div></div></div>
@@ -18042,7 +18044,7 @@ function lbCalc(B,quotes,themes,qday){
   const X=codes.map(c=>{const s=B.st[c],q=live?quotes.get(c):null,p=s[2].slice();if(live)p.push(q&&q.p>0?q.p:null);
     const r=new Array(T).fill(null);for(let t=1;t<T;t++)if(p[t]!=null&&p[t-1]!=null){const v=p[t]/p[t-1]-1;r[t]=Math.abs(v)>.31?null:v;}
     if(live)r[T-1]=q&&q.p>0&&Math.abs(q.c)<=31?q.c/100:null;
-    return {c,n:s[0],sec:s[1],p,r,a20:s[3],sh:s[4],f5:s[5],i5:s[6],f20:s[7],i20:s[8],cap:s[9],q};});
+    return {c,n:s[0],sec:s[1],p,r,a20:s[3],sh:s[4],f5:s[5],i5:s[6],f20:s[7],i20:s[8],cap:s[9],q,am:live?(q&&q.a||0):s[10]==null?null:s[10]*1e8};});
   // 묶음 나누기
   const G=new Map(),of={},small=[];
   for(const t of themes||[]){const m=[...new Set(t.codes||[])].filter(c=>B.st[c]&&!of[c]);if(m.length<LB.MIN){if(m.length)small.push({name:t.name,m});continue;}
@@ -18060,15 +18062,15 @@ function lbCalc(B,quotes,themes,qday){
   const g=[...G.values()];g.forEach(o=>{o.x=o.m.map(c=>by.get(c));o.z=cumOf(o.x);});
   const rankAt=t=>{const a=g.map(o=>ex(o.z,t,LB.W));return a.map(v=>v==null?null:a.filter(w=>w>v).length+1);};
   const RK=[];for(let t=LB.W;t<T;t++)RK[t]=rankAt(t);
-  const tot=live?X.reduce((a,x)=>a+(x.q&&x.q.a||0),0):0;
+  const tot=X.reduce((a,x)=>a+(x.am||0),0);
   // 종목 20일 시장 대비
   X.forEach(x=>{const z=[0];for(let t=1;t<T;t++)z[t]=z[t-1]+(x.r[t]==null?0:Math.log1p(x.r[t]));x.rs=ex(z,L,LB.W);x.rs5=ex(z,L,5);
-    const q=x.p.slice(-10);x.m10=q.length===10&&q.every(v=>v!=null)?q.reduce((a,b)=>a+b,0)/10:null;x.px=x.p[L];x.d=x.r[L]==null?null:x.r[L]*100;x.gid=of[x.c]||null;x.amt=live&&x.q?x.q.a/1e8:null;});
+    const q=x.p.slice(-10);x.m10=q.length===10&&q.every(v=>v!=null)?q.reduce((a,b)=>a+b,0)/10:null;x.px=x.p[L];x.d=x.r[L]==null?null:x.r[L]*100;x.gid=of[x.c]||null;x.amt=x.am==null||live&&!x.q?null:x.am/1e8;});
   g.forEach((o,i)=>{o.rs=ex(o.z,L,LB.W);o.rs5=ex(o.z,L,5);o.rk=RK[L][i];o.rk5=RK[L-5]?RK[L-5][i]:null;
     o.st=0;for(let t=L;t>=LB.W&&RK[t]&&RK[t][i]!=null&&RK[t][i]<=LB.TOP;t--)o.st++;o.stMax=L-LB.W+1;
     o.line=[];for(let t=L-LB.W;t<=L;t++)o.line.push((Math.exp(o.z[t]-o.z[L-LB.W])-Math.exp(mc[t]-mc[L-LB.W]))*100);
     const v=o.x.filter(x=>x.r[L]!=null);o.d=v.length?mean(o.x,L)*100:null;o.nv=v.length;o.up=v.filter(x=>x.r[L]>0).length;
-    o.amt=live?o.x.reduce((a,x)=>a+(x.q&&x.q.a||0),0)/1e8:null;const sh=o.x.reduce((a,x)=>a+(x.sh||0),0);o.flow=live&&tot&&sh?o.amt*1e8/tot*100/sh:null;
+    o.amt=tot?o.x.reduce((a,x)=>a+(x.am||0),0)/1e8:null;const sh=o.x.reduce((a,x)=>a+(x.sh||0),0);o.flow=tot&&sh?o.amt*1e8/tot*100/sh:null;
     for(const k of ["f5","i5","f20","i20"])o[k]=o.x.reduce((a,x)=>a+(x[k]||0),0);
     const s=o.x.slice().sort((a,b)=>b.rs-a.rs);s.forEach(x=>x.gr=s.filter(y=>y.rs>x.rs).length+1);o.x=s;});
   g.sort((a,b)=>a.rk-b.rk);const gOf=new Map(g.map(o=>[o.id,o]));
@@ -18092,6 +18094,7 @@ function lbCalc(B,quotes,themes,qday){
 }
 /*LB-CALC:끝*/
 S.lb={B:null,sel:null,pk:null,all:false,busy:false,tm:null,X:{}};
+const lbZ=(v,d)=>v==null?"–":Math.abs(v)<.5/10**d?"0":pm(v,d);
 const lbE=v=>v==null?'<span class="dim">–</span>':`<span class="${sgn(v)}">${pm(Math.round(v),0)}</span>`,lbNm=o=>escH(o.name)+(o.mine?'<span class="ldr-b">내 테마</span>':""),lbWon=v=>N(v>=10000?Math.round(v/100)*100:v>=1000?Math.round(v/10)*10:Math.round(v),0);
 const lbLk=x=>`<a class="lk" data-lbc="${escH(x.c)}">${favList().includes(x.c)?"★ ":""}${escH(x.n)}</a>`;
 const LB_KIND={HOLD5:"지분 5% 보고",INSIDER:"내부자 거래",BUYBACK:"자사주 취득",SELLBACK:"자사주 처분",CANCEL:"자사주 소각",ORDER:"수주",CAPEX:"증설",STAKE:"지분 투자",BONUS:"무상증자",MERGER:"합병·분할",RISK:"거래소 조치",SUPPLY:"주식 물량",MAJOR:"주요 사항"},LB_WARN={"01":"투자주의 종목","02":"투자경고 종목. 급등하면 하루 거래가 정지될 수 있습니다","03":"투자위험 종목. 거래정지 위험이 큽니다"};
@@ -18135,7 +18138,7 @@ function lbTop(){
   const L=S.lb,R=L.R,m=R.mkt,md=L.X.md||[],lv=L.lm&&L.lm.idx||{},K=k=>md.filter(x=>x.market===k),mr=L.X.mr||[];
   const box=(k,n)=>{const D=K(k)[0]||{},V=lv[k]&&lv[k].price>0?lv[k]:null,v=V?V.price:+D.index_close,p=V?V.pct:+D.index_change_pct,g=D.index_ma20?(v/D.index_ma20-1)*100:null;return `<div><dt>${n}</dt><dd class="b">${N(v,0)}</dd><dd><span class="${sgn(p)}">${pm(p,2)}%</span> · 20일선 ${pm(g,1)}%</dd></div>`;};
   const inv=[...new Set(md.map(x=>x.trade_date))].map(d=>md.filter(x=>x.trade_date===d)).find(a=>a.length===2&&a.every(x=>x.foreign_net!=null)),sum=k=>inv.reduce((a,x)=>a+ +x[k],0)/1e8;
-  const amt=R.live?R.X.reduce((a,x)=>a+(x.amt||0),0):null,at=R.live?`${R.day.slice(5)} ${fmtKstHm(L.qt.at)} ${L.qt.src}`:`${R.day.slice(5)} 종가`,late=R.live&&Date.now()-Date.parse(L.qt.at)>600e3;
+  const amt=R.X.some(x=>x.amt!=null)?R.X.reduce((a,x)=>a+(x.amt||0),0):null,at=R.live?`${R.day.slice(5)} ${fmtKstHm(L.qt.at)} ${L.qt.src}`:`${R.day.slice(5)} 종가`,late=R.live&&Date.now()-Date.parse(L.qt.at)>600e3;
   $("#lbTop").innerHTML=`<div class="lb-hd"><div><p class="lb-v">${m.on?"오늘은 사도 되는 장":"오늘은 쉬는 장"}</p><p>${m.on?`시장 평균이 20일선보다 ${N(m.gap,1)}% 위입니다.${m.up!=null&&m.up<45?" 다만 오른 종목이 "+N(m.up,0)+"%뿐이라 주도업종 밖은 쉽니다.":""}`:`시장 평균이 20일선보다 ${N(-m.gap,1)}% 아래입니다. 위로 올라올 때까지 새로 사지 않습니다.`}</p></div>
     <dl class="lb-k">${box("KOSPI","코스피")}${box("KOSDAQ","코스닥")}<div><dt>오른 종목</dt><dd class="b">${N(m.up,0)}%</dd><dd><span class="lb-bar"><i style="width:${m.up||0}%"></i></span></dd></div>
     ${amt!=null?`<div><dt>추적 종목 거래대금</dt><dd class="b">${N(amt/1e4,1)}조</dd></div>`:""}${inv?`<div><dt>${inv[0].trade_date.slice(5)} 수급</dt><dd>외국인 ${lbE(sum("foreign_net"))}억</dd><dd>기관 ${lbE(sum("inst_net"))}억</dd></div>`:""}</dl></div>
@@ -18143,14 +18146,18 @@ function lbTop(){
     <div><b class="t">함께 볼 참고 정보</b>${mr.length?`시장 상태 점수 ${N(mr[0].score,1)}점${mr[1]?`, 전 거래일 ${N(mr[1].score,1)}점`:""}`:"시장 상태 점수 없음"}</div>
     <div><b class="t">기준 시각</b><span class="${late?"warn":""}">${at}${late?" · 갱신이 늦습니다":""}</span></div></div>`;
 }
+/* 세로 = 20일 강세 순위(한 줄에 한 묶음이라 이름이 겹치지 않음), 가로 = 돈 쏠림(로그 눈금) */
 function lbMap(){
-  const R=S.lb.R,g=R.groups.filter(o=>o.rk!=null),n=g.length,fl=o=>R.live?o.flow||.36:1,mx=Math.max(...g.map(o=>R.live?o.amt:o.x.reduce((a,x)=>a+(x.a20||0),0)),1),Y=v=>94-Math.log(Math.max(.36,Math.min(3.6,v))/.36)/Math.log(10)*88;
-  const col=v=>v==null?"var(--ink-3)":v>=2?"var(--up)":v>.3?"color-mix(in srgb,var(--up) 50%,var(--surface))":v>-.3?"var(--ink-3)":v>-2?"color-mix(in srgb,var(--down) 50%,var(--surface))":"var(--down)";
-  $("#lbMap").innerHTML=`<div style="overflow-x:auto"><div class="lb-m" style="min-width:${Math.max(560,n*28)}px"><div class="z" style="height:${Y(1)}%"></div><div class="ax" style="left:50%;top:0;bottom:0;width:1px"></div><div class="ax" style="left:0;right:0;top:${Y(1)}%;height:1px"></div>
-    <span class="q" style="right:10px;top:8px">강하고 오늘 돈도 몰림</span><span class="q" style="left:10px;top:8px">새로 돈이 들어옴</span><span class="q" style="right:10px;bottom:24px">강하지만 오늘은 쉼</span><span class="q" style="left:10px;bottom:24px">소외</span><span class="q e" style="left:10px;bottom:6px">← 20일 약세</span><span class="q e" style="right:10px;bottom:6px">20일 강세 →</span>
-    ${g.map((o,i)=>{const a=R.live?o.amt:o.x.reduce((s,x)=>s+(x.a20||0),0),d=Math.max(16,Math.sqrt(a/mx)*88),w=Math.max(d,34),tp=o.rk<=LB.TOP;
-      return `<button type="button" class="lb-o${tp?" t":""}${o.id===S.lb.sel?" on":""}" data-lb="${escH(o.id)}" aria-label="${escH(o.name)} 선정 이유 보기" style="left:${95-(n>1?i/(n-1):0)*90}%;top:${Y(fl(o))}%;width:${w}px;height:${w}px;margin:${-w/2}px 0 0 ${-w/2}px;z-index:${tp?4:d>60?1:2}"><i style="width:${d}px;height:${d}px;background:${col(o.d)}"></i><span style="top:${w/2+d/2+1}px">${tp?o.rk+"위 ":""}${escH(o.name)}${!o.mine&&g.some(q=>q.mine&&q.name===o.name)?"(업종)":""}</span></button>`;}).join("")}</div></div>${R.live?"":'<div class="faint" style="font-size:11px;margin-top:6px">장중이 아니라 돈 쏠림은 표시하지 않습니다</div>'}`;
-  const sc=$("#lbMap").firstElementChild;sc.scrollLeft=S.lb.mx==null?1e4:S.lb.mx;sc.onscroll=()=>{S.lb.mx=sc.scrollLeft;};   // 좁은 화면은 주도 업종(오른쪽)부터 보이게
+  const R=S.lb.R,g=R.groups.filter(o=>o.rk!=null),mx=Math.max(...g.map(o=>o.amt||0),1),A=.35,Z=4,X=v=>Math.log(Math.max(A,Math.min(Z,v))/A)/Math.log(Z/A)*100;
+  const col=v=>v==null?"var(--ink-3)":v>=2?"var(--up)":v>.3?"color-mix(in srgb,var(--up) 50%,var(--surface))":v>-.3?"var(--ink-3)":v>-2?"color-mix(in srgb,var(--down) 50%,var(--surface))":"var(--down)",T=[.5,1,2,3],day=R.live?"오늘":R.day.slice(5);
+  const dot=(c,s=10)=>`<i style="display:inline-block;width:${s}px;height:${s}px;border-radius:50%;background:${c};vertical-align:middle"></i>`;
+  $("#lbMap").innerHTML=`<div class="lb-lg"><span><b>세로</b> 20일 강세 순위. 위일수록 최근 20일 동안 시장보다 많이 올랐습니다</span><span><b>가로</b> 돈 쏠림. ${day} 거래대금 비중이 평소(20일 평균)의 몇 배인지입니다. 오른쪽일수록 돈이 몰립니다</span>
+    <span><b>색</b> ${day} 등락 ${[["var(--up)","+2% 이상"],[col(1),"+0.3~2%"],["var(--ink-3)","보합"],[col(-1),"−0.3~2%"],["var(--down)","−2% 이하"]].map(([c,n])=>dot(c)+" "+n).join(" ")}</span><span><b>크기</b> ${day} 거래대금 ${dot("var(--ink-3)",7)} 적음 ${dot("var(--ink-3)",18)} 많음</span></div>
+  <div class="lb-c"><div class="lb-cx"><span>업종·테마</span><span>20일</span><div>${T.map(v=>`<span style="left:${X(v)}%"${v===1?' class="n"':""}>${v===1?"평소":v+"배"}</span>`).join("")}</div><span>${day}</span></div>
+  ${g.map(o=>{const tp=o.rk<=LB.TOP,d=o.amt?Math.max(7,Math.min(19,Math.sqrt(o.amt/mx)*30)):7,x=o.flow==null?null:X(o.flow),lf=x!=null&&x>78;
+    return `<button type="button" class="lb-cr${tp?" t":""}${o.id===S.lb.sel?" on":""}${o.rk===LB.TOP?" e":""}" data-lb="${escH(o.id)}" aria-label="${o.rk}위 ${escH(o.name)}, 20일 시장 대비 ${pm(o.rs,1)}%p, 돈 쏠림 ${o.flow==null?"없음":N(o.flow,1)+"배"}, 등락 ${pm(o.d,1)}%. 선정 이유 보기"><span class="nm"><small>${o.rk}</small>${escH(o.name)}${!o.mine&&g.some(q=>q.mine&&q.name===o.name)?"<small>업종</small>":o.mine&&g.some(q=>!q.mine&&q.name===o.name)?"<small>테마</small>":""}</span><span class="${sgn(o.rs)}">${lbZ(o.rs,0)}</span>
+      <div>${T.map(v=>`<u style="left:${X(v)}%"${v===1?' class="n"':""}></u>`).join("")}${x==null?"":`<i style="left:${x}%;width:${d}px;height:${d}px;background:${col(o.d)}"></i><em style="${lf?`right:calc(${100-x}% + ${d/2+3}px)`:`left:calc(${x}% + ${d/2+3}px)`}">${N(o.flow,1)}</em>`}</div><span class="${sgn(o.d)}">${lbZ(o.d,1)}</span></button>`;}).join("")}
+  <div class="faint" style="font-size:10.5px;margin-top:5px">20일은 시장 대비 %p, 원 옆 숫자는 돈 쏠림 배수, 맨 오른쪽은 ${day} 평균 등락 %입니다</div></div>`;
 }
 function lbWhy(o){
   const a=[];if(o.rk<=LB.TOP)a.push(`${o.st>=o.stMax?o.stMax+"거래일 넘게":o.st+"거래일째"} 1~3위입니다`);else a.push(`20일 강세 ${o.rk}위라 기준인 3위 밖입니다`);
@@ -18201,7 +18208,7 @@ function lbMiss(){
   $("#lbMiss").innerHTML=`<table class="lb-t"><thead><tr><th class="l">종목</th><th class="l">빠진 이유</th><th>오늘</th><th>20일 시장 대비</th><th class="l">업종·테마</th></tr></thead><tbody>${[...A.values()].map(x=>`<tr><td class="l"><b>${lbLk(x)}</b></td><td class="l" style="white-space:normal;min-width:130px">${escH(x.out.t)}</td><td>${ldrP(x.d)}</td><td>${ldrP(x.rs,"%p")}</td><td class="l">${escH((R.groups.find(o=>o.id===x.gid)||{name:"–"}).name)}</td></tr>`).join("")}</tbody></table>`;
 }
 function lbNote(){$("#lbNote").innerHTML=`<div style="font-size:12.5px"><b>사는 규칙</b> 시장 평균이 20일선 위일 때만, 20일 강세 1~3위 업종·테마의 20일 상승 1~3위 종목을 장 마감 무렵에 삽니다. 묶음당 ${LB.PER}종목, 모두 ${LB.N}종목까지입니다.<br><b>파는 규칙</b> 종가가 10일선 아래이거나, 산 가격보다 ${LB.STOP}% 이상 내리거나, 20거래일이 지나면 팝니다.<br><b>묶는 방법</b> 내 테마(${LB.MIN}종목 이상)를 먼저 쓰고, 나머지 종목은 기존 업종으로 묶습니다.</div>
-  <div class="note" style="margin-top:10px"><b>과거 모의 계산</b>(2025.12~2026.12.21, 비용 0.4% 포함) · 같은 신호를 담는 순서만 150번 바꾼 중간값은 2026년 6월까지 +99%, 그 뒤 +25%, 최대 손실폭은 −35%였습니다. 신호 1,363번 중 10거래일 뒤 오른 경우는 56%, 중간값은 +2.3%입니다. 내 테마는 이미 오른 뒤에 만든 것이 있어 실제보다 좋게 나왔을 수 있습니다. 한 종목에 계좌의 20%까지만 넣는 것을 기준으로 한 계산이며 투자 권유가 아닙니다.</div>`;}
+  <div class="note" style="margin-top:10px"><b>과거 모의 계산</b>(2025.12~2026.12.21, 비용 0.4% 포함) · 같은 신호를 담는 순서만 150번 바꾼 중간값은 2026년 6월까지 +99%, 그 뒤 +25%, 최대 손실폭은 −35%였습니다. 신호 1,363번 중 10거래일 뒤 오른 경우는 56%, 중간값은 +2.3%입니다. 내 테마는 이미 오른 뒤에 만든 것이 있어 실제보다 좋게 나왔을 수 있습니다. 같은 규칙을 가상매매 자동매매의 '주도주 상황판' 전략으로 확인하고 있습니다. 한 종목에 계좌의 20%까지만 넣는 것을 기준으로 한 계산이며 투자 권유가 아닙니다.</div>`;}
 $("#v-lb").addEventListener("click",e=>{const L=S.lb,a=e.target.closest("a[data-lbc]");if(a){go("detail",a.dataset.lbc);return;}const p=e.target.closest("[data-lbp]");if(p){L.pk=p.dataset.lbp;lbPick();return;}
   if(e.target.closest("#lbMore")){L.all=!L.all;lbRank();return;}const g=e.target.closest("[data-lb]");if(g){L.sel=g.dataset.lb;lbMap();lbSel();if(g.tagName==="TR"||innerWidth<=1000)$("#lbSel").scrollIntoView({block:"nearest",behavior:"smooth"});}});
 /* ══ 글로벌 주도주 레이더(2026-12-22) — 426_lead_radar.py 가 하루 1행으로 미리 계산한 lead_radar 만 읽음. 규칙·검증값은 그 파일 머리말 ══ */

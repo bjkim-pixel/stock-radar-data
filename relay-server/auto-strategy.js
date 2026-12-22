@@ -26,7 +26,7 @@ const ENUM = {
   unfilledEnd: { cancel: '취소', keep: '장 마감까지 유지' },
   execMode: { paper: '가상(가상 엔진으로 주문)', dryrun: '드라이런(실제 계좌로 금액·점검만, 주문은 가상)', live: '실전(실제 계좌로 주문)' },
   pbRef: { close: '기준봉 종가', open: '기준봉 시가', vwap: '기준봉 평균가(거래대금÷거래량)' },
-  selector: { wl: '당일 주도주(시장이 20일선 위인 날 15:10, 무게/주식수 상위 10 중 최대 5종목 매수 · 10일선 아래면 전량 매도)', tf: '오늘의 종목 표 추종(표에 든 종목을 15:10 시장가 + 저녁 NXT 지정가로 매수 · 다른 조건 없음)', jh: '전황(정배열 종목이 20일선 재돌파 + 외국인 대량 순매수 · 10일선 아래로 내려가면 전량 매도)', cuph2: '주도주 컵앤핸들 2(H 보강: 가짜하락 −12% · 대기 60일 · 절반 +20% 즉시 익절)', cuph: '주도주 컵앤핸들(무게·거래대금이 아주 큰 기준봉 → 가짜하락 → 기준봉 종가 회복 + 무게 재돌파 때 15:10 매수, 1~3개월 보유)', flow: '수급 돌파(외국인·기관·프로그램 + 체결강도)', ignite: '장초 상승 포착(거래 붙으며 오르기 시작하는 종목)', pullback: '눌림목(3개월 내 기준봉 시가 아래로 빠진 뒤 스마트머니 유지 확인 → 시가 돌파 매수)', leader: '주도주 추세(오늘의 종목 거래대금·상승률·무게/주식수 상위·52주 신고가 중 상승 추세 종목을 장중에 매수)', newhigh: '52주 신고가 돌파(오늘의 종목 52주 신고가·−15% 이내 종목이 신고가를 돌파하거나 돌파 임박·상승 추세일 때)', overhead: '매물대 공백 돌파(위쪽 개인 매물대가 가벼운 종목이 거래대금·상승률이 터지며 전일 고가를 돌파)', inverse: '인버스·사이드카(지수 ETF 매매: 하락 국면 보유 · 외국인 동반 순매도 · 매도 사이드카 반등)' },
+  selector: { lb: '주도주 상황판(시장이 20일선 위인 날 15:10, 20일 강세 1~3위 내 테마·업종의 대장주를 모두 5종목까지 매수 · 10일선 이탈 또는 −8% 면 전량 매도)', wl: '당일 주도주(시장이 20일선 위인 날 15:10, 무게/주식수 상위 10 중 최대 5종목 매수 · 10일선 아래면 전량 매도)', tf: '오늘의 종목 표 추종(표에 든 종목을 15:10 시장가 + 저녁 NXT 지정가로 매수 · 다른 조건 없음)', jh: '전황(정배열 종목이 20일선 재돌파 + 외국인 대량 순매수 · 10일선 아래로 내려가면 전량 매도)', cuph2: '주도주 컵앤핸들 2(H 보강: 가짜하락 −12% · 대기 60일 · 절반 +20% 즉시 익절)', cuph: '주도주 컵앤핸들(무게·거래대금이 아주 큰 기준봉 → 가짜하락 → 기준봉 종가 회복 + 무게 재돌파 때 15:10 매수, 1~3개월 보유)', flow: '수급 돌파(외국인·기관·프로그램 + 체결강도)', ignite: '장초 상승 포착(거래 붙으며 오르기 시작하는 종목)', pullback: '눌림목(3개월 내 기준봉 시가 아래로 빠진 뒤 스마트머니 유지 확인 → 시가 돌파 매수)', leader: '주도주 추세(오늘의 종목 거래대금·상승률·무게/주식수 상위·52주 신고가 중 상승 추세 종목을 장중에 매수)', newhigh: '52주 신고가 돌파(오늘의 종목 52주 신고가·−15% 이내 종목이 신고가를 돌파하거나 돌파 임박·상승 추세일 때)', overhead: '매물대 공백 돌파(위쪽 개인 매물대가 가벼운 종목이 거래대금·상승률이 터지며 전일 고가를 돌파)', inverse: '인버스·사이드카(지수 ETF 매매: 하락 국면 보유 · 외국인 동반 순매도 · 매도 사이드카 반등)' },
   invMode: { regime: 'A 하락 국면 보유(코스피200 < 60일선이면 보유)', flow: 'B 외국인 현물·선물 동반 순매도 다음날 장중 매수', sidecar: 'C 매도 사이드카 반등 매수(이틀째 정리)' },
   invCode: { '114800': 'KODEX 인버스(1X)', '252670': 'KODEX 200선물인버스2X', '251340': 'KODEX 코스닥150선물인버스', '0197X0': 'SOL SK하이닉스단일종목인버스2X', '069500': 'KODEX 200(1X)', '122630': 'KODEX 레버리지(2X)', '494310': 'KODEX 반도체레버리지(2X)' },
   tfLists: { nh: '52주 신고가(오늘 52주 최고 종가 갱신 · 거래대금 상위 10)', amt: '52주 최고거래대금 + 20영업일 최고거래대금 돌파(각 거래대금 상위 15)' },
@@ -131,10 +131,10 @@ const SCHEMA = {
     F('wlTopN', '당일 주도주', '매수: 무게/주식수 상위 몇 위까지(시총 상한·거래대금 하한은 위 대상 조건)', 'num', 10, { min: 3, max: 30, step: 1, unit: '위' }),
     F('wlChgMax', '당일 주도주', '제외: 오늘 등락률이 이 이상(상한가 근처는 못 삼)', 'num', 28, { min: 10, max: 30, step: 1, unit: '%' }),
     F('wlMktMa', '당일 주도주', '시장 조건: 전체 종목 평균 지수가 이 일수 이동평균선 위인 날만', 'num', 20, { min: 5, max: 40, step: 5, unit: '일' }),
-    F('wlMaxHold', '당일 주도주', '동시에 보유하는 최대 종목 수', 'num', 15, { min: 1, max: 40, step: 1, unit: '종목' }),
-    F('wlExitMa', '당일 주도주', '매도: 15:15 현재가가 이 일수 이동평균선 아래면 전량(매수 당일 제외)', 'num', 10, { min: 5, max: 60, step: 1, unit: '일' }),
-    F('wlStopPct', '당일 주도주', '손절: 15:15 현재가가 매수가보다 이 % 이상 낮으면 전량', 'num', 10, { min: 3, max: 25, step: 1, unit: '%' }),
-    F('wlHoldDays', '당일 주도주', '최대 보유 거래일(0 = 없음)', 'num', 20, { min: 0, max: 120, step: 5, unit: '일' }),
+    F('wlMaxHold', '당일 주도주', '(주도주 상황판도 함께 씀) 동시에 보유하는 최대 종목 수', 'num', 15, { min: 1, max: 40, step: 1, unit: '종목' }),
+    F('wlExitMa', '당일 주도주', '(주도주 상황판도 함께 씀) 매도: 15:15 현재가가 이 일수 이동평균선 아래면 전량(매수 당일 제외)', 'num', 10, { min: 5, max: 60, step: 1, unit: '일' }),
+    F('wlStopPct', '당일 주도주', '(주도주 상황판도 함께 씀) 손절: 15:15 현재가가 매수가보다 이 % 이상 낮으면 전량', 'num', 10, { min: 3, max: 25, step: 1, unit: '%' }),
+    F('wlHoldDays', '당일 주도주', '(주도주 상황판도 함께 씀) 최대 보유 거래일(0 = 없음)', 'num', 20, { min: 0, max: 120, step: 5, unit: '일' }),
     F('jhFrnEok', '전황', '매수: 외국인 장중 잠정 순매수 하한', 'num', 30, { min: 0, max: 500, step: 5, unit: '억' }),
     F('jhReclaim', '전황', '20일선 재돌파만(전일 종가가 20일선 이하였던 종목이 오늘 20일선 위로) — 끄면 20일선 위 종목 전부', 'bool', true),
     F('jhExitMa', '전황', '매도: 15:15 현재가가 이 일수 이동평균선 아래면 전량 매도(매수 당일 제외)', 'num', 10, { min: 5, max: 60, step: 1, unit: '일' }),
@@ -240,7 +240,7 @@ SCHEMA.closing = SCHEMA.closing.concat(SCHEMA.intraday.filter(f => CLOSE_COPY.in
   ...(f.key === 'execMode' ? { label: '실행 모드(어느 장부로 살지 · 실전으로 바꿀 때 PIN · 진행 중 주문·보유·이월이 없을 때만)' } : {}) })));
 const OLD_W = [['flow', 40], ['cttr', 15], ['rise', 15], ['amt', 15], ['trend', 15]];   // 개인 계좌수 항목이 생기기 전 기본 배점
 const KINDS = { intraday: '장중매매', closing: '종가베팅' };
-const MAX_ACTIVE = { intraday: 12, closing: 1 };   // 동시에 켤 수 있는 수(종가베팅은 장중 보유분을 넘겨받는 방식이라 하나만). 장중은 쪽(가상매매·실전매매)마다 3개
+const MAX_ACTIVE = { intraday: 14, closing: 1 };   // 동시에 켤 수 있는 수(종가베팅은 장중 보유분을 넘겨받는 방식이라 하나만). 장중은 쪽(가상매매·실전매매)마다 3개
 const LETTERS = 'ABCDEFGHIJKLMOPQRSTUVWXYZ'.split('');   // N 은 종가베팅 글자라 건너뜀   // 켜진 장중 전략 글자(텔레그램 답장 A1·D2). 가상·실전 합쳐 최대 6
 /* 쪽: 가상매매(실행 모드 가상) · 실전매매(드라이런·실전) — 2026-11-19 */
 /* 드라이런 점검 진행(2026-11-19): 드라이런으로 돈 거래일 수. dates = 시작일 이후 이 전략의 기록이 있는 거래일들.
@@ -310,7 +310,7 @@ function validate(kind, input, base) {
     if (val.tpStyle === 'fixed' && !(val.tp2Pct > val.tp1Pct)) errs.push({ key: 'tp2Pct', msg: '2단계 익절은 1단계보다 높아야 합니다' });
     if (val.notifyTop > val.poolTop) errs.push({ key: 'notifyTop', msg: '알림에 싣는 수는 점수 상위 후보 수보다 클 수 없습니다' });
     const dl = tmin(val.selectAt) + val.noticeAfter + val.approveWindow;
-    const dlMax = (val.selector === 'pullback' || val.selector === 'inverse' || val.selector === 'cuph' || val.selector === 'cuph2' || val.selector === 'tf' || val.selector === 'wl') ? 15 * 60 + 15 : 14 * 60 + 30;
+    const dlMax = (val.selector === 'pullback' || val.selector === 'inverse' || val.selector === 'cuph' || val.selector === 'cuph2' || val.selector === 'tf' || val.selector === 'wl' || val.selector === 'lb') ? 15 * 60 + 15 : 14 * 60 + 30;
     if (dl > dlMax) errs.push({ key: 'approveWindow', msg: `승인 마감이 ${hhmm(dl)}입니다(${hhmm(dlMax)} 이전이어야 함)` });
   }
   if (!errs.length && kind === 'intraday' && val.roundMin > 0) {
@@ -434,6 +434,8 @@ const WL_PRESET = { selector: 'wl', capMinEok: 0, capMaxEok: 30000, amtMinEok: 5
   buyType: 'market', stopPct: 10, rr: 3, minRr: 0, tpStyle: 'fixed', tp1Pct: 30, tp2Pct: 50, tp1Share: 50, runnerPct: 0, ratchet: false, trail: 10, flatOn: false, execMode: 'paper',
   wlTopN: 10, wlChgMax: 28, wlMktMa: 20, wlMaxHold: 15, wlExitMa: 10, wlStopPct: 10, wlHoldDays: 20 };
 BUILTIN.push({ id: 'wl-default', name: '당일 주도주', kind: 'intraday', builtin: true, preset: WL_PRESET, desc: '전체 종목 평균이 20일선 위인 날만, 15:10에 무게/주식수(등락률 × 거래량 ÷ 상장주식수) 상위 10종목 중 무게 큰 순으로 최대 5종목을 시장가로 가상 매수(종목당 60만원 · 동시 보유 최대 15종목). 시총 3조 이상 · 거래대금 50억 미만 · 오늘 +28% 이상은 제외하고, 다른 전략이 보유 중이거나 오늘의 종목 추종 전략이 살 종목은 건너뛰고 다음 순위를 삼. 매도는 15:15 현재가가 10일선 아래이거나 매수가 −10% 이하이거나 20거래일이 지나면 전량(매수 당일 제외), 익절 없음. 일봉 백테스트: 한 건 평균 2025-09~2026-06 +3.5% · 2026-07~12 +2.0%, 승률 36%, 계좌 모의 최대 하락 −15%.' });
+/* 주도주 상황판(2026-12-22, lead-board.js) — 맨 뒤에 둬서 기존 전략 글자가 밀리지 않게. 맨 뒤라 15:10 에 다른 전략들이 산 다음에 돌아 겹치는 종목이 걸러짐 */
+BUILTIN.push({ id: 'lb-default', name: '주도주 상황판', kind: 'intraday', builtin: true, preset: { ...WL_PRESET, selector: 'lb', capMaxEok: 0, amtMinEok: 0, perStockKrw: 1000000, sectorMax: 5, wlMaxHold: 5, wlStopPct: 8 }, desc: '주도주 상황판 페이지와 같은 규칙. 추적 종목 평균이 20일선 위인 날만, 20일 동안 시장보다 많이 오른 1~3위 묶음(내 테마 5종목 이상 우선, 나머지는 기존 업종)에서 20일 상승 1~3위이고 하루 평균 거래대금이 100억 이상인 종목을 15:10에 시장가로 가상 매수(종목당 100만원 · 묶음당 2종목 · 모두 5종목까지 보유). 다른 전략이 보유한 종목은 건너뛰고 다음 순위를 삼. 매도는 15:15 현재가가 10일선 아래이거나 매수가 −8% 이하이거나 20거래일이 지나면 전량(매수 당일 제외), 익절 없음. 일봉 모의 계산(담는 순서를 바꾼 150회의 중간값): 2025-12~2026-06 +99% · 2026-07~12 +25%, 최대 손실폭 −35%.' });
 const builtinRow = b => ({ ...b, enabled: !b.off, archived: false, version: 1, params: b.preset ? (validate(b.kind, b.preset).val || defaults(b.kind)) : defaults(b.kind), updated_at: null });
 
 /* 저장소: auto_strategies · auto_strategy_versions. 30초 캐시, 테이블이 없으면 기본 전략으로 동작 */
@@ -575,7 +577,7 @@ function createStore({ sbGet, sbWrite, now = Date.now, cacheMs = 30000, fullMs =
       if (!SCHEMA[k]) return { ok: false, status: 400, error: '전략 유형이 올바르지 않습니다' };
       const n = String(name || (src ? src.name + ' 복사본' : KINDS[k] + ' 새 전략')).trim().slice(0, 30);
       if (!n) return { ok: false, status: 400, error: '이름을 입력하세요' };
-      if (L.filter(r => !r.archived).length >= 20) return { ok: false, status: 400, error: '전략은 최대 20개까지 만들 수 있습니다(보관 제외)' };
+      if (L.filter(r => !r.archived).length >= 24) return { ok: false, status: 400, error: '전략은 최대 24개까지 만들 수 있습니다(보관 제외)' };
       const id = `${k}-${now().toString(36)}`, ts = new Date(now()).toISOString();
       const row = { id, name: n, kind: k, desc: String(desc != null ? desc : (src ? src.desc : '')).slice(0, 200), enabled: false, archived: false, builtin: false, version: 1, params: src ? JSON.parse(JSON.stringify(src.params)) : defaults(k), ...(src && linkSource ? { source: src.id } : {}) };
       await writeRow(row, [{ key: 'init', label: '처음 만듦', from: '', to: src ? `${linkSource ? '실전에 적용' : '복제'}: ${src.name} v${src.version}` : '기본값' }], who, ts);

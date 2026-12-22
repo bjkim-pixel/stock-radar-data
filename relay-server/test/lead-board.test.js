@@ -37,3 +37,14 @@ test('장중 시세를 붙이면 오늘 등락·쏠림이 들어가고, 바탕 �
 test('팔 가격: 10일선이 −8% 보다 가까우면 10일선', () => {
   const x = lbCalc(base(), null, [], null).pick[0]; assert.equal(x.sellBy, 'ma'); assert.ok(x.sell < x.px && x.sell > x.px * 0.92);
 });
+test('서버(lead-board.js)와 화면(index.html)의 계산은 글자까지 같아야 함', () => {
+  const srv = fs.readFileSync(path.join(__dirname, '..', 'lead-board.js'), 'utf8');
+  assert.equal(/\/\*LB-CALC:시작[\s\S]*?\/\*LB-CALC:끝\*\//.exec(srv)[0], src, 'web/index.html 의 LB-CALC 구간을 고치면 relay-server/lead-board.js 에도 그대로 복사하세요');
+});
+test('서버의 살 종목 = 빈 계좌면 화면 후보와 같음 · 보유 종목까지 세어 묶음당 2 · 모두 5 · 건너뛰면 다음 순위', () => {
+  const L = require('../lead-board'), R = L.lbCalc(base(), null, [], null), c = o => L.choose(R, o).pass.map(z => z.x.c);
+  assert.deepEqual(c(), R.pick.map(x => x.c));
+  assert.deepEqual(c({ held: ['a0', 'b0'] }), ['a1', 'b1', 'c0']);
+  assert.deepEqual(c({ skip: k => (k === 'a0' ? '다른 전략' : null) }), ['a1', 'a2', 'b0', 'b1', 'c0']);
+  assert.deepEqual(c({ held: ['a0', 'a1', 'b0', 'b1', 'z9'] }), [], '순위 밖으로 밀린 보유 종목도 자리를 차지함');
+});

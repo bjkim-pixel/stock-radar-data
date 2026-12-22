@@ -29,13 +29,13 @@ t('목표가 대체: 첫 매물대부터 여력 초과',()=>{
   const p=prof([86000,88500,500],[88500,91000,10]);
   const r=m.trdTarget({cur:85000,prof:p,capEok:50});assert.equal(r.mode,'blocked');assert.equal(r.target,85900);   // 86,000 바로 아래(100원 단위)
 });
-t('목표가 대체: 위쪽 매물대 없음→손익비 1:3(손절 5% × 3 = +15%), 전고점이 더 높으면 전고점',()=>{
-  const r=m.trdTarget({cur:85000,prof:prof([86000,88500,0],[80000,85000,50]),capEok:10,prevHigh:92345});assert.equal(r.mode,'no-supply');assert.equal(r.target,97700);   // 85,000 × 1.15 = 97,750 → 호가 내림
+t('목표가 대체: 위쪽 매물대 없음→매수가 +30%(2026-11-29 기준)',()=>{
+  const r=m.trdTarget({cur:85000,prof:prof([86000,88500,0],[80000,85000,50]),capEok:10,prevHigh:92345});assert.equal(r.mode,'no-supply');assert.equal(r.target,110500);   // 85,000 × 1.3
   assert.ok(r.top.rr&&r.top.stopPct===5&&r.top.rrN===3);
-  const r2=m.trdTarget({cur:85000,prof:[],capEok:10,prevHigh:80000});assert.equal(r2.target,97700);
-  const r3=m.trdTarget({cur:85000,prof:[],capEok:10,prevHigh:120000});assert.equal(r3.target,120000);   // 전고점이 더 높으면 전고점
-  const r4=m.trdTarget({cur:68800,prof:[],capEok:10,prevHigh:69700,stopPct:5,rr:3});assert.equal(r4.target,79100);   // 삼성E&A 예: 68,800 신고가
-  const r5=m.trdTarget({cur:68800,prof:[],capEok:10,prevHigh:69700,stopPct:4,rr:3});assert.equal(r5.target,77000);
+  const r2=m.trdTarget({cur:85000,prof:[],capEok:10,prevHigh:80000});assert.equal(r2.target,110500);
+  const r3=m.trdTarget({cur:85000,prof:[],capEok:10,prevHigh:120000});assert.equal(r3.target,110500);   // 전고점은 보지 않음
+  const r4=m.trdTarget({cur:68800,prof:[],capEok:10,prevHigh:69700,stopPct:5,rr:3});assert.equal(r4.target,89400);   // 삼성E&A 예: 68,800 신고가
+  const r5=m.trdTarget({cur:68800,prof:[],capEok:10,prevHigh:69700,stopPct:4,rr:3});assert.equal(r5.target,89400);
   const r6=m.trdTarget({cur:68800,prof:[],capEok:10,prevHigh:69700,upper:75000});assert.equal(r6.target,75000);   // 상한가 제한
 });
 t('목표가: 상한가 제한·현재가 이하는 없음',()=>{

@@ -76,7 +76,7 @@ const row = (id, kind, extra = {}) => ({ id, name: id, kind, enabled: true, buil
 test('저장소: 테이블이 없으면 기본 전략으로 동작하고 저장은 거부', async () => {
   const f = fakeDb(null), st = S.createStore(f);
   const L = await st.list();
-  assert.deepEqual(L.map(r => r.id).sort(), ['closing-default', 'cuph-default', 'cuph2-default', 'ignite-default', 'intraday-default', 'inverse-flow', 'inverse-regime', 'jh-default', 'leader-default', 'newhigh-default', 'overhead-default', 'pullback-default', 'sidecar-rebound', 'tfamt-default', 'wl-default']);   // 장초 상승 포착(시동)은 꺼진 기본 전략
+  assert.deepEqual(L.map(r => r.id).sort(), ['closing-default', 'cuph-default', 'cuph2-default', 'ignite-default', 'intraday-default', 'inverse-flow', 'inverse-regime', 'jh-default', 'lb-default', 'leader-default', 'newhigh-default', 'overhead-default', 'pullback-default', 'sidecar-rebound', 'tfamt-default', 'wl-default']);   // 장초 상승 포착(시동)은 꺼진 기본 전략
   assert.equal(st.isMissing(), true);
   const P = await st.pair();
   assert.equal(P.I.enabled, true); assert.equal(P.T.sel, 605);
