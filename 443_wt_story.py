@@ -115,10 +115,11 @@ def check(t, src):
 def turned(t, evs):
     """날짜 한 줄 설명이 그날 그 종목의 실제 수급과 반대로 말하면 이유를 돌려줌. evs = {종목명: 그날 순매수 억}"""
     W = "외국인|기관|개인|사모|투신|연기금|금융투자"; pos = sorted((t.find(n), n) for n in evs if n in t)
+    if not pos: return "그날 신호 종목 이름 없음"
     for j, (a, n) in enumerate(pos):
         seg = t[a:pos[j + 1][0] if j + 1 < len(pos) else len(t)]; net = evs[n] or {}
-        for ws, b in re.findall(rf"((?:{W})(?:(?:[·,과와]|이|은|도|\s)*(?:{W}))*)(?:(?!{W})[^·,]){{0,14}}?(순매수|순매도|매수|매도|샀|사들|팔)", seg):
-            up = b in ("순매수", "매수", "샀", "사들")
+        for ws, b in re.findall(rf"((?:{W})(?:(?:[·,과와]|이|은|도|\s)*(?:{W}))*)(?:(?!{W})[^·,]){{0,14}}?(순매수|순매도|매수|매도|샀|사고|사며|사들|받|팔)", seg):
+            up = b in ("순매수", "매수", "샀", "사고", "사며", "사들", "받")
             for w in re.findall(W, ws):
                 v = net.get(w, 0)
                 if (up and v <= -3) or (not up and v >= 3): return f"{n} {w} 방향 반대({v}억)"
@@ -127,7 +128,7 @@ def turned(t, evs):
 def gemini(prompt):
     import requests
     body = {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"}}
-    for i, m in enumerate([MODEL, MODEL, "gemini-flash-lite-latest"]):
+    for i, m in enumerate([MODEL, MODEL, MODEL, MODEL, "gemini-flash-lite-latest"]):
         try: r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent", params={"key": KEY}, json=body, timeout=180)
         except requests.RequestException as ex: log(f"- 연결 오류({m}) {type(ex).__name__}"); time.sleep(10); continue      # 예외 문구에는 키가 든 주소가 섞일 수 있어 종류만 남김
         if r.status_code == 200:
@@ -138,7 +139,7 @@ def gemini(prompt):
         else:
             log(f"- {m} HTTP {r.status_code} {r.text[:200]}")
             if r.status_code not in (429, 500, 502, 503, 504): break
-        time.sleep(15 * (i + 1))
+        time.sleep(20 * (i + 1))
     raise RuntimeError("제미나이 응답 없음")
 
 def story(G):
@@ -188,7 +189,7 @@ def main():
     G = facts(cur, B, groups(B)); key = hashlib.sha1(json.dumps(G, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
     log(f"# 주도 업종 신호 흐름 {B['d']}"); [log("\n" + say(g)) for g in G]
     cur.execute("select payload from wt_story where id=1"); r = cur.fetchone(); old = r[0] if r else {}
-    ai = old.get("ai") if old.get("key") == key and "--force" not in sys.argv else None; model = old.get("model") if ai else None
+    ai = old.get("ai") if old.get("key") == key and "lite" not in str(old.get("model")) and "--force" not in sys.argv else None; model = old.get("model") if ai else None
     if ai: log("- 사실이 그대로라 AI 문장을 그대로 씀")
     elif KEY and any(g["s"] for g in G):
         try: ai, model = story(G)
