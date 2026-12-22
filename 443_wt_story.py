@@ -128,7 +128,16 @@ def turned(t, evs):
 def gemini(prompt):
     import requests
     body = {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"}}
-    for i, m in enumerate([MODEL, MODEL, MODEL, MODEL, "gemini-flash-lite-latest"]):
+    def others():
+        """혼잡할 때 대신 부를 다른 버전의 플래시(라이트·이미지·음성용 제외, 새 버전부터)"""
+        try: L = requests.get("https://generativelanguage.googleapis.com/v1beta/models", params={"key": KEY, "pageSize": 200}, timeout=30).json().get("models") or []
+        except Exception: return []
+        N = [x["name"].split("/")[-1] for x in L if "generateContent" in (x.get("supportedGenerationMethods") or [])]
+        N = sorted({n for n in N if re.fullmatch(r"gemini-\d+(\.\d+)?-flash(-preview[\w-]*)?", n)}, reverse=True); log("- 다른 플래시: " + (", ".join(N) or "없음")); return N[:3]
+    plan = [MODEL, MODEL, "?", MODEL, "gemini-flash-lite-latest"]; i = -1
+    while plan:
+        m = plan.pop(0); i += 1
+        if m == "?": plan = others() + plan; continue
         try: r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent", params={"key": KEY}, json=body, timeout=180)
         except requests.RequestException as ex: log(f"- 연결 오류({m}) {type(ex).__name__}"); time.sleep(10); continue      # 예외 문구에는 키가 든 주소가 섞일 수 있어 종류만 남김
         if r.status_code == 200:
@@ -138,8 +147,8 @@ def gemini(prompt):
             except ValueError: log("- 답이 JSON이 아님")
         else:
             log(f"- {m} HTTP {r.status_code} {r.text[:200]}")
-            if r.status_code not in (429, 500, 502, 503, 504): break
-        time.sleep(20 * (i + 1))
+            if r.status_code not in (404, 429, 500, 502, 503, 504): break
+        time.sleep(min(20 * (i + 1), 60))
     raise RuntimeError("제미나이 응답 없음")
 
 def story(G):
@@ -193,7 +202,7 @@ def main():
     if ai: log("- 사실이 그대로라 AI 문장을 그대로 씀")
     elif KEY and any(g["s"] for g in G):
         try: ai, model = story(G)
-        except Exception as ex: log(f"- ⚠ AI 실패: {type(ex).__name__} {str(ex)[:120]} (표와 날짜는 그대로 저장)")
+        except Exception as ex: log(f"- ⚠ AI 실패: {type(ex).__name__} {str(ex)[:120]} (표와 날짜는 그대로 저장)"); ai, model = (old.get("ai"), old.get("model")) if old.get("key") == key else (None, None)
     pl = dict(d=B["d"], key=key, g=G, ai=ai, model=model); log("\n" + json.dumps(ai, ensure_ascii=False, indent=1))
     if "--dry" in sys.argv: return
     cur.execute("insert into wt_story(id,d,payload,updated_at) values (1,%s,%s,now()) on conflict (id) do update set d=excluded.d, payload=excluded.payload, updated_at=now()", (B["d"], json.dumps(pl, ensure_ascii=False))); con.commit()
