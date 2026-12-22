@@ -164,7 +164,8 @@ def payload(K, P, names, sec, g, warn, asia, idx):
         if len(cs) < 3: continue
         x = dict(s=s, n=len(cs), k5=num(((I[s].iat[i] / I[s].iat[i - 5]) - (M.iat[i] / M.iat[i - 5])) * 100), k21=num(((I[s].iat[i] / I[s].iat[i - 21]) - (M.iat[i] / M.iat[i - 21])) * 100),
                  br=num(above[cs].iloc[-1].mean() * 100, 0), f5={k: num(P[k][cs].iloc[-5:].sum().sum(), 0) for k in FLOWS}, f20={k: num(P[k][cs].iloc[-20:].sum().sum(), 0) for k in FLOWS},
-                 cap=num(K["cap"][cs].iloc[i].sum(), 0))
+                 cap=num(K["cap"][cs].iloc[i].sum(), 0), **{f"a{n}": chg(I[s], n) for n in (1, 5, 21)},
+                 m=[[c, names.get(c, c), num((C[c].iat[i] / C[c].iat[i - 1] - 1) * 100), num(K["A"][c].iat[i], 0)] for c in cs])      # 화면이 장중 시세로 오늘 업종 등락을 다시 계산할 때 쓰는 구성 종목
         if s in K["secs"]:
             o = [bool(v) for v in K["on"][s].values] + ([bool(K["on_now"][s])] if K["fresh"] else []); run = 0
             while run < len(o) and o[-1 - run] == o[-1]: run += 1
@@ -177,7 +178,7 @@ def payload(K, P, names, sec, g, warn, asia, idx):
         s = g[t].dropna(); q = g["SPY"].reindex(s.index)
         if len(s) < 25: continue
         e = lambda n: num((s.iat[-1] / s.iat[-1 - n] - q.iat[-1] / q.iat[-1 - n]) * 100) if len(s) > n else None
-        T.append(dict(t=t, n=nm, d1=chg(s, 1), x5=e(5), x21=e(21), x63=e(63), hi=bool(s.iat[-1] >= s.iloc[-60:].max()), kr=[k for k, v in MAP.items() if t in v], ap=len(K["tmap"].get(t, [])), on=K["tnow"].get(t)))
+        T.append(dict(t=t, n=nm, d1=chg(s, 1), a5=chg(s, 5), a21=chg(s, 21), x5=e(5), x21=e(21), x63=e(63), hi=bool(s.iat[-1] >= s.iloc[-60:].max()), kr=[k for k, v in MAP.items() if t in v], ap=len(K["tmap"].get(t, [])), on=K["tnow"].get(t)))
     T.sort(key=lambda r: -max(r["x21"] if r["x21"] is not None else -99, (r["x63"] if r["x63"] is not None else -99) / 2))
     L = stages(K, P, names, sec, warn)
     for k in L: L[k] = L[k][:40]
