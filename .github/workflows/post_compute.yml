@@ -154,6 +154,7 @@ jobs:
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
         run: |
           pip install -q pandas numpy requests && python -W ignore 426_lead_radar.py
+          python 429_lead_board.py   # 주도주 상황판 바탕 자료(1행)
           python 427_lead_ai.py      # 이유·연결 제안·반대 의견(실패해도 레이더는 그대로)
       - if: always()
         uses: ./.github/actions/publish-report
