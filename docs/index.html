@@ -1794,6 +1794,14 @@ header .icon-btn,#sideNav button{color:var(--ink-2)}header .icon-btn{color:#fff}
 :where(section:not(#v-trade)) .btn:not(.ghost){background:var(--pt);border-color:var(--pt);color:#fff}
 /* 표 머리글 */
 th{background:color-mix(in srgb,var(--pt) 11%,var(--surface));color:var(--pt-ink)}
+/* 오늘의 종목 · 주체별 표: 여러 주체가 함께 산(판) 주요 종목 */
+.flow-subj-sub{font-size:12px;padding:5px 10px;border-radius:6px;color:var(--ink)}
+.flow-subj-sub.buy{background:color-mix(in srgb,#f08a4b 30%,var(--surface))}.flow-subj-sub.sell{background:color-mix(in srgb,#5b8fe0 28%,var(--surface))}
+.fh-buy{background:color-mix(in srgb,#ff5a6e 24%,var(--surface))!important}.fh-buy.fh3{background:color-mix(in srgb,#ff4a60 46%,var(--surface))!important}
+.fh-sell{background:color-mix(in srgb,#3f8fe0 24%,var(--surface))!important}.fh-sell.fh3{background:color-mix(in srgb,#3f8fe0 46%,var(--surface))!important}
+.fh-buy,.fh-buy .nmt{color:color-mix(in srgb,#a00d20 80%,var(--ink))!important}.fh-sell,.fh-sell .nmt{color:color-mix(in srgb,#0c4a8a 80%,var(--ink))!important}
+:root[data-theme="dark"] :is(.fh-buy,.fh-buy .nmt,.fh-sell,.fh-sell .nmt){color:#fff!important}
+.fh-lg{margin-top:5px;line-height:1.8}@media(max-width:700px){.fh-lg,#flowSelNote{max-width:calc(100vw - 48px)}}.fh-lg>span{display:inline-block;padding:0 8px;margin-right:4px;border-radius:4px;font-weight:650}
 /* 하단 메뉴 */
 #uxTab button[aria-current]{color:var(--pt-tx)}
 </style>
@@ -2072,6 +2080,7 @@ th{background:color-mix(in srgb,var(--pt) 11%,var(--surface));color:var(--pt-ink
       <button class="fchip" data-v="ratio" aria-pressed="true">시가총액 대비 비중순</button>
     </div></div>
     <div class="note" id="flowSelNote"></div>
+    <div class="fh-lg faint" style="font-size:12px"><span class="fh-buy">매수</span><span class="fh-buy fh3">매수</span><span class="fh-sell">매도</span><span class="fh-sell fh3">매도</span> 색칠한 종목 = 외국인·금융투자·투신·연기금·사모·기타법인 중 <b>2곳 이상이 상위 20위 안에서 함께</b> 산(판) 종목 · 진한 색은 3곳 이상</div>
 
     <div style="margin-top:6px">
       <button class="btn ghost" id="flowCondToggle" aria-expanded="false">상세 조건 설정 ▾</button>
@@ -8862,26 +8871,50 @@ async function loadFlowRawData(){
   }
   return S.flowRaw;
 }
+/* 장중에는 오늘 주체별 수급이 아직 없어(마감 뒤 집계) '오늘' 값이 전부 0 → 수급이 있는 가장 최근 거래일의 하루 값으로 대신 보여줌.
+   종목 점수 등 다른 계산에는 쓰지 않고 '주체별' 표 두 곳에서만 사용. 반환 {rows,date}: date 는 실제 수급 날짜 */
+async function flowDayRows(raw){
+  if(raw.some(r=>+r.foreign_1d||+r.inst_1d||+r.individual_1d))return {rows:raw,date:S.date};
+  const C=S.flowPrev;if(C&&C.for===S.date&&C.raw===raw)return C;
+  const l=await q("v_screener",`select=trade_date&trade_date=lt.${S.date}&foreign_net=not.is.null&order=trade_date.desc&limit=1`);
+  if(!l.length)return {rows:raw,date:S.date};
+  const d=l[0].trade_date,K=["foreign","inst","fin_inv","inv_trust","pension","pe","corp_other","individual"],by={};
+  (await q("v_screener",`select=code,market_cap,pgtr_net_amt,${K.map(k=>k+"_net").join(",")}&trade_date=eq.${d}`)).forEach(r=>by[r.code]=r);
+  const rows=raw.map(r=>{const b=by[r.code],o={...r};K.forEach(k=>o[k+"_1d"]=b?b[k+"_net"]:null);o.program_1d=b?b.pgtr_net_amt:null;o.cap1d=b?b.market_cap:null;return o;});
+  return S.flowPrev={for:S.date,raw,rows,date:d};
+}
+const flowDayTx=d=>d&&d!==S.date?`${d.slice(5).replace("-","/")} 하루`:"오늘";
+/* 주요 종목 색: 서로 겹치지 않는 주체(외국인·금융투자·투신·연기금·사모·기타법인) 가운데 2곳 이상이 상위 20위 안에서 함께 산(판) 종목 */
+const FLOW_HOT_SUBJ=["foreign","fin_inv","inv_trust","pension","pe","corp_other"],FLOW_HOT_N=20;
+function flowHot(bySubj){
+  const k=S.flowRankSort==="amt"?"v":"ratio",H={buy:{},sell:{}};
+  FLOW_HOT_SUBJ.forEach(sj=>{const l=(bySubj[sj]||[]).filter(r=>r.ratio!=null&&r.v);
+    l.filter(r=>r.v>0).sort((a,b)=>b[k]-a[k]).slice(0,FLOW_HOT_N).forEach(r=>(H.buy[r.code]=H.buy[r.code]||[]).push(FLOW_SUBJ[sj]));
+    l.filter(r=>r.v<0).sort((a,b)=>a[k]-b[k]).slice(0,FLOW_HOT_N).forEach(r=>(H.sell[r.code]=H.sell[r.code]||[]).push(FLOW_SUBJ[sj]));});
+  return H;
+}
 const FLOW_RANK_N=10; // Top N
-function flowSubjTableHTML(rows,label,tid){
-  const body=rows.length?rows.map((r,i)=>`<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${scrNameCell(r,1)}
+function flowSubjTableHTML(rows,label,tid,side){
+  const hot=(S.flowHotMap||{})[side]||{},nm=r=>{const h=hot[r.code],c=scrNameCell(r,1);
+    return h&&h.length>1?c.replace('<td class="l">',`<td class="l fh-${side}${h.length>2?" fh3":""}" title="${side==="buy"?"함께 산 곳":"함께 판 곳"}: ${h.join(" · ")}">`):c;};
+  const body=rows.length?rows.map((r,i)=>`<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${nm(r)}
       <td class="${sgn(r.v)}">${pm(r.v/EOK,0)}</td>
       <td class="${sgn(r.ratio)}">${r.ratio!=null?pm(r.ratio,2)+"%":"–"}</td>${scrCells(r,SCR_ORD_TODAY)}</tr>`).join("")
     :'<tr><td colspan="30" class="load">해당 없음</td></tr>';
-  return `<div class="flow-subj-sub">${label}</div>
+  return `<div class="flow-subj-sub ${side}">${label}</div>
     <div class="tw"><table><thead>${scrThead('<th>순매수(억)</th><th>시총대비</th>',null,1)}</thead><tbody id="${tid}">${body}</tbody></table></div>`;
 }
 function flowSubjPanelHTML(subj,cand){
   const withRatio=cand.filter(r=>r.ratio!=null);
   const byAmt=S.flowRankSort==="amt";
   const sorted=[...withRatio].sort((a,b)=>byAmt?(b.v-a.v):(b.ratio-a.ratio));
-  const buy=sorted.slice(0,FLOW_RANK_N);
-  const sell=sorted.slice(-FLOW_RANK_N).reverse();
+  const buy=sorted.filter(r=>r.v>0).slice(0,FLOW_RANK_N);
+  const sell=sorted.filter(r=>r.v<0).slice(-FLOW_RANK_N).reverse();
   return `<div class="flow-subj-panel" data-subj="${subj}">
-      <h4>${FLOW_SUBJ[subj]}<span class="d">${S.date||""}</span></h4>
+      <h4>${FLOW_SUBJ[subj]}<span class="d">${S.flowRankDate||S.date||""}</span></h4>
       <div class="flow-subj-tables">
-        ${flowSubjTableHTML(buy,(byAmt?"절대금액 매수순위":"시총대비 매수순위"),"flowSubj_"+subj+"_buy")}
-        ${flowSubjTableHTML(sell,(byAmt?"절대금액 매도순위":"시총대비 매도순위"),"flowSubj_"+subj+"_sell")}
+        ${flowSubjTableHTML(buy,(byAmt?"절대금액 매수순위":"시총대비 매수순위"),"flowSubj_"+subj+"_buy","buy")}
+        ${flowSubjTableHTML(sell,(byAmt?"절대금액 매도순위":"시총대비 매도순위"),"flowSubj_"+subj+"_sell","sell")}
       </div>
     </div>`;
 }
@@ -8891,20 +8924,22 @@ function renderFlowSubjGrid(bySubj){
   FLOW_SUBJ_ORDER.forEach(subj=>["buy","sell"].forEach(k=>makeSortable("flowSubj_"+subj+"_"+k)));
 }
 async function loadFlowLists(){
-  const all=await loadFlowRawData();
+  const raw0=await loadFlowRawData();
   const period=S.flowPeriod;
-  $("#flowSelNote").innerHTML=`<b>${FLOW_PERIOD[period]}</b> 누적 순매수 ${S.flowRankSort==="amt"?"거래대금(절대금액)":"거래대금 ÷ 시가총액"} 기준`;
+  const day=period==="1d"?await flowDayRows(raw0):{rows:raw0,date:S.date},all=day.rows,late=day.date!==S.date;S.flowRankDate=day.date;
+  $("#flowSelNote").innerHTML=`<b>${period==="1d"?flowDayTx(day.date):FLOW_PERIOD[period]}</b> 누적 순매수 ${S.flowRankSort==="amt"?"거래대금(절대금액)":"거래대금 ÷ 시가총액"} 기준${late?" · 오늘 주체별 수급은 장 마감 뒤에 집계됩니다":""}`;
   const filtered=all.filter(flowFilterPass);
   const bySubj={};
   FLOW_SUBJ_ORDER.forEach(subj=>{
     bySubj[subj]=filtered.map(r=>{
-      const v=flowVal(r,subj,period);
-      const ratio=+r.market_cap>0?v/(+r.market_cap)*100:null;
+      const v=flowVal(r,subj,period),cap=+r.cap1d||+r.market_cap;
+      const ratio=cap>0?v/cap*100:null;
       // v_flow_rank_today: 이 종목·이 주체의 DB 보유 전체 기간(2025-09-01~) 중
       // "당일" 순매수 대금이 몇 위인지 (조회기간 선택과 무관하게 항상 당일 기준)
       return {...r,v,ratio,rank1d:r[subj+"_rank"]??null,rank1dTotal:r[subj+"_total"]??null};
     });
   });
+  S.flowHotMap=flowHot(bySubj);
   renderFlowSubjGrid(bySubj);
 }
 $("#flowPeriodSel").addEventListener("seg-change",e=>{S.flowPeriod=e.detail;loadFlowLists().catch(()=>{});});
@@ -9598,15 +9633,17 @@ async function recFrRender(){
   if(recView("tdFr",T,rows,x=>`<b${x.rk==1?' style="color:#f26a00"':""}>${x.rk}위</b> · ${x.trade_date.slice(5)} 발생 · 순매수 <span class="up">+${N(+x.net/EOK,0)}억</span> · 시총대비 ${+x.r.market_cap>0?pm(+x.net/(+x.r.market_cap)*100,2)+"%":"–"}`))return;
   recBody("#tdFrBody",rows,x=>`${recRkTag(x.rk)}<td>${x.trade_date.slice(5)}</td><td class="up">+${N(+x.net/EOK,0)}</td><td class="${sgn(+x.net)}">${+x.r.market_cap>0?pm(+x.net/(+x.r.market_cap)*100,2)+"%":"–"}</td>`,"해당 기간에 순매수 1·2위일이 나온 종목이 없습니다");
 }
-function renderTodayFlow(raw){
+async function renderTodayFlow(raw0){
+  const p1=(S.tdFlowPeriod||"1d")==="1d",my=S._tdFlowGen=(S._tdFlowGen||0)+1;
+  const day=p1?await flowDayRows(raw0).catch(()=>({rows:raw0,date:S.date})):{rows:raw0,date:S.date},raw=day.rows;if(my!==S._tdFlowGen)return;
   const key=TODAY_FLOW_KEY_MAP[S.tdFlowSubj]||S.tdFlowSubj;
   const rows=raw.filter(r=>+r.market_cap>=TODAY_FLOW_CAP).map(r=>{
     const v=flowVal(r,key,S.tdFlowPeriod||"1d");
-    const ratio=+r.market_cap>0?v/(+r.market_cap)*100:null;
+    const cap=+r.cap1d||+r.market_cap,ratio=cap>0?v/cap*100:null;
     return {...r,v,ratio};
   }).filter(r=>r.v>0);
   const plb=(typeof FLOW_PERIOD!=="undefined"&&FLOW_PERIOD[S.tdFlowPeriod||"1d"])||"오늘";
-  const sub=$("#tdFlowSub");if(sub)sub.textContent=`${(S.tdFlowPeriod||"1d")==="1d"?"오늘 1일":plb+" 누적"} 기준 · 시가총액 1천억원 이상`;
+  const sub=$("#tdFlowSub");if(sub)sub.textContent=`${p1?(day.date!==S.date?flowDayTx(day.date)+"(오늘 수급은 마감 뒤 집계)":"오늘 1일"):plb+" 누적"} 기준 · 시가총액 1천억원 이상`;
   const sorted=[...rows].sort((a,b)=>S.tdFlowSort==="ratio"?(b.ratio-a.ratio):(b.v-a.v)).slice(0,10);
   $("#tdFlowBody").innerHTML=sorted.length?sorted.map((r,i)=>`<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${scrNameCell(r,1)}
       <td class="${sgn(r.v)}">${pm(r.v/EOK,0)}</td>
