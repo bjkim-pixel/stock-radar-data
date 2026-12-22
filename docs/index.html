@@ -2622,7 +2622,7 @@ button,a,[role=button],.fchip{-webkit-tap-highlight-color:transparent}
   <div style="margin-top:16px"></div>
   <div class="card hide" id="snWt" style="margin-top:12px"><h3>급등 무게수 종목 · 재료 기사 <span class="r" id="snWtSub"></span></h3>
     <div id="snWtBody"></div>
-    <div class="note">아래 표 조건 중 주식무게수 신호일 그날 +20% 이상 오른 종목을 무게 큰 순으로 최대 10종목 보여줍니다. 기사는 네이버 증권 종목 뉴스의 최신 3개이고 누르면 새 창에서 원문이 열립니다. 최신순이라 오래전 급등은 그때 재료가 아닌 기사가 보일 수 있습니다. 투자 권유가 아닙니다.</div>
+    <div class="note">아래 표 조건 중 주식무게수 신호일 그날 +20% 이상 오른 종목을 무게 큰 순으로 최대 10종목 보여줍니다. 기사는 네이버 증권 종목 뉴스에서 주식무게수 발생일부터 오늘까지 나온 기사 중 발생일에 가장 가까운 3개이고, 누르면 새 창에서 원문이 열립니다. 투자 권유가 아닙니다.</div>
   </div>
   <div class="card" id="tdWtCard" style="margin-top:12px"><h3>무게/주식수 역대 1·2위일 종목 <span class="r" id="tdWtSub"></span></h3>
     <div class="qf-group"><div class="qf-lb">기간</div><div class="qf seg" id="tdWtPer">
@@ -2666,7 +2666,7 @@ button,a,[role=button],.fchip{-webkit-tap-highlight-color:transparent}
   <div class="qf seg" id="tdWgTab" style="margin-top:4px"><button class="fchip" data-v="wg" aria-pressed="true">종합</button><button class="fchip" data-v="ps" aria-pressed="false">준비 신호</button></div>
   <div class="card hide" id="snWg" style="margin-top:12px"><h3>급등 무게수 종목 · 재료 기사 <span class="r" id="snWgSub"></span></h3>
     <div id="snWgBody"></div>
-    <div class="note">아래 표 조건 중 주식무게수 신호일 그날 +20% 이상 오른 종목을 무게 큰 순으로 최대 10종목 보여줍니다. 기사는 네이버 증권 종목 뉴스의 최신 3개이고 누르면 새 창에서 원문이 열립니다. 최신순이라 오래전 급등은 그때 재료가 아닌 기사가 보일 수 있습니다. 투자 권유가 아닙니다.</div>
+    <div class="note">아래 표 조건 중 주식무게수 신호일 그날 +20% 이상 오른 종목을 무게 큰 순으로 최대 10종목 보여줍니다. 기사는 네이버 증권 종목 뉴스에서 주식무게수 발생일부터 오늘까지 나온 기사 중 발생일에 가장 가까운 3개이고, 누르면 새 창에서 원문이 열립니다. 투자 권유가 아닙니다.</div>
   </div>
   <div class="card" id="tdWgCard" style="margin-top:12px"><h3>무게수 · 종가베팅 종합 <span class="r" id="tdWgSub"></span></h3>
     <div class="qf-group"><div class="qf-lb">기간</div><div class="qf seg" id="tdWgPer">
@@ -9343,7 +9343,7 @@ function recLoading(pre,T){
   wrap.classList.remove("hide");host.classList.add("hide");$("#"+pre+"Card").classList.remove("cardmode");
 }
 /* ══ 급등 무게수 종목 · 재료 기사 (2026-12-22): 436_surge_news.py 가 평일 하루 4번 news-feed 브랜치에 올린 surge_news.json
-   (네이버 증권 종목 뉴스 최신 3개) — Supabase 전송 없음. 대상 = 표 조건 중 무게수 신호일 그날 +20%↑, 종목당 1번, 무게 큰 순 10종목 ══ */
+   (네이버 증권 종목 뉴스, 발생일부터 가까운 3개) — Supabase 전송 없음. 대상 = 표 조건 중 무게수 신호일 그날 +20%↑, 종목당 1번, 무게 큰 순 10종목 ══ */
 const SN_URL="https://raw.githubusercontent.com/bjkim-pixel/stock-radar-data/news-feed/surge_news.json",SN_MIN=20,SN_MAX=10,SN_FIRST=5;
 function snLoad(){
   if(!S._snP){S._snP=fetch(SN_URL+"?h="+Math.floor(Date.now()/36e5),{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();});
@@ -9362,11 +9362,13 @@ async function snRender(id,ev){
   if(my!==S["_snGen"+id])return;
   const it=(J&&J.items)||{},upd=J&&J.updated?String(J.updated).slice(5,16).replace("T"," "):"";
   if(upd)sub.textContent=`${L.length}종목 · 기사 갱신 ${upd}`;
-  const news=c=>{const a=(it[c]||[]).filter(x=>x&&x.t&&snUrlOk(x.u)).slice(0,3);
-    if(!a.length)return `<li class="faint">${!J?"기사를 불러오지 못했습니다"+(err?" — "+escH(err):""):Array.isArray(it[c])?"네이버 증권 종목 뉴스에 최근 기사가 없습니다":"아직 받은 기사가 없습니다(다음 갱신 때 채워집니다)"}</li>`;
-    return a.map(x=>`<li><a href="${escH(x.u)}" target="_blank" rel="noopener noreferrer">${escH(x.t)}</a><span class="s">${escH(x.s||"")}${x.d?" · "+escH(String(x.d).slice(5)):""}</span></li>`).join("")+(a.length<3?`<li class="faint" style="font-size:11.5px">최근 기사가 ${a.length}개뿐입니다</li>`:"");};
+  /* 키 = 코드|발생일. a = 발생일부터 지금까지 기사 중 발생일에 가까운 3개(오래된 순), cut = 발생일 무렵까지 거슬러 가지 못함 */
+  const news=(c,d)=>{const o=J&&J.v===2?it[c+"|"+d]:null,a=((o&&o.a)||[]).filter(x=>x&&x.t&&snUrlOk(x.u)).slice(0,3);
+    if(!a.length)return `<li class="faint">${!J?"기사를 불러오지 못했습니다"+(err?" — "+escH(err):""):!o?"아직 받은 기사가 없습니다(다음 갱신 때 채워집니다)":o.cut?"발생일 무렵 기사를 찾지 못했습니다":"기간 내 기사 없음"}</li>`;
+    return a.map(x=>`<li><a href="${escH(x.u)}" target="_blank" rel="noopener noreferrer">${escH(x.t)}</a><span class="s">${escH(x.s||"")}${x.d?" · "+escH(String(x.d).slice(5)):""}</span></li>`).join("")
+      +(o.cut?`<li class="faint" style="font-size:11.5px">발생일 무렵 기사까지는 못 거슬러 가서 그 뒤 기사입니다</li>`:a.length<3?`<li class="faint" style="font-size:11.5px">기간 내 기사가 ${a.length}개뿐입니다</li>`:"");};
   const row=(e,i)=>`<div class="sn-st"${i>=SN_FIRST?' data-snx="1" style="display:none"':""}><div class="sn-sh"><a class="lk" data-code="${escH(e.code)}">${escH(e.r.name||e.code)}</a>
-    <span class="faint" style="font-size:12px"><b${e.rk==1?' style="color:#f26a00"':""}>${e.rk}위</b> · ${escH(String(e.d).slice(5))} · 무게 ${N(e.w*100,1)}% · 그날 <span class="up">${pm(e.chg,1)}%</span></span></div><ul class="sn-nw">${news(e.code)}</ul></div>`;
+    <span class="faint" style="font-size:12px"><b${e.rk==1?' style="color:#f26a00"':""}>${e.rk}위</b> · ${escH(String(e.d).slice(5))} · 무게 ${N(e.w*100,1)}% · 그날 <span class="up">${pm(e.chg,1)}%</span></span></div><ul class="sn-nw">${news(e.code,String(e.d).slice(0,10))}</ul></div>`;
   const rest=L.slice(SN_FIRST);
   body.innerHTML=L.map(row).join("")+(rest.length?`<button type="button" class="sn-more">${rest.length}종목 더 보기 (${rest.map(e=>escH(e.r.name||e.code)).join(" · ")})</button>`:"");
   body.querySelectorAll("a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));

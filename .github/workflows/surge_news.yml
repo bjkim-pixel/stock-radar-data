@@ -1,5 +1,5 @@
-name: "[화면] 급등 무게수 종목 기사 3개(네이버 증권 뉴스) | 평일 08:40·12:40·16:40·20:40 KST · 수동"
-# 436_surge_news.py: record_wt(무게수 1·2위일) 중 최근 6개월 그날 +20% 종목의 최신 기사 3개 → surge_news.json
+name: "[화면] 급등 무게수 종목 재료 기사 3개(네이버 증권 뉴스) | 평일 08:40·12:40·16:40·20:40 KST · 수동"
+# 436_surge_news.py: record_wt·record_wt_top(무게수 1·2위일) 중 최근 6개월 그날 +20% 이벤트마다 발생일부터의 기사 중 발생일에 가까운 3개 → surge_news.json (3개 찾은 이벤트는 이전 결과 재사용)
 # → news-feed 브랜치(덮어쓰기). 사이트(주식무게수 종목 · 무게수·종가베팅 종합)가 raw.githubusercontent.com 에서 읽음.
 # Supabase 는 record_wt 몇십 줄만 읽고 쓰지 않음. 실패하면 이전 결과를 그대로 둠. 매매·엔진과 무관. 2026-12-22 bj 요청.
 on:
@@ -13,7 +13,7 @@ concurrency: {group: surge-news, cancel-in-progress: false}
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 30
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
     steps:
