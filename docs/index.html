@@ -1757,7 +1757,7 @@ button,a,[role=button],.fchip{-webkit-tap-highlight-color:transparent}
    · --pt 채움색(위 글자는 흰색, 대비 4.5 이상) · --pt-tx 글자/아이콘용 · --pt-ink 제목·머리글 글자 ══ */
 :root{--pt:#2b59c3;--pt-tx:#2b59c3;--pt-ink:#16294a;--nav:#16294a;
   --page:#fff;--surface:#fff;--surface-2:#f7f7f8;--surface-3:#ececee;--grid:#e6e6e9;--ink:#141a24;--ink-2:#3a4454;--ink-3:#566070;--border:rgba(20,28,45,.16);
-  --sel:#eeeff2}
+  --sel:#eeeff2;--pt-soft:color-mix(in srgb,var(--pt) 11%,var(--surface));--pt-on:color-mix(in srgb,var(--pt) 17%,var(--surface));--pt-line:color-mix(in srgb,var(--pt) 45%,var(--surface))}
 :root[data-theme="dark"]{--pt:#3562c6;--pt-tx:#9db8ff;--pt-ink:#c3d4ff;--nav:#0b1426;
   --page:#0e1420;--surface:#161e2c;--surface-2:#1c2636;--surface-3:#28344a;--grid:#263145;--ink:#f2f5f9;--ink-2:#c6cfdc;--ink-3:#9fabbd;--border:rgba(200,220,255,.14);
   --sel:color-mix(in srgb,var(--pt) 38%,var(--surface))}
@@ -1777,26 +1777,24 @@ header .icon-btn,#sideNav button{color:var(--ink-2)}header .icon-btn{color:#fff}
 /* 화면 제목 · 카드 */
 .pg-title{color:var(--pt-ink)}
 :focus-visible{outline-color:var(--pt-tx)}
-:where(section:not(#v-trade)) .card{box-shadow:0 1px 4px rgba(20,28,45,.08);border-top:3px solid var(--pt)}
+:where(section:not(#v-trade)) .card{box-shadow:0 1px 4px rgba(20,28,45,.08);border-top:3px solid var(--pt-line)}
 .lb-top{background:var(--surface);border-color:var(--border);border-left:5px solid var(--pt)}
-:where(section:not(#v-trade)) .tile{border-top:3px solid var(--pt)}
+:where(section:not(#v-trade)) .tile{border-top:3px solid var(--pt-line)}
 /* 하나만 고르는 묶음: 고른 것은 코발트 블루로 꽉 채움 */
 :where(section:not(#v-trade)) :is(.qf.seg,.tl-tabs,.em-tabs){background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
-:root :where(section:not(#v-trade)) :is(.qf.seg .fchip[aria-pressed=true],.tl-tabs button.on,.tl-tabs.per button.on,.em-tabs button[aria-pressed="true"]),#muMa .fchip[aria-pressed=true]{background:var(--pt)!important;color:#fff!important;border-color:var(--pt)}
+:root :where(section:not(#v-trade)) :is(.qf.seg .fchip[aria-pressed=true],.tl-tabs button.on,.tl-tabs.per button.on,.em-tabs button[aria-pressed="true"]),#muMa .fchip[aria-pressed=true]{background:var(--pt-on)!important;color:var(--pt-ink)!important;border-color:var(--pt-line)}
 .qf.seg>span.faint:first-child,.mul,.qf-lb{color:var(--pt-ink)!important;font-weight:650}
 /* 켜고 끄는 버튼 */
-.fchip[aria-pressed=true],.fchip.on,.gbar button[aria-pressed="true"],.pbtn[aria-pressed=true]{background:var(--pt);border-color:var(--pt);color:#fff}
-:is(.fchip[aria-pressed=true],.fchip.on,.pbtn[aria-pressed=true]) :is(b,small,span,.faint,.dim){color:#fff!important}
+.fchip[aria-pressed=true],.fchip.on,.gbar button[aria-pressed="true"],.pbtn[aria-pressed=true]{background:var(--pt-on);border-color:var(--pt-line);color:var(--pt-ink);font-weight:650}
 #muMa .fchip:not([aria-pressed=true]) b{color:var(--pt-tx)}
-:is(#trSel,#muSel,#ehTfSel,#liveSel,#lvSel,.lf-sel)>span:not(.faint):not(.dim){background:var(--pt)!important;border-color:transparent!important;color:#fff!important;font-weight:650}
+:is(#trSel,#muSel,#ehTfSel,#liveSel,#lvSel,.lf-sel)>span:not(.faint):not(.dim){background:var(--pt-on)!important;border-color:transparent!important;color:var(--pt-ink)!important;font-weight:650}
 /* 실행 버튼 */
-:where(section:not(#v-trade)) .btn:not(.ghost){background:var(--pt);border-color:var(--pt);color:#fff}
+:where(section:not(#v-trade)) .btn:not(.ghost){background:color-mix(in srgb,var(--pt) 88%,#fff);border-color:transparent;color:#fff}
 /* 표 머리글 */
-th{background:var(--pt);color:#fff}
-/* 표마다 따로 정한 머리글 바탕(흰색·회색)보다 우선 — 안 그러면 흰 글씨가 묻힘. 본문 줄의 th(항목 이름)는 흰 바탕 */
-thead th{background:var(--pt)!important;color:#fff!important}thead th :is(.up,.down,.warn){color:#fff!important}thead th .nmh{color:#fff!important;background:transparent!important;border-color:rgba(255,255,255,.55)!important}
+th{background:var(--pt-soft);color:var(--pt-ink)}
+/* 표마다 따로 정한 머리글 바탕(흰색·회색)보다 우선. 본문 줄의 th(항목 이름)는 흰 바탕 */
+thead th{background:var(--pt-soft)!important;color:var(--pt-ink)!important}
 table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface);color:var(--ink)}
-th :is(.faint,.dim,small){color:#dbe6ff}th.sortable.active,th.active{color:#fff}thead tr th{border-color:color-mix(in srgb,#fff 28%,var(--pt))}
 /* 오늘의 종목 · 주체별 표: 여러 주체가 함께 산(판) 주요 종목 */
 .flow-subj-sub{font-size:12px;padding:5px 10px;border-radius:6px;color:var(--ink)}
 .flow-subj-sub.buy{background:color-mix(in srgb,#f08a4b 30%,var(--surface))}.flow-subj-sub.sell{background:color-mix(in srgb,#5b8fe0 28%,var(--surface))}
