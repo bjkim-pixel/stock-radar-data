@@ -15,3 +15,21 @@ drop policy if exists "read_owner" on public.liq_state;
 create policy "read_owner" on public.liq_state for select to authenticated using ((select public.is_owner()));
 drop policy if exists "owner_only" on public.liq_state;
 create policy "owner_only" on public.liq_state as restrictive for select to authenticated using ((select public.is_owner()));
+
+-- 정시 실행: 화~토 08:20 KST (432_gh_dispatch.sql의 실행기 사용)
+select cron.schedule('ghd_liquidity', '20 23 * * 1-5', $$select public.gh_dispatch('liquidity.yml','{"dry":"false"}')$$);
+
+-- 화면의 [업데이트] 버튼: 로그인한 주인만, 이 작업 하나만, 3분에 한 번만 부를 수 있음
+create or replace function public.liq_refresh() returns jsonb language plpgsql security definer set search_path = '' as $$
+declare rid bigint;
+begin
+  if not public.is_owner() then raise exception 'owner only' using errcode = '42501'; end if;
+  perform pg_advisory_xact_lock(440440);
+  if exists (select 1 from public.gh_dispatch_log where workflow = 'liquidity.yml' and request_id is not null and at > now() - interval '3 minutes') then
+    return jsonb_build_object('ok', true, 'already', true);
+  end if;
+  rid := public.gh_dispatch('liquidity.yml', '{"dry":"false"}'::jsonb);
+  return jsonb_build_object('ok', rid is not null, 'already', false);
+end $$;
+revoke execute on function public.liq_refresh() from public, anon;
+grant execute on function public.liq_refresh() to authenticated;

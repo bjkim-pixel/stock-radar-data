@@ -462,6 +462,7 @@ ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 /* 시장 사계 맨 위 '돈의 순환' */
 .lq{margin-bottom:22px}
 .lq-top{border:2px solid var(--ink);border-radius:12px;padding:14px 16px;background:var(--surface)}
+.lq-up{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.lq-up .btn{flex:none}.lq-ut{margin-bottom:4px}
 .lq-top .k{font-size:12px;color:var(--ink-3)}.lq-top h4{font-size:20px;line-height:1.35;margin:2px 0 6px;letter-spacing:-.02em;text-wrap:balance}
 .lq-top p{font-size:13px;line-height:1.65;margin:0;color:var(--ink-2);max-width:78ch}
 .lq-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
@@ -9693,7 +9694,7 @@ function lqCard(D){
   const cell=z=>`<td><span class="${sgn(z.med)}">${p(z.med)}%</span> <small>${z.up==null?"–":z.up}% 오름</small></td><td>${tag(z.l)}</td>`;
   const old=(Date.now()-new Date(D.asof+"T00:00:00Z"))/864e5>7?` <span class="warn">자료가 일주일 넘게 갱신되지 않았습니다</span>`:"",on=L=>L.filter(x=>x[1]).length,same=D.state==="인하·좁아짐";
   return `<div class="lq">
-  <div class="lq-top"><div class="k">돈의 순환 · 지금 위치 (미국 금리 자료 ${E(D.asof)} 기준)${old}</div><h4>${E(D.head)}${D.tail?`. ${E(D.tail)}`:""}</h4><p>${E(D.lead)}</p>
+  <div class="lq-top"><div class="lq-up"><div class="k">돈의 순환 · 지금 위치 (미국 금리 자료 ${E(D.asof)} 기준)${old}</div><button type="button" class="btn ghost" id="lqGo" title="최신 자료를 받아 다시 판정합니다(1분쯤)">↻ 업데이트</button></div><div class="k lq-ut" id="lqSt" role="status">${D._at?`마지막 업데이트 ${lqAt(D._at)} · `:""}자동 갱신 화~토 08:20</div><h4>${E(D.head)}${D.tail?`. ${E(D.tail)}`:""}</h4><p>${E(D.lead)}</p>
    <div class="lq-3">${D.box.map(b=>`<div><b>${E(b[0])}</b><strong>${E(b[1])}</strong><span>${E(b[2])}</span></div>`).join("")}</div></div>
   <div class="lq-h">금리가 만드는 순환<small>모든 자산은 미래에 받을 돈이고, 금리는 그 값을 깎는 비율입니다</small></div>
   <div class="lq-cy">${LQ_CY.map((c,i)=>`<div class="${i===D.stage-1?"on":""}"><div class="t">${c[0]}${i===D.stage-1?`<em>지금${D.late?", "+E(D.late):""}</em>`:""}</div>${c[1]}<div class="faint" style="margin-top:3px">${c[2]}</div></div>`).join("")}</div>
@@ -9711,12 +9712,40 @@ function lqCard(D){
   <p class="lq-n">Asymmetric Edge Research의 유동성 틀을 공개 자료로 옮긴 참고 지표입니다. 매수·매도 시점을 알려주지 않으며 자동매매와 연결되어 있지 않습니다.</p>
   </div>`;
 }
+const lqAt=t=>new Date(t).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false});
+async function lqGet(){   // 화면 캐시를 거치지 않고 바로 읽음(업데이트 직후 옛 값이 나오지 않게)
+  const r=await fetch(`${CFG.url}/rest/v1/liq_state?select=payload,updated_at&payload=not.is.null&order=d.desc&limit=1`,{headers:await authHdr(),cache:"no-store"});
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  const j=await r.json();return j[0]?{...j[0].payload,_at:j[0].updated_at}:null;
+}
 async function lqLoad(){
   if(S.gm.lq!==undefined)return S.gm.lq;
-  const r=await q("liq_state","select=d,payload&payload=not.is.null&order=d.desc&limit=1").catch(()=>null);
-  if(r)S.gm.lq=r[0]?r[0].payload:null;   // 실패(null)는 기억하지 않아 다음에 다시 시도
-  return r&&r[0]?r[0].payload:null;
+  try{return S.gm.lq=await lqGet();}catch(e){return null;}   // 실패는 기억하지 않아 다음에 다시 시도
 }
+/* [업데이트]: liq_refresh()가 440_liquidity 작업을 부르고, 저장 시각이 바뀔 때까지 5초마다 확인 */
+async function lqRefresh(){
+  if(S.gm.lqBusy)return;S.gm.lqBusy=true;
+  const say=t=>{const e=$("#lqSt");if(e)e.textContent=t;},b0=S.gm.lq||{},t0=Date.now();
+  btnBusy("#lqGo",true);say("최신 자료를 받는 중입니다. 1분쯤 걸립니다");
+  let msg="";
+  try{
+    const r=await fetch(`${CFG.url}/rest/v1/rpc/liq_refresh`,{method:"POST",headers:{...await authHdr(),"Content-Type":"application/json"},body:"{}"});
+    if(!r.ok)throw new Error(r.status===401||r.status===403?"로그인이 필요합니다":"요청 실패(HTTP "+r.status+")");
+    const j=await r.json();if(!j.ok)throw new Error("실행 토큰을 찾지 못했습니다");
+    if(j.already)say("3분 안에 이미 업데이트를 시작했습니다. 결과를 기다립니다");
+    let n=null;
+    while(Date.now()-t0<180000){
+      await new Promise(f=>setTimeout(f,5000));
+      const x=await lqGet().catch(()=>null);
+      if(x&&(x._at!==b0._at||(j.already&&Date.now()-new Date(x._at)<180000))){n=x;break;}
+    }
+    if(!n)msg="3분 안에 끝나지 않았습니다. 잠시 뒤 다시 열어 보세요";
+    else{S.gm.lq=n;msg=`업데이트했습니다 · ${lqAt(n._at)}`+(n.asof===b0.asof?` · 미국 금리 자료는 ${n.asof}이 아직 최신입니다`:"");
+      const h=document.querySelector("#gmBody .lq");if(h)h.outerHTML=lqCard(n);}
+  }catch(e){msg="업데이트하지 못했습니다: "+(e.message||e);}
+  S.gm.lqBusy=false;btnBusy("#lqGo",false);say(msg);
+}
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#lqGo"))lqRefresh();});
 async function ssShLoad(){   /* 2026-12-18 가상 추적(season_shadow) — 1년 52줄, 주인만 읽음 */
   if(S.gm.ssh!==undefined)return S.gm.ssh;
   const r=await q("season_shadow","select=week,phase_week,phase,mode,etf_ret,cost,ret,eq,hold_eq,last_date,partial,next_mode&order=week.asc").catch(()=>null);
