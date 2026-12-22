@@ -145,6 +145,12 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: python 424_scan_cache.py
+      # 2026-12-22: 글로벌 주도주 레이더(미국 강한 테마 → 한국 업종 → 출발 종목) + 추천 성적 기록
+      - name: 글로벌 주도주 레이더
+        continue-on-error: true
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: pip install -q pandas numpy && python -W ignore 426_lead_radar.py
       - if: always()
         uses: ./.github/actions/publish-report
         with: { branch: sectorflow-report, file: sectorflow_report.md }

@@ -170,7 +170,8 @@ KR_DESC = {
     "ADR_KOSPI": "상승÷하락종목수 20일 · 120↑ 과열, 75↓ 침체", "ADR_KOSDAQ": "상승÷하락종목수 20일 · 120↑ 과열, 75↓ 침체",
 }
 US_YAHOO_EXTRA = {"FX:KRW": "KRW=X",   # 한국 탭 원/달러
-                  "US:^GSPC": "^GSPC", "US:^IXIC": "^IXIC"}   # 미국 탭 상단 지수 타일(S&P 500 · 나스닥 종합)
+                  "US:^GSPC": "^GSPC", "US:^IXIC": "^IXIC",
+                  "IX:N225": "^N225", "IX:CSI300": "000300.SS", "IX:HSI": "^HSI"}   # 미국 탭 상단 지수 타일(S&P 500 · 나스닥 종합)
 
 # 한국 테마 ETF 카드 — (표시명, 고정코드 또는 None). 코드가 None이면 stocks 테이블에서 이름으로 찾음.
 # 한국 테마 — (테마명, [(ETF 이름, 고정코드 or None), ...]) · 같은 테마끼리 묶고 ETF 시총 큰 순으로 표시
@@ -342,8 +343,15 @@ def collect_yahoo(conn, stats):
                 syms["US:" + t] = t
     syms.update(US_YAHOO_EXTRA)
     ok, bad, total = 0, [], 0
+    # 2026-12-22: ETF 분할(SOXX 10/6 3:1)이 과거 값에 반영되지 않던 문제 — 하루 변화가 0.6배 미만·1.7배 초과면 전 기간을 수정주가로 다시 받음
+    with conn.cursor() as cur:
+        cur.execute("""select distinct symbol from (select symbol, close/nullif(lag(close) over (partition by symbol order by trade_date),0) r
+                       from global_series_daily where symbol like 'US:%%' and symbol not like 'US:^%%') x where r < 0.6 or r > 1.7""")
+        split = {r[0] for r in cur.fetchall()}
+    if split:
+        log(f"- 분할 의심(전 기간 재수집): {', '.join(sorted(split))}")
     for sym, ysym in syms.items():
-        bf = needs_backfill(stats, sym)
+        bf = needs_backfill(stats, sym) or sym in split
         data, err = fetch_yahoo(ysym, bf)
         if not data:
             bad.append(f"{ysym}({err or '데이터 없음'})")

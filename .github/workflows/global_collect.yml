@@ -156,6 +156,15 @@ jobs:
         run: |
           python 122_weekly_trend.py --report weekly_report.md || true
           [ -f weekly_report.md ] && { echo; cat weekly_report.md; } >> global_report.md || true
+      # 2026-12-22: 아침(미국 마감 뒤)에 강한 테마·대기 종목 갱신. 오후에는 post_compute.yml 이 수급 확정 뒤 계산하므로 여기서는 건너뜀
+      - name: 글로벌 주도주 레이더(아침)
+        if: steps.gate.outputs.run == 'true' && github.event.inputs.pack_only != 'true'
+        continue-on-error: true
+        env:
+          SUPABASE_DB_URL:  ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          [ "$(TZ=Asia/Seoul date +%-H)" -lt 12 ] || { echo "오후는 post_compute 에서 계산"; exit 0; }
+          pip install -q pandas numpy && python -W ignore 426_lead_radar.py
       # 삼성전자·SK하이닉스 PBR·MDD 주봉 갱신(DART 자본 + KIS 수정주가) — 주 1회(토요일 KST 실행분) 또는 수동 실행 때만. 실패해도 위 수집에는 영향 없음
       - name: 삼성전자·SK하이닉스 PBR/MDD 주봉
         if: steps.gate.outputs.run == 'true' && github.event.inputs.pack_only != 'true'

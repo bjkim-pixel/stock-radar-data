@@ -1,0 +1,258 @@
+# -*- coding: utf-8 -*-
+"""글로벌 주도주 레이더(2026-12-22) — 미국에서 강한 테마 → 한국 업종 → 출발하는 종목.
+  python 426_lead_radar.py              최근 거래일 계산(하루 여러 번 돌려도 같은 날짜를 다시 씀)
+  python 426_lead_radar.py --backfill   과거 신호를 전부 재현해 lead_signal 에 src='hist' 로 저장
+규칙(검증한 값 — 바꾸면 추천 성적과 기준이 달라짐):
+  미국 강함 = 테마 ETF 의 1개월(21일) 또는 3개월(63일) 수익률이 SPY 보다 높고 18개 업종 중 5위 안
+  신호     = 종가 60일 최고 + 거래대금 직전 20일 평균 2배↑ + 30억↑ + 그 업종이 미국 강함
+  출발     = 직전 20거래일에 신호가 없던 첫 신호 / 재신호 = 20일 안에 있었지만 3일 이상 끊겼다가 다시 나온 신호
+시점: 한국 t일 판정에는 t일보다 앞선 날짜의 미국 종가만 쓴다(미래 자료 사용 방지). 수익률은 다음 거래일 시가 매수 기준.
+"""
+import os, sys, json, math, datetime
+import numpy as np, pandas as pd
+
+MAP = {"보안": ["BUG"], "반도체": ["SOXX"], "방산": ["SHLD"], "전력/에너지": ["NUKZ", "VOLT"], "2차전지": ["LIT"], "IT/플랫폼": ["IGV"],
+       "금융": ["XLF"], "증권": ["XLF"], "화학/소재": ["XLB"], "통신": ["XLC"], "소비재": ["XLY"], "엔터·미디어": ["XLC"], "화장품": ["XLP"],
+       "조선/해운": ["BOAT"], "바이오": ["XLV", "ARKG"], "로봇": ["HUMN"], "기계": ["XLI"], "부동산": ["XLRE"]}
+THEMES = {"BUG": "사이버보안", "SOXX": "반도체", "SHLD": "방산 테크", "NUKZ": "원자력", "VOLT": "전력화", "LIT": "리튬·배터리", "IGV": "소프트웨어",
+          "BOAT": "글로벌 해운", "ARKG": "유전체", "HUMN": "휴머노이드", "AIS": "AI 슈퍼사이클", "HYDR": "수소", "SKYY": "클라우드", "ZAP": "미국 전력화",
+          "DRNZ": "드론", "TAN": "태양광", "PHO": "수자원", "NCLD": "네오클라우드", "LYTE": "광학·포토닉스", "GASZ": "가스발전·터빈",
+          "RACK": "데이터센터 공급망", "QTUP": "양자컴퓨팅", "DRAM": "메모리", "NASA": "우주 혁신", "OZEM": "비만치료제", "CAPA": "AI 커패시터·MLCC",
+          "XLF": "금융", "XLV": "헬스케어", "XLE": "에너지", "XLI": "산업재", "XLY": "경기소비재", "XLP": "필수소비재", "XLB": "소재",
+          "XLU": "유틸리티", "XLC": "커뮤니케이션", "XLRE": "부동산"}
+TOP, LIQ, AMTX, GAP = 5, 30.0, 2.0, 20
+FLOWS = ["frn", "pen", "itr", "pe", "ind"]
+
+def al(s, days):
+    """미국 시계열 → 한국 거래일: t일보다 앞선 마지막 미국 값"""
+    ix = np.searchsorted(s.index.values.astype(str), np.asarray(days).astype(str), side="left") - 1
+    v = s.values
+    return pd.Series([v[i] if i >= 0 else np.nan for i in ix], index=days)
+
+def fix_split(g):
+    """분할이 과거 값에 반영 안 된 ETF 를 계산할 때만 보정(하루 ±40% 넘는 정수비 변화)"""
+    for k in g:
+        if str(k).startswith("^"): continue
+        r = g[k] / g[k].shift(1)
+        for d in r.index[(r < .6) | (r > 1.7)]:
+            q = 1 / r[d]
+            q = round(q) if q > 1 else 1 / round(1 / q)
+            g.loc[g.index < d, k] /= q
+    return g
+
+def compute(P, sec, g):
+    """P: {o,c,amt(억),cap(억),frn,itr,pen,pe,ind(억)} 날짜×종목, sec: 종목→업종, g: 미국 종가(날짜×티커)"""
+    C = P["c"].ffill(limit=5); O = P["o"]; A = P["amt"]; cap = P["cap"].ffill(limit=5); days = C.index
+    ret = C.pct_change(fill_method=None).where(lambda x: x.abs() < .31)
+    I = (1 + ret.T.groupby(sec).mean().T.fillna(0)).cumprod(); M = (1 + ret.mean(axis=1).fillna(0)).cumprod()
+    secs = [s for s in MAP if s in I]
+    spy = g["SPY"]
+    rs = lambda e, n: (g[e] / g[e].shift(n) - spy / spy.shift(n)) * 100
+    ux = {n: pd.DataFrame({s: al(sum(rs(e, n) for e in MAP[s]) / len(MAP[s]), days) for s in secs}) for n in (21, 63)}
+    rk = {n: ux[n].rank(axis=1, ascending=False) for n in ux}
+    on = ((rk[21] <= TOP) & (ux[21] > 0)) | ((rk[63] <= TOP) & (ux[63] > 0))
+    exp = lambda f: pd.DataFrame({c: f[sec[c]] for c in C if sec[c] in f}, index=days).reindex(columns=C.columns)
+    us = exp(on).fillna(False).astype(bool)
+    a20 = A.rolling(20, min_periods=15).mean()
+    raw = (C >= C.rolling(60, min_periods=55).max()) & (A >= AMTX * a20.shift(1)) & (A >= LIQ) & us
+    prev20 = raw.astype(float).shift(1).rolling(GAP, min_periods=1).max().fillna(0) > 0
+    prev3 = raw.astype(float).shift(1).rolling(3, min_periods=1).max().fillna(0) > 0
+    s20 = lambda k: P[k].fillna(0).rolling(20, min_periods=15).sum()
+    inst = s20("itr") + s20("pen") + s20("pe")
+    # 지금 상태(화면용): 가장 최근 미국 종가까지 써서 다음 거래일에 볼 업종을 정함 — 지난 신호 판정에는 쓰지 않음
+    un = {n: pd.Series({s: sum(float(rs(e, n).iloc[-1]) for e in MAP[s]) / len(MAP[s]) for s in secs}) for n in (21, 63)}
+    on_now = ((un[21].rank(ascending=False) <= TOP) & (un[21] > 0)) | ((un[63].rank(ascending=False) <= TOP) & (un[63] > 0))
+    return dict(un=un, on_now=on_now, fresh=str(g.index[-1]) >= str(days[-1]), C=C, O=O, A=A, cap=cap, days=days, I=I, M=M, secs=secs, ux=ux, rk=rk, on=on, us=us, a20=a20, raw=raw,
+                new=raw & ~prev20, re=raw & prev20 & ~prev3, inst20=inst / cap * 100, frn20=s20("frn") / cap * 100,
+                ma20=C.rolling(20).mean(), hi60=C.rolling(60, min_periods=55).max(), mkt_ok=M > M.rolling(60, min_periods=40).mean())
+
+def num(v, n=1):
+    try:
+        v = float(v)
+        return round(v, n) if math.isfinite(v) else None
+    except (TypeError, ValueError):
+        return None
+
+def signals(K, names, sec):
+    C, O, days = K["C"], K["O"], K["days"]; n = len(days); out = []
+    nxt = O.shift(-1).where(lambda x: x > 0)
+    F = {h: ((C.shift(-h) / nxt - 1) * 100).where(lambda x: x.abs() < 600) for h in (5, 20, 60)}
+    B = {h: f.mean(axis=1) for h, f in F.items()}
+    for kind in ("new", "re"):
+        for i, d in enumerate(days):
+            for c in C.columns[K[kind].values[i]]:
+                out.append(dict(d=str(d), code=c, name=names.get(c, c), sector=sec[c], kind=kind, close=num(C[c].iat[i], 0),
+                    us21=num(K["ux"][21][sec[c]].iat[i]), us63=num(K["ux"][63][sec[c]].iat[i]), inst20=num(K["inst20"][c].iat[i], 2),
+                    frn20=num(K["frn20"][c].iat[i], 2), amt_x=num(K["A"][c].iat[i] / K["a20"][c].iat[i - 1] if i else None),
+                    mkt_ok=bool(K["mkt_ok"].iat[i]), entry=num(nxt[c].iat[i], 0),
+                    **{f"r{h}": num(F[h][c].iat[i], 2) for h in F}, **{f"m{h}": num(B[h].iat[i], 2) for h in F}))
+    return out
+
+def stages(K, P, names, sec, warn):
+    """마지막 거래일의 종목 단계"""
+    C, days = K["C"], K["days"]; i = len(days) - 1; L = {"start": [], "go": [], "wait": [], "warn": []}
+    first_in = {}
+    for c in C:
+        px, ma = C[c].iat[i], K["ma20"][c].iat[i]
+        if not px > 0 or not K["cap"][c].iat[i] > 0: continue
+        w = lambda k, n: float(P[k][c].iloc[-n:].fillna(0).sum())
+        sig = [j for j in range(max(0, i - 60), i + 1) if K["new"][c].iat[j] or K["re"][c].iat[j]]
+        lo = (C[c] < K["ma20"][c]).values
+        def ended(j):                                # 신호 뒤 20일선 아래에 6일 이상 머문 적이 있으면 그 추세는 끝난 것
+            n_ = 0
+            for x in lo[j + 1:]:
+                n_ = n_ + 1 if x else 0
+                if n_ > 5: return True
+            return False
+        sig = [j for j in sig if not ended(j)]
+        below = 0
+        while below <= i and C[c].iat[i - below] < K["ma20"][c].iat[i - below]: below += 1
+        inst, fr, cap = K["inst20"][c].iat[i], K["frn20"][c].iat[i], K["cap"][c].iat[i]
+        r = dict(c=c, n=names.get(c, c), s=sec[c], p=num(px, 0), d1=num((px / C[c].iat[i - 1] - 1) * 100), m1=num((px / C[c].iat[i - 21] - 1) * 100) if i >= 21 else None,
+                 hi=num((px / K["hi60"][c].iat[i] - 1) * 100), ax=num(K["A"][c].iat[i] / K["a20"][c].iat[i - 1]), a=num(K["A"][c].iat[i], 0),
+                 i20=num(inst, 2), f20=num(fr, 2), fl={k: num(w(k, 20), 0) for k in FLOWS}, f5={k: num(w(k, 5), 0) for k in FLOWS},
+                 hot=bool(i >= 21 and px / C[c].iat[i - 21] > 1.5), us=bool(K["on_now"].get(sec[c], False)), wc=warn.get(c))
+        if sig:
+            j = sig[-1]; f0 = j
+            for x in reversed(sig):              # 이번 상승의 첫 출발일(재신호가 이어진 묶음)
+                if f0 - x <= 40: f0 = x
+                if K["new"][c].iat[x]: break
+            e = K["O"][c].iat[j + 1] if j < i else None
+            r.update(sd=str(days[j]), k="re" if K["re"][c].iat[j] else "new", ago=i - j, d0=str(days[f0]),
+                     since=num((px / e - 1) * 100) if e and e > 0 else None, sp=num(C[c].iat[j], 0))
+            why = []
+            if below: why.append(f"20일선 아래 {below}일째")
+            if w("pen", 5) <= -10 and w("pen", 5) / cap * 100 < -.1 and w("ind", 5) > 0: why.append(f"연기금 5일 {w('pen', 5):,.0f}억 순매도 · 개인이 받음")
+            if warn.get(c) in ("02", "03"): why.append("투자경고" if warn[c] == "02" else "투자위험")
+            r["why"] = why
+            L["warn" if why else "start" if i - j <= 2 else "go"].append(r)
+        elif r["us"] and inst > 0 and px >= K["hi60"][c].iat[i] * .9 and K["a20"][c].iat[i] >= LIQ:
+            L["wait"].append(r)
+    for s in set(sec.values()):                                       # 선발: 업종에서 최근 40일 안에 가장 먼저 출발
+        A = [r for k in ("start", "go", "warn") for r in L[k] if r["s"] == s and r.get("d0")]
+        if len(A) > 1:
+            m = min(r["d0"] for r in A)
+            for r in A:
+                if r["d0"] == m: r["lead"] = True
+    L["start"].sort(key=lambda r: (r["ago"], -(r["i20"] or 0))); L["go"].sort(key=lambda r: r["ago"])
+    L["warn"].sort(key=lambda r: r["ago"]); L["wait"].sort(key=lambda r: -(r["i20"] or 0))
+    return L
+
+def payload(K, P, names, sec, g, warn, asia, idx):
+    i = len(K["days"]) - 1; d = str(K["days"][i]); C = K["C"]; I, M = K["I"], K["M"]
+    chg = lambda s, n: num((s.iat[-1] / s.iat[-1 - n] - 1) * 100) if len(s) > n else None
+    above = (C > K["ma20"]).where(C.notna() & K["ma20"].notna())
+    S = []
+    for s in sorted(set(sec.values())):
+        cs = [c for c in C if sec[c] == s and C[c].iat[i] > 0]
+        if len(cs) < 3: continue
+        x = dict(s=s, n=len(cs), k5=num(((I[s].iat[i] / I[s].iat[i - 5]) - (M.iat[i] / M.iat[i - 5])) * 100), k21=num(((I[s].iat[i] / I[s].iat[i - 21]) - (M.iat[i] / M.iat[i - 21])) * 100),
+                 br=num(above[cs].iloc[-1].mean() * 100, 0), f5={k: num(P[k][cs].iloc[-5:].sum().sum(), 0) for k in FLOWS}, f20={k: num(P[k][cs].iloc[-20:].sum().sum(), 0) for k in FLOWS},
+                 cap=num(K["cap"][cs].iloc[i].sum(), 0))
+        if s in K["secs"]:
+            o = [bool(v) for v in K["on"][s].values] + ([bool(K["on_now"][s])] if K["fresh"] else []); run = 0
+            while run < len(o) and o[-1 - run] == o[-1]: run += 1
+            x.update(etf="·".join(MAP[s]), u21=num(K["un"][21][s]), u63=num(K["un"][63][s]), on=o[-1], run=run)
+            x["st"] = ("both" if x["k21"] > 3 else "us") if o[-1] else ("kr" if x["k21"] > 3 else "none")
+        S.append(x)
+    T = []
+    for t, nm in THEMES.items():
+        if t not in g: continue
+        s = g[t].dropna(); q = g["SPY"].reindex(s.index)
+        if len(s) < 25: continue
+        e = lambda n: num((s.iat[-1] / s.iat[-1 - n] - q.iat[-1] / q.iat[-1 - n]) * 100) if len(s) > n else None
+        T.append(dict(t=t, n=nm, d1=chg(s, 1), x5=e(5), x21=e(21), x63=e(63), hi=bool(s.iat[-1] >= s.iloc[-60:].max()), kr=[k for k, v in MAP.items() if t in v]))
+    T.sort(key=lambda r: -max(r["x21"] if r["x21"] is not None else -99, (r["x63"] if r["x63"] is not None else -99) / 2))
+    L = stages(K, P, names, sec, warn)
+    for k in L: L[k] = L[k][:40]
+    return dict(d=d, us_d=str(g["SPY"].dropna().index[-1]), mkt_ok=bool(K["mkt_ok"].iat[i]), mkt21=num((M.iat[i] / M.iat[i - 21] - 1) * 100), idx=idx, asia=asia, themes=T, sectors=S, st=L)
+
+# ─────────────────────────────── DB ───────────────────────────────
+def load(cur, back):
+    cur.execute("select trade_date from (select trade_date, count(*) n from daily_flow where trade_date > current_date - %s group by 1) x where n >= 300 order by 1 desc limit %s", (back * 2, back))
+    days = [r[0] for r in cur.fetchall()]; lo, hi = min(days), max(days)
+    now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
+    if hi == now.date() and now.hour * 60 + now.minute < 15 * 60 + 45: hi = sorted(days)[-2]      # 장중 값은 쓰지 않음
+    cur.execute("""select p.code, p.trade_date::text, p.open, p.close, round(p.trade_amount/1e8,1), round(p.market_cap/1e8),
+        round(f.foreign_net/1e8,1), round(f.inv_trust_net/1e8,1), round(f.pension_net/1e8,1), round(f.pe_net/1e8,1), round(f.individual_net/1e8,1)
+        from daily_price p join stocks s on s.code=p.code and s.security_type='STOCK' left join daily_flow f on f.code=p.code and f.trade_date=p.trade_date
+        where p.trade_date between %s and %s and p.close>0 and extract(isodow from p.trade_date)<6""", (lo, hi))
+    D = pd.DataFrame(cur.fetchall(), columns=["code", "d", "o", "c", "amt", "cap", "frn", "itr", "pen", "pe", "ind"])
+    for k in D.columns[2:]: D[k] = pd.to_numeric(D[k])
+    P = {k: D.pivot_table(index="d", columns="code", values=k, dropna=False) for k in D.columns[2:]}
+    P = {k: v.reindex(columns=P["c"].columns, index=P["c"].index) for k, v in P.items()}
+    cur.execute("select s.code, s.name, coalesce(o.sector_override, s.sector_krx) from stocks s left join sector_override o using(code) where s.security_type='STOCK'")
+    rows = cur.fetchall(); names = {c: n for c, n, _ in rows}; sec = {c: s or "-" for c, _, s in rows}
+    cur.execute("select payload from my_themes where id='all'")           # 내 테마 이름이 업종 이름과 같으면 내 테마 우선
+    r = cur.fetchone()
+    for t in ((r[0] or {}).get("themes") or []) if r else []:
+        if t.get("name") in MAP:
+            for c in t.get("codes") or []: sec[c] = t["name"]
+    sec = {c: sec.get(c, "-") for c in P["c"].columns}
+    cur.execute("select substr(symbol,4), trade_date::text, close from global_series_daily where symbol like 'US:%%' and trade_date >= %s::date - 130 order by 2", (lo,))
+    g = pd.DataFrame(cur.fetchall(), columns=["s", "d", "c"]); g.c = g.c.astype(float)
+    g = fix_split(g.pivot_table(index="d", columns="s", values="c").sort_index().ffill(limit=5))
+    return P, names, sec, g
+
+def extra(cur, d):
+    cur.execute("select code, warn_cls from market_warn where snap_date=(select max(snap_date) from market_warn where snap_date<=%s) and warn_cls in ('01','02','03')", (d,))
+    warn = dict(cur.fetchall())
+    cur.execute("""select m, sec, r21::float, n from (
+        select m, sec, avg(c1/nullif(c0,0)-1)*100 r21, count(*) n from (
+          select case when u.code like '%%.T' then 'JP' when u.code like '%%.HK' then 'HK' else 'CN' end m, coalesce(u.sector_std,u.sector) sec, u.code,
+            (array_agg(p.close order by p.trade_date desc))[1] c1, (array_agg(p.close order by p.trade_date desc))[22] c0
+          from us_master u join us_daily p using(code) where not u.is_etf and (u.code like '%%.T' or u.code like '%%.HK' or u.code like '%%.SS' or u.code like '%%.SZ')
+            and p.trade_date > current_date - 60 and p.close>0 group by 1,2,3) a where c0 is not null group by 1,2) b where n>=2 and sec is not null order by m, r21 desc""")
+    asia = {}
+    for m, s, r, n in cur.fetchall(): asia.setdefault(m, []).append([s, num(r), n])
+    idx = []
+    for nm, q_ in (("코스피", "select index_close from market_daily where market='KOSPI' and trade_date<=%s order by trade_date desc limit 64"),
+                   ("코스닥", "select index_close from market_daily where market='KOSDAQ' and trade_date<=%s order by trade_date desc limit 64")):
+        cur.execute(q_, (d,)); idx.append((nm, [float(x[0]) for x in cur.fetchall() if x[0]]))
+    for nm, s in (("S&P 500", "US:^GSPC"), ("나스닥", "US:^IXIC"), ("일본 닛케이", "IX:N225"), ("중국 CSI300", "IX:CSI300"), ("홍콩 항셍", "IX:HSI")):
+        cur.execute("select close from global_series_daily where symbol=%s order by trade_date desc limit 64", (s,)); idx.append((nm, [float(x[0]) for x in cur.fetchall()]))
+    p = lambda v, n: num((v[0] / v[n] - 1) * 100) if len(v) > n else None
+    return warn, asia, [dict(n=nm, v=num(v[0], 2), d1=p(v, 1), m1=p(v, 21), m3=p(v, 63)) for nm, v in idx if v]
+
+COLS = "d code name sector kind src close us21 us63 inst20 frn20 amt_x mkt_ok entry r5 r20 r60 m5 m20 m60".split()
+def main():
+    import psycopg2, psycopg2.extras
+    bf = "--backfill" in sys.argv
+    con = psycopg2.connect(os.environ["SUPABASE_DB_URL"]); cur = con.cursor(); cur.execute("set statement_timeout='170s'")
+    cur.execute("select to_regclass('public.lead_radar') is not null")
+    if not cur.fetchone()[0]:
+        cur.execute(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "426_lead_radar.sql"), encoding="utf-8").read()); con.commit()
+    P, names, sec, g = load(cur, 400 if bf else 150)
+    K = compute(P, sec, g); d = str(K["days"][-1]); S = signals(K, names, sec)
+    warn, asia, idx = extra(cur, d)
+    pl = payload(K, P, names, sec, g, warn, asia, idx)
+    js = json.dumps(pl, ensure_ascii=False, allow_nan=False)
+    cur.execute("insert into lead_radar(d,payload,updated_at) values (%s,%s,now()) on conflict (d) do update set payload=excluded.payload, updated_at=now()", (d, js))
+    cur.execute("delete from lead_radar where d < %s::date - 120", (d,))
+    if bf:
+        rows = [{**s, "src": "hist"} for s in S]
+        cur.execute("delete from lead_signal where src='hist'")
+    else:
+        cur.execute("delete from lead_signal where d=%s and src='live'", (d,))                      # 같은 날 다시 돌면 최신 수급으로 교체
+        rows = [{**s, "src": "live"} for s in S if s["d"] == d]
+    if rows:
+        psycopg2.extras.execute_values(cur, f"insert into lead_signal({','.join(COLS)}) values %s on conflict (d,code) do nothing", [[r[k] for k in COLS] for r in rows])
+    # 이미 기록한 신호의 이후 수익률 채우기(신호 자체는 바꾸지 않음)
+    F = {(s["d"], s["code"]): s for s in S}; nxt = K["O"].shift(-1); upd = []
+    H = {h: ((K["C"].shift(-h) / nxt.where(nxt > 0) - 1) * 100).where(lambda x: x.abs() < 600) for h in (5, 20, 60)}
+    cur.execute("select d::text, code from lead_signal where r60 is null and d >= %s", (str(K["days"][0]),))
+    pos = {str(x): i for i, x in enumerate(K["days"])}
+    for sd, c in cur.fetchall():
+        if sd in pos and c in K["C"]:
+            i = pos[sd]; upd.append((sd, c, num(nxt[c].iat[i], 0), *[num(H[h][c].iat[i], 2) for h in H], *[num(H[h].iloc[i].mean(), 2) for h in H]))
+    if upd:
+        psycopg2.extras.execute_values(cur, """update lead_signal t set entry=v.e::numeric, r5=coalesce(v.a::numeric,t.r5), r20=coalesce(v.b::numeric,t.r20), r60=coalesce(v.c::numeric,t.r60),
+            m5=coalesce(v.x::numeric,t.m5), m20=coalesce(v.y::numeric,t.m20), m60=coalesce(v.z::numeric,t.m60), updated_at=now()
+            from (values %s) v(d,code,e,a,b,c,x,y,z) where t.d=v.d::date and t.code=v.code""", upd)
+    con.commit()
+    msg = f"레이더 {d}(미국 {pl['us_d']}) · 묶음 {len(js)//1024}KB · 강한 업종 {[s['s'] for s in pl['sectors'] if s.get('on')]} · " + " ".join(f"{k}{len(v)}" for k, v in pl["st"].items()) + f" · 신호 저장 {len(rows)} · 수익률 갱신 {len(upd)}"
+    print(msg, flush=True)
+    open("lead_radar_report.md", "w", encoding="utf-8").write(msg + "\n")
+
+if __name__ == "__main__":
+    main()
