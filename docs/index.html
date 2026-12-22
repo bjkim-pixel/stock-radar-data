@@ -2275,7 +2275,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="dfrow" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><span class="qf seg" id="laDay" style="display:inline-flex"><button class="fchip" data-v="live" aria-pressed="true">오늘(실시간)</button></span><span id="laDayNote" style="font-size:12px;color:var(--mute,#888)"></span></div>
     <div class="dfrow" style="gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><span class="qf seg" id="laSort" style="display:inline-flex"><button class="fchip" data-v="amt" aria-pressed="true">거래대금 상위</button><button class="fchip" data-v="up">상승률 상위</button><button class="fchip" data-v="down">하락률 상위</button><button class="fchip" data-v="amtup">거래대금 · 상승 0%↑</button><button class="fchip" data-v="hot">대금 2000억↑ · 8%↑ 모아보기</button></span>
       <span class="qf seg" id="laKind" style="display:inline-flex"><button class="fchip" data-v="">전체</button><button class="fchip" data-v="일반" aria-pressed="true">일반</button><button class="fchip" data-v="ETF">ETF(레버리지·인버스 포함)</button></span>
-      <button class="btn" id="laGo">불러오기</button></div>
+      <button class="btn" id="laGo">불러오기</button><button class="fchip" id="laGrp" type="button" aria-pressed="false" title="업종별로 묶어 봅니다. 내 단체상승 테마에 든 종목은 테마로, 나머지는 사이트 업종으로 묶고, 묶음 순서는 거래대금 합이 큰 순입니다. 묶음 줄을 누르면 접힙니다">업종별 보기</button></div>
     <div style="margin:4px 0;font-size:12px;color:var(--mute,#888)">종목명 너비 <input type="range" id="laNmW" min="40" max="360" value="90" style="vertical-align:middle;width:140px"></div>
     <style>#v-lall table{width:100%;min-width:0!important;table-layout:auto}#v-lall th,#v-lall td{padding:5px 3px!important;font-size:11px;white-space:nowrap}#v-lall th:first-child,#v-lall td:first-child{width:24px}</style>
     <div class="tw"><table><thead><tr id="laHead"><th data-k="rank">#</th><th class="l" data-k="sec">업종</th><th class="l" data-k="name">종목</th><th data-k="amt">대금(억)</th><th data-k="changePct">등락률</th><th data-k="rt" title="오늘 누적 거래대금 ÷ 시가총액">대금/시총</th><th data-k="vp" title="거래대금 ÷ 직전 거래일 거래대금 − 1">전날대비</th><th data-k="v4" title="거래대금 ÷ 직전 4거래일 평균 거래대금 − 1">4일평균</th><th data-k="price">현재가</th><th data-k="cap">시총(억)</th></tr></thead><tbody id="laBody"><tr><td colspan="7" class="load">‘불러오기’를 누르세요</td></tr></tbody></table></div>
@@ -3833,7 +3833,8 @@ function liveFcPass(x){
 }
 
 /* 노필터 종목 리스트: 릴레이 /live-all (한 번 조회, 자동 갱신 없음). 전체·일반 = KIS 순위 코스피·코스닥 합쳐 상위 70(필터 없음), ETF = 사이트가 추적하는 ETF 전 종목 실시간 시세에서 정렬 상위 70 */
-S.la=S.la||{sort:"amt",kind:"일반",rows:[],at:0,busy:false,etf:false,day:"live",dates:[],hist:{}};
+S.la=S.la||{sort:"amt",kind:"일반",rows:[],at:0,busy:false,etf:false,day:"live",dates:[],hist:{},grp:false,fold:new Set()};
+try{S.la.grp=localStorage.getItem("laGrp")==="1";}catch(e){}
 const LA_SORT={up:"등락률이 큰 순(전일 종가 대비)",down:"등락률이 낮은(하락이 큰) 순",amt:"오늘 누적 거래대금이 큰 순",amtup:"오늘 누적 거래대금이 큰 순 중 등락률 0% 이상(상승·보합)만",hot:"거래대금 2000억원 이상 + 등락률 +8% 이상만 모아 등락률이 큰 순"};
 function laCrit(){
   const L=S.la;
@@ -3940,10 +3941,24 @@ function laRender(){
     rows.sort((a,b)=>{const x=v(a),y=v(b);const c=typeof x==="string"?x.localeCompare(y,"ko"):(x-y);return H.dir==="asc"?c:-c;});}
   $$("#laHead th").forEach(t=>{t.style.cursor="pointer";if(t.dataset.k){t.classList.add("sortable");t.classList.toggle("active",!!(H&&H.k===t.dataset.k));}t.textContent=t.textContent.replace(/ [▲▼]$/,"")+(H&&H.k===t.dataset.k?(H.dir==="asc"?" ▲":" ▼"):"");});
   const stk=new Set((S.codes||[]).map(x=>x.code));
-  $("#laBody").innerHTML=rows.length?rows.map((r,i)=>{const etf=r.kind==="ETF"&&S.etfMap&&S.etfMap[r.code],has=etf||stk.has(r.code),
+  const rowH=(r,i)=>{const etf=r.kind==="ETF"&&S.etfMap&&S.etfMap[r.code],has=etf||stk.has(r.code),
     nm=(has?`<a class="lk" data-code="${r.code}" data-etf="${etf?1:0}">${escH(r.name)}</a>`:escH(r.name))+(laIsNew(r,has)?` <b title="전 거래일 거래대금 상위 70에 없던 종목" style="color:#e5484d;font-size:11px">N</b>`:""),
     rt=r.cap&&r.amt?r.amt/r.cap*100:null;
-    return `<tr><td>${H?r._i:(L.kind||L.sort==="hot"?i+1:r.rank)}</td><td class="l" style="max-width:50px;overflow:hidden;text-overflow:ellipsis;color:var(--mute,#888)" title="${escH(r._sec||"")}">${escH(r._sec||"–")}</td><td class="l"><div style="width:var(--laNm,120px);max-width:var(--laNm,120px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm}</div></td><td>${r.amt?N(r.amt/EOK,0):"–"}</td><td class="${sgn(r.changePct)}">${pm(r.changePct,1)}%</td><td>${rt==null?"–":N(rt,1)+"%"}</td><td class="${sgn(r._vp)}">${r._vp==null?"–":pm(r._vp*100,0)+"%"}</td><td class="${sgn(r._v4)}">${r._v4==null?"–":pm(r._v4*100,0)+"%"}</td><td>${N(r.price,0)}</td><td>${r.cap?N(r.cap/EOK,0):"–"}</td></tr>`;}).join(""):'<tr><td colspan="10" class="load">'+(L.sort==="hot"&&!L.kind?"지금은 거래대금 2000억원 이상이면서 +8% 이상 오른 종목이 없습니다":"해당 구분의 종목이 이번 순위에 없습니다 — ETF를 보려면 ETF 칩을 누르세요")+'</td></tr>';
+    return `<tr><td>${H?r._i:(L.kind||L.sort==="hot"?i+1:r.rank)}</td><td class="l" style="max-width:50px;overflow:hidden;text-overflow:ellipsis;color:var(--mute,#888)" title="${escH(r._sec||"")}">${escH(r._sec||"–")}</td><td class="l"><div style="width:var(--laNm,120px);max-width:var(--laNm,120px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm}</div></td><td>${r.amt?N(r.amt/EOK,0):"–"}</td><td class="${sgn(r.changePct)}">${pm(r.changePct,1)}%</td><td>${rt==null?"–":N(rt,1)+"%"}</td><td class="${sgn(r._vp)}">${r._vp==null?"–":pm(r._vp*100,0)+"%"}</td><td class="${sgn(r._v4)}">${r._v4==null?"–":pm(r._v4*100,0)+"%"}</td><td>${N(r.price,0)}</td><td>${r.cap?N(r.cap/EOK,0):"–"}</td></tr>`;};
+  const G=L.grp&&!L.etf&&L.kind!=="ETF",tn={};
+  $("#laGrp").setAttribute("aria-pressed",L.grp?"true":"false");$("#laGrp").classList.toggle("hide",!!(L.etf||L.kind==="ETF"));
+  if(G)thList().forEach(t=>(t.codes||[]).forEach(c=>{if(!tn[c])tn[c]=t.name;}));   // 내 단체상승 테마(이 브라우저에 저장된 것) 우선
+  let body="";
+  if(!rows.length)body='<tr><td colspan="10" class="load">'+(L.sort==="hot"&&!L.kind?"지금은 거래대금 2000억원 이상이면서 +8% 이상 오른 종목이 없습니다":"해당 구분의 종목이 이번 순위에 없습니다 — ETF를 보려면 ETF 칩을 누르세요")+'</td></tr>';
+  else if(!G)body=rows.map(rowH).join("");
+  else{   /* 업종별 보기(2026-12-22): 묶음 = 내 테마 > 사이트 업종 > 업종 없음(맨 아래). 묶음 순서 = 거래대금 합 큰 순, 묶음 안 = 현재 정렬 그대로, 번호는 원래 순위 */
+    const g={};rows.forEach(r=>{const th=tn[r.code],k=th?"T|"+th:r._sec?"S|"+r._sec:"N|";(g[k]=g[k]||{k,L:[]}).L.push(r);});
+    const arr=Object.values(g).map(x=>{const cs=x.L.map(r=>r.changePct).filter(v=>v!=null&&isFinite(v));return {...x,amt:x.L.reduce((a,r)=>a+(+r.amt||0),0),avg:cs.length?cs.reduce((a,b)=>a+b,0)/cs.length:null,up:cs.filter(v=>v>0).length};})
+      .sort((a,b)=>(a.k==="N|")-(b.k==="N|")||b.amt-a.amt);
+    arr.forEach(x=>{const f=L.fold.has(x.k),nm=x.k==="N|"?"업종 없음":x.k.slice(2),tag=x.k[0]==="T"?' <span style="font-size:10px;font-weight:600;padding:0 5px;border-radius:999px;background:var(--surface-1,#eef1f6);color:var(--mute,#888)">내 테마</span>':"";
+      body+=`<tr class="la-g" data-g="${escH(x.k)}"><td colspan="10" style="text-align:left;cursor:pointer;background:var(--surface-2,#f4f4f4);font-size:12px"><span style="position:sticky;left:4px">${f?"▶":"▼"} <b>${escH(nm)}</b>${tag} <span style="color:var(--mute,#888)">${x.L.length}종목 · 대금 ${N(x.amt/EOK,0)}억 · 평균</span> <span class="${sgn(x.avg)}">${x.avg==null?"–":pm(x.avg,1)+"%"}</span>${x.L.length>1?` <span style="color:var(--mute,#888)">· 상승 ${x.up}/${x.L.length}</span>`:""}</span></td></tr>`+(f?"":x.L.map(r=>rowH(r,rows.indexOf(r))).join(""));});
+  }
+  $("#laBody").innerHTML=body;
   $$("#laBody a.lk").forEach(a=>a.onclick=()=>{const c=a.dataset.code;if(a.dataset.etf==="1")go("etf",c);else go("detail",c);});
 }
 async function laLoad(){
@@ -3974,6 +3989,8 @@ async function laLoad(){
 }
 (function(){
   $("#laGo").onclick=laLoad;laCrit();
+  $("#laGrp").onclick=()=>{const L=S.la;L.grp=!L.grp;try{localStorage.setItem("laGrp",L.grp?"1":"0");}catch(e){}laRender();};
+  $("#laBody").addEventListener("click",e=>{const g=e.target.closest("tr.la-g");if(!g)return;const L=S.la,k=g.dataset.g;L.fold.has(k)?L.fold.delete(k):L.fold.add(k);laRender();});
   $$("#laHead th").forEach(t=>t.onclick=()=>{const L=S.la,k=t.dataset.k;L.hs=L.hs&&L.hs.k===k?(L.hs.dir==="desc"?{k,dir:"asc"}:null):{k,dir:(k==="name"||k==="sec")?"asc":"desc"};laRender();});
   $("#laDay").addEventListener("seg-change",e=>{S.la.day=e.detail;laLoad();});
   try{const w=localStorage.getItem("laNmW");if(w){$("#laNmW").value=w;}}catch(e){}
@@ -19602,7 +19619,7 @@ async function loadFav(){
       return (k.hold?'<span class="tg hold-t">투자</span>':"")+(k.ai?'<span class="tg ai-t">AI추천</span>':"")
         +(m?`<span class="tg act ${ACT_CLS[m.action]||"hld"}" data-ev="${c}" title="${accEsc(m.opinion||"")}">${accEsc(m.action)}</span>`:"");};
     const nameCell=(r)=>scrNameCell(r).replace(favStar(r.code),holdBtn(r.code)+favStar(r.code)).replace(/<\/td>$/,tags(r.code)+thTags(r.code)+`<span class="fav-rm" data-rm="${r.code}" title="내 종목에서 제외(내 종목·투자·AI추천 모두)">✕</span></td>`);
-    let n=0;
+
     body.innerHTML=codes.map(c=>{const r=byCode[c];n++;
       if(r)return `<tr><td class="l rank">${n}</td>${nameCell(r)}${scrCells(r,SCR_ORD_FAV)}</tr>`;
       return `<tr><td class="l rank">${n}</td><td class="l">${holdBtn(c)}${favStar(c)}<a class="lk nm" data-code="${c}">${accEsc(codeName(c))}</a>${tags(c)}${thTags(c)}<span class="fav-rm" data-rm="${c}" title="내 종목에서 제외">✕</span></td><td colspan="28" class="faint" style="text-align:left">오늘 기준 자료 없음</td></tr>`;}).join("");
