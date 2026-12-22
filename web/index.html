@@ -20449,6 +20449,10 @@ function renderAsOf(){
     parts.push(S.aiCur?`AI 브리핑 <b>${S.aiCur.trade_date}</b> ${S.aiCur.round===0?"장중(수동)":S.aiCur.round===1?"16시":"18시"} 데이터 · 생성 <b>${fmtKst(S.aiCur.created_at)}</b>`:"AI 브리핑 불러오는 중");
   }else if(v==="journal"){
     parts.push("나만 보는 일지 · 토큰으로 보호됨");
+  }else if(v==="acc"){
+    /* 매집 종목은 시세가 아니라 키움 엑셀에서 온 값 → 엑셀의 가장 최근 날짜를 기준일로 */
+    const d=S.kw&&S.kw.dates&&S.kw.dates.at(-1);
+    parts.push(d?`데이터 기준일 <b>${d}</b> · 키움 엑셀 데이터`:"키움 엑셀 데이터 불러오는 중");
   }else{
     if(date)parts.push(`데이터 기준일 <b>${date}</b>`);
     if(S.asOf)parts.push(`수집 <b>${fmtKst(S.asOf)}</b> ${S.asOfPartial?'<span style="color:var(--warn-ink)">잠정</span>':'<span style="color:var(--good)">확정</span>'}`);
