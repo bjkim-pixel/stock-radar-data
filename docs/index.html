@@ -2046,7 +2046,7 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
 
 <!-- ═══════════ 오늘의 종목 ═══════════ -->
 <section id="v-today" class="hide">
-  <div class="funnel" id="funnel" title="각 단계를 누르면 해당 탭의 그 위치로 이동합니다">
+  <div class="funnel hide" id="funnel" title="각 단계를 누르면 해당 탭의 그 위치로 이동합니다">
     <div class="fstep on" data-g="s1"><span class="no">1</span>
       <span><span class="lb">시장</span><span class="vl" id="fn1">–</span></span></div>
     <div class="fstep" data-g="s2"><span class="no">2</span>
@@ -2057,7 +2057,9 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
       <span><span class="lb">수급 통과</span><span class="vl" id="fn4">–</span></span></div>
   </div>
 
-  <div class="card" style="margin-top:12px"><h3>기준별 강한 종목 Top 10
+  <div class="qf seg" id="tdTab" style="margin-top:12px;display:inline-flex"><button class="fchip" data-v="top" aria-pressed="true">기준별 강한 종목 Top 10</button><button class="fchip" data-v="flow" aria-pressed="false">수급 주체별 매수 상위</button></div>
+
+  <div class="card" id="tdTopCard" style="margin-top:8px"><h3>기준별 강한 종목 Top 10
     <span class="r">오늘 이 기준으로 가장 강했던 종목 · 칩을 여러 개 누르면 모두 만족하는 종목</span></h3>
     <div id="tdTopChips" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px">
       <button class="fchip on" data-crit="weight">무게/주식수</button>
@@ -2109,7 +2111,7 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
   </div>
 
 
-  <div class="card" id="tdFlowCard" style="margin-top:12px"><h3>수급 주체별 매수 상위 종목 <span class="r" id="tdFlowSub">오늘 1일 기준 · 시가총액 1천억원 이상</span></h3>
+  <div class="card hide" id="tdFlowCard" style="margin-top:8px"><h3>수급 주체별 매수 상위 종목 <span class="r" id="tdFlowSub">오늘 1일 기준 · 시가총액 1천억원 이상</span></h3>
     <div class="qf-group"><div class="qf-lb">기간</div><div class="qf seg" id="tdFlowPeriodSel">
       <button class="fchip" data-v="6m" aria-pressed="false">6개월</button>
       <button class="fchip" data-v="3m" aria-pressed="false">3개월</button>
@@ -15049,6 +15051,7 @@ function tdFit(){
 }
 let _tdFitT=null;const tdFitSoon=()=>{clearTimeout(_tdFitT);_tdFitT=setTimeout(tdFit,250);};
 addEventListener("resize",tdFitSoon);
+$("#tdTab").addEventListener("seg-change",e=>{const f=e.detail==="flow";$("#tdTopCard").classList.toggle("hide",f);$("#tdFlowCard").classList.toggle("hide",!f);tdFitSoon();});   // 오늘의 종목 상단 탭
 async function loadTdKospi(){
   kMount();
   /* 2026-12-10: 일별 순매수 표(최대 120거래일)만 남아 최근 200일치만 받음 — 뷰가 날짜 조건을 집계 전에 걸러 전체 이력 합산을 피함 */
