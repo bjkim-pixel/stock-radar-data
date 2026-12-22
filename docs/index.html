@@ -9328,7 +9328,7 @@ async function snRender(id,ev){
   const it=(J&&J.items)||{},upd=J&&J.updated?String(J.updated).slice(5,16).replace("T"," "):"";
   if(upd)sub.textContent=`${L.length}종목 · 기사 갱신 ${upd}`;
   const news=c=>{const a=(it[c]||[]).filter(x=>x&&x.t&&snUrlOk(x.u)).slice(0,3);
-    if(!a.length)return `<li class="faint">${J?"아직 받은 기사가 없습니다(다음 갱신 때 채워집니다)":"기사를 불러오지 못했습니다"+(err?" — "+escH(err):"")}</li>`;
+    if(!a.length)return `<li class="faint">${!J?"기사를 불러오지 못했습니다"+(err?" — "+escH(err):""):Array.isArray(it[c])?"네이버 증권 종목 뉴스에 최근 기사가 없습니다":"아직 받은 기사가 없습니다(다음 갱신 때 채워집니다)"}</li>`;
     return a.map(x=>`<li><a href="${escH(x.u)}" target="_blank" rel="noopener noreferrer">${escH(x.t)}</a><span class="s">${escH(x.s||"")}${x.d?" · "+escH(String(x.d).slice(5)):""}</span></li>`).join("")+(a.length<3?`<li class="faint" style="font-size:11.5px">최근 기사가 ${a.length}개뿐입니다</li>`:"");};
   const row=(e,i)=>`<div class="sn-st"${i>=SN_FIRST?' data-snx="1" style="display:none"':""}><div class="sn-sh"><a class="lk" data-code="${escH(e.code)}">${escH(e.r.name||e.code)}</a>
     <span class="faint" style="font-size:12px"><b${e.rk==1?' style="color:#f26a00"':""}>${e.rk}위</b> · ${escH(String(e.d).slice(5))} · 무게 ${N(e.w*100,1)}% · 그날 <span class="up">${pm(e.chg,1)}%</span></span></div><ul class="sn-nw">${news(e.code)}</ul></div>`;

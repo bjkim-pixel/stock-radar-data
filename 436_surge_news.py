@@ -21,7 +21,7 @@ cur.execute("""select r.code, coalesce(max(s.name), r.code)
                from record_wt r left join stocks s on s.code = r.code
                where r.trade_date >= current_date - %s and r.change_pct >= %s
                group by r.code order by r.code""", (DAYS, MIN_CHG))
-targets = cur.fetchall(); conn.close()
+targets = [(c, n) for c, n in cur.fetchall() if re.fullmatch(r"[0-9A-Z]{6}", c or "")]; conn.close()   # 깨진 코드 행(예: 날짜 모양) 제외
 print(f"대상 {len(targets)}종목 (최근 {DAYS}일 · 무게수 1·2위일 그날 +{MIN_CHG}%↑)")
 
 
@@ -64,9 +64,8 @@ items, fail, empty = {}, [], []
 for code, name in targets:
     try:
         L = pick(code)
-        if L:
-            items[code] = L
-        else:
+        items[code] = L          # 빈 목록 = 받았지만 기사 없음(화면이 "기사 없음"으로 표시)
+        if not L:
             empty.append(name)
     except Exception as e:
         fail.append(f"{name}({code}): {type(e).__name__} {str(e)[:80]}")
@@ -77,7 +76,7 @@ for f in fail[:15]:
     print("  실패", f)
 if empty:
     print("  기사 없음:", ", ".join(empty[:20]))
-if targets and (len(fail) > len(targets) / 2 or not items):
+if targets and (len(fail) > len(targets) / 2 or not any(items.values())):
     print("절반 넘게 실패 — 네이버가 막았거나 응답 형식이 바뀐 것 같습니다. 이전 결과를 그대로 둡니다.")
     sys.exit(1)
 
