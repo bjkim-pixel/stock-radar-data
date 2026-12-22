@@ -165,7 +165,8 @@ def payload(K, P, names, sec, g, warn, asia, idx):
         x = dict(s=s, n=len(cs), k5=num(((I[s].iat[i] / I[s].iat[i - 5]) - (M.iat[i] / M.iat[i - 5])) * 100), k21=num(((I[s].iat[i] / I[s].iat[i - 21]) - (M.iat[i] / M.iat[i - 21])) * 100),
                  br=num(above[cs].iloc[-1].mean() * 100, 0), f5={k: num(P[k][cs].iloc[-5:].sum().sum(), 0) for k in FLOWS}, f20={k: num(P[k][cs].iloc[-20:].sum().sum(), 0) for k in FLOWS},
                  cap=num(K["cap"][cs].iloc[i].sum(), 0), **{f"a{n}": chg(I[s], n) for n in (1, 5, 21)},
-                 m=[[c, names.get(c, c), num((C[c].iat[i] / C[c].iat[i - 1] - 1) * 100), num(K["A"][c].iat[i], 0)] for c in cs])      # 화면이 장중 시세로 오늘 업종 등락을 다시 계산할 때 쓰는 구성 종목
+                 m=[[c, names.get(c, c), num((C[c].iat[i] / C[c].iat[i - 1] - 1) * 100), num(K["A"][c].iat[i], 0),
+                     num((C[c].iat[i] / C[c].iat[i - 21] - 1) * 100), num(P["frn"][c].iloc[-20:].sum(), 0), num(P["itr"][c].iloc[-20:].sum() + P["pen"][c].iloc[-20:].sum() + P["pe"][c].iloc[-20:].sum(), 0)] for c in cs])      # 화면이 장중 시세로 오늘 업종 등락을 다시 계산할 때 쓰는 구성 종목: 코드·이름·하루%·거래대금억·1개월%·외국인 20일억·연기금+투신+사모 20일억
         if s in K["secs"]:
             o = [bool(v) for v in K["on"][s].values] + ([bool(K["on_now"][s])] if K["fresh"] else []); run = 0
             while run < len(o) and o[-1 - run] == o[-1]: run += 1
