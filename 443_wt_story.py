@@ -117,7 +117,7 @@ def turned(t, evs):
     W = "외국인|기관|개인|사모|투신|연기금|금융투자"; pos = sorted((t.find(n), n) for n in evs if n in t)
     for j, (a, n) in enumerate(pos):
         seg = t[a:pos[j + 1][0] if j + 1 < len(pos) else len(t)]; net = evs[n] or {}
-        for ws, b in re.findall(rf"((?:{W})(?:(?:[·,과와]|이|은|도|\s)*(?:{W}))*)[^·,]{{0,14}}?(순매수|순매도|매수|매도|샀|사들|팔)", seg):
+        for ws, b in re.findall(rf"((?:{W})(?:(?:[·,과와]|이|은|도|\s)*(?:{W}))*)(?:(?!{W})[^·,]){{0,14}}?(순매수|순매도|매수|매도|샀|사들|팔)", seg):
             up = b in ("순매수", "매수", "샀", "사들")
             for w in re.findall(W, ws):
                 v = net.get(w, 0)
