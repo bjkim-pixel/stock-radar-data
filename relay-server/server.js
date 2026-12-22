@@ -1797,6 +1797,43 @@ function handleThemes(req, res) {
   res.writeHead(405); res.end(); return true;
 }
 
+/* ── 실시간 종목 기본 조건(기기 간 동기화) — 테마와 같은 토큰·같은 표(my_themes)의 별도 행 id='live_def'. payload={ts, cond|null}. null=처음 조건으로 되돌림 ── */
+function cleanLiveCond(c) {
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
+  const str = v => (typeof v === 'string' || typeof v === 'number') ? String(v).slice(0, 40) : '';
+  const out = { side: c.side === 'down' ? 'down' : 'up', min: Number(c.min) || 0, amt: Number(c.amt) || 0, lf: {} };
+  for (const k of ['fg', 'ob', 'pg', 'cs', 'k6', 'k8', 'lp', 'mr', 'lq', 'oh']) out[k] = str(c[k]);
+  for (const [k, v] of Object.entries(c.lf && typeof c.lf === 'object' ? c.lf : {}).slice(0, 60))
+    if (/^[A-Za-z0-9_]{1,20}$/.test(k) && str(v) !== '') out.lf[k] = str(v);
+  return out;
+}
+function handleLiveDefault(req, res) {
+  if ((req.url || '').split('?')[0] !== '/live-default') return false;
+  accessCors(req, res, 'GET, POST, OPTIONS');
+  if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return true; }
+  const json = (code, o) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+  if (!ACCESS_LOG_TOKEN) { json(503, { ok: false, error: 'token not configured' }); return true; }
+  if (!tokenOk(req)) { json(401, { ok: false, error: 'unauthorized' }); return true; }
+  if (req.method === 'GET') {
+    sbGet('my_themes?id=eq.live_def&select=payload')
+      .then(a => json(200, { ok: true, payload: (a[0] && a[0].payload) || null }))
+      .catch(e => json(500, { ok: false, error: e.message }));
+    return true;
+  }
+  if (req.method === 'POST') {
+    readBody(req, 2e4).then(async raw => {
+      let b; try { b = JSON.parse(raw); } catch (_) { json(400, { ok: false, error: 'invalid JSON' }); return; }
+      if (!b || (b.cond !== null && !cleanLiveCond(b.cond))) { json(400, { ok: false, error: 'cond required' }); return; }
+      const payload = { ts: Number(b.ts) || Date.now(), cond: b.cond === null ? null : cleanLiveCond(b.cond) };
+      await sbWrite('my_themes?id=eq.live_def', 'DELETE');
+      await sbWrite('my_themes', 'POST', [{ id: 'live_def', payload }]);
+      json(200, { ok: true, ts: payload.ts });
+    }).catch(e => json(500, { ok: false, error: e.message }));
+    return true;
+  }
+  res.writeHead(405); res.end(); return true;
+}
+
 /* ── 실시간 종목 페이지: 등락률 상위 후보를 8초 캐시로 내려준다. 화면이 열려 있는 동안만 호출되고(요청이 올 때만 갱신),
    가격 자체는 브라우저가 웹소켓으로 따로 구독해 실시간으로 갱신한다.
    min=0(전체) : 전체 시장 KIS 등락률순위(FHPST01700000) 상위 30.
@@ -2634,7 +2671,7 @@ setInterval(() => { ghCron.tick().catch(e => console.error('[gh-cron] tick 실�
 
 const server = http.createServer((req, res) => {
   if (trade.handle(req, res)) return;
-  if (handleAccessLog(req, res) || handleJournal(req, res) || handleWatchlist(req, res) || handleThemes(req, res) || handleSubStatus(req, res) || handleLivePower(req, res) || handleLiveTop(req, res) || handleLiveAll(req, res) || handleLiveFlow(req, res) || handleLiveCttr(req, res) || handleLiveMarket(req, res) || handleStockInfo(req, res) || handleHourlyDiag(req, res)) return;
+  if (handleAccessLog(req, res) || handleJournal(req, res) || handleWatchlist(req, res) || handleThemes(req, res) || handleLiveDefault(req, res) || handleSubStatus(req, res) || handleLivePower(req, res) || handleLiveTop(req, res) || handleLiveAll(req, res) || handleLiveFlow(req, res) || handleLiveCttr(req, res) || handleLiveMarket(req, res) || handleStockInfo(req, res) || handleHourlyDiag(req, res)) return;
   // /push-subscribe 는 GitHub Pages(다른 오리진)에서 fetch로 호출하므로 CORS 필요
   if (req.url === '/push-subscribe') {
     const origin = req.headers.origin;

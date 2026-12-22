@@ -4295,15 +4295,41 @@ function liveCondApply(c){
     if(v&&![...e.options].some(o=>o.value===v))e.add(new Option(v,v));e.value=v;});   // 업종 목록을 아직 못 받았으면 저장한 값만 먼저 넣음
   const n=LF_KEYS.filter(([k])=>S.lf[k]!==""&&S.lf[k]!=null).length;$("#lfCnt").textContent=n?`· ${n}개 적용 중`:"";liveSelRender();
 }
-function liveDefMsg(t){const e=$("#liveDefSt");if(e)e.textContent=t||(liveSavedCond()?"저장한 조건이 기본값입니다 (이 브라우저)":"");const r=$("#liveDefReset");if(r)r.classList.toggle("hide",!liveSavedCond());}
+// 기기 간 동기화(릴레이 /live-default, 투자일지 토큰): 저장·되돌림 시각(ts)이 늦은 쪽이 이긴다. 토큰이 없으면 이 브라우저에만.
+const liveDefTs=()=>{try{return +localStorage.getItem(LIVE_DEF_KEY+"_ts")||0;}catch(e){return 0;}};
+function liveDefStore(cond,ts){try{if(cond)localStorage.setItem(LIVE_DEF_KEY,JSON.stringify(cond));else localStorage.removeItem(LIVE_DEF_KEY);localStorage.setItem(LIVE_DEF_KEY+"_ts",String(ts));return true;}catch(e){return false;}}
+async function liveDefApi(body){
+  const tok=sriLS("sr_acc_token");if(!tok)return null;
+  const r=await fetch(RELAY_HTTP_BASE+"/live-default",{method:body?"POST":"GET",headers:{"x-access-token":tok,...(body?{"content-type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(5000)});
+  if(!r.ok)throw new Error("HTTP "+r.status);const j=await r.json();if(!j.ok)throw new Error(j.error||"실패");return j;
+}
+async function liveDefPush(cond,ts,done){
+  if(!sriLS("sr_acc_token")){liveDefMsg(done+" (이 브라우저에만 — 투자일지 탭에서 토큰을 입력하면 다른 기기와 맞춰집니다)");return;}
+  try{await liveDefApi({ts,cond});liveDefMsg(done+" · 다른 기기에도 적용됩니다");}
+  catch(e){liveDefMsg(done+" (서버 저장 실패 — 이 브라우저에만)");}
+}
+async function liveDefPull(){
+  if(!sriLS("sr_acc_token"))return;
+  const before=JSON.stringify(liveCondNow());
+  try{
+    const sv=(await liveDefApi()).payload,lt=liveDefTs(),loc=liveSavedCond();
+    if(sv&&+sv.ts>lt){
+      if(!liveDefStore(sv.cond,+sv.ts))return;
+      if(JSON.stringify(liveCondNow())===before)liveCondApply(sv.cond||LIVE_FACTORY);   // 그사이 조건을 직접 바꿨으면 화면은 그대로
+      liveDefMsg();
+    }else if(loc&&(!sv||lt>+sv.ts)){const ts=lt||Date.now();liveDefStore(loc,ts);await liveDefApi({ts,cond:loc});}
+  }catch(e){console.warn("기본 조건 동기화",e);}
+}
+function liveDefMsg(t){const e=$("#liveDefSt");if(e)e.textContent=t||(liveSavedCond()?"저장한 조건이 기본값입니다":"");const r=$("#liveDefReset");if(r)r.classList.toggle("hide",!liveSavedCond());}
 function liveDefaultsUi(){
   const L=S.live;if(L.defaulted)return;L.defaulted=true;
   liveCondApply(liveSavedCond()||LIVE_FACTORY);liveDefMsg();
-  $("#liveDefSave").onclick=()=>{try{localStorage.setItem(LIVE_DEF_KEY,JSON.stringify(liveCondNow()));}catch(e){liveDefMsg("이 브라우저에서는 저장할 수 없습니다");return;}liveDefMsg("저장했습니다 — 다음부터 이 조건으로 열립니다");};
-  $("#liveDefReset").onclick=async()=>{try{localStorage.removeItem(LIVE_DEF_KEY);}catch(e){}liveCondApply(LIVE_FACTORY);liveDefMsg("처음 조건으로 되돌렸습니다");await liveDefaults();liveFcChanged();};
+  $("#liveDefSave").onclick=()=>{const c=liveCondNow(),ts=Date.now();if(!liveDefStore(c,ts)){liveDefMsg("이 브라우저에서는 저장할 수 없습니다");return;}liveDefMsg("저장 중…");liveDefPush(c,ts,"저장했습니다");};
+  $("#liveDefReset").onclick=async()=>{const ts=Date.now();liveDefStore(null,ts);liveCondApply(LIVE_FACTORY);liveDefPush(null,ts,"처음 조건으로 되돌렸습니다");await liveDefaults();liveFcChanged();};
+  L.defP=liveDefPull();
 }
 async function liveDefaults(){
-  liveDefaultsUi();
+  liveDefaultsUi();await S.live.defP;
   try{await Promise.all(LF_DEF.filter(([,k])=>S.lf[k]&&k!=="smxW"&&k!=="dartP").map(d=>d[2]()));}catch(e){console.error("기본 조건 데이터",e);}   // 걸려 있는 조건의 자료만 받음
 }
 /* ── 실시간 종목 상단 박스: 코스피·코스닥 지수 + 외국인·기관 시장 순매수(코스피+코스닥 합산, 억원) ──
