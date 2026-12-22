@@ -460,6 +460,7 @@ table.ss-st td.nm{white-space:normal;min-width:260px}table.ss-st tr.sg td:first-
 ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 @media (max-width:760px){.ss-gd{grid-template-columns:1fr}.ss-map{grid-template-columns:1fr 1fr}.ss-cells{grid-template-columns:repeat(3,minmax(0,1fr))}.ss-now{grid-template-columns:1fr 1fr}.ss-now .ss-main{grid-column:1/-1}.ss-dg,.ss-mc{grid-template-columns:1fr}.ss-ck div{flex-wrap:wrap}.ss-ck .v{flex-basis:100%;text-align:left}}
 /* 시장 사계 맨 위 '돈의 순환' */
+#auLg th{position:static}#auLg th:last-child{text-align:left}
 .lq{margin-bottom:22px}
 .lq-top{border:2px solid var(--ink);border-radius:12px;padding:14px 16px;background:var(--surface)}
 .lq-up{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.lq-up .btn{flex:none}.lq-ut{margin-bottom:4px}
@@ -17422,7 +17423,38 @@ function auWeekHtml(W){
 /* 실전매매 성과: 실전/드라이런 고르기 + 전략마다 가상 원본과 나란히 비교 */
 function auPerfHtml(){
   const chips=auReal()?`<div class="au-fl" style="margin:0 0 10px">${[["live","실전 (실제 계좌)"],["dry","드라이런 (가상 장부)"]].map(([k,t])=>`<button type="button" class="chip${auJEng()===k?" on":""}" data-aujeng="${k}">${t}</button>`).join("")}<span class="faint t11">실전과 드라이런 성과는 섞지 않습니다</span></div>`:"";
-  return chips+auPerfHtml0();
+  return chips+auLgHtml()+auPerfHtml0();
+}
+/* 전략 비교표(2026-12-22 bj 요청): 전략마다 한 줄. 보여 주기만 하고 매수·매도·설정에는 쓰지 않음. 자료 = auto_compare(441, 부를 때 새로 계산) */
+TRD.auLg={};
+const auLgKind=()=>auReal()?auJEng():"paper";
+async function auLgLoad(k){
+  const L=TRD.auLg[k]=TRD.auLg[k]||{};if(L.busy)return;L.busy=true;
+  try{
+    const r=await fetch(`${CFG.url}/rest/v1/rpc/auto_compare`,{method:"POST",headers:{...await authHdr(),"Content-Type":"application/json"},body:JSON.stringify({p_kind:k})});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    L.rows=(await r.json()).rows||[];L.err=null;
+  }catch(e){L.err=String(e.message||e);}
+  L.at=Date.now();L.busy=false;
+  if(TRD.auTab==="perf"||TRD.pane==="rep")trdAutoRender();
+}
+function auLgNote(r){
+  if(!r.sid||!r.n)return ["",""];
+  if(/^inverse/.test(r.sid))return ["인버스라 코스피와 비교하지 않음",""];
+  if(r.days<10||r.t==null)return [`아직 판단 이름 (산 날 ${N(r.days)}일)`,""];
+  return r.t<=-2.5?["코스피에 뚜렷하게 짐","down"]:r.t>=2.5?["코스피를 뚜렷하게 이김","up"]:["코스피와 뚜렷한 차이 없음",""];
+}
+function auLgHtml(){
+  const k=auLgKind(),L=TRD.auLg[k];
+  if(!L||(!L.busy&&Date.now()-L.at>300000))setTimeout(()=>auLgLoad(k),0);   // 5분 지나면 새로 계산
+  const box=b=>`<div class="card" id="auLg"><h3>전략 비교 <span class="r faint" style="font-size:11px">거래 많은 순 · 수수료·세금 전</span></h3>${b}</div>`;
+  if(!L||(!L.rows&&!L.err))return box('<div class="load">불러오는 중…</div>');
+  if(!L.rows)return box(`<div class="faint t12">비교표를 불러오지 못했습니다 (${trdEsc(L.err)}). 아래 전략별 성과는 그대로 볼 수 있습니다.</div>`);
+  const R=L.rows.filter(r=>r.n||r.holding);if(!R.length)return box('<div class="faint t12">끝난 거래가 아직 없습니다.</div>');
+  const inv=r=>/^inverse/.test(r.sid||"");
+  R.sort((a,b)=>(a.sid?0:1)-(b.sid?0:1)||b.n-a.n);   // 1~3건짜리가 우연히 맨 위로 오지 않게 거래 많은 순
+  const tr=r=>{const [t,c]=auLgNote(r);return `<tr><td style="white-space:normal;min-width:104px"><b>${trdEsc(r.name)}</b>${r.on===false?' <span class="faint t11">꺼짐</span>':""}</td><td class="n">${N(r.n)}건${r.holding?` <span class="faint t11">+보유 ${N(r.holding)}</span>`:""}</td><td class="n">${N(r.days)}일</td><td class="n">${r.wr==null?"–":N(r.wr)+"%"}</td><td class="n ${trdCls(r.avg)}">${auPct(r.avg)}</td><td class="n ${inv(r)?"":trdCls(r.ex)}">${r.ex==null||inv(r)?"–":(r.ex>0?"+":"")+N(r.ex,2)+"%p"}</td><td class="n ${trdCls(r.won)}">${auWon(r.won)}</td><td class="${c}" style="white-space:normal;min-width:120px;text-align:left">${t}</td></tr>`;};
+  return box(`<div class="trd-scroll"><table class="trd-tb" data-tsort><thead><tr><th>전략</th><th>끝난 거래</th><th>산 날</th><th>승률</th><th>평균 수익</th><th>코스피 대비</th><th>손익</th><th>참고</th></tr></thead><tbody>${R.map(tr).join("")}</tbody></table></div><div class="faint" style="font-size:11px;line-height:1.55;margin-top:6px">코스피 대비 = 거래마다 (수익률 − 들고 있던 동안의 코스피 등락률)의 평균. '참고'는 산 날이 10일 이상일 때 그 차이가 우연으로 보기 어려운지 알려 줄 뿐, 전략을 끄거나 매수를 막지 않습니다.</div>`);
 }
 function auCmpHtml(sid){
   if(!auReal())return "";
