@@ -9,7 +9,7 @@
 <!-- PWA: 홈화면 설치 + 웹푸시 지원 -->
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="fonts/pretendard.css">
-<meta name="theme-color" content="#0b0b0b">
+<meta name="theme-color" content="#16294a">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1634,7 +1634,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 </style>
 <style id="ds">
 /*ds-inline*//* ══ 디자인 기준(2026-12-22) — 이 블록이 화면 공통 모양의 기준. 규칙:
-   · 빨강·파랑은 등락(매수·매도)에만. 선택·현재 위치는 무채색(--sel)
+   · 빨강·파랑은 등락(매수·매도)에만. 선택·현재 위치 색은 아래 style id=tone 참고
    · 글자 6단계: 24 화면 제목 / 20 큰 숫자 / 15 카드 제목 / 13 본문·버튼 / 12 보조 / 11 최소. 차트·표 안 글자는 각자 규칙 그대로
    · 모서리: 카드 12 · 버튼·입력 8 · 배지 4   · 매매 화면(#v-trade)의 버튼·카드 모양은 건드리지 않음 ══ */
 :root{--page:#f5f5f2;--surface:#fff;--surface-2:#f5f5f2;--surface-3:#ebebe6;--ink:#17171a;--ink-2:#4b4b4f;--ink-3:#69696e;--grid:#e9e8e3;--border:rgba(20,20,25,.12);--ctl:28px;
@@ -1754,6 +1754,48 @@ button,a,[role=button],.fchip{-webkit-tap-highlight-color:transparent}
   body.ux-tab .ai-back{bottom:calc(var(--tabh) + 12px)}
   body.ux-tab #auTopBtn{bottom:calc(var(--tabh) + 20px)}
 }
+</style>
+<style id="tone">
+/* ══ 색(2026-12-22, BJ 선택 B안: 남색 + 청록) — 색을 바꿀 때는 이 블록만 고치면 됨. 규칙:
+   · 등락·매수/매도의 빨강·파랑과 차트 색은 그대로. 선택·현재 위치·제목 표시 = 청록(--pt), 상단 바·메뉴 = 짙은 남색
+   · --pt 채움색(위 글자는 흰색, 대비 4.5 이상) · --pt-tx 글자/아이콘용 · --pt-ink 제목·머리글 글자 ══ */
+:root{--pt:#0b7d73;--pt-tx:#0b7d73;--pt-ink:#16294a;--nav:#16294a;
+  --page:#edf1f7;--surface:#fff;--surface-2:#f1f4f9;--surface-3:#e0e6ef;--grid:#dde3ec;--ink:#141a24;--ink-2:#3a4454;--ink-3:#566070;--border:rgba(22,41,74,.15);
+  --sel:color-mix(in srgb,var(--pt) 13%,var(--surface))}
+:root[data-theme="dark"]{--pt:#0f7f75;--pt-tx:#5fd0c3;--pt-ink:#a9e4dc;--nav:#0b1426;
+  --page:#0e1420;--surface:#161e2c;--surface-2:#1c2636;--surface-3:#28344a;--grid:#263145;--ink:#f2f5f9;--ink-2:#c6cfdc;--ink-3:#9fabbd;--border:rgba(200,220,255,.14);
+  --sel:color-mix(in srgb,var(--pt) 38%,var(--surface))}
+/* 상단 바 · 메뉴: 이 안에서만 어두운 바탕용 색으로 바꿔 끼움 */
+header,#sideNav{--page:var(--nav);--surface:color-mix(in srgb,#fff 10%,var(--nav));--surface-2:color-mix(in srgb,#fff 14%,var(--nav));--surface-3:color-mix(in srgb,#fff 12%,var(--nav));
+  --ink:#fff;--ink-2:#d6deea;--ink-3:#a9b7cc;--border:rgba(255,255,255,.18);color:var(--ink)}
+header::before{background:var(--nav);backdrop-filter:none}
+header .icon-btn,#sideNav button{color:var(--ink-2)}header .icon-btn{color:#fff}
+#sideNav{background:var(--nav)}
+#tabs .ngh,#tabs .ng.has-cur .ngh,#tabs .ng-pin .ngh{color:#8fd8cf}
+#tabs .ng-real>.ngh,#tabs .ng-real.has-cur>.ngh,#tabs .pin-real,:root[data-theme="dark"] #tabs .ng-real>.ngh{color:#ff9d94}
+#tabs button[aria-selected=true]{background:var(--pt);color:#fff;font-weight:650}
+#tabs button[aria-selected=true] .pin{color:#fff}#tabs .pin.on,#tabs button[aria-selected=true] .pin.on{color:#ffcf4d}
+/* 화면 제목 · 카드 */
+.pg-title{color:var(--pt-ink)}
+:focus-visible{outline-color:var(--pt-tx)}
+:where(section:not(#v-trade)) .card{box-shadow:0 1px 3px rgba(20,35,65,.07)}
+:where(section:not(#v-trade)) .card>h3{padding-left:12px;background:linear-gradient(var(--pt),var(--pt)) 0 4px/4px 14px no-repeat}
+.lb-top{background:color-mix(in srgb,var(--pt) 8%,var(--surface));border-color:color-mix(in srgb,var(--pt) 32%,var(--surface));border-left:5px solid var(--pt)}
+:where(section:not(#v-trade)) .tile{border-top:3px solid color-mix(in srgb,var(--pt) 45%,var(--surface))}
+/* 하나만 고르는 묶음: 고른 것은 청록으로 꽉 채움 */
+:where(section:not(#v-trade)) :is(.qf.seg,.tl-tabs,.em-tabs){background:color-mix(in srgb,var(--pt) 10%,var(--surface-2))}
+:root :where(section:not(#v-trade)) :is(.qf.seg .fchip[aria-pressed=true],.tl-tabs button.on,.tl-tabs.per button.on,.em-tabs button[aria-pressed="true"]),#muMa .fchip[aria-pressed=true]{background:var(--pt)!important;color:#fff!important;border-color:var(--pt)}
+.qf.seg>span.faint:first-child,.mul,.qf-lb{color:var(--pt-ink)!important;font-weight:650}
+/* 켜고 끄는 버튼 */
+.fchip[aria-pressed=true],.fchip.on,.gbar button[aria-pressed="true"],.pbtn[aria-pressed=true]{background:var(--sel);border-color:color-mix(in srgb,var(--pt-tx) 60%,var(--surface));color:var(--pt-ink)}
+#muMa .fchip:not([aria-pressed=true]) b{color:var(--pt-tx)}
+:is(#trSel,#muSel,#ehTfSel,#liveSel,#lvSel,.lf-sel)>span:not(.faint):not(.dim){background:var(--sel)!important;border-color:transparent!important;color:var(--pt-ink)!important;font-weight:650}
+/* 실행 버튼 */
+:where(section:not(#v-trade)) .btn:not(.ghost){background:var(--pt);border-color:var(--pt);color:#fff}
+/* 표 머리글 */
+th{background:color-mix(in srgb,var(--pt) 11%,var(--surface));color:var(--pt-ink)}
+/* 하단 메뉴 */
+#uxTab button[aria-current]{color:var(--pt-tx)}
 </style>
 </head>
 <body>
