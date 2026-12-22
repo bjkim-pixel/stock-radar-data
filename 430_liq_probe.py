@@ -27,40 +27,20 @@ def ddp(rel,pats):
                 if rel=="H41" and cnt<400 and re.search(r"Total assets|General Account|Reserve balances with|Reverse repurchase agreements|Repurchase agreements",d) and "WW" in nm: cnt+=1; log.append(f"   ? {nm} | {d[:170]}")
                 e.clear()
     return f
-step("H15",ddp("H15",{"DFF":r"^RIFSPFF_N\.B$","DGS2":r"^RIFLGFCY02_N\.B$","DGS10":r"^RIFLGFCY10_N\.B$","DGS3MO":r"^RIFLGFCM03_N\.B$","DFII10":r"^RIFLGFCY10_XII_N\.B$","TARU":r"^RIFSPFF.*TARGET|DFEDTARU"}))
-step("H41",ddp("H41",{"WALCL":r"^RESPPMA_N\.WW$","WTREGEN":r"^RESPPLLDT_N\.WW$","WRESBAL":r"^RESPPLLDD_N\.WW$","RRP":r"^RESPPLLR_N\.WW$"}))
-def nfci():
-    for u in ("https://www.chicagofed.org/-/media/publications/nfci/nfci-data-series-csv.csv","https://www.chicagofed.org/~/media/publications/nfci/nfci-data-series-csv.csv"):
-        r=g(u); log.append(f"nfci {r.status_code} {len(r.content)} {r.text[:160]!r}")
-        if r.status_code==200 and "," in r.text[:200]:
-            R=list(csv.reader(io.StringIO(r.text))); hd=R[0]
-            for i,h in enumerate(hd[1:],1): 
-                if h.strip(): add("NFCI_"+h.strip().replace(" ","_"),[(x[0],x[i]) for x in R[1:] if len(x)>i and x[i]])
-            return
-step("NFCI",nfci)
-def ny():
-    for n,p in (("SOFR","secured/sofr"),("EFFR","unsecured/effr")):
-        r=g(f"https://markets.newyorkfed.org/api/rates/{p}/search.json?startDate=2018-04-01&endDate={datetime.date.today()}"); j=r.json()["refRates"]
-        add(n,sorted((x["effectiveDate"],x["percentRate"]) for x in j if x.get("percentRate") is not None))
-        if n=="EFFR": add("TARU2",sorted((x["effectiveDate"],x["targetRateTo"]) for x in j if x.get("targetRateTo")))
-    for n,t in (("REPO","repo"),("RRPO","reverserepo")):
-        r=g(f"https://markets.newyorkfed.org/api/rp/{t}/propositions/search.json?startDate=2021-01-01") if t=="reverserepo" else g(f"https://markets.newyorkfed.org/api/rp/results/search.json?startDate=2025-01-01&operationTypes=Repo")
-        j=r.json()["repo"]["operations"]; d={}
-        for x in j: d[x["operationDate"]]=d.get(x["operationDate"],0)+float(x.get("totalAmtAccepted") or 0)/1e9
-        add(n,sorted(d.items()))
-step("NYFED",ny)
-def dbn():
-    r=g("https://api.db.nomics.world/v22/providers/FED"); log.append(f"dbnomics {r.status_code}")
-step("DBN",dbn)
-def fred1():
-    r=requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAMLH0A0HYM2",headers={"User-Agent":"curl/8.5.0","Accept":"*/*"},timeout=(8,20)); log.append(f"fred {r.status_code} {r.text[:80]!r}")
-    add("HYOAS",[tuple(x[:2]) for x in list(csv.reader(io.StringIO(r.text)))[1:] if x[1] not in("",".")])
-step("FRED",fred1)
+def fr():
+    for k in "NFCI NFCICREDIT NFCIRISK NFCILEVERAGE BAA10Y BAMLH0A0HYM2 BAMLC0A0CM DRTSCILM DTWEXBGS DTWEXM DEXJPUS DEXKOUS CPIAUCSL CPILFESL UNRATE ICSA T10YIE IORB TOTLL IRLTLT01JPM156N SP500 NASDAQCOM VIXCLS NIKKEI225 DCOILWTICO PALLFNFINDEXM PCOPPUSDM BUSLOANS".split():
+        try:
+            r=requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv?id="+k,headers={"User-Agent":"curl/8.5.0","Accept":"*/*"},timeout=(8,25))
+            add(k,[tuple(x[:2]) for x in list(csv.reader(io.StringIO(r.text)))[1:] if len(x)>1 and x[1] not in("",".") and x[0]>="1985"])
+        except Exception as e: log.append(f"{k} FAIL {str(e)[:70]}")
+step("FRED",fr)
+YH={"User-Agent":"Mozilla/5.0"}
 Y={"^GSPC":"SPX","^KS11":"KOSPI","GC=F":"GOLD","^MOVE":"MOVE","^VIX":"VIX","CL=F":"OIL","HG=F":"COPPER","^SPGSCI":"GSCI","DX-Y.NYB":"DXY","TLT":"TLT","IEF":"IEF","SHY":"SHY","HYG":"HYG","LQD":"LQD","DBC":"DBC","EEM":"EEM","XLP":"XLP","XLV":"XLV","XLU":"XLU","XLE":"XLE","XLK":"XLK","XLF":"XLF","KRW=X":"KRW","JPY=X":"JPY","VWEHX":"VWEHX","VFITX":"VFITX","VUSTX":"VUSTX","^NDX":"NDX"}
 def yh():
     for s,n in Y.items():
         try:
-            r=g(f"https://query1.finance.yahoo.com/v8/finance/chart/{s}",40,params={"period1":473385600,"period2":int(time.time()),"interval":"1wk","events":"div"})
+            r=requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{s}",headers=YH,timeout=30,params={"period1":473385600,"period2":int(time.time()),"interval":"1wk","events":"div"})
+            if r.status_code!=200: log.append(f"Y_{n} {r.status_code}"); continue
             j=r.json()["chart"]["result"][0]; q=j["indicators"]["quote"][0]["close"]; a=(j["indicators"].get("adjclose") or [{}])[0].get("adjclose") or q
             add("Y_"+n,[(datetime.datetime.utcfromtimestamp(t+43200).date().isoformat(),f"{v:.4f}") for t,v in zip(j["timestamp"],a) if v])
         except Exception as e: log.append(f"Y_{n} FAIL {str(e)[:60]}")
