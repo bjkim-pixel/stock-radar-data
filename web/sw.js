@@ -27,6 +27,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return; // 다른 오리진(Supabase, Render 등)은 그대로 통과
   if (event.request.method !== 'GET') return;
+  // 글꼴 파일은 바뀌지 않으므로 한 번 받은 것을 그대로 사용(열 때마다 다시 확인하지 않음)
+  if (url.pathname.includes('/fonts/')) {
+    event.respondWith(caches.match(event.request).then((hit) => hit || fetch(event.request).then((res) => {
+      if (res.ok) { const c = res.clone(); caches.open(CACHE_NAME).then((cache) => cache.put(event.request, c)).catch(() => {}); }
+      return res;
+    })));
+    return;
+  }
 
   // 2026-11-13: GitHub Pages 는 파일을 최대 10분 캐시(max-age=600)해서 배포 직후에도 옛 화면이 보일 수 있었음 →
   // 'no-cache' 로 매번 서버에 변경 여부만 확인(변경 없으면 304 로 가볍게, 있으면 즉시 새 파일)
