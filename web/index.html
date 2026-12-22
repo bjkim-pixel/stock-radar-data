@@ -61,6 +61,10 @@ b{font-weight:650}
   #hmWrap .hsl{position:absolute;left:0;top:0;right:0;font-size:10px;font-weight:700;color:#fff;background:rgba(0,0,0,.38);padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;z-index:2;line-height:15px;height:15px}
   #hmWrap .ht{position:absolute;box-sizing:border-box;border:1px solid rgba(255,255,255,.55);color:#fff;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.15;text-shadow:0 1px 2px rgba(0,0,0,.45)}
   #hmWrap .ht b{font-weight:700;display:block}#hmWrap .ht{padding:0;line-height:1.12}
+  /* 2026-12-22: 업종 버블(히트맵 위) */
+  .hb-h{font-size:12.5px;font-weight:650;margin:6px 0 4px}.hb-h span{font-weight:400;font-size:11px;color:var(--ink-3);margin-left:4px}
+  .hb-sel{font-size:11.5px;margin:6px 0 10px;color:var(--ink-2);min-height:18px}.hb-sel b{color:var(--ink)}.hb-sel .up{color:var(--up)}.hb-sel .dn{color:var(--down)}.hb-go{color:var(--pt,var(--accent));margin-left:6px;cursor:pointer;border:0;background:none;padding:0;font:inherit}
+  #hbWrap .lb-ol{font-size:10px;line-height:12px}#hbWrap .lb-ol.t{font-size:11px}
   #hmLegend{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-3);margin-top:6px;flex-wrap:wrap}
   #hmLegend i{display:inline-block;width:22px;height:10px;border-radius:4px}
 #favTabs,.fav-add,#favNote{max-width:calc(100vw - 48px);position:sticky;left:0}
@@ -2978,6 +2982,8 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
     <span class="r" id="hmSub">면적 = 시가총액 · 색 = 등락률 · 시총 1천억원 이상</span></h3>
     <div class="tl-tabs" id="hmTabs"><button data-m="all" class="on">전체</button><button data-m="KOSPI">코스피</button><button data-m="KOSDAQ">코스닥</button></div>
     <div class="tl-tabs" id="hmDays" style="margin-top:6px"></div>
+    <div class="hb-h">업종 버블<span>위 탭과 함께 바뀝니다 · 원 터치 = 업종 수치</span></div>
+    <div id="hbWrap"><div class="load sk" style="height:200px"></div></div>
     <div id="hmWrap"><div class="load sk" style="height:300px"></div></div>
     <div id="hmLegend"><span>하락</span><i style="background:#1c5cab"></i><i style="background:#6f9fd6"></i><i style="background:#555"></i><i style="background:#d96b6b"></i><i style="background:#c62828"></i><span>상승 (±5% 포화)</span></div>
     <div class="note" style="margin-top:6px">업종 이름 터치 = 그 업종 종목 목록 · 종목 터치 = 종목 상세</div>
@@ -8553,13 +8559,13 @@ async function hmLoadDays(){
   try{
     const ds=(await q("daily_price","select=trade_date&code=eq.005930&order=trade_date.desc&limit=5")).map(x=>x.trade_date);
     if(ds.length<2)return;
-    const mp={};
-    await Promise.all(ds.map(async d=>{const m={};
+    const mp={},am={};
+    await Promise.all(ds.map(async d=>{const m={},a={};
       for(let off=0;off<6000;off+=1000){
-        const r=await q("daily_price",`select=code,change_pct&trade_date=eq.${d}&market_cap=gte.${TODAY_FLOW_CAP}&order=code.asc&limit=1000&offset=${off}`);
-        r.forEach(x=>{if(x.change_pct!=null)m[x.code]=+x.change_pct;});if(r.length<1000)break;}
-      mp[d]=m;}));
-    S.hmDays=ds;S.hmDayMap=mp;hmDaysRender();renderHeatmap();
+        const r=await q("daily_price",`select=code,change_pct,trade_amount&trade_date=eq.${d}&market_cap=gte.${TODAY_FLOW_CAP}&order=code.asc&limit=1000&offset=${off}`);
+        r.forEach(x=>{if(x.change_pct!=null)m[x.code]=+x.change_pct;if(x.trade_amount!=null)a[x.code]=+x.trade_amount;});if(r.length<1000)break;}
+      mp[d]=m;am[d]=a;}));
+    S.hmDays=ds;S.hmDayMap=mp;S.hmAmtMap=am;hmDaysRender();renderHeatmap();
   }catch(e){console.error("히트맵 5일",e);}
 }
 function hmDaysRender(){
@@ -8576,6 +8582,7 @@ function hmVal(r){
 function renderHeatmap(){
   const host=$("#hmWrap");if(!host||!S.hmRows)return;
   const mk=S.hmMkt;const rows=S.hmRows.filter(r=>mk==="all"||r.market===mk).map(r=>({...r,change_pct:hmVal(r)})).filter(r=>r.change_pct!=null);
+  hbRender(rows);
   if(!rows.length){host.innerHTML='<div class="load">자료 없음</div>';return;}
   const W=host.clientWidth||host.parentElement.clientWidth||600;
   const H=Math.round(W<520?Math.min(760,W*1.5):Math.min(620,W*0.62));
@@ -8605,6 +8612,58 @@ function renderHeatmap(){
     const l=e.target.closest(".hsl");if(l)goSectorStocks(l.dataset.sec);
   };
   const tot=rows.length;$("#hmSub").textContent=`면적 = 시가총액 · 색 = 등락률 · ${S.hmMode==="cum"&&S.hmDays?S.hmDays[S.hmDays.length-1].slice(5)+"~"+S.hmDays[0].slice(5)+" 누적":(S.hmMode!=="d0"&&S.hmDays?S.hmDays[+S.hmMode.slice(1)]:S.date)||""} · 시총 1천억원 이상 ${tot}종목`;
+}
+/* ── 업종 버블(2026-12-22): 히트맵과 같은 종목·시장·날짜 탭. 원=업종, 가로=등락률(시총가중), 세로=거래 회전율(거래대금÷시총, 로그), 크기=거래대금, 색=등락률 ── */
+function hbAmt(r){
+  const m=S.hmMode;if(m==="d0"||!S.hmAmtMap)return +r.trade_amount||0;
+  if(m==="cum"){let s=0;S.hmDays.forEach((d,i)=>{const v=i===0&&d===S.date?+r.trade_amount:S.hmAmtMap[d][r.code];if(v)s+=+v;});return s;}
+  return +(S.hmAmtMap[S.hmDays[+m.slice(1)]][r.code]||0);
+}
+function hbRender(rows){
+  const host=$("#hbWrap");if(!host)return;
+  const by={};rows.forEach(r=>{const c=+r.market_cap;if(!(c>0))return;const g=by[r.sector]||(by[r.sector]={name:r.sector,cap:0,pw:0,amt:0,n:0,up:0});g.cap+=c;g.pw+=c*(+r.change_pct);g.amt+=hbAmt(r);g.n++;if(+r.change_pct>0)g.up++;});
+  const G=Object.values(by).filter(g=>g.amt>0).map(g=>({...g,chg:g.pw/g.cap,to:g.amt/g.cap*100}));
+  if(!G.length){host.innerHTML='<div class="faint" style="font-size:12px;margin:6px 0 10px">이 날짜는 업종 거래대금 자료가 없습니다</div>';return;}
+  const m=S.hmMode,day=m==="cum"&&S.hmDays?`${S.hmDays.length}일 누적`:(m!=="d0"&&S.hmDays?S.hmDays[+m.slice(1)]:S.date||"").slice(5);
+  const W=Math.max(280,host.clientWidth||host.parentElement.clientWidth||340)-2,sm=W<560,H=sm?400:440,PL=34,PR=10,PT=22,PB=26;
+  const totA=G.reduce((s,o)=>s+o.amt,0),totC=G.reduce((s,o)=>s+o.cap,0),avg=totA/totC*100;
+  const R=Math.min(15,Math.ceil(Math.max(3,...G.map(o=>Math.abs(o.chg)))+.4));
+  const TK=[.02,.05,.1,.2,.5,1,2,5,10,20,50],lo=Math.min(...G.map(o=>o.to)),hi=Math.max(...G.map(o=>o.to));
+  const y0=Math.log(Math.max(.005,lo/1.6)),y1=Math.log(Math.max(hi*1.6,lo*4));
+  const X=v=>PL+(Math.max(-R,Math.min(R,v))+R)/(2*R)*(W-PL-PR),Y=v=>PT+(y1-Math.log(Math.max(v,1e-6)))/(y1-y0)*(H-PT-PB);
+  const col=v=>v>=2?"var(--up)":v>.3?"color-mix(in srgb,var(--up) 50%,var(--surface))":v>-.3?"var(--ink-3)":v>-2?"color-mix(in srgb,var(--down) 50%,var(--surface))":"var(--down)";
+  const mx=Math.max(...G.map(o=>o.amt)),top3=[...G].sort((a,b)=>b.amt-a.amt).slice(0,3);
+  const L=G.map(o=>({o,tp:top3.includes(o),x:X(o.chg),y:Y(o.to),d:Math.max(sm?9:11,Math.sqrt(o.amt/mx)*(sm?56:80)),t:o.name+" "+pm(o.chg,1)+"%"}));
+  const cv=document.createElement("canvas").getContext("2d"),ff=getComputedStyle(document.body).fontFamily;
+  const ya=Y(avg),x0=X(0);
+  const put=[[4,2,110,18],[W-110,2,W-4,18],[4,H-20,110,H-2],[W-110,H-20,W-4,H-2],[PL,ya-14,PL+90,ya]],ov=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
+  for(const p of [...L].sort((a,b)=>b.tp-a.tp||b.d-a.d)){   // 이름은 겹침이 가장 적은 자리(업종·테마 지도와 같은 방식)
+    cv.font=`${p.tp?"700 11px":"10px"} ${ff}`;const w=cv.measureText(p.t).width+3,h=12,r=p.d/2;let best=null;
+    for(const k of [2,10,20,32])for(const [cx,cy] of [[p.x-w/2,p.y+r+k],[p.x-w/2,p.y-r-k-h],[p.x+r+k,p.y-h/2],[p.x-r-k-w,p.y-h/2]]){
+      const x=Math.max(2,Math.min(W-w-2,cx)),y=Math.max(2,Math.min(H-h-2,cy)),b=[x,y,x+w,y+h];
+      let c=k*.8;for(const q of put)c+=ov(b,q)*3;for(const q of L)c+=ov(b,[q.x-q.d/2,q.y-q.d/2,q.x+q.d/2,q.y+q.d/2])*(q===p?1:1.2);
+      if(!best||c<best.c)best={c,b};}
+    p.b=best.b;put.push(best.b);}
+  const far=p=>{const ex=Math.max(p.b[0],Math.min(p.b[2],p.x)),ey=Math.max(p.b[1],Math.min(p.b[3],p.y));return Math.hypot(ex-p.x,ey-p.y)>p.d/2+8?`<line x1="${p.x}" y1="${p.y}" x2="${ex}" y2="${ey}"/>`:"";};
+  const dot=(c,s=9)=>`<i style="display:inline-block;width:${s}px;height:${s}px;border-radius:50%;background:${c};vertical-align:middle"></i>`;
+  const xt=[];for(let v=-R;v<=R;v+=R>9?3:R>6?2:1)xt.push(v);
+  const yt=TK.filter(v=>v>=Math.exp(y0)&&v<=Math.exp(y1));
+  const sel=G.find(o=>o.name===S.hbSel);
+  host.innerHTML=`<div class="lb-lg"><span><b>가로</b> ${day} 등락률(업종 시총가중, 히트맵 업종 이름 옆 숫자와 같음)</span><span><b>세로</b> 거래 회전율 = 거래대금 ÷ 시가총액. 위일수록 덩치에 비해 거래가 많습니다</span>
+    <span><b>크기</b> ${day} 거래대금 ${dot("var(--ink-3)",6)} 적음 ${dot("var(--ink-3)",16)} 많음</span><span><b>색</b> 등락 ${[["var(--up)","+2%↑"],[col(1),"+0.3~2%"],["var(--ink-3)","보합"],[col(-1),"−0.3~2%"],["var(--down)","−2%↓"]].map(([c,t])=>dot(c)+" "+t).join(" ")}</span></div>
+  <div class="lb-m" style="height:${H}px">
+    <div class="z" style="left:${x0}px;right:0;width:auto;height:${ya}px"></div>
+    ${yt.map(v=>`<div class="ax g" style="left:${PL}px;right:0;top:${Y(v)}px;height:1px"></div><span class="q e" style="left:3px;top:${Y(v)-6}px">${v}%</span>`).join("")}
+    ${xt.map(v=>`<span class="q e" style="left:${X(v)-14}px;width:28px;text-align:center;bottom:3px">${v>0?"+":""}${v}%</span>`).join("")}
+    <div class="ax" style="left:${x0}px;top:0;bottom:16px;width:1px"></div>
+    <div class="ax" style="left:${PL}px;right:0;top:${ya}px;height:1px;background:var(--ink-3);opacity:.55"></div><span class="q e" style="left:${PL+3}px;top:${ya-13}px">시장 평균 ${N(avg,2)}%</span>
+    <span class="q" style="right:8px;top:4px">오르며 거래 몰림</span><span class="q" style="left:${PL+4}px;top:4px">내리며 거래 몰림</span><span class="q" style="right:8px;bottom:18px">조용히 오름</span><span class="q" style="left:${PL+4}px;bottom:18px">조용히 내림</span>
+    <svg width="${W}" height="${H}" style="position:absolute;left:0;top:0;z-index:150;pointer-events:none;stroke:var(--ink-3);stroke-width:.8">${L.map(far).join("")}</svg>
+    ${L.map(p=>{const o=p.o,w=Math.max(p.d,24),on=o===sel;return `<button type="button" class="lb-o${on?" on":""}" data-hb="${escH(o.name)}" aria-label="${escH(o.name)} 등락 ${pm(o.chg,2)}%, 거래대금 ${fmtEokJo(o.amt/EOK)}, 회전율 ${N(o.to,2)}%" style="left:${p.x-w/2}px;top:${p.y-w/2}px;width:${w}px;height:${w}px;z-index:${100-Math.round(p.d)}"><i style="width:${p.d}px;height:${p.d}px;background:${col(o.chg)}"></i></button><span class="lb-ol${p.tp?" t":""}${on?" on":""}" style="left:${p.b[0]}px;top:${p.b[1]}px">${escH(p.t)}</span>`;}).join("")}
+  </div>
+  <div class="hb-sel">${sel?`<b>${escH(sel.name)}</b> 등락 <b class="${sel.chg>0?"up":sel.chg<0?"dn":""}">${pm(sel.chg,2)}%</b> · 거래대금 ${fmtEokJo(sel.amt/EOK)} · 시총 ${fmtEokJo(sel.cap/EOK)} · 회전율 ${N(sel.to,2)}% · ${sel.n}종목 중 ${sel.up}종목 상승<button type="button" class="hb-go" data-hbgo="${escH(sel.name)}">종목 보기 ›</button>`:`<span class="faint">원을 누르면 그 업종의 거래대금·시총·오른 종목 수가 나옵니다</span>`}</div>`;
+  host.onclick=e=>{const g=e.target.closest("[data-hbgo]");if(g){goSectorStocks(g.dataset.hbgo);return;}
+    const b=e.target.closest("[data-hb]");if(b){S.hbSel=S.hbSel===b.dataset.hb?null:b.dataset.hb;hbRender(rows);}};
 }
 $$("#hmTabs button").forEach(b=>b.onclick=()=>{S.hmMkt=b.dataset.m;$$("#hmTabs button").forEach(x=>x.classList.toggle("on",x===b));renderHeatmap();});
 window.addEventListener("resize",()=>{clearTimeout(S._hmT);S._hmT=setTimeout(()=>{if($("#v-sector")&&!$("#v-sector").classList.contains("hide"))renderHeatmap();},200);});
