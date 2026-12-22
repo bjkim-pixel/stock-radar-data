@@ -570,12 +570,18 @@ ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 .ldr-b.u{background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--up)}.ldr-b.w{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn-ink)}
 .ldr-ix{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px;margin:8px 0}
 .ldr-ix>div{border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:11px}.ldr-ix b{display:block;font-size:14px;font-variant-numeric:tabular-nums}
-.ldr-h{display:flex;align-items:baseline;gap:8px;margin:14px 0 6px;font-size:13px;font-weight:700}.ldr-h span{font-size:10px;font-weight:400;color:var(--ink-3)}
+.ldr-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:14px 0 6px;font-size:13px;font-weight:700}.ldr-h span{font-size:10px;font-weight:400;color:var(--ink-3)}
 .ldr-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}@media(min-width:760px){.ldr-g{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .ldr-c{border-radius:10px;padding:9px 9px 8px;border:1px solid var(--border);min-width:0;font-size:10px;line-height:1.5;color:var(--ink-2);min-height:92px}
 .ldr-c .n{font-size:12px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ldr-c .v{display:block;font-size:19px;font-weight:750;line-height:1.35;font-variant-numeric:tabular-nums}
 .ldr-c .k{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ldr-c .k a{color:inherit}
 .ldr-m{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.ldr-m span{font-size:11px;border-radius:6px;padding:3px 7px;border:1px solid var(--border);font-variant-numeric:tabular-nums}
+[data-lk]{cursor:pointer}.ldr-c[data-lk] .n::after,.ldr-bf .md[data-lk]:not(.hd)::after{content:" ›";color:var(--ink-3);font-weight:400}.ldr-bf .md[data-lk]::after{content:none!important}
+.ldr-sh{position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;justify-content:center}
+.ldr-sh>div{background:var(--surface);width:100%;max-width:760px;max-height:84vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;padding:14px 14px calc(12px + env(safe-area-inset-bottom))}
+@media(min-width:760px){.ldr-sh{align-items:center}.ldr-sh>div{border-radius:14px}}
+.ldr-sh .hd{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}.ldr-sh .hd b{font-size:17px}.ldr-sh .hd button{margin-left:auto;width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:16px;cursor:pointer;flex:none}
+.ldr-sh .bd{overflow:auto;-webkit-overflow-scrolling:touch}.ldr-sh .ldr-t thead th{position:sticky;top:0;background:var(--surface-2);z-index:2}.ldr-sh th[data-so]{cursor:pointer}.ldr-sh th.on{color:var(--ink)}
 .ldr-bf{display:grid;grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);align-items:center;font-size:11px;font-variant-numeric:tabular-nums}
 .ldr-bf>div{height:30px;display:flex;align-items:center;gap:5px;min-width:0}.ldr-bf .us{justify-content:flex-end}.ldr-bf i{display:block;height:14px;border-radius:3px;flex:0 1 auto;min-width:2px}
 .ldr-bf .md{flex-direction:column;justify-content:center;gap:0;font-weight:650;font-size:11.5px;text-align:center;line-height:1.2;white-space:nowrap}.ldr-bf .md small{font-weight:400;font-size:9px;color:var(--ink-3)}
@@ -18602,16 +18608,16 @@ function ldrTop(){
   }).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v);
   const U=D.themes.map(t=>({n:t.n,t:t.t,v:P==="1"?t.d1:t["a"+P],kr:t.kr,ap:t.ap})).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v);
   K.concat(U).forEach(x=>{if(Math.abs(x.v)<.05)x.v=0;});
-  const small=A=>`<div class="ldr-m">${A.map(x=>`<span style="background:${ldrBg(x.v,mx)}">${escH(x.n)} <b class="${sgn(x.v)}">${pm(x.v,1)}</b></span>`).join("")}</div>`;
+  const small=A=>`<div class="ldr-m">${A.map(x=>`<span data-lk="${x.t?"us:"+escH(x.t):"kr:"+escH(x.n)}" role="button" tabindex="0" style="background:${ldrBg(x.v,mx)}">${escH(x.n)} <b class="${sgn(x.v)}">${pm(x.v,1)}</b></span>`).join("")}</div>`;
   const krT=lv?`${lv.d.slice(5)} ${fmtKstHm(lv.at)} 장중`:`${D.d.slice(5)} 종가`;
   $("#ldrTop").innerHTML=`<div class="faint" style="font-size:10px">지수는 한국 ${D.d.slice(5)} · 미국 ${D.us_d.slice(5)} 종가</div><div class="ldr-ix">${D.idx.map(x=>`<div style="background:${ldrBg(x.d1,4)}">${escH(x.n)}<b>${N(x.v,x.v>=10000?0:1)}</b><span class="dim">하루</span> ${ldrP(x.d1)}<br><span class="dim">1개월</span> ${ldrP(x.m1)}</div>`).join("")}</div>
     ${D.mkt_ok?"":'<div class="trd-halt" style="margin:8px 0"><b>신규 매수는 쉬는 구간입니다.</b> 전체 종목 평균이 60일선 아래입니다. 과거 이때 나온 첫 출발 신호는 전체 평균보다 5%p 낮았습니다.</div>'}
     ${ldrSeg("ldrPer",[["1","오늘"],["5","1주"],["21","1개월"]],P,v=>{L.per=v;ldrTop();})}
-    <div class="ldr-h" style="margin-top:4px">한국 주도 업종<span>${krT} · 업종 평균 등락률${P==="1"?" · 많이 오른 종목":""}</span></div>
-    <div class="ldr-g">${K.slice(0,6).map(x=>`<div class="ldr-c" style="background:${ldrBg(x.v,mx)}"><div class="n">${escH(x.n)}</div><b class="v ${sgn(x.v)}">${pm(x.v,1)}%</b>${P==="1"?x.top.map(m=>`<span class="k"><a class="lk" data-ldr="${escH(m.c)}">${escH(m.n)}</a> <span class="${sgn(m.v)}">${pm(m.v,1)}</span></span>`).join(""):`<span class="k">20일선 위 ${N(x.br,0)}%</span>`}${x.on?'<span class="k" style="font-weight:650;color:var(--ink)">● 미국도 강함</span>':""}</div>`).join("")}</div>
+    <div class="ldr-h" style="margin-top:4px">한국 주도 업종<span>${krT} · 업종 평균 등락률${P==="1"?" · 많이 오른 종목":""} · 누르면 구성 종목</span></div>
+    <div class="ldr-g">${K.slice(0,6).map(x=>`<div class="ldr-c" data-lk="kr:${escH(x.n)}" role="button" tabindex="0" style="background:${ldrBg(x.v,mx)}"><div class="n">${escH(x.n)}</div><b class="v ${sgn(x.v)}">${pm(x.v,1)}%</b>${P==="1"?x.top.map(m=>`<span class="k"><a class="lk" data-ldr="${escH(m.c)}">${escH(m.n)}</a> <span class="${sgn(m.v)}">${pm(m.v,1)}</span></span>`).join(""):`<span class="k">20일선 위 ${N(x.br,0)}%</span>`}${x.on?'<span class="k" style="font-weight:650;color:var(--ink)">● 미국도 강함</span>':""}</div>`).join("")}</div>
     ${small(K.slice(6))}
-    <div class="ldr-h">미국 주도 테마<span>${D.us_d.slice(5)} 종가 · 테마 ETF 등락률 · 아래는 연결된 한국 업종</span></div>
-    <div class="ldr-g">${U.slice(0,6).map(x=>`<div class="ldr-c" style="background:${ldrBg(x.v,mx)}"><div class="n">${escH(x.n)}</div><b class="v ${sgn(x.v)}">${pm(x.v,1)}%</b><span class="k dim">${escH(x.t)}</span><span class="k" style="font-weight:650;color:var(--ink)">${x.kr.length?"→ "+x.kr.map(escH).join("·"):x.ap?`→ 승인 ${x.ap}종목`:'<span class="dim" style="font-weight:400">연결 전</span>'}</span></div>`).join("")}</div>
+    <div class="ldr-h">미국 주도 테마<span>${D.us_d.slice(5)} 종가 · 테마 ETF 등락률 · 누르면 구성 종목</span></div>
+    <div class="ldr-g">${U.slice(0,6).map(x=>`<div class="ldr-c" data-lk="us:${escH(x.t)}" role="button" tabindex="0" style="background:${ldrBg(x.v,mx)}"><div class="n">${escH(x.n)}</div><b class="v ${sgn(x.v)}">${pm(x.v,1)}%</b><span class="k dim">${escH(x.t)}</span><span class="k" style="font-weight:650;color:var(--ink)">${x.kr.length?"→ "+x.kr.map(escH).join("·"):x.ap?`→ 승인 ${x.ap}종목`:'<span class="dim" style="font-weight:400">연결 전</span>'}</span></div>`).join("")}</div>
     ${small(U.slice(6,14))}
     <div class="note" style="margin-top:10px">후보를 찾는 화면이며 매수 추천이 아닙니다. 신호 10개 중 약 6개는 20거래일 뒤 전체 평균보다 못했습니다.</div>`;
   ldrLinks();
@@ -18632,21 +18638,21 @@ function ldrGap(){
   const D=S.ldr.d,ST={both:["둘 다 강함","u"],us:["미국만 강함",""],kr:["한국만 강함",""],none:["약함",""]},od={both:0,us:1,kr:2,none:3};
   const A=D.sectors.filter(x=>x.etf).sort((a,b)=>od[a.st]-od[b.st]||b.k21-a.k21),as=(m,s)=>{const L=D.asia[m]||[],i=L.findIndex(x=>x[0]===s);return i<0?null:L[i][1];};
   const cap=40,w=v=>Math.max(1,Math.min(cap,Math.abs(v))/cap*100),bar=v=>`<i style="width:calc(${w(v)}% - ${w(v)>60?44:0}px);background:var(--${v>=0?"up":"down"});opacity:${Math.abs(v)<3?.35:.75}"></i>`;
-  const bf=x=>`<div class="us"><span class="${sgn(x.u21)}">${pm(x.u21,1)}</span>${bar(x.u21)}</div><div class="md"${x.st==="both"?' style="background:color-mix(in srgb,var(--up) 14%,transparent);border-radius:6px"':""}>${escH(x.s)}<small>${x.st==="us"&&x.u21<=0?"미국 3개월만 강함":ST[x.st][0]}</small></div><div>${bar(x.k21)}<span class="${sgn(x.k21)}">${pm(x.k21,1)}</span></div>`;
+  const bf=x=>`<div class="us"><span class="${sgn(x.u21)}">${pm(x.u21,1)}</span>${bar(x.u21)}</div><div class="md" data-lk="kr:${escH(x.s)}" role="button" tabindex="0"${x.st==="both"?' style="background:color-mix(in srgb,var(--up) 14%,transparent);border-radius:6px"':""}>${escH(x.s)}<small>${x.st==="us"&&x.u21<=0?"미국 3개월만 강함":ST[x.st][0]}</small></div><div>${bar(x.k21)}<span class="${sgn(x.k21)}">${pm(x.k21,1)}</span></div>`;
   $("#ldrGap").innerHTML=`<div class="ldr-bf"><div class="us hd">미국 1개월(%p)</div><div class="md hd">업종</div><div class="hd">한국 1개월(%p)</div>${A.map(bf).join("")}</div>
     <details style="margin-top:8px"><summary style="font-size:12px;cursor:pointer">숫자로 자세히 보기(3개월·5일·일본·중국·홍콩)</summary><div class="tw tw-scroll"><table class="ldr-t"><thead><tr><th class="l">업종</th><th class="l">상태</th><th>미국 1개월</th><th>미국 3개월</th><th>한국 1개월</th><th>한국 5일</th><th>20일선 위</th><th>일본</th><th>중국</th><th>홍콩</th></tr></thead><tbody>${A.map(x=>`<tr><td class="l"><b>${escH(x.s)}</b><br><span class="s">${escH(x.etf)}</span></td><td class="l"><span class="ldr-b ${ST[x.st][1]}" style="margin:0">${ST[x.st][0]}</span>${x.on?`<br><span class="s">${x.run}일째</span>`:""}</td><td>${ldrP(x.u21,"%p")}</td><td>${ldrP(x.u63,"%p")}</td><td>${ldrP(x.k21,"%p")}</td><td>${ldrP(x.k5,"%p")}</td><td>${N(x.br,0)}%</td>${["JP","CN","HK"].map(m=>`<td>${ldrP(as(m,x.s))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>
-    <div class="note" style="margin-top:8px">왼쪽 막대만 길면 미국이 먼저 오른 업종이고, 양쪽이 길면 한국도 따라온 업종입니다. 미국은 S&P 500, 한국은 전체 종목 평균과의 차이이며 막대는 40%p에서 끊어 그립니다. 미국만 강한 업종을 통째로 미리 사는 것은 효과가 없었으니 종목의 출발을 확인하세요.</div>`;
+    <div class="note" style="margin-top:8px">왼쪽 막대만 길면 미국이 먼저 오른 업종이고, 양쪽이 길면 한국도 따라온 업종입니다. 미국은 S&P 500, 한국은 전체 종목 평균과의 차이이며 막대는 40%p에서 끊어 그립니다. 가운데 업종 이름을 누르면 구성 종목이 나옵니다. 미국만 강한 업종을 통째로 미리 사는 것은 효과가 없었으니 종목의 출발을 확인하세요.</div>`;
 }
 function ldrFlow(){
   const L=S.ldr,A=L.d.sectors.filter(x=>x.s!=="-").map(x=>({...x,v:x[L.fl]})),sm=x=>(x.v.frn||0)+(x.v.pen||0)+(x.v.itr||0)+(x.v.pe||0);A.sort((a,b)=>sm(b)/b.cap-sm(a)/a.cap);
   const mx=Object.fromEntries(LDR_FL.map(([k])=>[k,A.map(x=>x.v[k]).filter(v=>v>0).sort((a,b)=>b-a)[2]||Infinity]));
   $("#ldrFlow").innerHTML=ldrSeg("ldrFs",[["f5","5일"],["f20","20일"]],L.fl,v=>{L.fl=v;ldrFlow();})
-    +`<div class="tw tw-scroll"><table class="ldr-t"><thead><tr><th class="l">업종</th><th title="외국인·연기금·투신·사모 합계 ÷ 업종 시가총액">시총 대비</th>${LDR_FL.map(([,t])=>`<th>${t}</th>`).join("")}</tr></thead><tbody>${A.map(x=>`<tr><td class="l"><b>${escH(x.s)}</b> <span class="s">${x.n}</span></td><td>${x.cap?`<span class="${sgn(sm(x))}">${pm(sm(x)/x.cap*100,2)}%</span>`:"–"}</td>${LDR_FL.map(([k])=>`<td${k!=="ind"&&x.v[k]>=mx[k]?' style="background:color-mix(in srgb,var(--up) 10%,transparent);font-weight:650"':""}>${ldrE(x.v[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+    +`<div class="tw tw-scroll"><table class="ldr-t"><thead><tr><th class="l">업종</th><th title="외국인·연기금·투신·사모 합계 ÷ 업종 시가총액">시총 대비</th>${LDR_FL.map(([,t])=>`<th>${t}</th>`).join("")}</tr></thead><tbody>${A.map(x=>`<tr><td class="l" data-lk="kr:${escH(x.s)}"><b style="text-decoration:underline dotted;text-underline-offset:3px">${escH(x.s)}</b> <span class="s">${x.n}</span></td><td>${x.cap?`<span class="${sgn(sm(x))}">${pm(sm(x)/x.cap*100,2)}%</span>`:"–"}</td>${LDR_FL.map(([k])=>`<td${k!=="ind"&&x.v[k]>=mx[k]?' style="background:color-mix(in srgb,var(--up) 10%,transparent);font-weight:650"':""}>${ldrE(x.v[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
     <div class="note" style="margin-top:8px">단위 억원. 외국인·연기금·투신·사모 순매수가 시가총액에 비해 큰 업종부터 보여줍니다. 색칠한 칸은 그 주체가 가장 많이 산 업종 3곳입니다.</div>`;
 }
 function ldrTheme(){
   const L=S.ldr,A=L.d.themes,B=L.all?A:A.slice(0,12);
-  $("#ldrTheme").innerHTML=`<div class="tw tw-scroll"><table class="ldr-t"><thead><tr><th class="l">테마</th><th>하루</th><th>5일</th><th>1개월</th><th>3개월</th><th class="l">한국 업종</th></tr></thead><tbody>${B.map((t,i)=>{const w=ldrWhy(t.t);return `<tr${w?' class="ldr-r1"':""}><td class="l"><span class="s">${i+1}</span> <b>${escH(t.n)}</b>${t.hi?'<span class="ldr-b u">60일 신고가</span>':""}<br><span class="s">${escH(t.t)}</span></td><td>${ldrP(t.d1)}</td><td>${ldrP(t.x5,"%p")}</td><td>${ldrP(t.x21,"%p")}</td><td>${ldrP(t.x63,"%p")}</td><td class="l">${t.kr.length?t.kr.map(escH).join("·"):t.ap?`승인 ${t.ap}종목`:'<span class="dim">연결 전</span>'}</td></tr>${w?`<tr class="ldr-r2"><td colspan="6"><div class="ldr-x">${w}</div></td></tr>`:""}`;}).join("")}</tbody></table></div>
+  $("#ldrTheme").innerHTML=`<div class="tw tw-scroll"><table class="ldr-t"><thead><tr><th class="l">테마</th><th>하루</th><th>5일</th><th>1개월</th><th>3개월</th><th class="l">한국 업종</th></tr></thead><tbody>${B.map((t,i)=>{const w=ldrWhy(t.t);return `<tr${w?' class="ldr-r1"':""}><td class="l" data-lk="us:${escH(t.t)}"><span class="s">${i+1}</span> <b style="text-decoration:underline dotted;text-underline-offset:3px">${escH(t.n)}</b>${t.hi?'<span class="ldr-b u">60일 신고가</span>':""}<br><span class="s">${escH(t.t)}</span></td><td>${ldrP(t.d1)}</td><td>${ldrP(t.x5,"%p")}</td><td>${ldrP(t.x21,"%p")}</td><td>${ldrP(t.x63,"%p")}</td><td class="l">${t.kr.length?t.kr.map(escH).join("·"):t.ap?`승인 ${t.ap}종목`:'<span class="dim">연결 전</span>'}</td></tr>${w?`<tr class="ldr-r2"><td colspan="6"><div class="ldr-x">${w}</div></td></tr>`:""}`;}).join("")}</tbody></table></div>
     ${A.length>12?`<button type="button" class="chip" id="ldrAll" style="margin-top:8px">${L.all?"상위 12개만":"전체 "+A.length+"개 보기"}</button>`:""}
     <div class="note" style="margin-top:8px">5일·1개월·3개월은 S&P 500 ETF와의 차이입니다. 오르는 이유는 제미나이가 최근 2주 기사 제목만 보고 정리한 것이라 틀릴 수 있습니다. "연결 전" 테마는 아래에서 종목을 승인해야 후보에 반영됩니다.</div>`;
   const b=$("#ldrAll");if(b)b.onclick=()=>{L.all=!L.all;ldrTheme();};
@@ -18660,6 +18666,50 @@ function ldrTrack(){
     +`<details style="margin-top:10px"><summary style="font-size:12px;cursor:pointer">최근 신호 ${(T.recent||[]).length}건</summary><div class="tw tw-scroll" style="margin-top:6px"><table class="ldr-t"><thead><tr><th class="l">날짜</th><th class="l">종목</th><th class="l">신호</th><th>매수가</th><th>5일</th><th>20일</th></tr></thead><tbody>${(T.recent||[]).map(r=>`<tr><td class="l">${r[0].slice(5)}</td><td class="l"><a class="lk" data-ldr="${escH(r[1])}">${escH(r[2])}</a> <span class="s">${escH(r[3])}</span></td><td class="l">${K[r[4]]}</td><td>${r[6]==null?"–":N(r[6],0)}</td><td>${ldrP(r[7])}</td><td>${ldrP(r[8])}</td></tr>`).join("")}</tbody></table></div></details>
     <div class="note" style="margin-top:8px">신호 다음 거래일 시가에 사서 그대로 보유한 결과이며 수수료와 세금은 빼지 않았습니다. 과거 재현은 지금 DB에 있는 종목만 쓴 계산이라 실제보다 좋게 나왔을 수 있습니다.</div>`;
 }
+/* 구성 종목 창: 한국 업종 = 전체 종목(장중 시세 우선), 미국 테마 = ETF 상위 보유종목 + 연결된 한국 종목 */
+const ldrMem=ms=>{const L=S.ldr,lv=L.lv,stg={};for(const k of ["start","go","wait","warn"])L.d.st[k].forEach(r=>stg[r.c]=k);
+  return ms.map(m=>{const t=lv&&lv.m.get(m[0]);return {c:m[0],n:m[1],d:t?t[0]:lv?null:m[2],a:t?t[1]:lv?null:m[3],m1:m[4],f:m[5],i:m[6],st:stg[m[0]]};});};
+function ldrMemT(R,so){
+  const H=[["d","오늘"],["m1","1개월"],["a","대금(억)"],["f","외국인"],["i","기관성"]];R=R.slice().sort((a,b)=>(b[so]??-1e9)-(a[so]??-1e9));
+  return `<table class="ldr-t"><thead><tr><th class="l">종목 ${R.length}</th>${H.map(([k,t])=>`<th data-so="${k}"${k===so?' class="on"':""}>${t}${k===so?" ▼":""}</th>`).join("")}</tr></thead><tbody>${R.map(r=>`<tr><td class="l"><a class="lk" data-ldr="${escH(r.c)}">${favList().includes(r.c)?"★ ":""}${escH(r.n)}</a>${r.st?`<span class="ldr-b ${r.st==="warn"?"w":r.st==="wait"?"":"u"}">${LDR_ST[r.st]}</span>`:""}</td><td style="background:${ldrBg(r.d,12)}">${ldrP(r.d)}</td><td>${ldrP(r.m1)}</td><td>${r.a==null?"–":N(r.a,0)}</td><td>${ldrE(r.f)}</td><td>${ldrE(r.i)}</td></tr>`).join("")}</tbody></table>`;
+}
+function ldrClose(){const e=$("#ldrSheet");if(e)e.remove();document.body.style.overflow="";}
+async function ldrOpen(key){
+  const L=S.ldr,D=L.d;if(!D)return;const us=key.startsWith("us:"),id=key.slice(3);let so="d",hold=null;ldrClose();
+  const t=us?D.themes.find(x=>x.t===id):null,x=us?null:D.sectors.find(y=>y.s===id);if(!t&&!x)return;
+  const wrap=document.createElement("div");wrap.id="ldrSheet";wrap.className="ldr-sh";wrap.setAttribute("role","dialog");wrap.setAttribute("aria-modal","true");wrap.setAttribute("aria-label",us?t.n:x.s);document.body.appendChild(wrap);document.body.style.overflow="hidden";
+  wrap.onclick=e=>{if(e.target===wrap||e.target.closest("[data-cl]")){ldrClose();return;}
+    const s1=e.target.closest("[data-so]");if(s1){so=s1.dataset.so;draw();return;}
+    const a=e.target.closest("a[data-ldr]"),o=e.target.closest("a[data-ov]");if(a){ldrClose();go("detail",a.dataset.ldr);}else if(o){ldrClose();go("ovs",o.dataset.ov);}};
+  const at=L.lv?`${L.lv.d.slice(5)} ${fmtKstHm(L.lv.at)} 장중`:`${D.d.slice(5)} 종가`;
+  function draw(){
+    let ttl,sub,bd;const cap=`<div class="faint" style="font-size:11px;margin:8px 0 0">오늘·거래대금은 ${at}, 나머지는 ${D.d.slice(5)} 종가 기준입니다. 외국인·기관성은 20일 순매수(억)이고 기관성은 연기금·투신·사모 합계입니다. 열 제목을 누르면 정렬됩니다.</div>`;
+    if(!us){const R=ldrMem(x.m).filter(r=>r.d!=null||!L.lv),v=R.filter(r=>r.d!=null),avg=v.length?v.reduce((a,r)=>a+r.d,0)/v.length:null,up=v.filter(r=>r.d>0).length;
+      ttl=x.s;sub=`오늘 평균 ${ldrP(avg)} · 상승 ${up}/${v.length} · 1개월 ${ldrP(x.a21)}${x.etf?` · 미국 ${escH(x.etf)} 1개월 ${ldrP(x.u21,"%p")}`:""}`;bd=ldrMemT(R,so)+cap;
+    }else{
+      ttl=t.n;sub=`${escH(t.t)} · 하루 ${ldrP(t.d1)} · 1주 ${ldrP(t.a5)} · 1개월 ${ldrP(t.a21)}`;
+      bd=`<div class="ldr-h" style="margin-top:2px">미국 ETF 상위 보유종목</div>`+(hold===null?'<div class="load">'+GRK_SPIN+'불러오는 중…</div>':hold.length?`<table class="ldr-t"><thead><tr><th class="l">종목</th><th>비중</th><th>하루</th></tr></thead><tbody>${hold.map(h=>`<tr><td class="l">${h.ok?`<a class="lk" data-ov="${escH(h.stock_code)}">${escH(h.nm)}</a>`:escH(h.nm)}<br><span class="s">${escH(h.stock_code)}</span></td><td>${N(+h.weight,1)}%</td><td style="background:${ldrBg(h.change_pct==null?null:+h.change_pct,8)}">${ldrP(h.change_pct==null?null:+h.change_pct)}</td></tr>`).join("")}</tbody></table>`:'<div class="faint" style="font-size:12px">보유종목 자료가 없습니다</div>');
+      const map=(L.map||[]).filter(m=>m.etf===t.t&&m.code!=="-"),all=new Map(D.sectors.flatMap(s=>s.m).map(m=>[m[0],m])),ap=map.filter(m=>m.status==="approved"),pr=map.filter(m=>m.status==="proposed");
+      if(t.kr.length)bd+=t.kr.map(k=>{const s=D.sectors.find(y=>y.s===k);return s?`<div class="ldr-h">연결된 한국 업종: ${escH(k)}</div>${ldrMemT(ldrMem(s.m),so)}`:"";}).join("");
+      const blk=(T,A)=>{const M=A.map(m=>all.get(m.code)).filter(Boolean);return M.length?`<div class="ldr-h">${T}</div>${ldrMemT(ldrMem(M),so)}`:"";};
+      bd+=blk("승인한 한국 종목",ap)+blk("승인 전 제안 종목 <span>아래 연결 제안에서 승인할 수 있습니다</span>",pr);
+      if(!t.kr.length&&!map.length)bd+='<div class="faint" style="font-size:12px;margin-top:10px">아직 연결된 한국 종목이 없습니다</div>';else bd+=cap;
+    }
+    const y=wrap.querySelector(".bd"),top=y?y.scrollTop:0;
+    wrap.innerHTML=`<div><div class="hd"><div><b>${escH(ttl)}</b><div style="font-size:12px;margin-top:2px">${sub}</div></div><button type="button" data-cl="1" aria-label="닫기">✕</button></div><div class="bd">${bd}</div></div>`;wrap.querySelector(".bd").scrollTop=top;
+  }
+  draw();
+  if(us){
+    try{const h=(await q("etf_holdings",`select=rank,stock_code,stock_name,weight,change_pct&etf_symbol=eq.${encodeURIComponent("US:"+t.t)}&order=rank.asc`)).filter(r=>!/Government Oblig|Money Market|Treasury/i.test(r.stock_name||""));
+      const nm=h.length?await q("us_master",`select=code,name_ko&code=in.(${encodeURIComponent(h.map(r=>`"${r.stock_code}"`).join(","))})`).catch(()=>[]):[],K=new Map(nm.map(r=>[r.code,r.name_ko]));
+      hold=h.map(r=>({...r,ok:K.has(r.stock_code),nm:K.get(r.stock_code)||r.stock_name||r.stock_code}));
+    }catch(e){console.error("ETF 보유종목",e);hold=[];}
+    if(document.body.contains(wrap))draw();
+  }
+}
+$("#v-ldr").addEventListener("click",e=>{if(e.target.closest("a,button"))return;const k=e.target.closest("[data-lk]");if(k)ldrOpen(k.dataset.lk);});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#ldrSheet"))ldrClose();else if((e.key==="Enter"||e.key===" ")&&e.target.dataset&&e.target.dataset.lk){e.preventDefault();ldrOpen(e.target.dataset.lk);}});
+window.addEventListener("popstate",ldrClose);
 $("#ldrGo").onclick=()=>ldrLoad(true);
 $("#grkGo").onclick=grkGo;
 $("#grkPer").addEventListener("seg-change",e=>{S.grk.per=e.detail;grkRender();});
