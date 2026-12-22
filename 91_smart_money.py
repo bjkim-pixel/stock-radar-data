@@ -51,6 +51,29 @@ def load(cur):
     return by
 
 
+def trim_after(by, flow_last):
+    """flow_last 보다 뒤 날짜 줄을 뺌. (남은 by, 뺀 날짜 목록)."""
+    if flow_last is None:
+        return by, []
+    cut = set()
+    out = {}
+    for code, rows in by.items():
+        keep = [r for r in rows if r["date"] <= flow_last]
+        cut.update(r["date"] for r in rows[len(keep):])
+        if keep:
+            out[code] = keep
+    return out, sorted(cut)
+
+
+def drop_days_without_flow(cur, by):
+    cur.execute("select max(trade_date) from daily_flow")
+    flow_last = cur.fetchone()[0]
+    by, cut = trim_after(by, flow_last)
+    if cut:
+        log(f"- 수급 자료가 아직 없는 날 {', '.join(str(d) for d in cut)} 은 빼고 {flow_last} 까지로 판정")
+    return by
+
+
 def with_sm(rows, subj):
     for r in rows:
         r["sm"] = sum(r[k] for k in subj)
@@ -181,6 +204,8 @@ def main():
         conn.commit()
     t0 = datetime.datetime.now()
     by = load(cur)
+    # 2026-12-22: 수급(daily_flow)이 아직 없는 날(장중 잠정 시세만 들어온 날)은 빼고 판정 — 빈 수급을 0으로 넣어 국면이 흔들리던 문제
+    by = drop_days_without_flow(cur, by)
     cur.execute("select code, name, market from stocks")
     meta = {c: (n, m) for c, n, m in cur.fetchall()}
     cur.execute("select code, sector from v_stock_sector")
