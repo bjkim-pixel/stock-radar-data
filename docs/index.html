@@ -560,7 +560,16 @@ ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 .ldr-b.u{background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--up)}.ldr-b.w{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn-ink)}
 .ldr-ix{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px;margin:8px 0}
 .ldr-ix>div{border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:11px}.ldr-ix b{display:block;font-size:14px;font-variant-numeric:tabular-nums}
-.ldr-l{margin:6px 0;font-size:13px;line-height:1.65}
+.ldr-h{display:flex;align-items:baseline;gap:8px;margin:14px 0 6px;font-size:13px;font-weight:700}.ldr-h span{font-size:10px;font-weight:400;color:var(--ink-3)}
+.ldr-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}@media(min-width:760px){.ldr-g{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.ldr-c{border-radius:10px;padding:9px 9px 8px;border:1px solid var(--border);min-width:0;font-size:10px;line-height:1.5;color:var(--ink-2);min-height:92px}
+.ldr-c .n{font-size:12px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ldr-c .v{display:block;font-size:19px;font-weight:750;line-height:1.35;font-variant-numeric:tabular-nums}
+.ldr-c .k{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ldr-c .k a{color:inherit}
+.ldr-m{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.ldr-m span{font-size:11px;border-radius:6px;padding:3px 7px;border:1px solid var(--border);font-variant-numeric:tabular-nums}
+.ldr-bf{display:grid;grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);align-items:center;font-size:11px;font-variant-numeric:tabular-nums}
+.ldr-bf>div{height:30px;display:flex;align-items:center;gap:5px;min-width:0}.ldr-bf .us{justify-content:flex-end}.ldr-bf i{display:block;height:14px;border-radius:3px;flex:0 1 auto;min-width:2px}
+.ldr-bf .md{flex-direction:column;justify-content:center;gap:0;font-weight:650;font-size:11.5px;text-align:center;line-height:1.2;white-space:nowrap}.ldr-bf .md small{font-weight:400;font-size:9px;color:var(--ink-3)}
+.ldr-bf .hd{height:22px;color:var(--ink-3);font-size:10px}
 .grk-t{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
 .grk-t td.l:nth-child(2){white-space:normal;min-width:120px}
 .grk-t th{padding:6px 4px;text-align:right;font-weight:650;color:var(--ink-3);font-size:11px;border-bottom:1px solid var(--axis)}
@@ -18490,7 +18499,7 @@ function grkRender(){
   $("#grkNote").innerHTML=`순위 변화 = 하루 전 기준 같은 기간 상승률 순위와 비교(▲ 올라감 · ▼ 내려감 · 신규 = 전일 값 없음). 표 속 각 기간 숫자는 현재 필터 대상 안에서의 순위입니다. 해외 상승률은 현지 통화 기준이며 환율 영향은 뺍니다. 레버리지·인버스는 이름과 KIS 배수로 자동 판정합니다. 기준일 ${dl}.`;
 }
 /* ══ 글로벌 주도주 레이더(2026-12-22) — 426_lead_radar.py 가 하루 1행으로 미리 계산한 lead_radar 만 읽음. 규칙·검증값은 그 파일 머리말 ══ */
-S.ldr={d:null,tab:"start",fl:"f20",all:false,at:0,busy:false};
+S.ldr={d:null,tab:"start",per:"1",fl:"f20",all:false,at:0,busy:false};
 async function ldrLoad(force){
   const L=S.ldr;if(L.busy)return;if(L.d&&!force&&Date.now()-L.at<600e3){ldrRender();return;}
   L.busy=true;$("#ldrGo").disabled=true;
@@ -18498,6 +18507,7 @@ async function ldrLoad(force){
   try{const [r,m]=await Promise.all([q("lead_radar","select=payload,ai,updated_at&order=d.desc&limit=1"),q("lead_theme_map","select=etf,code,name,reason,src,status&order=etf,name&limit=500").catch(()=>[])]);
     if(!r.length)throw new Error("아직 계산된 자료가 없습니다. 로그인했는지도 확인해 주세요");
     L.d=r[0].payload;L.ai=r[0].ai||{};L.map=m;L.up=r[0].updated_at;L.at=Date.now();
+    L.lv=null;ldrLive().then(()=>{if(L.lv)ldrTop();});
     if(!L.d.st.start.length&&L.tab==="start"&&L.d.st.go.length)L.tab="go";
     ldrRender();
   }catch(e){console.error("주도주 레이더",e);$("#ldrTop").innerHTML=`<div class="load">불러오지 못했습니다 — ${escH(String(e&&e.message||e).slice(0,160))}</div>`;}
@@ -18538,16 +18548,36 @@ function ldrMap(keep){
   $$("#ldrMap [data-lma]").forEach(b=>go1(b,()=>ldrSetMap(b.dataset.lma,M.filter(x=>x.etf===b.dataset.lma&&x.status==="proposed").map(x=>x.code),"approved")));
   ldrLinks();
 }
+/* 오늘 업종 등락: 장중 시세(daily_price 잠정)가 계산 기준일보다 새것이면 그걸로 다시 계산 */
+async function ldrLive(){
+  const L=S.ldr;
+  try{const a=await q("daily_price",`select=trade_date,collected_at&trade_date=gt.${L.d.d}&order=trade_date.desc&limit=1`);if(!a.length)return;
+    const r=await q("daily_price",`select=code,change_pct,trade_amount&trade_date=eq.${a[0].trade_date}&volume=gt.0&limit=1000`);if(r.length<200)return;
+    L.lv={d:a[0].trade_date,at:a[0].collected_at,m:new Map(r.map(x=>[x.code,[+x.change_pct,(+x.trade_amount||0)/1e8]]))};
+  }catch(e){console.error("레이더 장중 시세",e);}
+}
+const ldrBg=(v,mx)=>v==null?"var(--surface-2)":`color-mix(in srgb,var(--${v>=0?"up":"down"}) ${Math.round(Math.min(1,Math.abs(v)/mx)*34+4)}%,var(--surface))`;
 function ldrTop(){
-  const D=S.ldr.d,st=D.st,nm=(a,f)=>{const x=a.filter(f);return x.length?x.slice(0,8).map(r=>`${ldrNm(r)}<span class="s dim" style="font-size:11px"> ${escH(r.s)}</span>`).join(", ")+(x.length>8?` 외 ${x.length-8}`:""):'<span class="dim">없음</span>';};
-  const both=D.sectors.filter(x=>x.st==="both").sort((a,b)=>b.k21-a.k21),us=D.sectors.filter(x=>x.st==="us");
-  $("#ldrTop").innerHTML=`<div class="faint" style="font-size:11px">한국 ${escH(D.d.slice(5))} 종가 · 미국 ${escH(D.us_d.slice(5))} 종가 기준 · ${S.ldr.up?fmtKstHm(S.ldr.up)+" 계산":""}</div>
+  const L=S.ldr,D=L.d,P=L.per,lv=P==="1"?L.lv:null,mx={1:4,5:12,21:35}[P];
+  const K=D.sectors.filter(x=>x.s!=="-"&&x.a1!==undefined).map(x=>{
+    const M=x.m.map(m=>{const t=lv&&lv.m.get(m[0]);return {c:m[0],n:m[1],v:t?t[0]:lv?null:m[2],a:t?t[1]:m[3]};}).filter(m=>m.v!=null);
+    return {n:x.s,on:x.on,v:lv?(M.length?M.reduce((a,m)=>a+m.v,0)/M.length:null):x["a"+P],top:M.filter(m=>m.a>=(lv?10:30)&&m.v>0).sort((a,b)=>b.v-a.v).slice(0,2),br:x.br};
+  }).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v);
+  const U=D.themes.map(t=>({n:t.n,t:t.t,v:P==="1"?t.d1:t["a"+P],kr:t.kr,ap:t.ap})).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v);
+  K.concat(U).forEach(x=>{if(Math.abs(x.v)<.05)x.v=0;});
+  const small=A=>`<div class="ldr-m">${A.map(x=>`<span style="background:${ldrBg(x.v,mx)}">${escH(x.n)} <b class="${sgn(x.v)}">${pm(x.v,1)}</b></span>`).join("")}</div>`;
+  const krT=lv?`${lv.d.slice(5)} ${fmtKstHm(lv.at)} 장중`:`${D.d.slice(5)} 종가`;
+  $("#ldrTop").innerHTML=`<div class="faint" style="font-size:10px">지수는 한국 ${D.d.slice(5)} · 미국 ${D.us_d.slice(5)} 종가</div><div class="ldr-ix">${D.idx.map(x=>`<div style="background:${ldrBg(x.d1,4)}">${escH(x.n)}<b>${N(x.v,x.v>=10000?0:1)}</b><span class="dim">하루</span> ${ldrP(x.d1)}<br><span class="dim">1개월</span> ${ldrP(x.m1)}</div>`).join("")}</div>
     ${D.mkt_ok?"":'<div class="trd-halt" style="margin:8px 0"><b>신규 매수는 쉬는 구간입니다.</b> 전체 종목 평균이 60일선 아래입니다. 과거 이때 나온 첫 출발 신호는 전체 평균보다 5%p 낮았습니다.</div>'}
-    <div class="ldr-l"><b>새로 출발</b> ${nm(st.start,r=>r.k==="new")}</div><div class="ldr-l"><b>재신호</b> ${nm(st.start,r=>r.k==="re")}</div>
-    <div class="ldr-l"><b>둘 다 강한 업종</b> ${both.length?both.map(x=>`${escH(x.s)} <span class="dim">한국 1개월 ${pm(x.k21,0)}%p</span>`).join(", "):'<span class="dim">없음</span>'}</div>
-    <div class="ldr-l"><b>미국만 강한 업종</b> ${us.length?us.map(x=>escH(x.s)).join(", "):'<span class="dim">없음</span>'}</div>
-    <div class="ldr-ix">${D.idx.map(x=>`<div>${escH(x.n)}<b>${N(x.v,x.v>=10000?0:1)}</b><span class="dim">하루</span> ${ldrP(x.d1)}<br><span class="dim">1개월</span> ${ldrP(x.m1)}</div>`).join("")}</div>
-    <div class="note">후보를 찾는 화면이며 매수 추천이 아닙니다. 신호 10개 중 약 6개는 20거래일 뒤 전체 평균보다 못했고, 소수의 큰 상승이 평균을 끌어올렸습니다.</div>`;
+    ${ldrSeg("ldrPer",[["1","오늘"],["5","1주"],["21","1개월"]],P,v=>{L.per=v;ldrTop();})}
+    <div class="ldr-h" style="margin-top:4px">한국 주도 업종<span>${krT} · 업종 평균 등락률${P==="1"?" · 많이 오른 종목":""}</span></div>
+    <div class="ldr-g">${K.slice(0,6).map(x=>`<div class="ldr-c" style="background:${ldrBg(x.v,mx)}"><div class="n">${escH(x.n)}</div><b class="v ${sgn(x.v)}">${pm(x.v,1)}%</b>${P==="1"?x.top.map(m=>`<span class="k"><a class="lk" data-ldr="${escH(m.c)}">${escH(m.n)}</a> <span class="${sgn(m.v)}">${pm(m.v,1)}</span></span>`).join(""):`<span class="k">20일선 위 ${N(x.br,0)}%</span>`}${x.on?'<span class="k" style="font-weight:650;color:var(--ink)">● 미국도 강함</span>':""}</div>`).join("")}</div>
+    ${small(K.slice(6))}
+    <div class="ldr-h">미국 주도 테마<span>${D.us_d.slice(5)} 종가 · 테마 ETF 등락률 · 아래는 연결된 한국 업종</span></div>
+    <div class="ldr-g">${U.slice(0,6).map(x=>`<div class="ldr-c" style="background:${ldrBg(x.v,mx)}"><div class="n">${escH(x.n)}</div><b class="v ${sgn(x.v)}">${pm(x.v,1)}%</b><span class="k dim">${escH(x.t)}</span><span class="k" style="font-weight:650;color:var(--ink)">${x.kr.length?"→ "+x.kr.map(escH).join("·"):x.ap?`→ 승인 ${x.ap}종목`:'<span class="dim" style="font-weight:400">연결 전</span>'}</span></div>`).join("")}</div>
+    ${small(U.slice(6,14))}
+    <div class="note" style="margin-top:10px">후보를 찾는 화면이며 매수 추천이 아닙니다. 신호 10개 중 약 6개는 20거래일 뒤 전체 평균보다 못했습니다.</div>`;
+  ldrLinks();
 }
 function ldrPick(){
   const L=S.ldr,D=L.d,A=D.st[L.tab]||[],sig=L.tab!=="wait";
@@ -18564,8 +18594,11 @@ function ldrPick(){
 function ldrGap(){
   const D=S.ldr.d,ST={both:["둘 다 강함","u"],us:["미국만 강함",""],kr:["한국만 강함",""],none:["약함",""]},od={both:0,us:1,kr:2,none:3};
   const A=D.sectors.filter(x=>x.etf).sort((a,b)=>od[a.st]-od[b.st]||b.k21-a.k21),as=(m,s)=>{const L=D.asia[m]||[],i=L.findIndex(x=>x[0]===s);return i<0?null:L[i][1];};
-  $("#ldrGap").innerHTML=`<div class="tw tw-scroll"><table class="ldr-t"><thead><tr><th class="l">업종</th><th class="l">상태</th><th>미국 1개월</th><th>미국 3개월</th><th>한국 1개월</th><th>한국 5일</th><th>20일선 위</th><th>일본</th><th>중국</th><th>홍콩</th></tr></thead><tbody>${A.map(x=>`<tr><td class="l"><b>${escH(x.s)}</b><br><span class="s">${escH(x.etf)}</span></td><td class="l"><span class="ldr-b ${ST[x.st][1]}" style="margin:0">${ST[x.st][0]}</span>${x.on?`<br><span class="s">${x.run}일째</span>`:""}</td><td>${ldrP(x.u21,"%p")}</td><td>${ldrP(x.u63,"%p")}</td><td>${ldrP(x.k21,"%p")}</td><td>${ldrP(x.k5,"%p")}</td><td>${N(x.br,0)}%</td>${["JP","CN","HK"].map(m=>`<td>${ldrP(as(m,x.s))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
-    <div class="note" style="margin-top:8px">미국은 S&P 500, 한국은 전체 종목 평균과의 차이입니다. 미국이 1개월 또는 3개월 기준 5위 안이면 강함으로 봅니다. 미국만 강한 업종을 통째로 미리 사는 것은 효과가 없었으니 종목의 출발을 확인하세요. 일본·중국·홍콩은 대표 종목의 1개월 평균 수익률이며, 예측 효과가 없어 참고용입니다.</div>`;
+  const cap=40,w=v=>Math.max(1,Math.min(cap,Math.abs(v))/cap*100),bar=v=>`<i style="width:calc(${w(v)}% - ${w(v)>60?44:0}px);background:var(--${v>=0?"up":"down"});opacity:${Math.abs(v)<3?.35:.75}"></i>`;
+  const bf=x=>`<div class="us"><span class="${sgn(x.u21)}">${pm(x.u21,1)}</span>${bar(x.u21)}</div><div class="md"${x.st==="both"?' style="background:color-mix(in srgb,var(--up) 14%,transparent);border-radius:6px"':""}>${escH(x.s)}<small>${x.st==="us"&&x.u21<=0?"미국 3개월만 강함":ST[x.st][0]}</small></div><div>${bar(x.k21)}<span class="${sgn(x.k21)}">${pm(x.k21,1)}</span></div>`;
+  $("#ldrGap").innerHTML=`<div class="ldr-bf"><div class="us hd">미국 1개월(%p)</div><div class="md hd">업종</div><div class="hd">한국 1개월(%p)</div>${A.map(bf).join("")}</div>
+    <details style="margin-top:8px"><summary style="font-size:12px;cursor:pointer">숫자로 자세히 보기(3개월·5일·일본·중국·홍콩)</summary><div class="tw tw-scroll"><table class="ldr-t"><thead><tr><th class="l">업종</th><th class="l">상태</th><th>미국 1개월</th><th>미국 3개월</th><th>한국 1개월</th><th>한국 5일</th><th>20일선 위</th><th>일본</th><th>중국</th><th>홍콩</th></tr></thead><tbody>${A.map(x=>`<tr><td class="l"><b>${escH(x.s)}</b><br><span class="s">${escH(x.etf)}</span></td><td class="l"><span class="ldr-b ${ST[x.st][1]}" style="margin:0">${ST[x.st][0]}</span>${x.on?`<br><span class="s">${x.run}일째</span>`:""}</td><td>${ldrP(x.u21,"%p")}</td><td>${ldrP(x.u63,"%p")}</td><td>${ldrP(x.k21,"%p")}</td><td>${ldrP(x.k5,"%p")}</td><td>${N(x.br,0)}%</td>${["JP","CN","HK"].map(m=>`<td>${ldrP(as(m,x.s))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>
+    <div class="note" style="margin-top:8px">왼쪽 막대만 길면 미국이 먼저 오른 업종이고, 양쪽이 길면 한국도 따라온 업종입니다. 미국은 S&P 500, 한국은 전체 종목 평균과의 차이이며 막대는 40%p에서 끊어 그립니다. 미국만 강한 업종을 통째로 미리 사는 것은 효과가 없었으니 종목의 출발을 확인하세요.</div>`;
 }
 function ldrFlow(){
   const L=S.ldr,A=L.d.sectors.filter(x=>x.s!=="-").map(x=>({...x,v:x[L.fl]})),sm=x=>(x.v.frn||0)+(x.v.pen||0)+(x.v.itr||0)+(x.v.pe||0);A.sort((a,b)=>sm(b)/b.cap-sm(a)/a.cap);
