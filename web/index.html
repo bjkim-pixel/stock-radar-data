@@ -482,6 +482,7 @@ ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 .btn{background:var(--ink);color:var(--page);border:none;border-radius:8px;padding:8px 16px;
   font-size:12px;font-weight:650;cursor:pointer;font-family:inherit}
 .btn.ghost{background:none;color:var(--ink-2);border:1px solid var(--border)}
+.btn.busy{opacity:.8;cursor:progress}.bspin{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:bSpin .8s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes bSpin{to{transform:rotate(360deg)}}
 
 /* 수급 동향 · 주체별 시총대비 수급 비중 그리드 */
 /* 데스크탑: 주체를 가로로 나란히(컬럼) 붙이고, 각 컬럼 안에서는 매수순위 표
@@ -3805,6 +3806,10 @@ const SW_LIVE_MAX=20;
 /* ══ 실시간 종목: 등락률 상위 10 — 순위 후보는 릴레이 /live-top(8초), 가격은 KIS 웹소켓 체결가 ══ */
 const LIVE_TOP_N=10,LIVE_POOL=12,LIVE_SUB_GRACE=3,LIVE_EXCL=/스팩|ETN|KODEX|TIGER|KBSTAR|ARIRANG|HANARO|KOSEF|SOL |ACE |RISE |PLUS |TIMEFOLIO|WON |BNK |마이티|히어로즈|인버스|레버리지|선물/,
   TR_EXCL=/스팩|ETN|인버스|레버리지|선물/;   // 종목 추세 전용: ETF(KODEX·TIGER 등)는 포함, ETN·스팩·인버스·레버리지·선물만 제외(실시간 종목은 ETF 제외 유지)
+/* 2026-12-22: [불러오기] 버튼 공통 로딩 표시 — 누르면 버튼이 잠기고 돌아가는 표시 + "불러오는 중…", 끝나면 원래 글자로 */
+function btnBusy(b,on){if(typeof b==="string")b=$(b);if(!b)return;
+  if(on){if(!b.classList.contains("busy"))b.dataset.lb=b.textContent;b.disabled=true;b.classList.add("busy");b.setAttribute("aria-busy","true");b.innerHTML='<span class="bspin"></span>불러오는 중…';}
+  else{if(b.classList.contains("busy"))b.textContent=b.dataset.lb||"불러오기";b.disabled=false;b.classList.remove("busy");b.removeAttribute("aria-busy");}}
 S.liveMeta=S.liveMeta||{};   // code -> {mk, sc} (stocks.market · v_stock_sector.sector)
 S.live={min:0,fg:"",ob:"",pg:"",cs:"",k6:"",k8:"",lp:"",mr:"",lq:"",oh:"",on:false,pool:{},since:{},prev:{},log:[],timer:null,paint:0,at:0};
 function liveFcChanged(){const L=S.live;liveSelRender();L.pool={};L.since={};L.prev={};L.log=[];$("#liveBody").innerHTML=L.on?'<tr><td colspan="20" class="load sk"></td></tr>':LIVE_IDLE;$("#liveLog").textContent="아직 변동이 없습니다";if(L.on)liveFetch();}
@@ -3962,11 +3967,11 @@ function laRender(){
   $$("#laBody a.lk").forEach(a=>a.onclick=()=>{const c=a.dataset.code;if(a.dataset.etf==="1")go("etf",c);else go("detail",c);});
 }
 async function laLoad(){
-  const L=S.la;if(L.busy)return;L.busy=true;$("#laGo").disabled=true;$("#laStat").textContent="불러오는 중…";laCrit();
+  const L=S.la;if(L.busy)return;L.busy=true;btnBusy("#laGo",true);$("#laStat").textContent="불러오는 중…";laCrit();
   try{await laDays();}catch(e){}
   $("#laDayNote").textContent=L.day==="live"?"N = 직전 거래일 상위 70에 없던 등록 종목(주말·장 시작 전에는 마지막 거래일 기준)":"등록 종목 DB 기준 상위 70(선택한 정렬) · N = 그 전 거래일 같은 순위 50에 없던 종목";
   try{await laLists();}catch(e){}
-  if(L.day!=="live"){L.rows=laDayRows(L.day);L.etf=false;await laSec();await laAmt(L.rows);$("#laStat").textContent=L.day+" 종가 기준 "+({up:"상승률",down:"하락률",amt:"거래대금",amtup:"거래대금·상승",hot:"대금2000억↑·8%↑"}[L.sort])+" 상위";laRender();L.busy=false;$("#laGo").disabled=false;return;}
+  if(L.day!=="live"){L.rows=laDayRows(L.day);L.etf=false;await laSec();await laAmt(L.rows);$("#laStat").textContent=L.day+" 종가 기준 "+({up:"상승률",down:"하락률",amt:"거래대금",amtup:"거래대금·상승",hot:"대금2000억↑·8%↑"}[L.sort])+" 상위";laRender();L.busy=false;btnBusy("#laGo",false);return;}
   $("#laBody").innerHTML='<tr><td colspan="10" class="load sk"></td></tr>';
   const etf=L.kind==="ETF";
   try{
@@ -3985,7 +3990,7 @@ async function laLoad(){
     const t=new Date(L.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
     $("#laStat").textContent=`${{up:"상승률",down:"하락률",amt:"거래대금",hot:"대금2000억↑·8%↑ "+L.rows.length+"종목"}[L.sort]} · ${etf?"ETF":"전체"} · ${t} 조회`;laCrit();laRender();
   }catch(e){$("#laBody").innerHTML=`<tr><td colspan="10" class="load">불러오지 못했습니다 — ${escH(String(e.message||e))}. 장이 열려 있는 시간에 다시 눌러 주세요</td></tr>`;$("#laStat").textContent="조회 실패";}
-  L.busy=false;$("#laGo").disabled=false;
+  L.busy=false;btnBusy("#laGo",false);
 }
 (function(){
   $("#laGo").onclick=laLoad;laCrit();
@@ -4017,7 +4022,7 @@ function liveStart(){
 }
 function liveGo(){
   const L=S.live;
-  if(L.on&&L.timer){liveFetch();lmLoadLive();return;}   // 받는 중에 누르면 바로 한 번 새로 받기
+  if(L.on&&L.timer){btnBusy("#liveGo",true);Promise.all([liveFetch(),lmLoadLive()]).finally(()=>btnBusy("#liveGo",false));return;}   // 받는 중에 누르면 바로 한 번 새로 받기
   L.go=true;liveRun();
 }
 function liveRun(){
@@ -4027,7 +4032,8 @@ function liveRun(){
   const g=$("#liveGo"),st=$("#liveGoSt");if(g)g.textContent="다시 불러오기";if(st)st.textContent="이 화면에 있는 동안 8초마다 자동으로 새로 받습니다";
   if(L.on)return;L.on=true;L.pool={};L.since={};L.prev={};L.log=[];
   $("#liveBody").innerHTML='<tr><td colspan="20" class="load">'+GRK_SPIN+'불러오는 중…</td></tr>';$("#liveStat").textContent="연결 중…";$("#liveLog").textContent="아직 변동이 없습니다";
-  liveDefaults().then(()=>{if(!L.on||L.timer)return;liveFetch();L.timer=setInterval(liveFetch,8000);});
+  btnBusy("#liveGo",true);
+  liveDefaults().then(async()=>{if(!L.on||L.timer){btnBusy("#liveGo",false);return;}L.timer=setInterval(liveFetch,8000);await liveFetch();btnBusy("#liveGo",false);});   // 첫 순위가 올 때까지 버튼에 로딩 표시
 }
 /* 처음 열 때 기본 조건: 시총 1조 이상 · 종가 120일선 위 · 매집 전체(지속+고점 후 정체) 3개월 기준. 이후 바꾼 값은 그대로 유지 */
 function liveDefaultsUi(){
@@ -18523,10 +18529,10 @@ function grkOpen(){
 }
 async function grkGo(){
   const G=S.grk,b=$("#grkGo"),st=$("#grkStat");if(G.loading)return;
-  if(b)b.disabled=true;if(st)st.innerHTML=GRK_SPIN+"불러오는 중…";
+  btnBusy(b,true);if(st)st.innerHTML=GRK_SPIN+"불러오는 중…";
   $("#grkBody").innerHTML='<tr><td colspan="6" class="load">'+GRK_SPIN+'불러오는 중…</td></tr>';
   G.at=0;await grkLoad();
-  if(b)b.disabled=false;if(st)st.textContent=G.rows?"불러오기 완료 "+fmtKstHm(new Date().toISOString()):"";
+  btnBusy(b,false);if(st)st.textContent=G.rows?"불러오기 완료 "+fmtKstHm(new Date().toISOString()):"";
 }
 /* 시장별 기준일 + 실제 수집 시각 + 장중/종가 — 수집 시각이 그 시장 마감 전이면 장중(잠정) 값 */
 const GRK_MK={KR:["한국",15,30,0],JP:["일본",15,30,0],CN:["중국",16,0,0],HK:["홍콩",17,0,0],US:["미국",6,0,1]};   // 마감 시각(KST)·다음날 여부
@@ -18582,7 +18588,7 @@ function grkRender(){
 S.ldr={d:null,tab:"start",per:"1",fl:"f20",all:false,at:0,busy:false};
 async function ldrLoad(force){
   const L=S.ldr;if(L.busy)return;if(L.d&&!force&&Date.now()-L.at<600e3){ldrRender();return;}
-  L.busy=true;$("#ldrGo").disabled=true;
+  L.busy=true;btnBusy("#ldrGo",true);
   if(!L.d)$("#ldrTop").innerHTML='<div class="load">'+GRK_SPIN+'불러오는 중…</div>';
   try{const [r,m]=await Promise.all([q("lead_radar","select=payload,ai,updated_at&order=d.desc&limit=1"),q("lead_theme_map","select=etf,code,name,reason,src,status&order=etf,name&limit=500").catch(()=>[])]);
     if(!r.length)throw new Error("아직 계산된 자료가 없습니다. 로그인했는지도 확인해 주세요");
@@ -18591,7 +18597,7 @@ async function ldrLoad(force){
     if(!L.d.st.start.length&&L.tab==="start"&&L.d.st.go.length)L.tab="go";
     ldrRender();
   }catch(e){console.error("주도주 레이더",e);$("#ldrTop").innerHTML=`<div class="load">불러오지 못했습니다 — ${escH(String(e&&e.message||e).slice(0,160))}</div>`;}
-  L.busy=false;$("#ldrGo").disabled=false;
+  L.busy=false;btnBusy("#ldrGo",false);
 }
 const LDR_ST={start:"출발",go:"진행",wait:"대기",warn:"경고"},LDR_FL=[["frn","외국인"],["pen","연기금"],["itr","투신"],["pe","사모"],["ind","개인"]];
 const ldrP=(v,u="%")=>v==null?'<span class="dim">–</span>':`<span class="${sgn(v)}">${pm(v,1)}${u}</span>`;
