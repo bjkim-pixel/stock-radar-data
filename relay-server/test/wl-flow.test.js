@@ -62,14 +62,14 @@ async function rig({ mkt = 1, others = [] } = {}) {
   return { c, A, runs, sent, at, quote, clos, date0, next: step, pos: async () => ((await c.t.paper.state()).positions || []).filter(p => p.qty > 0) };
 }
 
-test('시장이 20일선 위면 무게 큰 순으로 60만원씩 매수 · 거래대금 미달·하락 제외 → 다음 날 10일선 이탈이면 전량 매도', async () => {
+test('시장이 20일선 위면 무게 큰 순으로 100만원씩 매수 · 거래대금 미달·하락 제외 → 다음 날 10일선 이탈이면 전량 매도', async () => {
   const g = await rig();
   try {
     g.at(15, 10); g.quote(10000); await g.A.tick();
     const P = g.runs['wl-default'].payload;
     assert.deepEqual(P.picks.map(p => p.code), ['111111', '222222', '333333'], JSON.stringify(P.stat));
     let ps = await g.pos(); assert.equal(ps.length, 3, JSON.stringify(P.orders).slice(0, 800));
-    assert.ok(ps.every(p => p.plan.tag === 'WL' && p.plan.closeStop && p.plan.sid === 'wl-default' && p.plan.steps.length === 0 && p.qty >= 55 && p.qty <= 60), JSON.stringify(ps[0]));
+    assert.ok(ps.every(p => p.plan.tag === 'WL' && p.plan.closeStop && p.plan.sid === 'wl-default' && p.plan.steps.length === 0 && p.qty >= 95 && p.qty <= 100), JSON.stringify(ps[0]));
     g.at(15, 16); g.quote(8900); g.clos.v = 9900; await g.A.tick();
     assert.equal((await g.pos()).length, 3, '매수 당일은 팔지 않음');
     const d1 = g.next(g.date0, 1);
