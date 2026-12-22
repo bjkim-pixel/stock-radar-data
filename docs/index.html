@@ -1756,8 +1756,8 @@ button,a,[role=button],.fchip{-webkit-tap-highlight-color:transparent}
    · 등락·매수/매도의 빨강·파랑과 차트 색은 그대로. 선택·현재 위치·제목 표시 = 코발트 블루(--pt), 상단 바·메뉴 = 짙은 남색
    · --pt 채움색(위 글자는 흰색, 대비 4.5 이상) · --pt-tx 글자/아이콘용 · --pt-ink 제목·머리글 글자 ══ */
 :root{--pt:#2b59c3;--pt-tx:#2b59c3;--pt-ink:#16294a;--nav:#16294a;
-  --page:#edf1f7;--surface:#fff;--surface-2:#f1f4f9;--surface-3:#e0e6ef;--grid:#dde3ec;--ink:#141a24;--ink-2:#3a4454;--ink-3:#566070;--border:rgba(22,41,74,.15);
-  --sel:color-mix(in srgb,var(--pt) 13%,var(--surface))}
+  --page:#fff;--surface:#fff;--surface-2:#f7f7f8;--surface-3:#ececee;--grid:#e6e6e9;--ink:#141a24;--ink-2:#3a4454;--ink-3:#566070;--border:rgba(20,28,45,.16);
+  --sel:#eeeff2}
 :root[data-theme="dark"]{--pt:#3562c6;--pt-tx:#9db8ff;--pt-ink:#c3d4ff;--nav:#0b1426;
   --page:#0e1420;--surface:#161e2c;--surface-2:#1c2636;--surface-3:#28344a;--grid:#263145;--ink:#f2f5f9;--ink-2:#c6cfdc;--ink-3:#9fabbd;--border:rgba(200,220,255,.14);
   --sel:color-mix(in srgb,var(--pt) 38%,var(--surface))}
@@ -1767,7 +1767,7 @@ header,#sideNav{--page:var(--nav);--surface:color-mix(in srgb,#fff 10%,var(--nav
 header::before{background:var(--nav);backdrop-filter:none}
 /* 초록 대신 푸른색: 상단 바·기준일 줄의 '확정', 상단 '실데이터 연결됨' 띠 (작은 상태 점·체크 표시의 초록은 '정상' 뜻이라 그대로) */
 header{--good:#a9c3ff}#asofBar{--good:var(--pt-tx)}
-.bar-top.live{background:color-mix(in srgb,var(--pt) 12%,var(--page))}
+.bar-top.live{background:var(--surface);border-bottom:1px solid var(--border)}
 header .icon-btn,#sideNav button{color:var(--ink-2)}header .icon-btn{color:#fff}
 #sideNav{background:var(--nav)}
 #tabs .ngh,#tabs .ng.has-cur .ngh,#tabs .ng-pin .ngh{color:#a9c3ff}
@@ -1777,22 +1777,26 @@ header .icon-btn,#sideNav button{color:var(--ink-2)}header .icon-btn{color:#fff}
 /* 화면 제목 · 카드 */
 .pg-title{color:var(--pt-ink)}
 :focus-visible{outline-color:var(--pt-tx)}
-:where(section:not(#v-trade)) .card{box-shadow:0 1px 3px rgba(20,35,65,.07)}
-:where(section:not(#v-trade)) .card>h3{padding-left:12px;background:linear-gradient(var(--pt),var(--pt)) 0 4px/4px 14px no-repeat}
-.lb-top{background:color-mix(in srgb,var(--pt) 8%,var(--surface));border-color:color-mix(in srgb,var(--pt) 32%,var(--surface));border-left:5px solid var(--pt)}
-:where(section:not(#v-trade)) .tile{border-top:3px solid color-mix(in srgb,var(--pt) 45%,var(--surface))}
+:where(section:not(#v-trade)) .card{box-shadow:0 1px 4px rgba(20,28,45,.08);border-top:3px solid var(--pt)}
+.lb-top{background:var(--surface);border-color:var(--border);border-left:5px solid var(--pt)}
+:where(section:not(#v-trade)) .tile{border-top:3px solid var(--pt)}
 /* 하나만 고르는 묶음: 고른 것은 코발트 블루로 꽉 채움 */
-:where(section:not(#v-trade)) :is(.qf.seg,.tl-tabs,.em-tabs){background:color-mix(in srgb,var(--pt) 10%,var(--surface-2))}
+:where(section:not(#v-trade)) :is(.qf.seg,.tl-tabs,.em-tabs){background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
 :root :where(section:not(#v-trade)) :is(.qf.seg .fchip[aria-pressed=true],.tl-tabs button.on,.tl-tabs.per button.on,.em-tabs button[aria-pressed="true"]),#muMa .fchip[aria-pressed=true]{background:var(--pt)!important;color:#fff!important;border-color:var(--pt)}
 .qf.seg>span.faint:first-child,.mul,.qf-lb{color:var(--pt-ink)!important;font-weight:650}
 /* 켜고 끄는 버튼 */
-.fchip[aria-pressed=true],.fchip.on,.gbar button[aria-pressed="true"],.pbtn[aria-pressed=true]{background:var(--sel);border-color:color-mix(in srgb,var(--pt-tx) 60%,var(--surface));color:var(--pt-ink)}
+.fchip[aria-pressed=true],.fchip.on,.gbar button[aria-pressed="true"],.pbtn[aria-pressed=true]{background:var(--pt);border-color:var(--pt);color:#fff}
+:is(.fchip[aria-pressed=true],.fchip.on,.pbtn[aria-pressed=true]) :is(b,small,span,.faint,.dim){color:#fff!important}
 #muMa .fchip:not([aria-pressed=true]) b{color:var(--pt-tx)}
-:is(#trSel,#muSel,#ehTfSel,#liveSel,#lvSel,.lf-sel)>span:not(.faint):not(.dim){background:var(--sel)!important;border-color:transparent!important;color:var(--pt-ink)!important;font-weight:650}
+:is(#trSel,#muSel,#ehTfSel,#liveSel,#lvSel,.lf-sel)>span:not(.faint):not(.dim){background:var(--pt)!important;border-color:transparent!important;color:#fff!important;font-weight:650}
 /* 실행 버튼 */
 :where(section:not(#v-trade)) .btn:not(.ghost){background:var(--pt);border-color:var(--pt);color:#fff}
 /* 표 머리글 */
-th{background:color-mix(in srgb,var(--pt) 11%,var(--surface));color:var(--pt-ink)}
+th{background:var(--pt);color:#fff}
+/* 표마다 따로 정한 머리글 바탕(흰색·회색)보다 우선 — 안 그러면 흰 글씨가 묻힘. 본문 줄의 th(항목 이름)는 흰 바탕 */
+thead th{background:var(--pt)!important;color:#fff!important}thead th :is(.up,.down,.warn){color:#fff!important}thead th .nmh{color:#fff!important;background:transparent!important;border-color:rgba(255,255,255,.55)!important}
+table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface);color:var(--ink)}
+th :is(.faint,.dim,small){color:#dbe6ff}th.sortable.active,th.active{color:#fff}thead tr th{border-color:color-mix(in srgb,#fff 28%,var(--pt))}
 /* 오늘의 종목 · 주체별 표: 여러 주체가 함께 산(판) 주요 종목 */
 .flow-subj-sub{font-size:12px;padding:5px 10px;border-radius:6px;color:var(--ink)}
 .flow-subj-sub.buy{background:color-mix(in srgb,#f08a4b 30%,var(--surface))}.flow-subj-sub.sell{background:color-mix(in srgb,#5b8fe0 28%,var(--surface))}
@@ -1809,7 +1813,7 @@ th{background:color-mix(in srgb,var(--pt) 11%,var(--surface));color:var(--pt-ink
 .ws-e{font-size:12px;line-height:1.75}.ws-b{display:inline-block;font-size:11px;font-weight:700;padding:0 6px;border-radius:4px;line-height:1.6}.ws-b.w{background:color-mix(in srgb,#f26a00 16%,var(--surface));color:color-mix(in srgb,#b04a00 85%,var(--ink))}.ws-b.g{background:color-mix(in srgb,#7b3fe4 15%,var(--surface));color:color-mix(in srgb,#6a35c8 80%,var(--ink))}
 .ws-sh{font-size:13px;font-weight:700;margin:6px 0 6px;color:var(--pt-ink)}.ws-sh .faint{font-weight:400;font-size:12px}
 .ws-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.ws-s{background:var(--surface-2);border-radius:8px;padding:9px 11px;font-size:12px}.ws-n{font-weight:700;font-size:13px}.ws-n small{font-weight:400;margin-left:6px;font-size:11px}.ws-3{display:flex;flex-wrap:wrap;gap:0 10px;margin-top:3px}.ws-k{margin-top:3px;font-weight:650;color:var(--ink-2)}
-.ws-w{margin-top:12px;padding:9px 12px;border-radius:8px;background:color-mix(in srgb,var(--pt) 9%,var(--surface));font-size:13px;line-height:1.6}.ws-w b{color:var(--pt-tx);margin-right:4px}
+.ws-w{margin-top:12px;padding:9px 12px;border-radius:8px;border:1px solid var(--border);border-left:4px solid var(--pt);background:var(--surface);font-size:13px;line-height:1.6}.ws-w b{color:var(--pt-tx);margin-right:4px}
 @media(max-width:1100px){.ws-g{grid-template-columns:1fr 1fr}}@media(max-width:560px){.ws-g{grid-template-columns:1fr}}@media(max-width:700px){#wsCard{max-width:calc(100vw - 20px);box-sizing:border-box}}
 .wgma{white-space:nowrap}.wgma small{font-size:11px}.wgm{display:inline-block;font-size:11px;font-weight:700;padding:0 6px;border-radius:4px;background:var(--surface-3);color:var(--ink-2)}.wgm.g{background:var(--pt);color:#fff}.wgm.g2{background:var(--sel);color:var(--pt-ink)}.wgm.b{background:color-mix(in srgb,var(--down) 16%,var(--surface));color:var(--down)}
 /* 하단 메뉴 */
