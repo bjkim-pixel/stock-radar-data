@@ -194,7 +194,9 @@ jobs:
   # 수집이 실패하면 계산은 건너뜁니다. 휴장일이면 수집 잡이 스킵되고 계산 잡도 스스로 휴장일을 감지해 건너뜁니다.
   compute:
     needs: collect
-    if: needs.collect.result == 'success' && github.event.inputs.skip_compute != 'true'
+    # 2026-12-22 수정: !cancelled() 가 없으면 GitHub이 앞의 앞 잡(late-guard — 정시·수동 실행에선 항상 건너뜀)까지 '성공'이어야 한다고 보고
+    #   계산·후처리를 통째로 건너뜀(12/17~12/22 실제로 그랬음). late-guard 뒤에 잇는 잡에는 꼭 !cancelled() 를 붙일 것(test/workflow-chain.test.js 가 검사).
+    if: ${{ !cancelled() && needs.collect.result == 'success' && github.event.inputs.skip_compute != 'true' }}
     uses: ./.github/workflows/compute.yml
     secrets: inherit
     with:
@@ -206,7 +208,7 @@ jobs:
   #   예전엔 후속 워크플로 5개를 gh workflow run 으로 따로 띄우고 AI 브리핑이 25분 대기 루프를 돌았는데, 이제 needs 로 순서를 보장합니다.
   dispatch:
     needs: [collect, compute]
-    if: needs.compute.result == 'success' && needs.collect.outputs.is_market_day == 'true' && github.event.inputs.intraday != 'true'
+    if: ${{ !cancelled() && needs.compute.result == 'success' && needs.collect.outputs.is_market_day == 'true' && github.event.inputs.intraday != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
