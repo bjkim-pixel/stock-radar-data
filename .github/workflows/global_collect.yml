@@ -162,9 +162,12 @@ jobs:
         continue-on-error: true
         env:
           SUPABASE_DB_URL:  ${{ secrets.SUPABASE_DB_URL }}
+          GEMINI_API_KEY:   ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL:     ${{ vars.GEMINI_MODEL }}
         run: |
           [ "$(TZ=Asia/Seoul date +%-H)" -lt 12 ] || { echo "오후는 post_compute 에서 계산"; exit 0; }
-          pip install -q pandas numpy && python -W ignore 426_lead_radar.py
+          pip install -q pandas numpy requests && python -W ignore 426_lead_radar.py
+          python 427_lead_ai.py
       # 삼성전자·SK하이닉스 PBR·MDD 주봉 갱신(DART 자본 + KIS 수정주가) — 주 1회(토요일 KST 실행분) 또는 수동 실행 때만. 실패해도 위 수집에는 영향 없음
       - name: 삼성전자·SK하이닉스 PBR/MDD 주봉
         if: steps.gate.outputs.run == 'true' && github.event.inputs.pack_only != 'true'

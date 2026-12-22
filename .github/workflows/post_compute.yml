@@ -150,7 +150,11 @@ jobs:
         continue-on-error: true
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-        run: pip install -q pandas numpy && python -W ignore 426_lead_radar.py
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: |
+          pip install -q pandas numpy requests && python -W ignore 426_lead_radar.py
+          python 427_lead_ai.py      # 이유·연결 제안·반대 의견(실패해도 레이더는 그대로)
       - if: always()
         uses: ./.github/actions/publish-report
         with: { branch: sectorflow-report, file: sectorflow_report.md }

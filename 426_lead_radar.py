@@ -40,8 +40,9 @@ def fix_split(g):
             g.loc[g.index < d, k] /= q
     return g
 
-def compute(P, sec, g):
-    """P: {o,c,amt(억),cap(억),frn,itr,pen,pe,ind(억)} 날짜×종목, sec: 종목→업종, g: 미국 종가(날짜×티커)"""
+def compute(P, sec, g, tmap=None):
+    """P: {o,c,amt(억),cap(억),frn,itr,pen,pe,ind(억)} 날짜×종목, sec: 종목→업종, g: 미국 종가(날짜×티커)
+    tmap: {좁은 테마 ETF: [승인한 종목]} — 테마 강도가 18개 업종의 5위 선을 넘으면 강함으로 봄"""
     C = P["c"].ffill(limit=5); O = P["o"]; A = P["amt"]; cap = P["cap"].ffill(limit=5); days = C.index
     ret = C.pct_change(fill_method=None).where(lambda x: x.abs() < .31)
     I = (1 + ret.T.groupby(sec).mean().T.fillna(0)).cumprod(); M = (1 + ret.mean(axis=1).fillna(0)).cumprod()
@@ -54,16 +55,29 @@ def compute(P, sec, g):
     exp = lambda f: pd.DataFrame({c: f[sec[c]] for c in C if sec[c] in f}, index=days).reindex(columns=C.columns)
     us = exp(on).fillna(False).astype(bool)
     a20 = A.rolling(20, min_periods=15).mean()
-    raw = (C >= C.rolling(60, min_periods=55).max()) & (A >= AMTX * a20.shift(1)) & (A >= LIQ) & us
-    prev20 = raw.astype(float).shift(1).rolling(GAP, min_periods=1).max().fillna(0) > 0
-    prev3 = raw.astype(float).shift(1).rolling(3, min_periods=1).max().fillna(0) > 0
+    brk = (C >= C.rolling(60, min_periods=55).max()) & (A >= AMTX * a20.shift(1)) & (A >= LIQ)
+    was = lambda x, k: x.astype(float).shift(1).rolling(k, min_periods=1).max().fillna(0) > 0
+    raw = brk & us; new = raw & ~was(raw, GAP); re_ = raw & was(raw, GAP) & ~was(raw, 3)
+    # 승인한 좁은 테마: 업종 신호(검증·성적의 기준)는 그대로 두고, 업종 신호가 아닌 날만 테마 신호로 따로 붙임
+    via = pd.DataFrame(None, index=days, columns=C.columns, dtype=object); tnow = {}; tv = {}; ust = us & False
+    top = lambda f: f.apply(lambda r: r.dropna().nlargest(TOP).iloc[-1] if r.notna().sum() >= TOP else np.nan, axis=1)
+    if tmap:
+        cut = {n: top(ux[n]) for n in ux}
+        cn = {n: sorted((sum(float(rs(e, n).iloc[-1]) for e in MAP[s]) / len(MAP[s]) for s in secs), reverse=True)[TOP - 1] for n in ux}
+        for e, codes in tmap.items():
+            if e not in g: continue
+            v = tv[e] = {n: al(rs(e, n), days) for n in ux}; o = ((v[21] >= cut[21]) & (v[21] > 0)) | ((v[63] >= cut[63]) & (v[63] > 0))
+            z = {n: float(rs(e, n).iloc[-1]) for n in ux}; tnow[e] = any(z[n] >= cn[n] and z[n] > 0 for n in z)
+            for c in codes:
+                if c in C: ust[c] |= o; via.loc[(o & ~us[c]).values & via[c].isna().values, c] = e
+        rt = brk & ust & ~us; al2 = raw | rt; new = new | (rt & ~was(al2, GAP)); re_ = re_ | (rt & was(al2, GAP) & ~was(al2, 3))
     s20 = lambda k: P[k].fillna(0).rolling(20, min_periods=15).sum()
     inst = s20("itr") + s20("pen") + s20("pe")
     # 지금 상태(화면용): 가장 최근 미국 종가까지 써서 다음 거래일에 볼 업종을 정함 — 지난 신호 판정에는 쓰지 않음
     un = {n: pd.Series({s: sum(float(rs(e, n).iloc[-1]) for e in MAP[s]) / len(MAP[s]) for s in secs}) for n in (21, 63)}
     on_now = ((un[21].rank(ascending=False) <= TOP) & (un[21] > 0)) | ((un[63].rank(ascending=False) <= TOP) & (un[63] > 0))
     return dict(un=un, on_now=on_now, fresh=str(g.index[-1]) >= str(days[-1]), C=C, O=O, A=A, cap=cap, days=days, I=I, M=M, secs=secs, ux=ux, rk=rk, on=on, us=us, a20=a20, raw=raw,
-                new=raw & ~prev20, re=raw & prev20 & ~prev3, inst20=inst / cap * 100, frn20=s20("frn") / cap * 100,
+                new=new, re=re_, via=via, tv=tv, tnow=tnow, tmap=tmap or {}, inst20=inst / cap * 100, frn20=s20("frn") / cap * 100,
                 ma20=C.rolling(20).mean(), hi60=C.rolling(60, min_periods=55).max(), mkt_ok=M > M.rolling(60, min_periods=40).mean())
 
 def num(v, n=1):
@@ -81,10 +95,12 @@ def signals(K, names, sec):
     for kind in ("new", "re"):
         for i, d in enumerate(days):
             for c in C.columns[K[kind].values[i]]:
+                v = K["via"][c].iat[i]; v = v if isinstance(v, str) else None
+                u = K["tv"][v] if v else {n_: K["ux"][n_][sec[c]] for n_ in (21, 63)}
                 out.append(dict(d=str(d), code=c, name=names.get(c, c), sector=sec[c], kind=kind, close=num(C[c].iat[i], 0),
-                    us21=num(K["ux"][21][sec[c]].iat[i]), us63=num(K["ux"][63][sec[c]].iat[i]), inst20=num(K["inst20"][c].iat[i], 2),
+                    us21=num(u[21].iat[i]), us63=num(u[63].iat[i]), inst20=num(K["inst20"][c].iat[i], 2),
                     frn20=num(K["frn20"][c].iat[i], 2), amt_x=num(K["A"][c].iat[i] / K["a20"][c].iat[i - 1] if i else None),
-                    mkt_ok=bool(K["mkt_ok"].iat[i]), entry=num(nxt[c].iat[i], 0),
+                    mkt_ok=bool(K["mkt_ok"].iat[i]), via=v, entry=num(nxt[c].iat[i], 0),
                     **{f"r{h}": num(F[h][c].iat[i], 2) for h in F}, **{f"m{h}": num(B[h].iat[i], 2) for h in F}))
     return out
 
@@ -111,7 +127,7 @@ def stages(K, P, names, sec, warn):
         r = dict(c=c, n=names.get(c, c), s=sec[c], p=num(px, 0), d1=num((px / C[c].iat[i - 1] - 1) * 100), m1=num((px / C[c].iat[i - 21] - 1) * 100) if i >= 21 else None,
                  hi=num((px / K["hi60"][c].iat[i] - 1) * 100), ax=num(K["A"][c].iat[i] / K["a20"][c].iat[i - 1]), a=num(K["A"][c].iat[i], 0),
                  i20=num(inst, 2), f20=num(fr, 2), fl={k: num(w(k, 20), 0) for k in FLOWS}, f5={k: num(w(k, 5), 0) for k in FLOWS},
-                 hot=bool(i >= 21 and px / C[c].iat[i - 21] > 1.5), us=bool(K["on_now"].get(sec[c], False)), wc=warn.get(c))
+                 hot=bool(i >= 21 and px / C[c].iat[i - 21] > 1.5), us=bool(K["on_now"].get(sec[c], False) or any(K["tnow"].get(e) and c in v for e, v in K["tmap"].items())), tm=[THEMES.get(e, e) for e, v in K["tmap"].items() if c in v], wc=warn.get(c))
         if sig:
             j = sig[-1]; f0 = j
             for x in reversed(sig):              # 이번 상승의 첫 출발일(재신호가 이어진 묶음)
@@ -161,7 +177,7 @@ def payload(K, P, names, sec, g, warn, asia, idx):
         s = g[t].dropna(); q = g["SPY"].reindex(s.index)
         if len(s) < 25: continue
         e = lambda n: num((s.iat[-1] / s.iat[-1 - n] - q.iat[-1] / q.iat[-1 - n]) * 100) if len(s) > n else None
-        T.append(dict(t=t, n=nm, d1=chg(s, 1), x5=e(5), x21=e(21), x63=e(63), hi=bool(s.iat[-1] >= s.iloc[-60:].max()), kr=[k for k, v in MAP.items() if t in v]))
+        T.append(dict(t=t, n=nm, d1=chg(s, 1), x5=e(5), x21=e(21), x63=e(63), hi=bool(s.iat[-1] >= s.iloc[-60:].max()), kr=[k for k, v in MAP.items() if t in v], ap=len(K["tmap"].get(t, [])), on=K["tnow"].get(t)))
     T.sort(key=lambda r: -max(r["x21"] if r["x21"] is not None else -99, (r["x63"] if r["x63"] is not None else -99) / 2))
     L = stages(K, P, names, sec, warn)
     for k in L: L[k] = L[k][:40]
@@ -214,7 +230,10 @@ def extra(cur, d):
     p = lambda v, n: num((v[0] / v[n] - 1) * 100) if len(v) > n else None
     return warn, asia, [dict(n=nm, v=num(v[0], 2), d1=p(v, 1), m1=p(v, 21), m3=p(v, 63)) for nm, v in idx if v]
 
-COLS = "d code name sector kind src close us21 us63 inst20 frn20 amt_x mkt_ok entry r5 r20 r60 m5 m20 m60".split()
+def has_map(cur):
+    cur.execute("select to_regclass('public.lead_theme_map') is not null"); return cur.fetchone()[0]
+
+COLS = "d code name sector kind src close us21 us63 inst20 frn20 amt_x mkt_ok via entry r5 r20 r60 m5 m20 m60".split()
 def main():
     import psycopg2, psycopg2.extras
     bf = "--backfill" in sys.argv
@@ -223,7 +242,9 @@ def main():
     if not cur.fetchone()[0]:
         cur.execute(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "426_lead_radar.sql"), encoding="utf-8").read()); con.commit()
     P, names, sec, g = load(cur, 400 if bf else 150)
-    K = compute(P, sec, g); d = str(K["days"][-1]); S = signals(K, names, sec)
+    cur.execute(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "427_lead_ai.sql"), encoding="utf-8").read()) if not has_map(cur) else None
+    cur.execute("select etf, array_agg(code) from lead_theme_map where status='approved' group by 1"); tmap = dict(cur.fetchall())
+    K = compute(P, sec, g, {} if bf else tmap); d = str(K["days"][-1]); S = signals(K, names, sec)
     warn, asia, idx = extra(cur, d)
     pl = payload(K, P, names, sec, g, warn, asia, idx)
     js = json.dumps(pl, ensure_ascii=False, allow_nan=False)
@@ -252,13 +273,13 @@ def main():
     # 추천 성적 요약(화면은 이 묶음만 읽음)
     T = {}
     for h in (5, 20, 60):
-        cur.execute(f"""select src, kind, case when d >= %s::date - 90 then 1 else 0 end, count(*), avg(r{h}), avg(r{h}-m{h}), percentile_cont(0.5) within group (order by r{h}-m{h}),
-            avg((r{h}>m{h})::int)*100, sum(r{h}), sum(r{h}-m{h}), sum((r{h}>m{h})::int) from lead_signal where r{h} is not null and m{h} is not null
-            group by grouping sets ((src,kind),(src,kind,3)) order by 1,2,3""", (d,))
+        cur.execute(f"""select s_, kind, case when d >= %s::date - 90 then 1 else 0 end, count(*), avg(r{h}), avg(r{h}-m{h}), percentile_cont(0.5) within group (order by r{h}-m{h}),
+            avg((r{h}>m{h})::int)*100, sum(r{h}), sum(r{h}-m{h}), sum((r{h}>m{h})::int) from (select *, case when via is null then src else 'theme' end s_ from lead_signal) x where r{h} is not null and m{h} is not null
+            group by grouping sets ((s_,kind),(s_,kind,3)) order by 1,2,3""", (d,))
         for src, kind, rec, n, r, x, md, w, *_ in cur.fetchall():
             if rec == 0: continue
             T.setdefault(src, {}).setdefault(kind, {})[f"{h}" if rec is None else f"{h}r"] = [n, num(r), num(x), num(md), num(w, 0)]
-    cur.execute("select src, kind, count(*) from lead_signal group by 1,2")
+    cur.execute("select case when via is null then src else 'theme' end, kind, count(*) from lead_signal group by 1,2")
     for src, kind, n in cur.fetchall(): T.setdefault(src, {}).setdefault(kind, {})["n"] = n
     cur.execute("select d::text, code, name, sector, kind, src, entry::float, r5::float, r20::float, m20::float from lead_signal order by d desc, amt_x desc nulls last limit 40")
     T["recent"] = [list(r) for r in cur.fetchall()]
