@@ -2842,7 +2842,7 @@ th{background:color-mix(in srgb,var(--pt) 11%,var(--surface));color:var(--pt-ink
 </section>
 <section id="v-allinfo" class="hide">
   <div class="card" style="margin-top:16px"><h3><span>전 종목 정보</span> <span class="r" id="aliStat">불러오는 중…</span></h3>
-    <div class="qf seg" id="aliCtry" style="margin:0 0 8px"><button class="fchip" data-c="ALL" aria-pressed="false">해외 전체</button><button class="fchip" data-c="KR" aria-pressed="true">한국</button><button class="fchip" data-c="US" aria-pressed="false">미국</button><button class="fchip" data-c="JP" aria-pressed="false">일본</button><button class="fchip" data-c="HK" aria-pressed="false">홍콩</button><button class="fchip" data-c="CN" aria-pressed="false">중국</button></div>
+    <div class="qf seg" id="aliCtry" style="margin:0 0 8px"><button class="fchip" data-c="ALL" aria-pressed="false">전체</button><button class="fchip" data-c="KR" aria-pressed="true">한국</button><button class="fchip" data-c="US" aria-pressed="false">미국</button><button class="fchip" data-c="JP" aria-pressed="false">일본</button><button class="fchip" data-c="HK" aria-pressed="false">홍콩</button><button class="fchip" data-c="CN" aria-pressed="false">중국</button></div>
     <div id="aliKr">
     <div class="note" style="margin-bottom:8px">DB의 일반 종목 전체의 종가·시가총액(당일, 조원·억원)과 2025 확정·2026E·2027E 실적·ROE·PER·PBR·배당률을 한 표로 봅니다. PER·PBR·배당률은 <b>당일 종가</b> ÷ 해당 연도 EPS·BPS·주당배당금, 26E·27E는 예상치(26E 네이버 컨센서스 · 27E 증권사 1곳 추정)이며 값이 없으면 –. 헤더를 누르면 내림차순 → 오름차순으로 정렬됩니다.</div>
     <div class="dfrow" style="margin-bottom:6px;gap:6px;flex-wrap:wrap;align-items:center"><input id="aliQ" class="df" placeholder="종목명·코드 검색" style="flex:1 1 140px;min-width:120px">
@@ -13316,13 +13316,13 @@ async function aliOvStart(){
 function aliSelInfo(){const s=S.ali.sel;return {kr:s.has("KR"),ov:["US","JP","HK","CN"].filter(c=>s.has(c))};}
 function aliRefresh(){
   const A=S.ali,I=aliSelInfo();
-  $$("#aliCtry .fchip").forEach(b=>{const c=b.dataset.c;b.setAttribute("aria-pressed",(c==="ALL"?I.ov.length===4:A.sel.has(c))?"true":"false");});
+  $$("#aliCtry .fchip").forEach(b=>{const c=b.dataset.c;b.setAttribute("aria-pressed",(c==="ALL"?(I.kr&&I.ov.length===4):A.sel.has(c))?"true":"false");});   // 전체 = 한국 + 해외 4개 모두 켜졌을 때
   $("#aliKr").style.display=I.ov.length?"none":"";$("#aliOv").style.display=I.ov.length?"":"none";
   if(!I.ov.length){A.raw?aliRender():aliStart();}else{A.ov&&(!I.kr||A.raw)?aliOvRender():aliOvStart();}
 }
 function aliCtryTog(c){
   const A=S.ali,O=["US","JP","HK","CN"];
-  if(c==="ALL"){const all=O.every(x=>A.sel.has(x));O.forEach(x=>all?A.sel.delete(x):A.sel.add(x));}
+  if(c==="ALL"){const F=["KR"].concat(O);if(F.every(x=>A.sel.has(x)))A.sel=new Set(["KR"]);else F.forEach(x=>A.sel.add(x));}   // 전체(2026-12-22) = 한국 포함 5개 나라, 다시 누르면 한국만
   else A.sel.has(c)?A.sel.delete(c):A.sel.add(c);
   if(!A.sel.size)A.sel.add("KR");
   aliRefresh();
@@ -13353,7 +13353,7 @@ function aliOvRender(){
   $("#aliOvBody").innerHTML=body;
   $$("#aliOvBody a.lk").forEach(a=>a.onclick=e=>{e.stopPropagation();a.dataset.kr?go("detail",a.dataset.kr):go("ovs",a.dataset.ovs);});
 }
-function aliCtrySet(c){const A=S.ali;A.ctry=c;A.sel=new Set(c==="ALL"?["US","JP","HK","CN"]:[c]);aliRefresh();}
+function aliCtrySet(c){const A=S.ali;A.ctry=c;A.sel=new Set(c==="ALL"?["KR","US","JP","HK","CN"]:[c]);aliRefresh();}
 document.addEventListener("click",e=>{
   const t=e.target;if(!t.closest)return;let el;
   if((el=t.closest("#aliCtry .fchip[data-c]"))){aliCtryTog(el.dataset.c);return;}
