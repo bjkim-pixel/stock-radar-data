@@ -89,10 +89,10 @@ def say(g):
                  + ", ".join(buy(k, v) for k, v in s["last"].items() if abs(v) >= 5))
         for e in s["ev"]:
             nm = f"주식무게수 {e['rk']}위(무게 {e['v']}%)" if e["t"] == "W" else f"시가갭 {e['rk']}위(갭 +{e['v']}%, 시가에서 종가까지 {e['oc']}%)"
-            L.append(f"  {md(e['d'])} {nm}, 그날 등락 {e['chg']}%" + (", " + ", ".join(buy(k, v) for k, v in e["net"].items() if abs(v) >= 5) if e["net"] else "") + (f", 5거래일 뒤 {e['r5']}%" if e["r5"] is not None else ""))
+            L.append(f"  {md(e['d'])} {nm}, 그날 등락 {e['chg']}%" + ", " + (", ".join(buy(k, v) for k, v in (e["net"] or {}).items() if abs(v) >= 5) or "5억 이상 움직인 주체 없음") + (f", 5거래일 뒤 {e['r5']}%" if e["r5"] is not None else ""))
     return "\n".join(L)
 
-BAD = re.compile(r"추천|사세요|파세요|매수하(세요|시)|매도하(세요|시)|목표가|확실|반드시|보장")
+BAD = re.compile(r"외인|쌍끌이|추천|사세요|파세요|매수하(세요|시)|매도하(세요|시)|목표가|확실|반드시|보장")
 NUM = r"\d[\d,]*\.?\d*"
 def check(t, src):
     """준 자료에 없는 숫자·날짜, 방향이 뒤집힌 수급 문장이면 이유를 돌려줌"""
@@ -110,6 +110,18 @@ def check(t, src):
     for w, a, b in re.findall(r"(외국인|기관|개인|사모|투신|연기금|금융투자)[^\d,.]{0,8}([\d,]+)억\s*원?[을를어치]*\s*(순?매수|순?매도|사들|샀|사며|팔)", t):
         k = "매수" if b[-2:] == "매수" or b in ("사들", "샀", "사며") else "매도"; z = real.get((w, a.replace(",", "")))
         if not z or k not in z: return f"방향·주체 불일치 {w} {a}억 {b}"
+    return ""
+
+def turned(t, evs):
+    """날짜 한 줄 설명이 그날 그 종목의 실제 수급과 반대로 말하면 이유를 돌려줌. evs = {종목명: 그날 순매수 억}"""
+    W = "외국인|기관|개인|사모|투신|연기금|금융투자"; pos = sorted((t.find(n), n) for n in evs if n in t)
+    for j, (a, n) in enumerate(pos):
+        seg = t[a:pos[j + 1][0] if j + 1 < len(pos) else len(t)]; net = evs[n] or {}
+        for ws, b in re.findall(rf"((?:{W})(?:(?:[·,과와]|이|은|도|\s)*(?:{W}))*)[^·,]{{0,14}}?(순매수|순매도|매수|매도|샀|사들|팔)", seg):
+            up = b in ("순매수", "매수", "샀", "사들")
+            for w in re.findall(W, ws):
+                v = net.get(w, 0)
+                if (up and v <= -3) or (not up and v >= 3): return f"{n} {w} 방향 반대({v}억)"
     return ""
 
 def gemini(prompt):
@@ -143,6 +155,8 @@ def story(G):
 - tl: 신호가 난 날짜만, 업종마다 중요한 날 3~6개를 날짜순으로. t는 55자 이내, 종목명을 넣고 산 쪽·판 쪽을 말한다. 같은 날 신호가 난 종목은 한 줄에 합친다.
 - watch: 55자 이내. 조건을 확인하자는 말만 하고 사라거나 팔라는 말은 하지 않는다.
 - 자료에 있는 숫자와 날짜만 그대로 쓴다. 새로 더하거나 빼거나 반올림하지 않는다. 뉴스·실적 등 자료에 없는 이유를 지어내지 않는다.
+- '대형주'·'지주사'처럼 자료에 없는 분류나 배경 설명을 붙이지 않는다. 종목명은 줄이지 않고 그대로 쓴다.
+- '외인'·'쌍끌이'·'음봉' 같은 은어 대신 '외국인'·'함께 샀습니다'·'시가보다 내려 마감했습니다'처럼 쓴다. 문장은 모두 '~습니다'로 끝맺는다.
 - 한국어 존댓말, 쉬운 말. 과장·추천·예측 금지.
 
 """ + "\n\n".join(SRC.values())
@@ -160,6 +174,7 @@ def story(G):
             dd, t = str(x.get("d", "")).strip(), str(x.get("t", "")).strip(); m2 = re.search(r"(\d{1,2})[/.-](\d{1,2})$", dd); dd = f"{int(m2[1])}/{int(m2[2])}" if m2 else dd
             e = check(t, src) if t else "빈 값"
             if dd not in ds: e = e or "신호 없는 날 " + dd
+            e = e or turned(t, {s["n"]: x2["net"] for g in A if g["name"] == nm for s in g["s"] for x2 in s["ev"] if md(x2["d"]) == dd})
             if not e and len(t) <= 110: o["tl"][dd] = t
             else: bad += 1; log(f"- 버림 {nm}/{dd}: {e or '너무 김'} | {t[:90]}")
         O[nm] = o
