@@ -1983,6 +1983,12 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
   </div>
 
 
+  <div class="card" id="mktFlowCard" style="margin-top:12px"><h3>오늘의 수급주체별 순매수 거래대금
+    <span class="r">시장 전체 · 억원 · 헤더 클릭 = 그 주체 기준 정렬(다시 클릭하면 오름차순↔내림차순 전환)</span></h3>
+    <div class="tw" id="flowTrendWrap"><table><thead><tr id="flowTrendHead"></tr></thead>
+      <tbody id="flowTrendBody"><tr><td colspan="9" class="load sk"></td></tr></tbody></table></div>
+  </div>
+
   <!-- 주도 업종·종목 (구 주도주 상황판) -->
   <div class="lb-two" id="mkLead"><div class="card"><h3>돈이 몰리는 업종·테마</h3><div class="faint lb-cap">1~3위가 후보를 고르는 묶음입니다. 누르면 이유가 나옵니다</div><div class="qf seg" id="lbVw" style="display:inline-flex;margin-bottom:10px"><button class="fchip" data-v="map">지도</button><button class="fchip" data-v="list">순위표</button></div><div id="lbMap"></div></div>
     <div class="card" id="lbSel" aria-live="polite"></div></div>
@@ -2026,12 +2032,6 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
   </div>
 
   <!-- 시장 수급·글로벌·KOSPI (2026-11: 다른 탭에서 이동) -->
-  <div class="card" style="margin-top:12px"><h3>오늘의 수급주체별 순매수 거래대금
-    <span class="r">시장 전체 · 억원 · 헤더 클릭 = 그 주체 기준 정렬(다시 클릭하면 오름차순↔내림차순 전환)</span></h3>
-    <div class="tw" id="flowTrendWrap"><table><thead><tr id="flowTrendHead"></tr></thead>
-      <tbody id="flowTrendBody"><tr><td colspan="9" class="load sk"></td></tr></tbody></table></div>
-  </div>
-
   <div id="tdKWrap" style="margin-top:12px"></div>
 
 
