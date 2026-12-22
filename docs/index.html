@@ -146,6 +146,16 @@ body.nav-open #sideNav{transform:none;visibility:visible}
 #tabs .ng-pin .ngh{color:var(--ink-2)}
 #tabs .pin-real{color:#b71c1c}:root[data-theme="dark"] #tabs .pin-real{color:#ff8a80}
 #tabs .pin-note{padding:3px 12px 6px 16px;font-size:11px;line-height:1.45;color:var(--ink-3);white-space:normal}
+/* 2026-12-22 즐겨찾기 순서 바꾸기: 머리글 「순서」 → 줄마다 ▲▼ (이 기기에 저장) */
+#tabs .pin-ord{margin-left:auto;margin-right:6px;padding:1px 7px;font-size:11px;font-weight:500;letter-spacing:0;border:1px solid var(--border);border-radius:6px;color:var(--ink-2);cursor:pointer;line-height:1.5}
+#tabs .pin-ord.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+#tabs .pin-ord[hidden]{display:none}
+#tabs .pin-er{display:flex;align-items:center;gap:4px;padding:3px 5px 3px 16px;margin:1px 0;border-radius:8px;background:var(--surface-2);font-size:13px;color:var(--ink-2)}
+#tabs .pin-er .pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tabs .pin-mv{flex:none;width:30px;height:28px;display:flex;align-items:center;justify-content:center;font-size:11px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--ink-2);cursor:pointer;user-select:none}
+#tabs .pin-mv:active{background:var(--surface-2)}
+#tabs .pin-mv.off{visibility:hidden}
+#tabs .pin-er.moved{box-shadow:inset 3px 0 0 #d99a00}
 #tabs button[aria-selected=true]{background:color-mix(in srgb,var(--up) 9%,var(--surface));color:var(--ink);font-weight:700;box-shadow:inset 3px 0 0 var(--up);border-bottom:0}
 .navopen{display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:16px}
 body.nav-open .navopen{display:none}
@@ -1569,7 +1579,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 <aside id="sideNav" aria-label="메뉴">
   <button id="navToggle" type="button" aria-expanded="true" title="메뉴 접기"><span class="ni">☰</span><span class="nt">메뉴</span><span class="nc">접기 ◀</span></button>
   <nav id="tabs">
-    <div class="ng ng-pin" data-g="pin"><div class="ngh" role="button" tabindex="0" aria-expanded="true">즐겨찾기</div><div class="ngi" id="navPin"></div></div>
+    <div class="ng ng-pin" data-g="pin"><div class="ngh" role="button" tabindex="0" aria-expanded="true">즐겨찾기<span class="pin-ord" id="navPinOrd" role="button" tabindex="0" aria-pressed="false" title="즐겨찾기 순서 바꾸기" hidden>순서</span></div><div class="ngi" id="navPin"></div></div>
     <div class="ng ng-paper" data-g="paper"><div class="ngh" role="button" tabindex="0" aria-expanded="true">가상매매</div><div class="ngi">
       <button data-v="paper-order">주식주문</button>
       <button data-v="paper-plan">매도 계획</button>
@@ -6147,6 +6157,10 @@ function navPinRender(){
   const pins=navLS(NAV_PIN_K,[]).filter(v=>navSrc(v));
   let list=pins,auto=false;
   if(!pins.length){const c=navLS(NAV_CNT_K,{});list=Object.keys(c).filter(v=>c[v]>=2&&navSrc(v)).sort((x,y)=>c[y]-c[x]).slice(0,5);auto=true;}
+  const ob=document.getElementById("navPinOrd");if(pins.length<2)NAV_PIN_ED=false;
+  if(ob){ob.hidden=pins.length<2;ob.classList.toggle("on",NAV_PIN_ED);ob.textContent=NAV_PIN_ED?"완료":"순서";ob.setAttribute("aria-pressed",String(NAV_PIN_ED));
+    ob.title=NAV_PIN_ED?"순서 바꾸기 끝내기":"즐겨찾기 순서 바꾸기";}
+  if(NAV_PIN_ED){navPinEditRender(box,pins);return;}
   const cb=$$("#tabs .ng:not(.ng-pin) button").find(x=>x.getAttribute("aria-selected")==="true"),cur=cb&&cb.dataset.v;
   box.innerHTML="";
   list.forEach(v=>{const b=document.createElement("button");b.dataset.v=v;{const sb=navSrc(v),gk=sb.closest(".ng").dataset.g;b.dataset.label=(gk==="paper"?"가상 · ":gk==="real"?"실전 · ":"")+navLabel(sb);if(gk==="real")b.classList.add("pin-real");}b.textContent=b.dataset.label;
@@ -6160,6 +6174,28 @@ function navPinRender(){
     p.title=on?"즐겨찾기에서 빼기":"즐겨찾기에 고정";p.setAttribute("aria-label",p.title);});
   if(typeof navSync==="function")navSync();
 }
+/* 2026-12-22 순서 편집: 화면 이동 버튼 대신 줄마다 ▲▼. 누를 때마다 sr_pin 배열 순서를 바꿔 바로 저장(서버 안 씀) */
+var NAV_PIN_ED=false,NAV_PIN_LAST=null;   // var: navPinRender가 이 줄보다 먼저 불려도 안전
+function navPinPfx(v){const sb=navSrc(v),gk=sb.closest(".ng").dataset.g;return (gk==="paper"?"가상 · ":gk==="real"?"실전 · ":"")+navLabel(sb);}
+function navPinEditRender(box,pins){
+  box.innerHTML="";
+  pins.forEach((v,i)=>{const r=document.createElement("div");r.className="pin-er"+(v===NAV_PIN_LAST?" moved":"");
+    const n=document.createElement("span");n.className="pn";n.textContent=navPinPfx(v);r.appendChild(n);
+    [["▲",-1,"위로"],["▼",1,"아래로"]].forEach(([t,k,a])=>{const m=document.createElement("span");m.className="pin-mv";m.textContent=t;
+      m.setAttribute("role","button");m.tabIndex=0;m.setAttribute("aria-label",n.textContent+" "+a);
+      const j=i+k;if(j<0||j>=pins.length){m.classList.add("off");m.setAttribute("aria-hidden","true");m.tabIndex=-1;}
+      const mv=e=>{e.stopPropagation();e.preventDefault();if(j<0||j>=pins.length)return;
+        const a2=pins.slice();[a2[i],a2[j]]=[a2[j],a2[i]];
+        navLSset(NAV_PIN_K,a2);NAV_PIN_LAST=v;navPinRender();
+        const f=document.querySelectorAll("#navPin .pin-er")[j];const fm=f&&f.querySelectorAll(".pin-mv")[k<0?0:1];
+        if(fm&&!fm.classList.contains("off"))fm.focus({preventScroll:true});};
+      m.onclick=mv;m.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")mv(e);};r.appendChild(m);});
+    box.appendChild(r);});
+  const n=document.createElement("div");n.className="pin-note";n.textContent="▲▼로 옮기고 「완료」를 누르세요. 순서는 이 기기에 저장돼요.";box.appendChild(n);
+}
+function navPinOrdToggle(e){if(e){e.stopPropagation();e.preventDefault();}NAV_PIN_ED=!NAV_PIN_ED;NAV_PIN_LAST=null;
+  const g=document.querySelector("#tabs .ng-pin");if(NAV_PIN_ED&&g&&g.classList.contains("shut"))g.querySelector(".ngh").click();
+  navPinRender();}
 function navPinMarks(root){(root?root.querySelectorAll("button[data-v]"):$$("#tabs button[data-v]")).forEach(b=>{
   if(b.querySelector(".pin"))return;if(!b.dataset.label)b.dataset.label=navLabel(b);
   const p=document.createElement("span");p.className="pin";p.setAttribute("role","button");p.tabIndex=0;p.textContent="☆";
@@ -6289,6 +6325,7 @@ addEventListener("scroll",ghaClose,{passive:true});
   addEventListener("keydown",e=>{if(e.key==="Escape"&&matchMedia("(max-width:960px)").matches&&document.body.classList.contains("nav-open"))navSet(false);});
   let saved=null;try{saved=localStorage.getItem("sr_nav");}catch(e){}
   navSet(!matchMedia("(max-width:960px)").matches&&saved!=="0",false);
+  {const ob=document.getElementById("navPinOrd");if(ob){ob.onclick=navPinOrdToggle;ob.onkeydown=e=>{if(e.key==="Enter"||e.key===" ")navPinOrdToggle(e);};}}
   navPinMarks();navPinRender();
   navSync();
 })();
