@@ -2521,6 +2521,7 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
     <div class="dfrow" style="margin:0 0 8px;align-items:center;gap:8px"><button class="btn" id="liveGo">불러오기</button><span id="liveGoSt" class="faint" style="font-size:12px">조건을 고른 뒤 누르면 실시간 순위를 받습니다</span></div>
     <details id="lfBox" open style="margin-bottom:8px"><summary style="cursor:pointer;font-size:12px;font-weight:650">조회 조건 <span class="faint" style="font-weight:400;font-size:11px">종목상세와 같은 조건 · 선택한 조건을 모두 만족하는 종목만 표시</span> <span id="lfCnt" class="up" style="font-size:11px"></span></summary><div id="lfRows" style="margin-top:6px"></div></details>
     <div class="tf-sel" id="liveSel"></div>
+    <div class="dfrow" style="margin:0 0 8px;align-items:center;gap:8px"><button class="btn ghost" id="liveDefSave" type="button" style="min-height:30px;height:30px;font-size:11px">현재 조건을 기본값으로 저장</button><button class="btn ghost hide" id="liveDefReset" type="button" style="min-height:30px;height:30px;font-size:11px">처음 조건으로</button><span id="liveDefSt" class="faint" style="font-size:11px"></span></div>
     <div class="qf seg" id="liveSide" style="margin-bottom:6px"><button class="fchip" data-v="up" aria-pressed="true">상승률</button><button class="fchip" data-v="down" aria-pressed="false">하락률</button></div>
     <div class="qf seg" id="liveCap" style="margin-bottom:8px"><button class="fchip" data-v="0" aria-pressed="true">전체</button><button class="fchip" data-v="10000" aria-pressed="false">1조 이상</button><button class="fchip" data-v="40000" aria-pressed="false">4조 이상</button><button class="fchip" data-v="100000" aria-pressed="false">10조 이상</button></div>
     <div class="qf seg" id="liveAmt" style="margin-bottom:8px"><span class="faint" style="font-size:11px;align-self:center;margin-right:4px">거래대금</span><button class="fchip" data-v="0" aria-pressed="true">전체</button><button class="fchip" data-v="1000" aria-pressed="false">1,000억↑</button><button class="fchip" data-v="500" aria-pressed="false">500억↑</button><button class="fchip" data-v="300" aria-pressed="false">300억↑</button><button class="fchip" data-v="100" aria-pressed="false">100억↑</button></div>
@@ -4288,18 +4289,33 @@ function liveRun(){
   btnBusy("#liveGo",true);
   liveDefaults().then(async()=>{if(!L.on||L.timer){btnBusy("#liveGo",false);return;}L.timer=setInterval(liveFetch,8000);await liveFetch();btnBusy("#liveGo",false);});   // 첫 순위가 올 때까지 버튼에 로딩 표시
 }
-/* 처음 열 때 기본 조건(2026-12-22 사용자 지정): 시총 1조 이상 · 거래대금 300억↑ · 정배열 60일 이상 · 매집 조건 없음(진단 기간 3개월). 이후 바꾼 값은 그대로 유지 */
+/* 처음 열 때 기본 조건: 사용자가 저장한 조건(이 브라우저, LIVE_DEF_KEY)이 있으면 그것, 없으면 LIVE_FACTORY. 이후 바꾼 값은 접속하는 동안 그대로 유지 */
+const LIVE_DEF_KEY="liveDef1",LIVE_KEYS=["fg","ob","pg","cs","k6","k8","lp","mr","lq","oh"];
+const LIVE_FACTORY={side:"up",min:10000,amt:300,lf:{ma:"a60",smxW:"63"}};   // 2026-12-22 사용자 지정: 시총 1조 · 거래대금 300억↑ · 정배열 60일 이상
+function liveSavedCond(){try{const c=JSON.parse(localStorage.getItem(LIVE_DEF_KEY)||"null");return c&&typeof c==="object"?c:null;}catch(e){return null;}}
+function liveCondNow(){const L=S.live,c={side:L.side==="down"?"down":"up",min:L.min||0,amt:L.amt||0,lf:{...S.lf}};LIVE_KEYS.forEach(k=>c[k]=L[k]||"");return c;}
+function liveCondApply(c){
+  const L=S.live,press=(host,v)=>host&&$$(".fchip",host).forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===String(v)?"true":"false"));
+  L.side=c.side==="down"?"down":"up";L.min=+c.min||0;L.amt=+c.amt||0;LIVE_KEYS.forEach(k=>L[k]=String(c[k]||""));
+  press($("#liveSide"),L.side);press($("#liveCap"),L.min);press($("#liveAmt"),L.amt);$("#liveTitle").textContent=L.side==="down"?"당일 하락률 TOP 10":"당일 상승률 TOP 10";
+  FC_DEF.forEach(([k],i)=>press($("#liveFc").children[i],L[k]));
+  for(const [id,k] of [["liveCs","cs"],["liveLp","lp"],["liveMr","mr"],["liveLq","lq"],["liveOh","oh"],["liveK6","k6"],["liveK8","k8"]])press($("#"+id),L[k]);
+  if(L.lp||L.mr||L.lq||L.oh)$("#ltkBox").open=true;
+  S.lf={...(c.lf||{})};
+  LF_DEF.forEach(([id,k])=>{const e=$("#lf_"+id);if(!e)return;const v=String(S.lf[k]||(k==="smxW"?DET_PER_DEF:k==="dartP"?"7":""));
+    if(v&&![...e.options].some(o=>o.value===v))e.add(new Option(v,v));e.value=v;});   // 업종 목록을 아직 못 받았으면 저장한 값만 먼저 넣음
+  const n=LF_KEYS.filter(([k])=>S.lf[k]!==""&&S.lf[k]!=null).length;$("#lfCnt").textContent=n?`· ${n}개 적용 중`:"";liveSelRender();
+}
+function liveDefMsg(t){const e=$("#liveDefSt");if(e)e.textContent=t||(liveSavedCond()?"저장한 조건이 기본값입니다 (이 브라우저)":"");const r=$("#liveDefReset");if(r)r.classList.toggle("hide",!liveSavedCond());}
 function liveDefaultsUi(){
   const L=S.live;if(L.defaulted)return;L.defaulted=true;
-  const press=(sel,v)=>$$(sel+" .fchip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v?"true":"false"));
-  L.min=10000;press("#liveCap","10000");L.amt=300;press("#liveAmt","300");
-  S.lf.ma="a60";S.lf.smxW="63";
-  const a=$("#lf_dMaF"),w=$("#lf_dSmxW");if(a)a.value="a60";if(w)w.value="63";
-  const c=$("#lfCnt");if(c)c.textContent="· 1개 적용 중";liveSelRender();
+  liveCondApply(liveSavedCond()||LIVE_FACTORY);liveDefMsg();
+  $("#liveDefSave").onclick=()=>{try{localStorage.setItem(LIVE_DEF_KEY,JSON.stringify(liveCondNow()));}catch(e){liveDefMsg("이 브라우저에서는 저장할 수 없습니다");return;}liveDefMsg("저장했습니다 — 다음부터 이 조건으로 열립니다");};
+  $("#liveDefReset").onclick=async()=>{try{localStorage.removeItem(LIVE_DEF_KEY);}catch(e){}liveCondApply(LIVE_FACTORY);liveDefMsg("처음 조건으로 되돌렸습니다");await liveDefaults();liveFcChanged();};
 }
 async function liveDefaults(){
   liveDefaultsUi();
-  try{await Promise.all([S.lf.ma?loadDetailMa():null,S.lf.smx?smxLoadMap():null]);}catch(e){console.error("기본 조건 데이터",e);}   // 기본 조건을 풀었으면 그 자료는 받지 않음
+  try{await Promise.all(LF_DEF.filter(([,k])=>S.lf[k]&&k!=="smxW"&&k!=="dartP").map(d=>d[2]()));}catch(e){console.error("기본 조건 데이터",e);}   // 걸려 있는 조건의 자료만 받음
 }
 /* ── 실시간 종목 상단 박스: 코스피·코스닥 지수 + 외국인·기관 시장 순매수(코스피+코스닥 합산, 억원) ──
    장중: 릴레이 /live-market(KIS) 잠정치 · 장 마감 후 DB(market_investor_daily, 16·18시 적재) 확정치로 교체 · 전일 대비는 직전 확정 거래일 */
