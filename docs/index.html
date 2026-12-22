@@ -344,6 +344,8 @@ thead tr.h2 th{height:21px;top:calc(var(--stick-top,0px) + 21px);font-weight:650
 th.gh{text-align:center;border-bottom:1px solid var(--grid);border-left:1px solid var(--border)}
 #scrWrap th,#scrWrap td,.scrlike th,.scrlike td{white-space:nowrap;padding-left:6px;padding-right:6px}
 .card:has(#scrWrap),.card:has(.scrlike){width:max-content;min-width:100%}
+/* 2026-12-22: 무게수·종가베팅 종합은 카드를 화면 폭에 두고 표만 좌우 스크롤(열이 늘어 오른쪽이 잘리던 문제) */
+html:not(.wide) #tdWgCard{width:auto;min-width:0}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{position:sticky;top:var(--stick-top,0px);z-index:2;background:var(--surface-2);color:var(--ink-3);font-size:11px;
   font-weight:650;padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--axis)}
@@ -1750,22 +1752,25 @@ button,a,[role=button],.fchip{-webkit-tap-highlight-color:transparent}
 }
 </style>
 <style id="tone">
-/* ══ 색(2026-12-22, BJ 선택 B안: 남색 + 청록) — 색을 바꿀 때는 이 블록만 고치면 됨. 규칙:
-   · 등락·매수/매도의 빨강·파랑과 차트 색은 그대로. 선택·현재 위치·제목 표시 = 청록(--pt), 상단 바·메뉴 = 짙은 남색
+/* ══ 색(2026-12-22, BJ 선택: 남색 + 코발트 블루) — 색을 바꿀 때는 이 블록만 고치면 됨. 규칙:
+   · 등락·매수/매도의 빨강·파랑과 차트 색은 그대로. 선택·현재 위치·제목 표시 = 코발트 블루(--pt), 상단 바·메뉴 = 짙은 남색
    · --pt 채움색(위 글자는 흰색, 대비 4.5 이상) · --pt-tx 글자/아이콘용 · --pt-ink 제목·머리글 글자 ══ */
-:root{--pt:#0b7d73;--pt-tx:#0b7d73;--pt-ink:#16294a;--nav:#16294a;
+:root{--pt:#2b59c3;--pt-tx:#2b59c3;--pt-ink:#16294a;--nav:#16294a;
   --page:#edf1f7;--surface:#fff;--surface-2:#f1f4f9;--surface-3:#e0e6ef;--grid:#dde3ec;--ink:#141a24;--ink-2:#3a4454;--ink-3:#566070;--border:rgba(22,41,74,.15);
   --sel:color-mix(in srgb,var(--pt) 13%,var(--surface))}
-:root[data-theme="dark"]{--pt:#0f7f75;--pt-tx:#5fd0c3;--pt-ink:#a9e4dc;--nav:#0b1426;
+:root[data-theme="dark"]{--pt:#3562c6;--pt-tx:#9db8ff;--pt-ink:#c3d4ff;--nav:#0b1426;
   --page:#0e1420;--surface:#161e2c;--surface-2:#1c2636;--surface-3:#28344a;--grid:#263145;--ink:#f2f5f9;--ink-2:#c6cfdc;--ink-3:#9fabbd;--border:rgba(200,220,255,.14);
   --sel:color-mix(in srgb,var(--pt) 38%,var(--surface))}
 /* 상단 바 · 메뉴: 이 안에서만 어두운 바탕용 색으로 바꿔 끼움 */
 header,#sideNav{--page:var(--nav);--surface:color-mix(in srgb,#fff 10%,var(--nav));--surface-2:color-mix(in srgb,#fff 14%,var(--nav));--surface-3:color-mix(in srgb,#fff 12%,var(--nav));
   --ink:#fff;--ink-2:#d6deea;--ink-3:#a9b7cc;--border:rgba(255,255,255,.18);color:var(--ink)}
 header::before{background:var(--nav);backdrop-filter:none}
+/* 초록 대신 푸른색: 상단 바·기준일 줄의 '확정', 상단 '실데이터 연결됨' 띠 (작은 상태 점·체크 표시의 초록은 '정상' 뜻이라 그대로) */
+header{--good:#a9c3ff}#asofBar{--good:var(--pt-tx)}
+.bar-top.live{background:color-mix(in srgb,var(--pt) 12%,var(--page))}
 header .icon-btn,#sideNav button{color:var(--ink-2)}header .icon-btn{color:#fff}
 #sideNav{background:var(--nav)}
-#tabs .ngh,#tabs .ng.has-cur .ngh,#tabs .ng-pin .ngh{color:#8fd8cf}
+#tabs .ngh,#tabs .ng.has-cur .ngh,#tabs .ng-pin .ngh{color:#a9c3ff}
 #tabs .ng-real>.ngh,#tabs .ng-real.has-cur>.ngh,#tabs .pin-real,:root[data-theme="dark"] #tabs .ng-real>.ngh{color:#ff9d94}
 #tabs button[aria-selected=true]{background:var(--pt);color:#fff;font-weight:650}
 #tabs button[aria-selected=true] .pin{color:#fff}#tabs .pin.on,#tabs button[aria-selected=true] .pin.on{color:#ffcf4d}
@@ -1776,7 +1781,7 @@ header .icon-btn,#sideNav button{color:var(--ink-2)}header .icon-btn{color:#fff}
 :where(section:not(#v-trade)) .card>h3{padding-left:12px;background:linear-gradient(var(--pt),var(--pt)) 0 4px/4px 14px no-repeat}
 .lb-top{background:color-mix(in srgb,var(--pt) 8%,var(--surface));border-color:color-mix(in srgb,var(--pt) 32%,var(--surface));border-left:5px solid var(--pt)}
 :where(section:not(#v-trade)) .tile{border-top:3px solid color-mix(in srgb,var(--pt) 45%,var(--surface))}
-/* 하나만 고르는 묶음: 고른 것은 청록으로 꽉 채움 */
+/* 하나만 고르는 묶음: 고른 것은 코발트 블루로 꽉 채움 */
 :where(section:not(#v-trade)) :is(.qf.seg,.tl-tabs,.em-tabs){background:color-mix(in srgb,var(--pt) 10%,var(--surface-2))}
 :root :where(section:not(#v-trade)) :is(.qf.seg .fchip[aria-pressed=true],.tl-tabs button.on,.tl-tabs.per button.on,.em-tabs button[aria-pressed="true"]),#muMa .fchip[aria-pressed=true]{background:var(--pt)!important;color:#fff!important;border-color:var(--pt)}
 .qf.seg>span.faint:first-child,.mul,.qf-lb{color:var(--pt-ink)!important;font-weight:650}
