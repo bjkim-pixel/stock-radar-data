@@ -3658,7 +3658,7 @@ function liveFcPass(x){
 
 /* 노필터 종목 리스트: 릴레이 /live-all (한 번 조회, 자동 갱신 없음). 전체·일반 = KIS 순위 코스피·코스닥 합쳐 상위 70(필터 없음), ETF = 사이트가 추적하는 ETF 전 종목 실시간 시세에서 정렬 상위 70 */
 S.la=S.la||{sort:"amt",kind:"일반",rows:[],at:0,busy:false,etf:false,day:"live",dates:[],hist:{},grp:false,fold:new Set()};
-try{S.la.grp=localStorage.getItem("laGrp")==="1";}catch(e){}
+try{S.la.grp=localStorage.getItem("laGrp")==="1";S.la.f5ex=localStorage.getItem("la5Ex")==="1";}catch(e){}
 const LA_SORT={up:"등락률이 큰 순(전일 종가 대비)",down:"등락률이 낮은(하락이 큰) 순",amt:"오늘 누적 거래대금이 큰 순",amtup:"오늘 누적 거래대금이 큰 순 중 등락률 0% 이상(상승·보합)만",hot:"거래대금 2000억원 이상 + 등락률 +8% 이상만 모아 등락률이 큰 순"};
 function laCrit(){
   const L=S.la;
@@ -3831,7 +3831,8 @@ function la5Render(){
   const chg=v=>{if(v==null||!isFinite(v))return '<b class="dim">–</b>';const a=Math.abs(v),c=v>0?"up":v<0?"down":"dim";return `<b class="${c}${a>=10?" big":""}">${v>0?"▲":v<0?"▼":""}${N(a,1)}</b>`;};
   let more=false;
   const colH=F.cols.map(c=>{const dt=new Date(c.d+"T00:00:00Z");return `<div class="h">${c.d.slice(5).replace("-","/")}(${wd[dt.getUTCDay()]})<small>${c.live?"실시간":"종가"}</small></div>`;}).join("");
-  const lists=F.cols.map(c=>{const rs=c.rows.filter(r=>!L.kind||r.kind===L.kind);if(rs.length>lim)more=true;return {c,rs:rs.slice(0,lim)};});
+  const ex=L.f5ex?new Set(BIG5):null;   // 대형 5종목(삼성전자·삼성전자우·삼성전기·SK하이닉스·SK스퀘어) 빼고 보기
+  const lists=F.cols.map(c=>{const rs=c.rows.filter(r=>(!L.kind||r.kind===L.kind)&&!(ex&&ex.has(r.code)));if(rs.length>lim)more=true;return {c,rs:rs.slice(0,lim)};});
   const nRow=Math.max(1,...lists.map(x=>x.rs.length));
   let cells="";
   for(let i=0;i<nRow;i++)lists.forEach(({c,rs},ci)=>{
@@ -3841,10 +3842,12 @@ function la5Render(){
     const nm=has?`<a class="lk" data-code="${r.code}" data-etf="${etf?1:0}">${escH(r.name)}</a>`:escH(r.name);
     cells+=`<div class="c${hl&&hl===r.code?" hl":""}" data-c="${r.code}" data-k="${ci}" title="${escH(r.name)} · ${amtTxt(r.amt)} · ${pm(r.changePct,2)}%"><div class="nm"><i>${i+1}</i>${nm}</div><div class="sb">${amtTxt(r.amt)}${chg(r.changePct)}</div></div>`;});
   const empty=!lists.some(x=>x.rs.length)&&!F.cols.some(c=>c.err);
-  $("#la5").innerHTML=!F.cols.length?'<div class="note">날짜 자료가 없습니다.</div>':empty?'<div class="note">이 구분의 종목이 5일 동안 거래대금 상위에 없습니다.</div>'
-    :`<div class="g" style="--n5:${F.cols.length}">${colH}${cells}</div>`+(more||L.f5all?`<div style="text-align:center;margin:8px 0"><button class="btn ghost" id="la5More">${L.f5all?"30개만 보기":"상위 70개까지 보기"}</button></div>`:"");
+  const bar=`<div style="margin:2px 0 6px"><button class="fchip" id="la5Ex" type="button" aria-pressed="${L.f5ex?"true":"false"}" title="거래대금이 늘 큰 삼성전자·SK하이닉스·SK스퀘어·삼성전기·삼성전자우를 빼고 봅니다">대형 5종목 제외</button></div>`;
+  $("#la5").innerHTML=bar+(!F.cols.length?'<div class="note">날짜 자료가 없습니다.</div>':empty?'<div class="note">이 구분의 종목이 5일 동안 거래대금 상위에 없습니다.</div>'
+    :`<div class="g" style="--n5:${F.cols.length}">${colH}${cells}</div>`+(more||L.f5all?`<div style="text-align:center;margin:8px 0"><button class="btn ghost" id="la5More">${L.f5all?"30개만 보기":"상위 70개까지 보기"}</button></div>`:""));
   $$("#la5 a.lk").forEach(a=>a.onclick=e=>{e.stopPropagation();const c=a.dataset.code;if(a.dataset.etf==="1")go("etf",c);else go("detail",c);});
   const mb=$("#la5More");if(mb)mb.onclick=()=>{L.f5all=!L.f5all;la5Render();};
+  $("#la5Ex").onclick=()=>{L.f5ex=!L.f5ex;try{localStorage.setItem("la5Ex",L.f5ex?"1":"0");}catch(e){}la5Render();};
   la5Lines();requestAnimationFrame(la5Lines);
 }
 function la5Lines(){   // 이웃한 날 칸에 같은 종목이 있으면 점선으로 잇기. 진한 점선 = 5일 모두, 주황 실선 = 누른 종목
