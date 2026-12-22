@@ -1640,7 +1640,6 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     <div class="ng" data-g="g4log"><div class="ngh" role="button" tabindex="0" aria-expanded="true">기록 · 관리</div><div class="ngi">
       <button data-v="journal">투자일지</button>
       <button data-v="review">복기</button>
-      <button data-v="perf">스윙 모의 성과</button>
       <button data-v="pushlog">알림 모음</button>
       <button data-v="seclog">보안 로그</button></div></div>
   </nav>
@@ -1732,8 +1731,6 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
       <span><span class="lb">종목</span><span class="vl" id="fn3">–</span></span></div>
     <div class="fstep" data-g="s4"><span class="no">4</span>
       <span><span class="lb">수급 통과</span><span class="vl" id="fn4">–</span></span></div>
-    <div class="fstep" data-g="s5"><span class="no">5</span>
-      <span><span class="lb">최종 후보</span><span class="vl" id="fn5">–</span></span></div>
   </div>
 
   <div class="card" style="margin-top:12px"><h3>기준별 강한 종목 Top 10
@@ -1889,12 +1886,6 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
     </tr></thead><tbody id="flowBody"><tr><td colspan="7" class="load sk"></td></tr></tbody></table></div>
     <div class="note">같은 “+1,000억”이라도 <b>늘어나며 들어오는 돈</b>과 <b>줄어들며 빠지는 돈</b>은 정반대 신호입니다.</div>
   </div>
-
-  <!-- STEP 5 -->
-  <div class="step-hd" id="s5"><h2>최종 후보 · 타점</h2>
-    <span class="q">오늘 종가에 살 자리인가?</span>
-    <span class="out" id="finalOut"></span></div>
-  <div id="finalWrap"><div class="card"><div class="load sk"></div></div></div>
 
     <div class="card" style="border-color:var(--ink);margin-top:12px"><h3>종합 스코어 랭킹 <span class="r">모멘텀 35(당일 등락률·무게/주식수·개별RS) · 수급 35(당일 실측 외국인+기관·프로그램·공통매수) · 섹터 20(섹터RS 1위 최고점) · 단발성 급등·거래량 과열 감점 (백테스트 미검증 참고용 휴리스틱, 투자 조언 아님)</span></h3>
     <div class="tw tw-scroll tw-rank"><table><thead><tr>
@@ -3005,73 +2996,6 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 
 
 <!-- ═══════════ 전략 성과 ═══════════ -->
-<section id="v-perf" class="hide">
-  <div class="card" style="margin-top:16px"><h3>전략별 요약 <span class="r">추세추종 · 종가베팅 · AI추천 — 완전 독립 운용</span></h3>
-    <div class="tw"><table><thead><tr>
-      <th class="l">전략</th><th>총매수</th><th>총매도</th><th>실현손익</th><th>청산건수</th><th>보유중</th><th title="이 전략의 포지션이 마지막으로 계산·기록된 시각(KST)">업데이트</th>
-    </tr></thead><tbody id="perfSummaryA"><tr><td colspan="7" class="load sk"></td></tr></tbody></table></div>
-    <div class="tw" style="margin-top:8px"><table><thead><tr>
-      <th class="l">전략</th><th>승률</th><th>손익비</th><th>평균 수익률</th>
-    </tr></thead><tbody id="perfSummaryB"><tr><td colspan="4" class="load sk"></td></tr></tbody></table></div>
-    <div class="tw" style="margin-top:8px"><table><thead><tr>
-      <th class="l">전략</th><th>보유중</th><th>투입금액</th><th>평가금액</th><th>미실현손익</th><th>평가 수익률</th>
-    </tr></thead><tbody id="perfSummaryC"><tr><td colspan="6" class="load sk"></td></tr></tbody></table></div>
-  </div>
-
-  <div class="card"><h3>매수·매도 기준</h3>
-    <div class="faint" style="font-size:11px;font-weight:700;margin:0 0 4px">추세추종</div>
-    <div class="faint" style="font-size:11px;margin:0 0 10px">매수: 3단계 통과 종목 전량 매수(시총별 차등) · 피라미딩 제한 없음(+20%마다 같은 금액)<br>
-      매도: 보유 중 최고가(당일 고가 기준) 대비 <b>단계형 트레일링 손절</b> — 고점수익 5%미만 <b>-7%</b> · 5~15% <b>-5%</b> · 15~30% <b>-4%</b> · 30%이상 <b>-3%</b>로 갈수록 좁아짐(2026-09-10, "전략성과2" 상따 방식 이식). 단 고점이 매수가 대비 <b>+5%</b> 이상 찍은 적이 있으면, 그 뒤로는 매수가 <b>+0.3%</b> 아래로는 손절선이 내려가지 않는 <b>손익분기 보호선</b>을 함께 적용(둘 중 더 높은 가격이 손절선) — 왕복거래비용 0.24%를 커버해 한 번 +5%를 넘긴 거래가 그 뒤로 손실로 뒤집히지 않도록 보호 (2026-09-08 추가)</div>
-    <div class="faint" style="font-size:11px;font-weight:700;margin:0 0 4px">종가베팅</div>
-    <div class="faint" style="font-size:11px;margin:0 0 10px">매수: 3단계 통과 종목 전량 매수(시총별 차등) · 피라미딩 없음<br>
-      매도: 매수 익일 시가에 전량 무조건 청산</div>
-    <div class="faint" style="font-size:11px;font-weight:700;margin:0 0 4px">AI추천 <span class="faint" style="font-weight:400">(2026-11-06 신설 · 종가베팅2 대체)</span></div>
-    <div class="faint" style="font-size:11px;margin:0">매수: <b>AI 브리핑의 일별 추천 종목(5개)</b> 전량 매수 — 추천이 생성된 시각(장중·16시·18시 회차)의 <b>추천 당시 가격</b>에 매수 · 시총별 차등 금액은 다른 전략과 동일(5조원 미만 1천만 · 5~10조원 2천만 · 10조원↑ 3천만) · 같은 날 여러 회차에 같은 종목이 나오면 처음 추천된 회차에 1회만 매수 · 피라미딩 없음<br>
-      매도: 추세추종과 같은 <b>고점 대비 단계형 트레일링</b>(종가 기준) — 매수 후 충분히 못 오른 구간(고점수익 5%미만)은 <b>고점(=매수가) 대비 -7%</b> · 5~15% <b>-5%</b> · 15~30% <b>-4%</b> · 30%이상 <b>-3%</b> · 고점 +5% 이후엔 손익분기 보호선(매수가+0.3%) · 타임스톱 없음</div>
-  </div>
-
-  <div class="card"><h3>오늘의 후보 종목 · 단계별 스크리닝 <span class="r" id="candDateNote">기준일 확인 중…</span></h3>
-    <div class="faint" style="font-size:11px;margin:0 0 8px">공통조건: 시가총액 1조원↑ · 일거래대금 500억원↑ · 관리 유니버스 전체 대상(무게순위 캡 없음, 2026-09-10 변경) · 추세추종은 전 단계(1~3단계)에 pick_score 상위 40위 캡 적용(2026-09-11 재도입) · 종가베팅은 단계별 독립 조건, 추세추종은 이름과 달리 누적식(상위 단계 조건이 하위 단계에도 그대로 전파) · 추세추종/종가베팅은 3단계 통과 종목만 실제 가상매수 · AI추천은 단계 없이 AI 브리핑의 추천 5종목</div>
-    <div class="grid3" id="candGrid">
-      <div>
-        <div class="faint" style="font-size:11px;font-weight:700;margin:0 0 6px">추세추종</div>
-        <div id="candTrend"></div>
-      </div>
-      <div>
-        <div class="faint" style="font-size:11px;font-weight:700;margin:0 0 6px">종가베팅</div>
-        <div id="candClosebet"></div>
-      </div>
-      <div>
-        <div class="faint" style="font-size:11px;font-weight:700;margin:0 0 6px">AI추천</div>
-        <div id="candAipick"></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="card"><h3>누적 실현손익 추이</h3>
-    <div class="qf" style="margin-bottom:8px" id="pnlStratSel">
-      <button class="fchip strat" data-strat="ALL" aria-pressed="true">전체</button>
-      <button class="fchip strat" data-strat="TREND">추세추종</button>
-      <button class="fchip strat" data-strat="CLOSEBET">종가베팅</button>
-      <button class="fchip strat" data-strat="AIPICK">AI추천</button>
-    </div>
-    <div class="chart" id="cPerfPnl"></div>
-  </div>
-  <div class="card"><h3>보유 중 <span class="r" id="openCount"></span></h3>
-    <div class="tw tw-scroll"><table><thead><tr>
-      <th class="l">종목</th><th>종가</th><th title="한국투자증권 실시간 웹소켓 시세 (relay 서버 연결 시)">시세</th><th class="l">전략</th><th>진입일</th><th class="l">매수사유</th><th>평단</th><th>수익률</th><th title="장중에는 웹소켓 실시간 체결가 기준으로 즉시 갱신, 장마감 후에는 배치가 재계산">고점</th>
-      <th class="opt">고점일</th><th class="opt" title="고점이 기록된 시각(월/일 시:분). 장중 실시간 갱신값은 그날 배치가 돌기 전까지만 분단위로 정확함">고점시각</th><th class="opt">트랜치</th><th>투입금액(원)</th><th>미실현손익(원)</th><th>고점대비</th>
-      <th title="현재 손절선(트레일링 -7% 또는 손익분기 보호선 중 더 높은 값). 종가베팅은 익일 시가에 무조건 청산하므로 가격 목표가 없습니다.">매도목표가</th>
-    </tr></thead><tbody id="openBody"><tr><td colspan="16" class="load sk"></td></tr></tbody></table></div>
-  </div>
-  <div class="card"><h3>청산 이력 <span class="r" id="perfCount"></span></h3>
-    <div class="tw tw-scroll"><table><thead><tr>
-      <th class="l">종목</th><th class="l">전략</th><th>진입일</th><th class="opt">진입가</th><th class="opt">평단</th><th class="opt">트랜치</th>
-      <th>청산일</th><th>청산가</th><th class="opt">사유</th><th>실현손익(원)</th><th>수익률</th>
-    </tr></thead><tbody id="perfBody"><tr><td colspan="11" class="load sk"></td></tr></tbody></table></div>
-  </div>
-</section>
-
 <!-- ═══════════ AI 브리핑 ═══════════ -->
 <section id="v-ai" class="hide">
   <div class="card" style="margin-top:16px"><h3>AI 데일리 브리핑 <span class="r">장마감 후 하루 2회(16시·18시 데이터) · 우리 사이트 데이터만 보고 Gemini가 종합 · 단기 스윙(3~10거래일) 관점</span></h3>
@@ -3266,17 +3190,6 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 
 </div>
 
-<!-- ── 스크리닝 조건 팝업 ── -->
-<div class="cond-overlay hidden" id="condOverlay">
-  <div class="cond-box" id="condBox">
-    <button class="cond-close" id="condClose">×</button>
-    <h4 id="condTitle"></h4>
-    <div class="cond-sub" id="condSub"></div>
-    <div class="cond-common">공통조건 · 시가총액 1조원↑ &nbsp;·&nbsp; 일거래대금 500억원↑ &nbsp;·&nbsp; 관리 유니버스 전체 대상(무게순위 캡 없음)<br>
-      매수금액 · 5조원 미만 1천만원 &nbsp;·&nbsp; 5~10조원 미만 2천만원 &nbsp;·&nbsp; 10조원 이상 3천만원</div>
-    <div id="condBody"></div>
-  </div>
-</div>
 
 <div class="acc-ov hide" id="accessModal" role="dialog" aria-modal="true" aria-label="접속 기록">
   <div class="acc-pn">
@@ -3600,57 +3513,20 @@ async function loadDataStatus(){
 const S={date:null,sectors:[],sector:null,stocks:[],market:[],flowCache:{},chart:{},codes:[],
   pairStockSort:"change_pct",
   liveWs:null,liveSubscribed:new Set(),livePrices:{},liveReconnectTimer:null,liveReconnectDelay:2000,
-  dbPeak:{},
-  swingWanted:new Set(),favWanted:new Set(),   // "전략성과" 탭 등이 각각 원하는 실시간 구독 코드 — reconcileLiveSubscription()이 합쳐서 실제 구독
+  favWanted:new Set(),   // "전략성과" 탭 등이 각각 원하는 실시간 구독 코드 — reconcileLiveSubscription()이 합쳐서 실제 구독
   curTab:null};
 
 /* ══ KIS 실시간 시세 릴레이 연결 (보유 중 표 전용) ═══════════════════════ */
-function liveCellHtml(code){
-  const m=S.livePrices[code];
-  if(!m) return {cls:"num dim",html:"–"};
-  return {cls:"num "+sgn(m.changePct), html:`${N(m.price)} <span class="faint">${pm(m.changePct,2)}%</span>`};
-}
 // "고점" 컬럼의 실제 값을 결정: relay-server가 웹소켓 체결가로 실시간 갱신한
 // dayHigh가 DB에 저장된 peak_price(배치가 전날까지 계산해둔 값)보다 높으면
 // 그 값을 우선 사용. 아직 해당 종목의 실시간 틱을 못 받았거나 DB 값이 더
 // 높으면(장 시작 직후 등) DB 값을 그대로 씀 — 절대 DB 값보다 낮게 보이지 않음.
-function sellTargetHtml(p,ep){
-  if(p.strategy!=="TREND"&&p.strategy!=="AIPICK") return `<span class="faint">익일시가 매도</span>`;
-  const entry=+p.entry_price;
-  const peak=ep.price||entry;
-  if(!entry||!peak) return "–";
-  const peakGain=peak/entry-1;
-  const trailPct=peakGain<0.05?0.07:peakGain<0.15?0.05:peakGain<0.30?0.04:0.03;   // 06_portfolio.py STOP_TIERS 와 동일
-  const trail=peak*(1-trailPct);
-  const beActive=peakGain>=0.05;
-  const beFloor=beActive?entry*(1+0.003):null;
-  const stopLine=beActive?Math.max(trail,beFloor):trail;
-  const usingBe=beActive&&beFloor>trail;
-  const label=usingBe?"손익분기 보호":"트레일링 -"+Math.round(trailPct*100)+"%";
-  return `${N(stopLine)} <span class="faint" style="font-size:10px">(${label})</span>`;
-}
-function effectivePeak(code){
-  const db=S.dbPeak[code]||{price:0,atIso:null,dateStr:null};
-  const live=S.livePrices[code];
-  if(live && live.dayHigh!=null && live.dayHigh>db.price){
-    return {price:live.dayHigh, atIso:new Date(live.dayHighAt).toISOString(), live:true};
-  }
-  return {price:db.price||null, atIso:db.atIso, live:false};
-}
 function fmtKstParts(iso,opts){
   const d=new Date(iso);
   if(isNaN(d)) return null;
   const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Seoul",hour12:false,...opts}).formatToParts(d);
   const g=t=>parts.find(x=>x.type===t)?.value||"";
   return g;
-}
-function fmtPeakAt(iso){ // "MM/DD HH:mm"
-  const g=fmtKstParts(iso,{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});
-  return g?`${g("month")}/${g("day")} ${g("hour")}:${g("minute")}`:"–";
-}
-function fmtPeakDateOnly(iso){ // "MM/DD"
-  const g=fmtKstParts(iso,{month:"2-digit",day:"2-digit"});
-  return g?`${g("month")}/${g("day")}`:"–";
 }
 // 2026-09-15: relay-server가 실시간 후보(PRE_MARKET/NXT/REGULAR 등)를 저장할 때
 // 쓰는 "진짜 오늘(KST 캘린더 날짜)"을 프론트에서도 그대로 재현하기 위한 헬퍼.
@@ -3688,33 +3564,6 @@ function holdLabel(a,b){
   const m=Math.round(ms/60000);
   return m<60 ? `${m}분` : `${Math.floor(m/60)}시간 ${m%60}분`;
 }
-function peakDateLabel(code){
-  const ep=effectivePeak(code);
-  if(ep.live) return fmtPeakDateOnly(ep.atIso);
-  const db=S.dbPeak[code];
-  return db&&db.dateStr?db.dateStr.slice(5).replace("-","/"):"–";
-}
-function peakAtLabel(code){
-  const ep=effectivePeak(code);
-  return ep.atIso?fmtPeakAt(ep.atIso):"–";
-}
-function updateLiveCell(code,m){
-  $$(`#openBody td[data-live="${code}"]`).forEach(cell=>{
-    cell.className=liveCellHtml(code).cls;
-    cell.innerHTML=liveCellHtml(code).html;
-  });
-  if(m.dayHigh==null) return; // 보유 종목이 아니거나(전략성과 표 대상 아님) 아직 갱신 없음
-  const ep=effectivePeak(code);
-  $$(`#openBody td[data-peak="${code}"]`).forEach(cell=>{cell.textContent=ep.price?N(ep.price):"–";});
-  $$(`#openBody td[data-peakdate="${code}"]`).forEach(cell=>{cell.textContent=peakDateLabel(code);});
-  $$(`#openBody td[data-peakat="${code}"]`).forEach(cell=>{cell.textContent=peakAtLabel(code);});
-  const close=S.lastClose&&S.lastClose[code];
-  const dd=(ep.price&&close?(close/ep.price-1)*100:null);
-  $$(`#openBody td[data-peakdd="${code}"]`).forEach(cell=>{
-    cell.className=dd==null?"":sgn(dd);
-    cell.textContent=dd==null?"–":pm(dd,1)+"%";
-  });
-}
 function ensureLiveConn(){
   if(S.liveWs && (S.liveWs.readyState===0 || S.liveWs.readyState===1)) return;
   let ws;
@@ -3729,7 +3578,6 @@ function ensureLiveConn(){
     if(m.type==="subStatus"){S.subPolled=new Set(m.polled||[]);return;}
     if(m.type!=="price"||!m.code) return;
     S.livePrices[m.code]=m;
-    updateLiveCell(m.code,m);
     if(S.detWanted&&S.detWanted.has(m.code)) updateDetLive(m);
     if(S.favWanted.has(m.code)) updateFavLive(m.code,m);
     if(S.swLiveWanted&&S.swLiveWanted.has(m.code)) updateSwLive(m.code,m);
@@ -3754,10 +3602,10 @@ function ensureLiveConn(){
 // — 매매 화면 종목(hi) → 지금 보는 화면(화면 순위순) → 나머지. 릴레이는 한도(36) 안에서 배분하고 넘친 종목은 멀티시세 폴링으로 보내준다.
 function liveWantOrdered(){
   if(document.hidden)return [];
-  const g={trade:S.trdWanted,live:S.liveTopWanted,fav:S.favWanted,sw:S.swLiveWanted,perf:S.swingWanted};
+  const g={trade:S.trdWanted,live:S.liveTopWanted,fav:S.favWanted,sw:S.swLiveWanted};
   const dw=(S.curTab==="detail"&&S.detWanted)?S.detWanted:null;
   const tw=S.curTab==="trade"?S.trdWatchWanted:null;   // 매매 화면 관심종목 표(mts)
-  const seq=[S.trdWanted,tw,dw,g[S.curTab],S.liveTopWanted,S.favWanted,S.swLiveWanted,S.swingWanted];
+  const seq=[S.trdWanted,tw,dw,g[S.curTab],S.liveTopWanted,S.favWanted,S.swLiveWanted];
   const out=[],seen=new Set();seq.forEach(x=>{if(x)for(const c of x)if(!seen.has(c)){seen.add(c);out.push(c);}});
   return out;
 }
@@ -3783,8 +3631,6 @@ function reconcileLiveSubscription(){
   liveSendPrio();
   // 아직 연결 전이면 onopen 핸들러가 S.liveSubscribed 전체를 구독 요청함
 }
-const SWING_LIVE_PAUSED=true;   // 2026-11-16: 전략 성과(스윙) 실시간 웹소켓 연동 중단 — 매매 감시·자동매매 우선(릴레이 LEGACY_STRATEGY_MONITOR 와 짝)
-function setSwingLiveCodes(codes){ S.swingWanted=new Set(SWING_LIVE_PAUSED?[]:codes); reconcileLiveSubscription(); }
 const FAV_LIVE_MAX=25;   // KIS 슬롯 36 중 보유·청산용 여유를 남기는 상한
 const FAV_LIVE_PAUSED=false;   // 2026-11-16: 내 종목(관심종목)은 페이지를 보는 동안만 구독(다른 탭으로 가면 해제)
 function setFavLiveCodes(codes){ S.favWanted=new Set(FAV_LIVE_PAUSED?[]:codes); reconcileLiveSubscription(); }
@@ -6331,7 +6177,6 @@ const GHA_V={   /* 화면 id → 갱신 워크플로(순서 = 먼저 확인할 �
   f13:["f13_collect"],
   journal:["auto_scorecard","daily_collect"],
   review:["post_compute","daily_collect"],
-  perf:["auto_scorecard","compute"],
   pushlog:["daily_summary_trigger"],
   seclog:["security_summary"],
   trade:["daily_collect","intraday_update","auto_scorecard"]
@@ -6422,7 +6267,6 @@ function go(v,detailCode){
   if(S.curTab==='fav'&&v!=='fav'&&S.favWanted.size)setFavLiveCodes([]);
   if(S.curTab==='sw'&&v!=='sw'&&S.swLiveWanted&&S.swLiveWanted.size)setSwLiveCodes([]);
   if(S.curTab==='live'&&v!=='live')liveStop();
-  if(S.curTab==='perf'&&v!=='perf'&&S.swingWanted.size)setSwingLiveCodes([]);       // 2026-11-13: 보이는 화면만 구독
   if(S.curTab==='trade'&&v!=='trade'){trdStop();trdDetailDetach();}
   S.curTab=v;
   if(!S._keepBack)S.backAI=false;
@@ -6431,7 +6275,7 @@ function go(v,detailCode){
    $$("#tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.v===sel));
    if(typeof navCount==="function")navCount(sel);}
   if(typeof navSync==="function")navSync();
-  ["proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","perf","ai","journal","sw","live","lall","pushlog","fw","semi","trade","trend","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","ldr","f13","divinv","lt","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
+  ["proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","ai","journal","sw","live","lall","pushlog","fw","semi","trade","trend","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","ldr","f13","divinv","lt","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
   wideSet(v==="scr"||v==="trend"||v==="allinfo"||v==="wtrec"||v==="dart"||v==="today"||v==="fav"||v==="sm"||v==="pe"||v==="acc"||(v==="trade"&&(TRD.pane==="plan"||TRD_ORDER_P.includes(TRD.pane))));setPageW();setTimeout(setPageW,400);   // 폭 넓은 표 화면에서만 가로 숨김 해제
   scrollTo(0,0);
   // 2026-09-19: 다른 메뉴에서 종목명을 클릭하면 예전엔 go("detail") 안에서
@@ -6480,7 +6324,6 @@ function go(v,detailCode){
   if(v==="sm"){if(!S.smLoaded){S.smLoaded=true;loadSm().catch(e=>{console.error(e);S.smLoaded=false;$("#smMap").innerHTML='<div class="load">불러오기 실패 — Actions의 Post Compute를 한 번 실행했는지 확인</div>';});}else renderSm();}
   renderAsOf();
   if(!_hashNav)setHash(v==="etf"?"etf":vOrig,v==="detail"?S.chart.code:v==="etf"?(detailCode||S.etf.code):v==="ovs"?encodeURIComponent(detailCode||S.ovs.code||"NVDA"):null);
-  if(v==="perf")loadPerf();
   if(v==="journal")jrOpen();
   if(v==="review")rvOpen();
   if(v==="pe")peOpen();
@@ -8402,25 +8245,6 @@ async function loadFlowStep(){
   $("#flowOut").innerHTML=`<b>${rows.length}종목</b>`;
   $("#fn4").innerHTML=`${rows.length}<small>종목</small>`;
 
-  // STEP5 — 오늘 실제 생성된 신호 (매수/매도/불타기 확정분만 — 단계별 후보(WATCH)는 제외)
-  const sig=await q("signals",
-    `select=code,signal_type,grade,score,reason_text,trade_date&trade_date=eq.${S.date}`+
-    `&or=(signal_type.like.V4_BUY*,signal_type.like.V4_SELL*,signal_type.like.V4_CRASH*,signal_type.like.V4_PYRAMID*)`+
-    `&order=score.desc`);
-  const nameOf={};S.codes.forEach(c=>nameOf[c.code]=c.name);
-  $("#finalWrap").innerHTML = sig.length
-    ? `<div class="grid2">`+sig.map(s=>`
-        <div class="card" style="border-color:${s.grade==="SELL"?"var(--down)":"var(--up)"}">
-          <div style="display:flex;align-items:baseline;gap:9px;margin-bottom:9px;flex-wrap:wrap">
-            <span class="tag ${s.grade==="SELL"?"sell":"buy"}">${s.signal_type.replace("V4_","")}</span>
-            <a class="lk" style="font-size:16px;font-weight:650" data-code="${s.code}">${nameOf[s.code]||s.code}</a>
-            <span style="margin-left:auto;font-weight:700" class="num">${N(+s.score,1)}점</span></div>
-          <div style="font-size:12px;color:var(--ink-2)">${s.reason_text||""}</div></div>`).join("")+`</div>`
-    : `<div class="card"><div class="load"><b style="font-size:14px;color:var(--ink-2)">오늘은 매수 신호가 없습니다</b><br>
-        <span style="font-size:11px">신호가 희소한 전략입니다 — 검증구간 95거래일 중 후보가 나온 날은 44일이었습니다.</span></div></div>`;
-  $$("#finalWrap a.lk").forEach(a=>a.onclick=()=>{go("detail",a.dataset.code);});
-  $("#finalOut").innerHTML=`<b>${sig.length}건</b>`;
-  $("#fn5").innerHTML=`${sig.length}<small>건</small>`;
 }
 
 /* ══ 수급 동향 ══ */
@@ -13969,318 +13793,6 @@ function setupPairCarouselNav(pageCount){
   update();
 }
 
-/* ══ 전략 성과 ══ */
-const STRAT_LABEL={TREND:"추세추종",CLOSEBET:"종가베팅",AIPICK:"AI추천",null:"–"};
-const STRAT_BADGE_CLS={TREND:"up",CLOSEBET:"down",AIPICK:"warn"};
-const stratBadge=s=>`<span class="${STRAT_BADGE_CLS[s]||"dim"}" style="font-size:10px;font-weight:700">${STRAT_LABEL[s]||"–"}</span>`;
-
-async function loadPerf(){
-  try{
-    const cl=await q("positions","select=*&portfolio=eq.VIRTUAL&status=eq.CLOSED&order=exit_date.desc&limit=500");
-    const op=await q("positions","select=*&portfolio=eq.VIRTUAL&status=eq.OPEN&order=entry_date.asc");
-    const nameOf={};S.codes.forEach(c=>nameOf[c.code]=c.name);
-    S.perfClosed=cl; S.perfOpen=op; S.perfNameOf=nameOf;
-
-    // 보유 중 종목의 당일 종가 (미실현손익·수익률 계산용)
-    const opCodes=[...new Set(op.map(p=>p.code))];
-    setSwingLiveCodes(opCodes); // KIS 실시간 시세 구독을 보유 종목에 맞춰 갱신
-    S.lastClose={};
-    if(opCodes.length){
-      const cRows=await q("v_screener",
-        `select=code,close&trade_date=eq.${S.date}&code=in.(${opCodes.join(",")})`);
-      cRows.forEach(r=>S.lastClose[r.code]=+r.close);
-    }
-    const uPnl=p=>{const c=S.lastClose[p.code];return c?Math.round(+p.quantity*c-+p.invested):null;};
-
-    // 보유 중 종목의 매수 사유 (진입일 신규매수 신호의 reason_text에서 간략 추출)
-    const BUY_SIGTYPE={TREND:"V4_BUY_TREND",CLOSEBET:"V4_BUY_CLOSEBET",AIPICK:"V4_BUY_AIPICK"};
-    S.openReason={};
-    if(op.length){
-      const opDates=[...new Set(op.map(p=>p.entry_date))];
-      const rRows=await q("signals",
-        `select=code,trade_date,signal_type,reason_text&trade_date=in.(${opDates.join(",")})`+
-        `&code=in.(${opCodes.join(",")})&signal_type=in.(V4_BUY_TREND,V4_BUY_CLOSEBET,V4_BUY_AIPICK)`);
-      rRows.forEach(r=>{S.openReason[`${r.code}_${r.trade_date}_${r.signal_type}`]=r.reason_text||"";});
-    }
-    const buyReasonShort=p=>{
-      const full=S.openReason[`${p.code}_${p.entry_date}_${BUY_SIGTYPE[p.strategy]}`]||"";
-      const m=full.match(/신규매수\(([^)]+)\)/);
-      return {short:m?m[1]:"–", full};
-    };
-
-    // ── 전략별 요약 표 (2개 — 손익 / 성과지표) ─────────────────────────
-    const bystrat=strat=>({
-      cl: cl.filter(p=>p.strategy===strat), op: op.filter(p=>p.strategy===strat)
-    });
-    const rowsA=[], rowsB=[];
-    for(const strat of ["TREND","CLOSEBET","AIPICK"]){
-      const {cl:c,op:o}=bystrat(strat);
-      const pnl=c.reduce((a,b)=>a+ +b.realized_pnl,0);
-      const win=c.filter(p=>+p.realized_pnl>0);
-      const ls=c.filter(p=>+p.realized_pnl<=0);
-      const avgW=win.length?win.reduce((a,b)=>a+ +b.realized_pnl,0)/win.length:0;
-      const avgL=ls.length?Math.abs(ls.reduce((a,b)=>a+ +b.realized_pnl,0)/ls.length):0;
-      const totalBuy=c.reduce((a,b)=>a+ +b.invested,0)+o.reduce((a,b)=>a+ +b.invested,0);
-      const totalSell=c.reduce((a,b)=>a+ +b.invested+ +b.realized_pnl,0);
-      const lastUpdMs=Math.max(0,...c.map(p=>+new Date(p.updated_at||0)),...o.map(p=>+new Date(p.updated_at||0)));
-      if(lastUpdMs)S.perfUpd=Math.max(S.perfUpd||0,lastUpdMs);
-      rowsA.push(`<tr><td class="l">${stratBadge(strat)}</td>
-        <td>${N(totalBuy/EOK,1)}억</td><td>${N(totalSell/EOK,1)}억</td>
-        <td class="${sgn(pnl)}">${pm(pnl/EOK,2)}억</td><td>${c.length}건</td><td>${o.length}건</td>
-        <td class="opt faint">${lastUpdMs?fmtUpdTime(new Date(lastUpdMs).toISOString()):"–"}</td></tr>`);
-      rowsB.push(`<tr><td class="l">${stratBadge(strat)}</td>
-        <td>${c.length?N(win.length/c.length*100,1)+"%":"–"}</td>
-        <td>${avgL?N(avgW/avgL,1)+"배":"–"}</td>
-        <td class="${c.length?sgn(c.reduce((a,b)=>a+ +b.return_pct,0)):"" }">${c.length?pm(c.reduce((a,b)=>a+ +b.return_pct,0)/c.length,2)+"%":"–"}</td></tr>`);
-    }
-    $("#perfSummaryA").innerHTML=rowsA.join("");
-    $("#perfSummaryB").innerHTML=rowsB.join("");
-
-    // ── 전략별 미실현손익 요약 ──────────────────────────────────────────
-    const rowsC=[];
-    for(const strat of ["TREND","CLOSEBET","AIPICK"]){
-      const o=op.filter(p=>p.strategy===strat);
-      const priced=o.filter(p=>S.lastClose[p.code]);
-      const invested=o.reduce((a,b)=>a+ +b.invested,0);
-      const value=priced.reduce((a,b)=>a+ +b.quantity*S.lastClose[b.code],0)
-                 + o.filter(p=>!S.lastClose[p.code]).reduce((a,b)=>a+ +b.invested,0);
-      const unrl=priced.reduce((a,b)=>a+uPnl(b),0);
-      rowsC.push(`<tr><td class="l">${stratBadge(strat)}</td>
-        <td>${o.length}건</td><td>${N(invested/EOK,2)}억</td><td>${N(value/EOK,2)}억</td>
-        <td class="${priced.length?sgn(unrl):""}">${priced.length?pm(unrl/EOK,2)+"억":"–"}</td>
-        <td class="${priced.length&&invested?sgn(unrl):""}">${priced.length&&invested?pm(unrl/invested*100,2)+"%":"–"}</td></tr>`);
-    }
-    $("#perfSummaryC").innerHTML=rowsC.join("");
-
-    // ── 누적 손익 차트 (전략 필터) ────────────────────────────────────
-    S.pnlStrat=S.pnlStrat||"ALL";
-    drawPnlChart();
-    $$("#pnlStratSel .fchip").forEach(b=>b.onclick=()=>{
-      $$("#pnlStratSel .fchip").forEach(x=>x.setAttribute("aria-pressed","false"));
-      b.setAttribute("aria-pressed","true");
-      S.pnlStrat=b.dataset.strat; drawPnlChart();
-    });
-
-    $("#perfCount").innerHTML=`<b>${cl.length}</b>건`;
-    $("#perfBody").innerHTML=cl.length?cl.map(p=>`<tr>
-      <td class="l"><a class="lk nm" data-code="${p.code}">${nameOf[p.code]||p.code}</a></td>
-      <td class="l">${stratBadge(p.strategy)}</td>
-      <td>${p.entry_date}</td><td class="opt">${N(+p.entry_price)}</td><td class="opt">${N(+p.avg_price)}</td>
-      <td class="opt">${p.tranches}</td><td>${p.exit_date}</td><td>${N(+p.exit_price)}</td>
-      <td class="opt faint">${p.exit_reason==="CRASH_STOP_10"?"급락 -10%":p.exit_reason==="NEXT_OPEN_EXIT"?"익일시가":p.exit_reason==="BREAKEVEN_STOP"?"손익분기 보호":p.exit_reason==="TIME_STOP"?"타임 스톱(4일)":/^TRAIL_STOP_\d+$/.test(p.exit_reason||"")?`트레일링 -${p.exit_reason.match(/\d+/)[0]}%`:"트레일링"}</td>
-      <td class="${sgn(+p.realized_pnl)}">${pm(+p.realized_pnl,0)}</td>
-      <td class="${sgn(+p.return_pct)}">${pm(+p.return_pct)}%</td></tr>`).join("")
-      :'<tr><td colspan="11" class="load">청산 이력 없음</td></tr>';
-    $("#openCount").innerHTML=`<b>${op.length}</b>건`;
-    S.dbPeak={};
-    op.forEach(p=>{S.dbPeak[p.code]={price:+p.peak_price||0,atIso:p.peak_at||null,dateStr:p.peak_date||null};});
-    $("#openBody").innerHTML=op.length?op.map(p=>{
-      const close=S.lastClose[p.code];
-      const ret=(close? (close-+p.avg_price)/close*100 : null);
-      const up=(close? uPnl(p) : null);
-      const ep=effectivePeak(p.code);
-      const dd=(ep.price&&close? (close/ep.price-1)*100 : null);
-      const br=buyReasonShort(p);
-      const lc=liveCellHtml(p.code);
-      return `<tr><td class="l"><a class="lk nm" data-code="${p.code}">${nameOf[p.code]||p.code}</a></td>
-        <td class="num">${close?N(close):"–"}</td>
-        <td class="${lc.cls}" data-live="${p.code}">${lc.html}</td>
-        <td class="l">${stratBadge(p.strategy)}</td>
-        <td>${p.entry_date}</td>
-        <td class="l faint" title="${br.full.replace(/"/g,'&quot;')}">${br.short}</td>
-        <td>${N(+p.avg_price)}</td>
-        <td class="${ret==null?"":sgn(ret)}">${ret==null?"–":pm(ret,2)+"%"}</td>
-        <td data-peak="${p.code}">${ep.price?N(ep.price):"–"}</td>
-        <td class="opt faint" data-peakdate="${p.code}">${peakDateLabel(p.code)}</td>
-        <td class="opt faint" data-peakat="${p.code}">${peakAtLabel(p.code)}</td>
-        <td class="opt">${p.tranches}</td><td>${N(+p.invested)}</td>
-        <td class="${up==null?"":sgn(up)}">${up==null?"–":pm(up,0)}</td>
-        <td class="${dd==null?"":sgn(dd)}" data-peakdd="${p.code}">${dd==null?"–":pm(dd,1)+"%"}</td>
-        <td class="faint" style="font-size:11px">${sellTargetHtml(p,ep)}</td></tr>`;}).join("")
-      :'<tr><td colspan="16" class="load">보유 중인 포지션 없음</td></tr>';
-    $$("#v-perf a.lk").forEach(a=>a.onclick=()=>{go("detail",a.dataset.code);});
-    makeSortable('perfBody');
-    makeSortable('openBody');
-
-    loadStrategyCandidates().catch(e=>{
-      $("#candTrend").innerHTML=$("#candClosebet").innerHTML=
-        `<div class="load">후보 조회 실패 — ${loadErr(e)}</div>`;
-    });
-  }catch(e){$("#perfBody").innerHTML=`<tr><td colspan="11" class="load">조회 실패 — ${loadErr(e)}</td></tr>`;}
-}
-
-function drawPnlChart(){
-  const strat=S.pnlStrat||"ALL";
-  const cl=(S.perfClosed||[]).filter(p=>strat==="ALL"||p.strategy===strat);
-  const clAsc=[...cl].sort((a,b)=>a.exit_date>b.exit_date?1:-1);
-  const cumPnl=[];let acc=0;
-  clAsc.forEach(p=>{acc+= +p.realized_pnl;cumPnl.push(acc/EOK);});
-  if(clAsc.length>1){
-    lineChart($("#cPerfPnl"),[{n:"누적손익",v:cumPnl,c:"--s1"}],
-      clAsc.map(p=>p.exit_date.slice(5).replace("-","/")),
-      {h:200,pr:72,zero:true,marks:true,fy:v=>pm(v,0)+"억",ft:v=>pm(v,1)+"억",fm:v=>pm(v,1)+"억"});
-  }else{$("#cPerfPnl").innerHTML='<div class="load">청산 건수 부족</div>';}
-}
-
-// ── 스크리닝 조건 팝업 ──────────────────────────────────────────────────────
-const COND_DEF={
-  TREND:{
-    label:"추세추종",
-    buy:"매수: 3단계 통과 종목 전량 매수 (시총별 차등, 아래 참조) · 피라미딩 제한 없음(+20%마다 같은 금액) · 매도: 보유 중 최고가(당일 고가 기준 peak) 대비 단계형 트레일링 손절 — 고점수익 5%미만 -7% · 5~15% -5% · 15~30% -4% · 30%이상 -3%(2026-09-10, 전략성과2 상따 방식 이식) · 단, 고점이 매수가 대비 +5% 이상 찍은 적이 있으면 그 뒤로는 매수가 +0.3% 아래로 손절선이 내려가지 않는 손익분기 보호선 적용(2026-09-08 추가)",
-    stages:[
-      {tag:"1단계",items:["종가위치 상위 15% (고저범위 내 상위 15% · 2026-09-11 상위30%→상위15% 강화)","등락률 1%~12% (2026-09-11 보합권 거짓돌파 방지용 하한 1% 추가)","pick_score 상위 40위 이내 (2026-09-11 추세추종 1단계 전용 캡 재도입)"]},
-      {tag:"2단계",items:["1단계 조건 전부 (종가위치 상위15% · 등락률 1~12% · pick순위 40위 이내)","전고점 근처 (near_high 또는 전고대비 -15% 이내 · 2026-09-10 -10%→-20% 완화 후 2026-09-11 -20%→-15% 부분 복원)","정배열 (5일 > 10일 > 20일 > 60일 이동평균)"]},
-      {tag:"3단계 ★",items:["2단계 조건 전부","거래량비(전일까지 20일 평균 대비) 250% 미만 (2026-09-10 180%→250% 완화 · 거래량 폭발 종목 배제)","개별종목 상대강도 &gt; 0 (종목 20일 수익률 - 유니버스 평균 20일 수익률)"]},
-    ]
-  },
-  CLOSEBET:{
-    label:"종가베팅",
-    buy:"매수: 3단계 통과 종목 전량 매수 (시총별 차등, 아래 참조) · 피라미딩 없음 · 익일 시가에 무조건 청산",
-    stages:[
-      {tag:"1단계",items:["종가위치 상위 30% (고저범위 내 상위 30%)","외국인 순매수 (+)","기관 순매수 (+)"]},
-      {tag:"2단계",items:["주도섹터 (업종 RS 8위 이내 · 2026-09-10 5위→8위 완화)","전고점 근처 (near_high 또는 전고대비 -20% 이내 · 2026-09-10 -10%→-20% 완화)","외국인 순매수 (+)","기관 순매수 (+)"]},
-      {tag:"3단계 ★",items:["주도섹터 (업종 RS 8위 이내 · 2026-09-10 5위→8위 완화)","전고점 근접 (전고대비 -5% 이내 · 2026-09-10 \"당일 52주 신고가 경신\" 요건에서 완화)","데이터 이력 20일 이상","외국인 순매수 (+)","기관 순매수 (+)","프로그램 순매수 (+)"]},
-    ]
-  }
-};
-const CLOSEPOS_EXPLAIN=`<div class="cond-explain"><b>종가위치 = (종가−저가)÷(고가−저가)×100</b><br>
-  값이 70 이상이면 당일 가격 범위(저가~고가) 중 상위 30% 안에서 마감했다는 뜻입니다. 낮을수록 장중
-  급등 후 밀려서 저가 쪽에서 마감한 '윗꼬리' 형태에 가깝습니다.<br>
-  예) 시가 10,000 · 고가 11,500 · 저가 9,800 · 종가 11,200원 → (11,200−9,800)÷(11,500−9,800)×100 ≈ 82%
-  → 고가권 마감(조건 충족). 같은 날 종가가 10,200원이었다면 ≈ 24% → 저가권 마감(조건 미충족)</div>`;
-function showCondPopup(strat,stage){
-  const def=COND_DEF[strat];
-  if(!def)return;
-  const sd=def.stages[stage-1];
-  $("#condTitle").textContent=`${def.label} · ${sd.tag}`;
-  $("#condSub").textContent=def.buy;
-  $("#condBody").innerHTML=sd.items.map(it=>
-    `<div class="cond-row"><span class="cond-tag">조건</span><span>${it}</span></div>`
-    + (it.includes("종가위치 상위")?CLOSEPOS_EXPLAIN:"")
-  ).join("")+
-  (stage===def.stages.length?`<div style="font-size:11px;color:var(--up);margin-top:8px;font-weight:650">★ ${stage}단계 통과 종목만 실제 가상매수 대상</div>`:"");
-  $("#condOverlay").classList.remove("hidden");
-}
-(function initCondPopup(){
-  const close=()=>$("#condOverlay").classList.add("hidden");
-  document.addEventListener("DOMContentLoaded",()=>{},false);
-  // 이벤트는 요소가 생긴 직후 연결
-  setTimeout(()=>{
-    const ov=$("#condOverlay");
-    if(!ov)return;
-    $("#condClose").onclick=close;
-    ov.onclick=e=>{if(e.target===ov)close();};
-    document.addEventListener("keydown",e=>{if(e.key==="Escape")close();});
-  },0);
-})();
-
-// ── 오늘의 후보 종목 · 단계별 스크리닝 (signals 테이블에서 직접 조회) ────────
-const CAND_STAGE_TYPES={
-  TREND:["V4_CAND_TREND_1","V4_CAND_TREND_2","V4_CAND_TREND_3"],
-  CLOSEBET:["V4_CAND_CLOSEBET_1","V4_CAND_CLOSEBET_2","V4_CAND_CLOSEBET_3"],
-};
-const STRAT_CAND_EL={TREND:"#candTrend",CLOSEBET:"#candClosebet"};
-async function loadStrategyCandidates(){
-  const d=S.date;
-  $("#candDateNote").textContent=`기준일 ${d}`;
-  const nameOf={};S.codes.forEach(c=>nameOf[c.code]=c.name);
-  loadAipickCandidates(d,nameOf).catch(e=>{ $("#candAipick").innerHTML=`<div class="load">AI추천 조회 실패 — ${loadErr(e)}</div>`; });
-  for(const strat of ["TREND","CLOSEBET"]){
-    const types=CAND_STAGE_TYPES[strat];
-    const nStages=types.length;
-    const rows=await q("signals",
-      `select=code,signal_type,score,reason_text&trade_date=eq.${d}&signal_type=in.(${types.join(",")})&order=score.desc`);
-    const el=$(STRAT_CAND_EL[strat]);
-    const byStage={};for(let s=1;s<=nStages;s++)byStage[s]=[];
-    rows.forEach(r=>{
-      const stage=+r.signal_type.slice(-1);
-      byStage[stage].push(r);
-    });
-    el.innerHTML=Array.from({length:nStages},(_,i)=>i+1).map(stage=>{
-      const items=byStage[stage];
-      const isBuy=stage===nStages;
-      return `<div style="margin-bottom:10px">
-        <div style="display:flex;align-items:center;gap:6px;margin:0 0 4px">
-          <span class="faint" style="font-size:10px">${stage}단계${isBuy?" (가상매수 대상)":""} · ${items.length}종목</span>
-          <button data-strat="${strat}" data-stage="${stage}"
-            style="font-size:10px;padding:1px 7px;border-radius:8px;border:1px solid var(--border);
-                   background:var(--surface-2);color:var(--ink-2);cursor:pointer;line-height:1.6">
-            조건 보기
-          </button>
-        </div>
-        ${items.length?(isBuy
-          // 2026-09-14: 마지막 단계(=실제 가상매수 대상) 통과 종목은 다른 단계와
-          // 달리 좁은 칩이 아니라 세로 카드로 쌓고, 종목상세에 있는 것과 같은
-          // "개인 순매수 매물대" 미니 차트를 카드 안에 바로 붙여준다(사용자 요청) —
-          // 클릭해서 종목상세로 넘어가지 않아도 이 종목의 개인 매수세가 어느
-          // 가격대에 쌓여있는지 바로 보임. 차트 자체는 renderCandProfileChart()가
-          // 이 HTML이 DOM에 붙은 뒤 비동기로 채운다(v_stock_chart 조회 필요).
-          ?`<div style="display:flex;flex-direction:column;gap:10px">${items.map(r=>{
-              const detail=(/\d단계\(매수\)\s*·\s*(.*)$/.exec(r.reason_text||"")||[])[1];
-              return `<div class="chip" title="${(r.reason_text||"").replace(/"/g,'&quot;')}"
-                 style="display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%;
-                        box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:8px;cursor:pointer"
-                 data-code="${r.code}">
-                <div><b style="font-size:11px">${nameOf[r.code]||r.code}</b>${detail?`<div class="faint" style="font-size:10px;font-weight:400;white-space:normal;line-height:1.4;margin-top:2px">${detail}</div>`:""}</div>
-                <div class="faint" style="font-size:10px;margin:8px 0 2px">개인 순매수 매물대 <span style="font-weight:400">· 종목상세와 같은 기준(현재가 -30%~+70%)</span></div>
-                <div class="chart" id="candProf_${strat}_${r.code}" style="min-height:40px"><div class="faint" style="font-size:10px">불러오는 중…</div></div>
-              </div>`;
-            }).join("")}</div>`
-          : `<div style="display:flex;flex-wrap:wrap;gap:6px">${items.map(r=>
-              `<span class="chip" title="${(r.reason_text||"").replace(/"/g,'&quot;')}"
-                 style="font-size:11px;padding:3px 8px;border:1px solid var(--border);border-radius:8px;cursor:pointer"
-                 data-code="${r.code}">${nameOf[r.code]||r.code}</span>`).join("")}</div>`)
-          :'<div class="faint" style="font-size:11px">해당 없음</div>'}
-      </div>`;
-    }).join("");
-    $$("span.chip,div.chip",el).forEach(c=>c.onclick=()=>{go("detail",c.dataset.code);});
-    $$("button[data-strat]",el).forEach(btn=>btn.onclick=()=>showCondPopup(btn.dataset.strat,+btn.dataset.stage));
-    byStage[nStages].forEach(r=>renderCandProfileChart(strat,r.code));
-  }
-}
-// 2026-11-06: AI추천 — 그날 AI 브리핑(회차별)의 추천 종목. 단계 없이 전부 가상매수 대상.
-async function loadAipickCandidates(d,nameOf){
-  const el=$("#candAipick");
-  const rows=await q("ai_brief",`select=trade_date,round,created_at,result&trade_date=eq.${d}&status=eq.ok&order=round.asc`);
-  const RL={0:"장중",1:"16시",2:"18시"};
-  const seen=new Set(),items=[];
-  rows.forEach(r=>((r.result||{}).picks||[]).forEach((p,i)=>{
-    if(!p.code||seen.has(p.code))return; seen.add(p.code);
-    items.push({code:p.code,name:p.name||nameOf[p.code]||p.code,rank:i+1,rl:RL[r.round]||r.round,close:p.close,reason:p.reason||""});
-  }));
-  el.innerHTML=`<div style="margin-bottom:10px">
-    <div class="faint" style="font-size:10px;margin:0 0 4px">AI 브리핑 추천 (가상매수 대상) · ${items.length}종목</div>
-    ${items.length?`<div style="display:flex;flex-wrap:wrap;gap:6px">${items.map(x=>
-      `<span class="chip" title="${(x.rl+' 회차 '+x.rank+'순위 · 추천가 '+(x.close?N(+x.close)+'원':'–')+' — '+x.reason).replace(/"/g,'&quot;')}"
-         style="font-size:11px;padding:3px 8px;border:1px solid var(--border);border-radius:8px;cursor:pointer"
-         data-code="${x.code}">${x.name} <span class="faint" style="font-size:9px">${x.rl}${x.rank}</span></span>`).join("")}</div>`
-      :'<div class="faint" style="font-size:11px">아직 오늘 AI 브리핑 추천이 없습니다 (장마감 후 16시·18시 생성)</div>'}
-  </div>`;
-  $$("span.chip",el).forEach(c=>c.onclick=()=>{go("detail",c.dataset.code);});
-}
-// 2026-09-14: 오늘의 후보(마지막 단계 통과 종목) 카드에 종목상세 페이지와 동일한
-// buildPriceProfile()/profileChart()를 재사용해 "개인 순매수 매물대" 미니 차트를
-// 그린다. 종목상세와 같은 기본 구간(START_D~오늘)의 v_stock_chart를 그 종목만
-// 조회하므로 이미 열려있는 종목상세 차트 데이터(S.chart)와는 무관하게 동작한다.
-async function renderCandProfileChart(strat,code){
-  const host=$(`#candProf_${strat}_${code}`);
-  if(!host)return;
-  try{
-    const rows=await q("v_stock_chart",
-      `select=trade_date,close,individual_net&code=eq.${code}&trade_date=gte.${START_D}&order=trade_date.asc`);
-    if(!rows.length){host.innerHTML='<div class="faint" style="font-size:10px">가격 자료 없음</div>';return;}
-    // 2026-09-14: 12구간으로 뭉치면 종목상세(24구간)보다 가격대가 두 배씩
-    // 합쳐져서, 바로 옆(현재가 인접) 구간에만 순매수가 있고 나머지가 순매도인
-    // 경우 둘이 합쳐져 음수로 상쇄돼 막대 자체가 아예 안 뜨는 경우가 있었음
-    // (KB금융에서 확인). "종목상세와 같은 기준"이라는 카드 안내 문구와도
-    // 맞추기 위해 종목상세와 동일하게 24구간으로 통일.
-    const buckets=buildPriceProfile(rows,24,r=>+r.individual_net||0);
-    profileChart(host,buckets,{h:360,w:300,pr:56,pl:56,fx:v=>N(v,0),hideNeg:true,subj:"개인 순매수"});
-  }catch(err){
-    host.innerHTML='<div class="faint" style="font-size:10px">매물대 조회 실패</div>';
-  }
-}
-
 function redraw(skipDetailReload){
   loadMarketAmount().catch(()=>{});
   if(S.market.length)loadMarket().catch(()=>{});
@@ -18398,7 +17910,6 @@ document.addEventListener("click",e=>{
   if(t.closest("#trdPaneAuto,#trdRepStrat")&&auClick(t))return;
   if((el=t.closest("[data-rept]"))){TRD.repTab=el.dataset.rept;trdRenderReport();if(TRD.repTab==="strat")window.scrollTo(0,0);return;}
   if(t.closest("[data-goperf]")){TRD.repTab="strat";trdTab("rep");window.scrollTo(0,0);return;}
-  if(t.closest("[data-goswing]"))return go("perf");
   if(t.closest("[data-hplan]")){TRD.hplan=!TRD.hplan;if(TRD.hplan)TRD.hsort="sg";trdRenderHold();{const h=$("#v-trade>.pg-title");if(h)h.textContent=trdDeskCfg().label+" · "+(trdHplan()?"매도 계획":TRD_PANE_T.hold);}const mv=trdDeskCfg().key+"-"+(trdHplan()?"plan":"hold");$$("#tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.v===mv));if(typeof navSync==="function")navSync();return;}
   if((el=t.closest("a.au-nm"))){return go("detail",el.dataset.code);}   // 거래내역(수익률·주문·체결) 종목명 → 종목상세
   if((el=t.closest("[data-tp]")))return trdTab(el.dataset.tp);
@@ -19452,7 +18963,7 @@ document.addEventListener("click",e=>{
   const tr=t.closest("tr.ltr");if(tr){LT.open=LT.open===tr.dataset.c?null:tr.dataset.c;ltRender();}
 });
 document.addEventListener("input",e=>{if(e.target.id==="ltQ"){LT.q=e.target.value;LT.open=null;ltRender();}});
-const VIEW_IDS=["lall","pushlog","review","semi","seclog","etfhub","etf","ovs","grk","ldr","f13","divinv","lt","trend","allinfo","wtrec","gapbet","wtgap","dart","proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","perf","ai","journal","trade","trplan","trhold","trhist","trauto"];
+const VIEW_IDS=["lall","pushlog","review","semi","seclog","etfhub","etf","ovs","grk","ldr","f13","divinv","lt","trend","allinfo","wtrec","gapbet","wtgap","dart","proc","gm","today","sm","pe","acc","scr","fav","pair","sector","detail","ai","journal","trade","trplan","trhold","trhist","trauto"];
 function setHash(v,code){
   const h="#"+(DESK_V.test(v)?v.replace("-","/"):v)+(code?"/"+code:"");   // 매매 화면: #paper/order · #real/auto
   if(location.hash!==h)history.pushState(null,"",h);
@@ -20087,9 +19598,7 @@ function renderAsOf(){
   const v=S.curTab||"proc",parts=[];
   let date=S.date;
   if(v==="detail"&&S.chart&&S.chart.rows&&S.chart.rows.length)date=S.chart.rows.at(-1).trade_date;
-  if(v==="perf"){
-    parts.push(S.perfUpd?`전략 계산 <b>${fmtKst(S.perfUpd)}</b>`:"전략 계산 시각 확인 중");
-  }else if(v==="ai"){
+  if(v==="ai"){
     parts.push(S.aiCur?`AI 브리핑 <b>${S.aiCur.trade_date}</b> ${S.aiCur.round===0?"장중(수동)":S.aiCur.round===1?"16시":"18시"} 데이터 · 생성 <b>${fmtKst(S.aiCur.created_at)}</b>`:"AI 브리핑 불러오는 중");
   }else if(v==="journal"){
     parts.push("나만 보는 일지 · 토큰으로 보호됨");

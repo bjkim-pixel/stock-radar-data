@@ -2,7 +2,7 @@
 """
 STOCK RADAR · 파생지표 + 신호 계산 실행기
 ==========================================
-05_metrics.sql → 06_signals.sql → 06_portfolio.py 를 순서대로 실행합니다.
+05_metrics.sql 을 실행합니다. (06_signals.sql·06_portfolio.py 단계는 2026-12-22 삭제)
 지표·후보 스크리닝은 DB 안에서 끝나고, 포지션 상태가 필요한 매수확정/불타기/
 트레일링 손절만 파이썬(06_portfolio.py)이 처리합니다.
 
@@ -25,8 +25,6 @@ if not DB_URL:
     sys.exit("❌ SUPABASE_DB_URL 환경변수를 설정하세요.")
 
 METRICS_SQL   = "05_metrics.sql"
-SIGNALS_SQL   = "06_signals.sql"
-PORTFOLIO_PY  = "06_portfolio.py"
 
 # 250일 신고가 창을 채우려면 범위 밖 과거가 필요합니다.
 LOOKBACK_DAYS   = 400
@@ -252,30 +250,16 @@ def summary():
                 print(f"  {d} {code} {name[:10]:<10} {st:<14} {sc:>6} · {txt}")
 
 
-def run_portfolio():
-    """포지션 엔진은 상태 기반이라 SQL이 아닌 별도 파이썬 프로세스로 실행합니다."""
-    here = os.path.dirname(os.path.abspath(__file__))
-    script = os.path.join(here, PORTFOLIO_PY)
-    if not os.path.exists(script):
-        print(f"\n⚠ {PORTFOLIO_PY}를 찾을 수 없어 포지션 단계를 건너뜁니다.")
-        return
-    print(f"\n━━ {PORTFOLIO_PY} ━━")
-    cmd = [sys.executable, script,
-           PARAMS["start_date"].replace("-", ""),
-           PARAMS["end_date"].replace("-", "")]
-    r = subprocess.run(cmd, cwd=here)
-    if r.returncode != 0:
-        sys.exit(f"❌ {PORTFOLIO_PY} 실패 (exit {r.returncode})")
-
-
 def main():
     t0 = time.time()
     if not SIGNALS_ONLY and not PORTFOLIO_ONLY:
         run_file(METRICS_SQL, "metrics")
-    if not METRICS_ONLY and not PORTFOLIO_ONLY:
-        run_file(SIGNALS_SQL, "signals")
-    if not NO_PORTFOLIO:
-        run_portfolio()
+    # 2026-12-22: 스윙 모의 성과(추세추종·종가베팅·AI추천 가상 포지션)와 시장 STEP 5를
+    # 지우면서 06_signals.sql(V4_CAND_*)·06_portfolio.py(positions·V4_BUY/SELL) 단계를 없앴습니다.
+    # --signals-only / --portfolio-only / --no-portfolio 옵션은 받아도 아무 일도 하지 않습니다.
+    if PORTFOLIO_ONLY or SIGNALS_ONLY:
+        print("ℹ 신호·포지션 단계는 2026-12-22에 삭제됐습니다 — 할 일이 없습니다.")
+        return
     summary()
     print(f"\n✅ 전체 완료 ({int(time.time()-t0)}초)")
 
