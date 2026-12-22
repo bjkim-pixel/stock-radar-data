@@ -1716,14 +1716,8 @@ th{background:var(--surface-2)}tbody tr[aria-selected=true] td{background:var(--
 .ux-it small{margin-left:auto;font-size:12px;color:var(--ink-3);white-space:nowrap}
 .ux-it:hover,.ux-it.on{background:var(--sel)}
 .ux-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px}
-/* 조건 접기(휴대폰) */
-.ux-sum{display:none}
-/* 긴 설명 접기(휴대폰) */
-@media(max-width:700px){
-  .ux-sum{display:flex;align-items:center;gap:8px;width:100%;max-width:calc(100vw - 48px);position:sticky;left:12px;box-sizing:border-box;margin:4px 0 8px;padding:8px 12px;min-height:40px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--ink);font-family:inherit;font-size:12px;text-align:left;cursor:pointer}
-  .ux-sum .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .ux-sum .a{flex:none;color:var(--ink-3)}
-  .ux-fold{display:none!important}
+/* 조건 줄: 휴대폰에서도 접지 않고 모두 보임(2026-12-22). 표가 넓은 화면에서도 조건이 화면 폭 안에서 줄바꿈되게 */
+@media(max-width:700px){section:not(#v-trade) .card>:is(.qf-group,.qf.seg,.dfrow),#liveFc,#trFc,#muFc,.tf-sel{max-width:calc(100vw - 48px)}
   .note.ux-clamp{max-width:calc(100vw - 48px);position:relative;max-height:3.3em;overflow:hidden;cursor:pointer}
   .note.ux-clamp::after{content:"… 더보기";position:absolute;right:0;bottom:0;padding:0 2px 0 28px;font-weight:650;color:var(--ink-2);background:linear-gradient(90deg,transparent,var(--surface) 24px)}
   .note.ux-clamp.ux-open{max-height:none}
@@ -2630,11 +2624,12 @@ th{background:color-mix(in srgb,var(--pt) 11%,var(--surface));color:var(--pt-ink
     <div class="mug"><div class="faint mul">종가가 이평선 위</div><div class="mub"><button class="fchip" data-ma="p20" aria-pressed="false"><span>종가 &gt; 20일선</span><b></b></button><button class="fchip" data-ma="p60" aria-pressed="false"><span>종가 &gt; 60일선</span><b></b></button><button class="fchip" data-ma="p120" aria-pressed="false"><span>종가 &gt; 120일선</span><b></b></button></div></div>
     </div>
     <div class="tf-sel" id="muSel"></div>
-    <details id="mufBox" style="margin-bottom:8px"><summary style="cursor:pointer;font-size:12px;font-weight:650">추가 조건 <span class="faint" style="font-weight:400;font-size:11px">시총·거래대금·수급·업종·매집 등 · 선택한 조건을 모두 만족하는 종목만 표시</span></summary><div style="margin-top:6px">
     <div class="qf seg" id="muKind" style="margin-bottom:6px"><span class="faint" style="font-size:11px;align-self:center;margin-right:4px;min-width:44px">구분</span><button class="fchip" data-v="" aria-pressed="true">전체</button><button class="fchip" data-v="st" aria-pressed="false">주식</button><button class="fchip" data-v="etf" aria-pressed="false">ETF</button></div>
     <div class="qf seg" id="muCap" style="margin-bottom:6px"><span class="faint" style="font-size:11px;align-self:center;margin-right:4px;min-width:44px">시총</span><button class="fchip" data-v="0" aria-pressed="true">전체</button><button class="fchip" data-v="10000" aria-pressed="false">1조 이상</button><button class="fchip" data-v="40000" aria-pressed="false">4조 이상</button><button class="fchip" data-v="100000" aria-pressed="false">10조 이상</button></div>
     <div class="qf seg" id="muAmt" style="margin-bottom:6px"><span class="faint" style="font-size:11px;align-self:center;margin-right:4px;min-width:44px">거래대금</span><button class="fchip" data-v="0" aria-pressed="true">전체</button><button class="fchip" data-v="1000" aria-pressed="false">1,000억↑</button><button class="fchip" data-v="500" aria-pressed="false">500억↑</button><button class="fchip" data-v="300" aria-pressed="false">300억↑</button><button class="fchip" data-v="100" aria-pressed="false">100억↑</button></div>
-    <div id="muFc"></div><div id="mufRows"></div></div></details>
+    <div id="muFc"></div>
+    <details id="mufBox" style="margin-bottom:8px"><summary style="cursor:pointer;font-size:12px;font-weight:650">추가 조건 <span class="faint" style="font-weight:400;font-size:11px">업종·국면·매집·배당·실적·공시 · 선택한 조건을 모두 만족하는 종목만 표시</span></summary><div style="margin-top:6px">
+    <div id="mufRows"></div></div></details>
     <div class="qf seg" id="muSort" style="margin-bottom:6px"><span class="faint" style="font-size:11px;align-self:center;margin-right:4px;min-width:44px">정렬</span><button class="fchip" data-v="rs20" aria-pressed="true">RS20</button><button class="fchip" data-v="rs5" aria-pressed="false">RS5</button><button class="fchip" data-v="near" aria-pressed="false">20일선 가까운 순</button><button class="fchip" data-v="chg" aria-pressed="false">등락률</button><button class="fchip" data-v="cap" aria-pressed="false">시총</button><button class="fchip" data-v="amt" aria-pressed="false">거래대금</button></div>
     <div class="muv">
     <div class="qf seg" id="muView" style="margin-bottom:6px"><span class="faint" style="font-size:11px;align-self:center;margin-right:4px;min-width:44px">보기</span><button class="fchip" data-v="table" aria-pressed="true">표</button><button class="fchip" data-v="card" aria-pressed="false">차트 카드</button></div>
@@ -20547,37 +20542,6 @@ function syncTab(){
   $a("button",tab).forEach(b=>{const c=b.dataset.k===k;if(c!==b.hasAttribute("aria-current"))c?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current");});
 }
 
-/* ── 조건 접기 ── */
-const folds=new Map();
-function summary(groups){
-  return groups.filter(g=>g.style.display!=="none").flatMap(g=>g.id==="liveFc"?$a(".qf.seg",g):[g]).map(g=>{const lb=g.querySelector(".qf-lb,:scope>span.faint")?.textContent.trim()||"";
-    let v=$a('.fchip[aria-pressed="true"],.fchip.on',g).map(b=>b.textContent.trim());
-    if(!v.length)v=$a("select",g).map(s=>s.options[s.selectedIndex]?.textContent.trim()).filter(Boolean);
-    if(!v.length)v=$a("input:checked",g).map(i=>i.closest("label")?.textContent.trim()).filter(Boolean);
-    v=v.filter(x=>x!=="전체");   /* '전체'(조건 없음)는 요약에서 뺌 */
-    return v.length?(v.length>2?`${lb} ${v.length}개`:(/\d|표|차트/.test(v[0])||!lb?"":lb+" ")+v.join("·")):"";}).filter(Boolean).join(" · ")||"전체";
-}
-function syncFolds(){
-  const by=new Map();
-  /* 조건 줄 = .qf-group, 또는 카드 안에 나란히 놓인 선택 줄(.dfrow · .qf.seg). 검색칸·실행 버튼이 있는 줄은 접지 않음 */
-  $a(".qf-group,.card>.dfrow,.card>.qf.seg,#liveFc").forEach(g=>{
-    if(g.closest("#v-trade")||g.querySelector('input[type=search],input[type=text],input:not([type]),.btn'))return;
-    if(g.id!=="liveFc"&&!g.classList.contains("qf-group")&&(/Tab$/.test(g.id)||(g.classList.contains("dfrow")&&!g.querySelector(".qf.seg"))))return;
-    const p=g.parentElement;if(!by.has(p))by.set(p,[]);by.get(p).push(g);});
-  by.forEach((groups,p)=>{
-    if(groups.length<(groups.every(g=>g.classList.contains("qf-group"))?2:3))return;
-    let f=folds.get(p);
-    if(!f||!f.btn.isConnected){
-      const btn=document.createElement("button");btn.type="button";btn.className="ux-sum";btn.setAttribute("aria-expanded","false");
-      f={btn,open:false};folds.set(p,f);btn.onclick=()=>{f.open=!f.open;syncFolds();};
-      p.insertBefore(btn,groups[0]);
-    }
-    const html=`<span class="t">조건: ${esc(summary(groups))}</span><span class="a">${f.open?"접기 ▲":"바꾸기 ▼"}</span>`;
-    if(f.html!==html){f.html=html;f.btn.innerHTML=html;f.btn.setAttribute("aria-expanded",String(f.open));}
-    groups.forEach(g=>{const hide=!f.open;if(g.classList.contains("ux-fold")!==hide)g.classList.toggle("ux-fold",hide);});
-  });
-}
-
 /* ── 긴 설명 접기 (주의·위험 문구와 매매 화면은 접지 않음) ── */
 const KEEP=/주의|경고|⚠|위험|손실|실전|실패|오류/;
 function syncNotes(){
@@ -20629,7 +20593,7 @@ function syncLoad(){
 }
 
 let queued=false;
-function pass(){queued=false;for(const f of [syncTab,syncFolds,syncNotes,syncSticky,syncLoad]){try{f();}catch(e){console.error("ux",e);}}}
+function pass(){queued=false;for(const f of [syncTab,syncNotes,syncSticky,syncLoad]){try{f();}catch(e){console.error("ux",e);}}}
 function later(){if(queued)return;queued=true;setTimeout(pass,300);}
 new MutationObserver(later).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["class","style","hidden","aria-pressed","aria-selected"]});
 document.addEventListener("change",later);document.addEventListener("focusin",later);document.addEventListener("focusout",later);
