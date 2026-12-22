@@ -459,6 +459,40 @@ table.ss-st td.nm{white-space:normal;min-width:260px}table.ss-st tr.sg td:first-
 .ss-cells b{font-size:12px;margin-right:4px}.ss-cells span{font-weight:700}.ss-cells span.g{color:var(--good)}.ss-cells span.b{color:var(--s4)}.ss-cells span.n{color:var(--ink-2)}.ss-cells small{display:block;color:var(--ink-3);font-size:10.5px}
 ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 @media (max-width:760px){.ss-gd{grid-template-columns:1fr}.ss-map{grid-template-columns:1fr 1fr}.ss-cells{grid-template-columns:repeat(3,minmax(0,1fr))}.ss-now{grid-template-columns:1fr 1fr}.ss-now .ss-main{grid-column:1/-1}.ss-dg,.ss-mc{grid-template-columns:1fr}.ss-ck div{flex-wrap:wrap}.ss-ck .v{flex-basis:100%;text-align:left}}
+/* 시장 사계 맨 위 '돈의 순환' */
+.lq{margin-bottom:22px}
+.lq-top{border:2px solid var(--ink);border-radius:12px;padding:14px 16px;background:var(--surface)}
+.lq-top .k{font-size:12px;color:var(--ink-3)}.lq-top h4{font-size:20px;line-height:1.35;margin:2px 0 6px;letter-spacing:-.02em;text-wrap:balance}
+.lq-top p{font-size:13px;line-height:1.65;margin:0;color:var(--ink-2);max-width:78ch}
+.lq-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.lq-3 b{display:block;font-size:12px;color:var(--ink-3);font-weight:600}.lq-3 strong{display:block;font-size:14px;line-height:1.5}.lq-3 span{font-size:12px;color:var(--ink-2);line-height:1.5}
+.lq-h{font-size:15px;font-weight:700;margin:20px 0 8px}.lq-h small{font-size:12px;font-weight:400;color:var(--ink-3);margin-left:6px}
+.lq-cy{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+.lq-cy>div{position:relative;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--surface);font-size:12px;line-height:1.55;color:var(--ink-2)}
+.lq-cy>div:not(:last-child)::after{content:"→";position:absolute;right:-18px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--ink-3)}
+.lq-cy .t{font-size:13px;font-weight:700;color:var(--ink)}.lq-cy .on{border:2px solid var(--ink);background:var(--sel,var(--surface-2))}
+.lq-cy em{font-style:normal;font-size:11px;font-weight:700;background:var(--ink);color:var(--surface);border-radius:4px;padding:1px 6px;margin-left:5px}
+.lq-back{font-size:12px;color:var(--ink-2);margin:8px 0 0;padding:6px 12px;border:1px dashed var(--axis);border-top:0;border-radius:0 0 10px 10px;text-align:center}
+.lq-st{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.lq-st>div{border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface);min-width:0}
+.lq-st .n{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:12px;font-weight:700}
+.lq-st .v{font-size:18px;font-weight:700;margin-top:4px;line-height:1.25}.lq-st .d{font-size:11.5px;line-height:1.5;color:var(--ink-2)}.lq-st svg{width:100%;height:34px;display:block;margin:6px 0 2px}
+.lq-g{font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px;white-space:nowrap;background:var(--surface-3);color:var(--ink-2)}
+.lq-g.t{background:color-mix(in srgb,var(--warn) 30%,var(--surface));color:var(--warn-ink)}.lq-g.e{background:color-mix(in srgb,var(--good) 16%,var(--surface));color:var(--good)}
+.lq-tb{width:100%;border-collapse:collapse}.lq-tb th,.lq-tb td{font-size:12px;padding:7px 8px;text-align:right;position:static;border-bottom:1px solid var(--grid);white-space:nowrap}
+.lq-tb th:first-child,.lq-tb td:first-child{text-align:left;white-space:normal}.lq-tb td small{color:var(--ink-3);font-size:11px;margin-left:4px}
+.lq-ck{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.lq-ck>div{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--surface)}
+.lq-ck h5{font-size:13px;margin:0 0 4px}.lq-ck .r{display:flex;gap:8px;align-items:baseline;font-size:12px;line-height:1.5;padding:4px 0;border-top:1px solid var(--grid)}
+.lq-ck .r b{flex:none;width:34px;font-size:11px;color:var(--ink-3)}.lq-ck .r.on b{color:var(--good)}.lq-ck .bad .r.on b{color:var(--warn-ink)}.lq-ck .r span{flex:1}.lq-ck .r i{font-style:normal;color:var(--ink-3);text-align:right}
+.lq-n{font-size:12px;line-height:1.6;color:var(--ink-3);margin:8px 0 0;max-width:90ch}
+.lq-f>div{display:grid;grid-template-columns:80px 190px 84px minmax(0,1fr) 150px;gap:10px;align-items:center;padding:8px 12px;font-size:12px;line-height:1.5;border-bottom:1px solid var(--grid)}.lq-f>div:last-child{border-bottom:0}
+.lq-f b{font-size:13px}.lq-f .q,.lq-f .m{color:var(--ink-3)}.lq-f .lq-g{justify-self:start}.lq-f .m::before{content:"민감: "}
+.lq-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.lq-2>div{background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.6;color:var(--ink-2)}.lq-2 b{display:block;color:var(--ink);font-size:12.5px}
+@media(max-width:900px){.lq-st{grid-template-columns:repeat(3,minmax(0,1fr))}.lq-cy{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.lq-cy>div::after{display:none}}
+@media(max-width:700px){.lq-3,.lq-ck{grid-template-columns:minmax(0,1fr)}.lq-3{gap:10px}.lq-cy{grid-template-columns:minmax(0,1fr);gap:6px}
+ .lq-st{grid-template-columns:minmax(0,1fr);gap:6px}.lq-st>div{display:grid;grid-template-columns:minmax(0,1fr) 92px;column-gap:10px}.lq-st .n,.lq-st .d{grid-column:1/-1}.lq-st .v{font-size:16px;margin:2px 0}.lq-st svg{grid-column:2;grid-row:2;margin:0;height:28px}
+ .lq-tb th,.lq-tb td{padding:7px 4px;font-size:11.5px}.lq-tb td small{display:block;margin:0}}
+@media(max-width:700px){#gmTabSel{flex-wrap:wrap;max-width:calc(100vw - 48px)}.lq-2{grid-template-columns:minmax(0,1fr)}.lq-f>div{grid-template-columns:auto minmax(0,1fr) auto;gap:2px 8px}.lq-f .w,.lq-f .m{grid-column:1/-1}}
 .fchip{position:relative;display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:3px 11px;
   border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink-2);
   cursor:pointer;font-family:inherit}
@@ -6344,6 +6378,7 @@ const GHA_WF={   /* 파일명: [이름, 언제 도는지, 무엇을 채우는지
   etf_investor_collect:["ETF 투자자 수급·NAV","수동 (30일 백필)","ETF 수급"],
   kiwoom_accounts:["키움 보유계좌수","수동·엑셀 푸시","매집 종목"],
   market_events:["시장 이벤트","평일 08:30·10:00·20:50","실적·IR·만기일"],
+  liquidity:["돈의 순환(금리·유동성)","화~토 08:20","시장 사계 맨 위"],
   market_regime:["시장 상태 점수","장전 보완·수동","시황 단계"],
   market_warn:["시장경보·VI","평일 마감 후","단기과열·VI"],
   vkospi_daily:["VKOSPI","평일 09:10","변동성 지수"],
@@ -6356,7 +6391,7 @@ const GHA_V={   /* 화면 id → 갱신 워크플로(순서 = 먼저 확인할 �
   proc:["run_pipeline","daily_collect","post_compute","global_collect"],
   ai:["post_compute","daily_collect","global_collect"],
   fav:["daily_collect","intraday_update","post_compute"],
-  gm:["global_collect","market_regime","vkospi_daily"],
+  gm:["global_collect","liquidity","market_regime","vkospi_daily"],
   sector:["daily_collect","post_compute"],
   live:["intraday_update","daily_collect"],
   lall:["daily_collect","post_compute","intraday_update"],
@@ -9644,6 +9679,42 @@ function ssTheory(cur){
   <p class="note">우라가미 구니오 『주식시장 흐름 읽는 법』(1990)과 앙드레 코스톨라니의 달걀을 사이트 자료로 옮긴 참고 지표입니다. 매매 권유가 아니며, 국면 이름은 지나고 나서 바뀔 수 있습니다. 2020년부터 외부 사계 표와 같은 달은 84개월 중 59개월(70%)이었습니다.</p>
   </div></details>`;
 }
+/* ── 시장 사계 맨 위 '돈의 순환' (2026-12-22 bj 승인) ──
+   440_liquidity.py가 매일 08:20 KST에 저장한 liq_state 최신 1행을 그대로 그림. 판정·문구는 모두 파이썬에서 만들고 여기서는 그리기만 함. */
+const LQ_CY=[["① 금리 인하 · 돈 풀림","빌리는 값이 싸지고 신용이 넓어집니다. 이익은 아직 나쁜데 주가가 먼저 오릅니다.","사계의 금융장세"],["② 신용 확대 · 이익 증가","대출과 투자가 늘고 이익이 따라옵니다. 상승이 가장 오래갑니다.","사계의 실적장세"],["③ 물가 상승 · 금리 인상","중앙은행이 돈값을 올립니다. 먼 미래 이익에 기댄 자산부터 값이 깎입니다.","사계의 역금융장세"],["④ 돈줄 마름 · 신용 위축","빚을 줄이려고 자산을 팔고, 값이 내려 담보가 줄고, 다시 팝니다.","사계의 역실적장세"]];
+function lqSpark(a){if(!a||a.length<3)return "";const lo=Math.min(...a),hi=Math.max(...a),n=a.length,X=i=>2+i/(n-1)*116,Y=v=>31-(v-lo)/((hi-lo)||1)*28;
+  return `<svg viewBox="0 0 120 34" preserveAspectRatio="none" aria-hidden="true"><path d="${a.map((v,i)=>(i?"L":"M")+X(i).toFixed(1)+","+Y(v).toFixed(1)).join("")}" fill="none" stroke="var(--ink-2)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;}
+function lqCard(D){
+  if(!D)return "";
+  const E=escH,p=(x,d=1)=>x==null?"–":(x>0?"+":x<0?"−":"")+Math.abs(x).toFixed(d),g=(t,k)=>`<span class="lq-g ${k==="t"||k==="e"?k:""}">${E(t)}</span>`,tag=l=>l?g(l,l==="유리"?"e":l==="불리"?"t":""):"";
+  const ck=L=>L.map(([t,on,x])=>`<div class="r ${on?"on":""}"><b>${on?"켜짐":"꺼짐"}</b><span>${E(t)}</span><i>${E(x)}</i></div>`).join("");
+  const cell=z=>`<td><span class="${sgn(z.med)}">${p(z.med)}%</span> <small>${z.up==null?"–":z.up}% 오름</small></td><td>${tag(z.l)}</td>`;
+  const old=(Date.now()-new Date(D.asof+"T00:00:00Z"))/864e5>7?` <span class="warn">자료가 일주일 넘게 갱신되지 않았습니다</span>`:"",on=L=>L.filter(x=>x[1]).length,same=D.state==="인하·좁아짐";
+  return `<div class="lq">
+  <div class="lq-top"><div class="k">돈의 순환 · 지금 위치 (미국 금리 자료 ${E(D.asof)} 기준)${old}</div><h4>${E(D.head)}${D.tail?`. ${E(D.tail)}`:""}</h4><p>${E(D.lead)}</p>
+   <div class="lq-3">${D.box.map(b=>`<div><b>${E(b[0])}</b><strong>${E(b[1])}</strong><span>${E(b[2])}</span></div>`).join("")}</div></div>
+  <div class="lq-h">금리가 만드는 순환<small>모든 자산은 미래에 받을 돈이고, 금리는 그 값을 깎는 비율입니다</small></div>
+  <div class="lq-cy">${LQ_CY.map((c,i)=>`<div class="${i===D.stage-1?"on":""}"><div class="t">${c[0]}${i===D.stage-1?`<em>지금${D.late?", "+E(D.late):""}</em>`:""}</div>${c[1]}<div class="faint" style="margin-top:3px">${c[2]}</div></div>`).join("")}</div>
+  <div class="lq-back">돈줄이 마르고 경기가 식으면 중앙은행이 다시 금리를 내리고, ①로 돌아갑니다</div>
+  <div class="lq-h">다섯 가지 힘<small>같은 힘을 시장마다 다른 민감도로 값에 반영합니다</small></div>
+  <div class="tw lq-f">${D.five.map(x=>`<div><b>${E(x[0])}</b><span class="q">${E(x[1])}</span>${g(x[2],x[3])}<span class="w">${E(x[4])}</span><span class="m">${E(x[5])}</span></div>`).join("")}</div>
+  <div class="lq-2">${D.side.map(x=>`<div><b>${E(x[0])}</b>${E(x[1])}</div>`).join("")}</div>
+  <div class="lq-h">어디까지 번졌나<small>중앙은행에서 자산 가격까지 6단계, 선은 최근 1년</small></div>
+  <div class="lq-st">${D.steps.map(x=>`<div><div class="n">${E(x[0])}${g(x[1],x[2])}</div><div class="v">${E(x[3])}</div>${lqSpark(x[4])}<div class="d">${E(x[5])}</div></div>`).join("")}</div>
+  <div class="lq-h">자산별 과거 성적<small>26주 뒤 수익률 중간값과 오른 비율</small></div>
+  <div class="tw" style="overflow-x:auto"><table class="lq-tb"><thead><tr><th>자산</th><th>평소</th><th>지금 구도<br>${E(D.now)}</th><th></th>${same?"":"<th>전환 뒤<br>인하 + 신용 좁아짐</th><th></th>"}</tr></thead><tbody>${D.assets.map(a=>`<tr><td>${E(a.n)}</td><td>${p(a.all)}%</td>${cell(a.now)}${same?"":cell(a.nx)}</tr>`).join("")}</tbody></table></div>
+  <p class="lq-n">${E(D.span)} 주간 자료입니다. '유리·불리'는 평소보다 0.5%p 넘게 차이 나고 2005년 이전과 이후 모두 같은 방향일 때만 붙입니다. 같은 구도는 그동안 ${D.ep}번이라 참고 수준이고, 우연으로 보기 어려운 것은 전환 뒤 코스피 상승과 달러 하락입니다. 해외 자산은 달러 기준이라 환율은 뺐습니다.</p>
+  <div class="lq-h">구도가 바뀌는 조건<small>예측 대신 이 신호가 켜지는지 봅니다</small></div>
+  <div class="lq-ck"><div><h5>풀리는 신호 ${on(D.up)}/${D.up.length}</h5>${ck(D.up)}</div><div class="bad"><h5>위기로 번지는 신호 ${on(D.bad)}/${D.bad.length}</h5>${ck(D.bad)}<p class="lq-n" style="margin-top:10px"><b>돈이 늘 때는 이유를 봅니다.</b> 신용이 좁아지면서 늘면 건강한 증가, 신용이 벌어지는데 늘면 중앙은행이 급한 불을 끄는 것입니다. ${E(D.why)}</p></div></div>
+  <p class="lq-n">Asymmetric Edge Research의 유동성 틀을 공개 자료로 옮긴 참고 지표입니다. 매수·매도 시점을 알려주지 않으며 자동매매와 연결되어 있지 않습니다.</p>
+  </div>`;
+}
+async function lqLoad(){
+  if(S.gm.lq!==undefined)return S.gm.lq;
+  const r=await q("liq_state","select=d,payload&payload=not.is.null&order=d.desc&limit=1").catch(()=>null);
+  if(r)S.gm.lq=r[0]?r[0].payload:null;   // 실패(null)는 기억하지 않아 다음에 다시 시도
+  return r&&r[0]?r[0].payload:null;
+}
 async function ssShLoad(){   /* 2026-12-18 가상 추적(season_shadow) — 1년 52줄, 주인만 읽음 */
   if(S.gm.ssh!==undefined)return S.gm.ssh;
   const r=await q("season_shadow","select=week,phase_week,phase,mode,etf_ret,cost,ret,eq,hold_eq,last_date,partial,next_mode&order=week.asc").catch(()=>null);
@@ -9669,10 +9740,11 @@ async function loadBuffett(){
 async function loadSeasons(){
   const host=$("#gmBody");
   if(!S.gm.ss)host.innerHTML='<div class="note">불러오는 중…</div>';
-  const [rows,ssh]=await Promise.all([ssLoad(),ssShLoad()]);
+  const [rows,ssh,lq]=await Promise.all([ssLoad(),ssShLoad(),lqLoad()]);
   if(S.gm.tab!=="SS")return;
   if(!rows){host.innerHTML='<div class="note">사계 판정 자료가 없습니다. 로그인했는지 확인해 주세요(주인만 볼 수 있는 자료).</div>';return;}
-  host.innerHTML=renderSeasons(rows,ssh);
+  let lqH="";try{lqH=lqCard(lq);}catch(e){console.error("돈의 순환",e);}   // 이 카드가 잘못돼도 아래 사계는 그대로 보임
+  host.innerHTML=lqH+(lqH?'<div class="lq-h">시장 사계</div>':"")+renderSeasons(rows,ssh);
   const hs=$("#ssHist"),inf=$("#ssHinfo");
   if(hs&&inf)hs.addEventListener("click",e=>{const b=e.target.closest("rect.bd");if(b)inf.innerHTML=b.dataset.t;});
   host.onclick=e=>{const a=e.target.closest("a.lk[data-code]");if(a&&typeof go==="function")go("detail",a.dataset.code);};
