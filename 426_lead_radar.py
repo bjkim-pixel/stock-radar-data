@@ -11,7 +11,7 @@
 import os, sys, json, math, datetime
 import numpy as np, pandas as pd
 
-MAP = {"보안": ["BUG"], "반도체": ["SOXX"], "방산": ["SHLD"], "전력/에너지": ["NUKZ", "VOLT"], "2차전지": ["LIT"], "IT/플랫폼": ["IGV"],
+MAP = {"보안": ["BUG"], "반도체": ["SOXX"], "방산": ["SHLD"], "우주항공": ["SHLD"], "전력/에너지": ["NUKZ", "VOLT"], "2차전지": ["LIT"], "IT/플랫폼": ["IGV"],
        "금융": ["XLF"], "증권": ["XLF"], "화학/소재": ["XLB"], "통신": ["XLC"], "소비재": ["XLY"], "엔터·미디어": ["XLC"], "화장품": ["XLP"],
        "조선/해운": ["BOAT"], "바이오": ["XLV", "ARKG"], "로봇": ["HUMN"], "기계": ["XLI"], "부동산": ["XLRE"]}
 THEMES = {"BUG": "사이버보안", "SOXX": "반도체", "SHLD": "방산 테크", "NUKZ": "원자력", "VOLT": "전력화", "LIT": "리튬·배터리", "IGV": "소프트웨어",

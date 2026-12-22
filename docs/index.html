@@ -240,7 +240,7 @@ body.nav-open .navopen{display:none}
   background:linear-gradient(90deg,var(--down) 0 25%,var(--border) 25% 75%,var(--up) 75% 100%);opacity:.9}
 .boxbar i{position:absolute;top:-4px;width:3px;height:14px;border-radius:4px;background:var(--ink);transform:translateX(-50%)}
 /* 자금 이동 타임라인 (수급동향 최상단) */
-.tl-tabs{display:flex;gap:6px;margin:2px 0 8px}
+.tl-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
 .tl-tabs button{flex:1;padding:7px 4px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-3);font-size:12px;cursor:pointer}
 .tl-tabs button.on{background:var(--ink);color:var(--surface);border-color:var(--ink);font-weight:650}
 /* 2026-12-12: 차트 기간 버튼은 종목상세 가격·공시 차트와 같은 칩 모양 */
@@ -348,6 +348,12 @@ thead tr.h2 th{height:21px;top:calc(var(--stick-top,0px) + 21px);font-weight:650
 th.gh{text-align:center;border-bottom:1px solid var(--grid);border-left:1px solid var(--border)}
 #scrWrap th,#scrWrap td,.scrlike th,.scrlike td{white-space:nowrap;padding-left:6px;padding-right:6px}
 .card:has(#scrWrap),.card:has(.scrlike){width:max-content;min-width:100%}
+/* 2026-12-23: 펼침(html.wide)이 꺼져 있으면 카드는 화면 폭에 두고 표만 좌우로 민다 — 카드가 표 폭만큼 늘어 화면이 옆으로 밀리거나 잘리던 문제 */
+html:not(.wide) .card:has(#scrWrap),html:not(.wide) .card:has(.scrlike){width:auto;min-width:0}
+.tw.xs{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;--stick-top:0px}
+@media(max-width:700px){#ltTw{overflow-x:auto;-webkit-overflow-scrolling:touch;--stick-top:0px}
+  /* 숨은 설명 말풍선이 화면 폭을 넓히지 않게 누를 때만 배치 */
+  .fchip .pop,.field label .pop{display:none}.fchip:hover .pop,.field label:hover .pop{display:block}}
 /* 2026-12-22: 무게수·종가베팅 종합은 카드를 화면 폭에 두고 표만 좌우 스크롤(열이 늘어 오른쪽이 잘리던 문제) */
 html:not(.wide) #tdWgCard{width:auto;min-width:0}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -6872,6 +6878,8 @@ var WIDE=false;function wideSet(on){document.documentElement.classList.toggle("w
 function setPageW(){
   const r=document.documentElement,st=r.style;
   st.setProperty("--pw","0px");st.setProperty("--cw","0px");
+  // 2026-12-23: 휴대폰에서 칸보다 넓은 표만 상자 안 좌우 스크롤(xs). 화면에 다 들어가는 표는 그대로 둬 머리글 고정이 유지됨
+  if(window.innerWidth<=700)for(const tw of document.querySelectorAll(".tw")){if(!tw.clientWidth||tw.closest("#favThemeCard"))continue;const t=tw.querySelector(":scope>table");if(t)tw.classList.toggle("xs",t.offsetWidth>tw.clientWidth+1);}
   const sw=Math.max(r.scrollWidth,document.body.scrollWidth);   // 내용이 실제로 차지하는 폭(화면 폭 포함)
   const w=Math.max(sw,window.innerWidth);
   st.setProperty("--pw",w+"px");
@@ -14833,6 +14841,7 @@ function tdFit(){
   if(S.curTab!=="today")return;
   const els=[...$$("#v-today > .card")];   // KOSPI 영역(#tdKWrap)은 차트가 과하게 늘어나지 않도록 제외
   els.forEach(e=>e.style.minWidth="");
+  if(!document.documentElement.classList.contains("wide"))return;   // 2026-12-23: 펼침 모드가 아니면 카드 폭을 늘리지 않음
   const mw=Math.max(...els.map(e=>Math.max(e.getBoundingClientRect().width,e.scrollWidth)));
   if(mw>0)els.forEach(e=>e.style.minWidth=Math.ceil(mw)+"px");
 }
@@ -17314,7 +17323,7 @@ function auPWHtml(){
     ${R.length?`<div class="tw"><table class="eh-t" style="font-size:11px"><thead><tr><th class="l">종목</th><th>기준봉</th><th>기준가</th><th>현재가</th><th title="기준봉 이후 가장 낮았던 종가가 기준가 대비 몇 %">최저 종가</th><th>경과</th><th>스마트머니 1개월</th><th>3개월</th><th>상태</th></tr></thead><tbody>${body}</tbody></table></div>`:'<div class="faint">관찰 중인 종목이 없어요.</div>'}</div>`;
 }
 /* ── 주도주 컵앤핸들(전략 H, 2026-12-05) 관찰: 큰 기준봉 → 가짜하락 → 기준봉 종가 회복 단계 + 미국 강세 테마 ↔ 한국 업종 ── */
-const CH_US={"보안":["BUG"],"반도체":["SMH","SOXX"],"방산":["SHLD"],"전력/에너지":["NUKZ","XLU"],"2차전지":["LIT"],"IT/플랫폼":["IGV","XLK"],"금융":["XLF"],"증권":["XLF"],"기계":["HUMN"],"화학/소재":["XLB"],"통신":["XLC"],"소비재":["XLY"],"엔터·미디어":["XLC"],"화장품":["XLP"],"조선/해운":["BOAT"]};
+const CH_US={"보안":["BUG"],"반도체":["SMH","SOXX"],"방산":["SHLD"],"우주항공":["SHLD"],"전력/에너지":["NUKZ","XLU"],"2차전지":["LIT"],"IT/플랫폼":["IGV","XLK"],"금융":["XLF"],"증권":["XLF"],"기계":["HUMN"],"화학/소재":["XLB"],"통신":["XLC"],"소비재":["XLY"],"엔터·미디어":["XLC"],"화장품":["XLP"],"조선/해운":["BOAT"]};
 async function auCHUs(){   // 미국 테마 ETF 1개월(21거래일) 수익률 − SPY — us_daily 에서 직접(가벼운 조회)
   const codes=[...new Set(Object.values(CH_US).flat().concat("SPY"))],from=new Date(Date.now()-50*864e5).toISOString().slice(0,10);
   const rows=await q("us_daily",`select=code,trade_date,close&code=in.(${codes.join(",")})&trade_date=gte.${from}&order=trade_date.asc&limit=3000`);
