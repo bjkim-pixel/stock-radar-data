@@ -56,8 +56,8 @@ const SCHEMA = {
     F('altFlowOn', '대체 후보(수급 보충)', '통과 종목이 없을 때 외국인+기관 합계로 보충', 'bool', true),
     F('altFlowMinEok', '대체 후보(수급 보충)', '외국인+기관 순매수 합계 하한', 'num', 1, { min: 0.1, max: 50, step: 0.1, unit: '억원' }),
     F('altAutoBuy', '대체 후보(수급 보충)', '승인이 없어도 다음 검토에도 후보면 자동 매수', 'bool', true),
-    F('kwOn', '매수 조건', '개인 계좌수(8월 기준) 확인', 'bool', true),
-    F('kwMax', '매수 조건', '개인 계좌수 비율 상한(8월=100%, 넘으면 승인 후에만 매수)', 'num', 100, { min: 50, max: 300, step: 5, unit: '%' }),
+    F('kwOn', '매수 조건', '개인 계좌수(10월 기준) 확인', 'bool', true),
+    F('kwMax', '매수 조건', '개인 계좌수 비율 상한(10월=100%, 넘으면 승인 후에만 매수)', 'num', 100, { min: 50, max: 300, step: 5, unit: '%' }),
     F('cttrMin', '매수 조건', '체결강도 하한', 'num', 100, { min: 80, max: 200, step: 1, unit: '%' }),
     F('openRiseMax', '매수 조건', '시가 대비 상승률 상한(30 = 상한가와 같아 사실상 제한 없음)', 'num', 8, { min: 2, max: 30, step: 0.5, unit: '%' }),
     F('poolTop', '후보 수', '점수 상위 후보 수', 'num', 10, { min: 1, max: 20, step: 1, unit: '개' }),
@@ -384,7 +384,7 @@ const OVERHEAD_PRESET = { selector: 'overhead', capMinEok: 0, capMaxEok: 0, amtM
   selectAt: '09:20', noticeAfter: 0, approveWindow: 5, roundMin: 10, roundEnd: '14:30', cttrMin: 110, poolTop: 5, notifyTop: 5, sectorMax: 2, maxBuys: 3, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
   buyType: 'market', stopPct: 5, rr: 5, minRr: 0, tpStyle: 'fixed', tp1Pct: 15, tp2Pct: 30, tp1Share: 50, runnerPct: 30, ratchet: true, trail: 2, flatOn: false, execMode: 'paper',
   ohUpPct: 50, ohMaxEok: 50, ohLiqMinEok: 10, ohAmtX: 3, ohVolX: 1.5, ohMinRise: 3, ohHoldDays: 0 };
-BUILTIN.push({ id: 'overhead-default', name: '매물대 공백 돌파', kind: 'intraday', builtin: true, preset: OVERHEAD_PRESET, desc: '위쪽 개인 매물대(전일 종가~+50%)가 50억 이하로 가볍고(업종이 지주사·금융인 종목 제외, 개인 계좌수 8월 대비 100% 이하만) 20일 평균 거래대금 10억↑인 종목(금융·지주·우선주 제외)이, 장중 거래대금이 평균의 3배↑ · 등락률이 평소 변동폭의 1.5배(최소 3%)↑ · 전일 고가 돌파 · 체결강도 110↑이면 09:20부터 10분마다 포착해 가상 매수(종목당 100만원·하루 3종목) · 매수가 −5% 손절, +15%·+30% 2분할 익절(첫 익절 뒤 손절은 본전으로), 시간 청산 없음. 289 백테스트는 표본·기간이 짧아 가상으로 검증' });
+BUILTIN.push({ id: 'overhead-default', name: '매물대 공백 돌파', kind: 'intraday', builtin: true, preset: OVERHEAD_PRESET, desc: '위쪽 개인 매물대(전일 종가~+50%)가 50억 이하로 가볍고(업종이 지주사·금융인 종목 제외, 개인 계좌수 10월 대비 100% 이하만) 20일 평균 거래대금 10억↑인 종목(금융·지주·우선주 제외)이, 장중 거래대금이 평균의 3배↑ · 등락률이 평소 변동폭의 1.5배(최소 3%)↑ · 전일 고가 돌파 · 체결강도 110↑이면 09:20부터 10분마다 포착해 가상 매수(종목당 100만원·하루 3종목) · 매수가 −5% 손절, +15%·+30% 2분할 익절(첫 익절 뒤 손절은 본전으로), 시간 청산 없음. 289 백테스트는 표본·기간이 짧아 가상으로 검증' });
 /* 2026-12-21 전략 F 를 오늘의 종목 "52주 신고가" 표 추종으로 변경(사용자 지정). 예전 장중 돌파·임박 규칙(newhigh.js, 331 백테스트)은 코드만 남김.
    오늘의 종목 추종 공통: 15:10 정규장 시장가 + 19:40 NXT(지정가) · 표 외 조건 없음 · 기본 매도계획(새 방식 +1R·중간·목표 25/25/50 + 러너, 단계마다 손절 올림) · 손절 −5% */
 const TF_BASE = { selector: 'tf', capMinEok: 0, capMaxEok: 0, amtMinEok: 0, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, altAutoBuy: false, kwOn: false,

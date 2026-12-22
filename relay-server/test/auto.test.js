@@ -352,7 +352,7 @@ test('대체 후보: 승인이 없어도 다음 검토에도 후보면 자동 �
 });
 
 
-/* ── 개인 계좌수(8월 기준): 100% 미만은 정상 후보, 이상이면 승인해야 매수하는 후보 + 배점 ── */
+/* ── 개인 계좌수(10월 기준): 100% 미만은 정상 후보, 이상이면 승인해야 매수하는 후보 + 배점 ── */
 test('점수: 개인 물량 배점 — 70% 이하 만점, 100% 이상 0점, 자료 없으면 절반', () => {
   const c = { ...row('A'), rs20: 100 }, m = { fAmt: 0, oAmt: 0, pAmt: 0, cttr: 100 };
   const kwOf = k8 => A.scoreOne(k8 === undefined ? c : { ...c, kw8: k8 }, m, 0).parts.kw;
@@ -360,21 +360,29 @@ test('점수: 개인 물량 배점 — 70% 이하 만점, 100% 이상 0점, 자�
   assert.equal(kwOf(0.85), 5); assert.equal(kwOf(undefined), 5);
   assert.equal(A.scoreOne(c, m, 0, { ...require('../auto-strategy').defaults('intraday'), weights: { flow: 40, cttr: 15, rise: 15, amt: 15, trend: 15 } }).parts.kw, 0);   // 예전 배점은 영향 없음
 });
-const SN = (a8, now) => ({ '2025-08-01': a8, '2025-09-01': a8 * 0.9, '2025-11-14': now });
-test('개인 계좌수: 8월 대비 100% 미만은 정상 후보, 이상은 ⚠ 승인 필요 후보(탈락 아님)', async () => {
+const SN = (a8, now) => ({ '2025-10-13': a8, '2025-08-01': a8 * 0.5, '2025-11-14': now });
+test('개인 계좌수: 10월 대비 100% 미만은 정상 후보, 이상은 ⚠ 승인 필요 후보(탈락 아님)', async () => {
   const h = harness({ kw: { A: SN(1000, 700), D: SN(1000, 2500) } });
   await h.A.tick();
   const P = h.db.auto_runs['2026-11-16'].payload, a = P.picks.find(p => p.code === 'A'), d = P.picks.find(p => p.code === 'D');
   assert.equal(P.picks.length, 2);
-  assert.equal(a.kw8, 0.7); assert.ok(!a.kwHigh); assert.equal(d.kw8, 2.5); assert.equal(d.kwHigh, true);
-  assert.match(d.reasons.join(' '), /개인 계좌 250% \(8월 대비\)/); assert.ok(!/승인해야 매수/.test(d.reasons.join(' ')), '가상매매는 자동 승인이라 문구 없음');
+  assert.equal(a.kwM, 10); assert.equal(a.kw8, 0.7); assert.ok(!a.kwHigh); assert.equal(d.kw8, 2.5); assert.equal(d.kwHigh, true);
+  assert.match(d.reasons.join(' '), /개인 계좌 250% \(10월 대비\)/); assert.ok(!/승인해야 매수/.test(d.reasons.join(' ')), '가상매매는 자동 승인이라 문구 없음');
   assert.equal(a.parts.kw, 10); assert.equal(d.parts.kw, 0);
 });
-test('개인 계좌수: 켜기를 끄면 조건·배점 모두 무시, 8월 자료가 없으면 정상 후보', async () => {
+test('개인 계좌수: 기준일(10/27) 기록이 있으면 10월 첫 기록이 아니라 그 날짜와 비교 · 웹과 같은 기준일', async () => {
+  const h = harness({ kw: { A: { '2026-08-14': 500, '2026-10-13': 2000, '2026-10-27': 1000, '2026-11-14': 800 }, D: { '2026-08-14': 5000, '2026-10-13': 500, '2026-10-27': 1000, '2026-11-14': 1100 } } });
+  await h.A.tick();
+  const P = h.db.auto_runs['2026-11-16'].payload, a = P.picks.find(p => p.code === 'A'), d = P.picks.find(p => p.code === 'D');
+  assert.equal(a.kw8, 0.8); assert.ok(!a.kwHigh); assert.equal(d.kw8, 1.1); assert.equal(d.kwHigh, true);
+  const rd = f => require('fs').readFileSync(require('path').join(__dirname, f), 'utf8');
+  assert.equal(/const KW_BASE = \{ m: 10, d: '([\d-]+)'/.exec(rd('../auto.js'))[1], /const KW_BASE=\{[^}]*10:"([\d-]+)"/.exec(rd('../../web/index.html'))[1]);
+});
+test('개인 계좌수: 켜기를 끄면 조건·배점 모두 무시, 10월 자료가 없으면 정상 후보', async () => {
   const h = harness({ params: { kwOn: false }, kw: { D: SN(1000, 2500) } });
   await h.A.tick();
   assert.ok(h.db.auto_runs['2026-11-16'].payload.picks.every(p => !p.kwHigh && p.kw8 === undefined));
-  const h2 = harness({ kw: { A: { '2025-09-01': 1000, '2025-11-14': 3000 } } });   // 8월 기록 없음
+  const h2 = harness({ kw: { A: { '2025-09-01': 1000, '2025-11-14': 3000 } } });   // 10월 기록 없음
   await h2.A.tick();
   assert.ok(h2.db.auto_runs['2026-11-16'].payload.picks.every(p => !p.kwHigh));
 });
@@ -387,7 +395,7 @@ test('개인 계좌수: 상한을 150%로 올리면 250%만 승인 필요', asyn
 test('개인 계좌수: 가상매매는 상한 이상 후보도 알림 직후 즉시 자동 승인(알림엔 안내만)', async () => {
   const h = harness({ params: { approval: 'auto' }, kw: { A: SN(1000, 700), D: SN(1000, 2500) } });
   await h.A.tick(); h.setMin(10 * 60 + 15); await h.A.tick();
-  assert.match(h.sent[0], /개인 계좌수가 8월 기준 100% 이상인 종목\(종목D 250%\)/);
+  assert.match(h.sent[0], /개인 계좌수가 10월 기준 100% 이상인 종목\(종목D 250%\)/);
   await h.A.tick(); await h.A.tick();
   const P = h.db.auto_runs['2026-11-16'].payload;
   assert.deepEqual((P.approved || []).slice().sort(), ['A', 'D']);

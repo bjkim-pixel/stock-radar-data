@@ -119,6 +119,8 @@ function evalFlow(c, flow, power, cttr, P = DEFP) {
 }
 
 /* 점수(100) */
+/* 개인 계좌수 비교 기준일 — 웹 KW_BASE[10]과 같은 날짜(2026-12-22 8월 → 10월 변경, bj 요청). 필드 이름 kw8 은 지난 기록과 이어지도록 그대로 두고, 후보에 kwM(기준월)을 함께 저장. kwM 없는 지난 기록 = 8월 기준 */
+const KW_BASE = { m: 10, d: '2026-10-27' };
 function scoreOne(c, m, amtRankPct, P = DEFP) {
   const W = P.weights, use = (mode, v) => (mode === 'ignore' ? 0 : mode === 'req' ? (v || 0) : Math.max(0, v || 0));   // 필수는 통과했으니 양수, 가점은 순매수일 때만 더함
   const sum = use(P.flowForeign, m.fAmt) + use(P.flowInst, m.oAmt) + use(P.flowProgram, m.pAmt);
@@ -137,7 +139,7 @@ function scoreOne(c, m, amtRankPct, P = DEFP) {
   const rsPart = c.rs20 != null ? 10 * clamp(c.rs20 / 100, 0, 1) : 5;
   const near = m.w52 > 0 ? clamp((c.price / m.w52 - 0.85) / 0.15, 0, 1) * 5 : 2.5;   // 52주 고가 85%→0점, 100%→5점
   const sTrend = (rsPart + near) * W.trend / 15;
-  const sKw = (W.kw || 0) * (c.kw8 == null ? 0.5 : clamp((1 - c.kw8) / 0.3, 0, 1));   // 개인 계좌수가 8월보다 줄수록 높음: 70% 이하 만점, 100% 이상 0점, 자료 없으면 절반
+  const sKw = (W.kw || 0) * (c.kw8 == null ? 0.5 : clamp((1 - c.kw8) / 0.3, 0, 1));   // 개인 계좌수가 기준월(10월)보다 줄수록 높음: 70% 이하 만점, 100% 이상 0점, 자료 없으면 절반
   const parts = { flow: sFlow, cttr: sCs, rise: sRise, amt: sAmt, trend: sTrend, kw: sKw };
   const total = Object.values(parts).reduce((a, b) => a + b, 0);
   return { total: Math.round(total * 10) / 10, parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, Math.round(v * 10) / 10])), ratio };
@@ -214,7 +216,7 @@ function reasonsFor(c, P = DEFP) {
   const r = [allReq ? `수급 외·기·프 동시` : pos.length ? `순매수 ${pos.join('·')}` : '수급 조건 없음'];
   if (c.smx) r.push(`매집 ${c.smx === 'CONT' ? '지속' : '고점 후 정체'}(${(ST.ENUM.smxWin[P.smxWin] || ST.ENUM.smxWin['126'])})`);
   if (c.m.cttr >= 120) r.push(`체결강도 강함`);
-  if (c.kw8 != null) r.push(c.kwHigh ? `⚠ 개인 계좌 ${Math.round(c.kw8 * 100)}% (8월 대비)${ST.sideOfParams(P) === 'paper' ? '' : ' — 승인해야 매수'}` : `개인 계좌 ${Math.round(c.kw8 * 100)}% (8월 대비)`);
+  if (c.kw8 != null) r.push(c.kwHigh ? `⚠ 개인 계좌 ${Math.round(c.kw8 * 100)}% (${KW_BASE.m}월 대비)${ST.sideOfParams(P) === 'paper' ? '' : ' — 승인해야 매수'}` : `개인 계좌 ${Math.round(c.kw8 * 100)}% (${KW_BASE.m}월 대비)`);
   return r;
 }
 
@@ -344,7 +346,7 @@ function createAuto(deps) {
     }
     return map;
   }
-  /* 키움증권 회원 보유 계좌수(개인 물량): 최근 ÷ 8월 첫 기록. 웹 '매집 8월 %'와 같은 계산 — 30분 캐시, 못 읽으면 빈 값(조건 없이 진행) */
+  /* 키움증권 회원 보유 계좌수(개인 물량): 최근 ÷ 10월 기준일(KW_BASE). 웹 '매집 10월 %'와 같은 계산 — 30분 캐시, 못 읽으면 빈 값(조건 없이 진행) */
   let kwCache = { at: 0, map: {} };
   async function loadKw() {
     if (Date.now() - kwCache.at < 30 * 60e3) return kwCache.map;
@@ -358,9 +360,9 @@ function createAuto(deps) {
     } catch (_) { return kwCache.map; }
     const ds = new Set(); rows.forEach(r => Object.keys(r.snaps || {}).forEach(d => ds.add(d)));
     const dates = [...ds].sort(), last = dates[dates.length - 1];
-    const aug = dates.filter(d => +d.slice(5, 7) === 8), yr = aug.length ? aug[aug.length - 1].slice(0, 4) : null;   // 가장 최근 8월의 첫 기록
-    const d8 = yr ? aug.find(d => d.slice(0, 4) === yr) : null, map = {};
-    if (d8) rows.forEach(r => { const sn = r.snaps || {}, cur = sn[last]; if (cur > 0 && sn[d8] > 0) map[r.code] = cur / sn[d8]; });
+    const ms = dates.filter(d => +d.slice(5, 7) === KW_BASE.m), yr = ms.length ? ms[ms.length - 1].slice(0, 4) : null;
+    const d0 = dates.includes(KW_BASE.d) ? KW_BASE.d : yr ? ms.find(d => d.slice(0, 4) === yr) : null, map = {};   // 기준일 기록이 없으면 가장 최근 그 달의 첫 기록
+    if (d0) rows.forEach(r => { const sn = r.snaps || {}, cur = sn[last]; if (cur > 0 && sn[d0] > 0) map[r.code] = cur / sn[d0]; });
     kwCache = { at: Date.now(), map };
     return map;
   }
@@ -413,7 +415,7 @@ function createAuto(deps) {
     const [scr, smx, held, pool, kwMap] = await Promise.all([loadScreener(P), loadSmx(smxWinOf(P)), loadHeld(sid || (X && X.sid) || null), D.livePool(P.capMinEok), useKw ? loadKw().catch(() => ({})) : {}]);
     let base = baseFilter(pool, scr.map, smx, held, P).sort((a, b) => b.changePct - a.changePct);
     if (X && X.skip) base = base.filter(c => !X.skip.has(c.code));
-    if (useKw) { const lim = (+P.kwMax || 100) / 100; base.forEach(c => { const r = kwMap[c.code]; if (r != null) { c.kw8 = r; c.kwHigh = r >= lim; } }); }   // 8월 대비 개인 계좌수 — 상한 이상이면 탈락이 아니라 '승인 필요' 후보
+    if (useKw) { const lim = (+P.kwMax || 100) / 100; base.forEach(c => { const r = kwMap[c.code]; if (r != null) { c.kw8 = r; c.kwHigh = r >= lim; } }); }   // 10월 대비 개인 계좌수 — 상한 이상이면 탈락이 아니라 '승인 필요' 후보
     const nBase0 = base.length;
     if (X && X.nxtOnly) base = await nxtOnly(base);
     const stat = { pool: (pool || []).length, base: base.length, flowPass: 0, errs: 0, ...(X && X.nxtOnly ? { nxtOut: nBase0 - base.length } : {}) };
@@ -725,7 +727,7 @@ function createAuto(deps) {
       let ct = null;
       if (o.cttrMin > 0) { const r = await D.fetchCttr(w.code).catch(() => null); ct = r && r.cttr != null ? +r.cttr : null; ev = OH.evaluate(w, q, o, ct); if (!ev.pass) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: ev.fails }); continue; } }
       else ev.m.cttr = null;
-      if (P.kwOn !== false) { const r = kwMap[w.code], lim = (+P.kwMax || 100) / 100; if (r != null && r > lim) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: [`개인 계좌 ${Math.round(r * 100)}% (8월 대비, 상한 ${Math.round(lim * 100)}%)`] }); continue; } }
+      if (P.kwOn !== false) { const r = kwMap[w.code], lim = (+P.kwMax || 100) / 100; if (r != null && r > lim) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: [`개인 계좌 ${Math.round(r * 100)}% (${KW_BASE.m}월 대비, 상한 ${Math.round(lim * 100)}%)`] }); continue; } }
       if ((+P.capMaxEok || 0) > 0 && w.mcEok >= P.capMaxEok) { rejected.push({ code: w.code, name: w.name, changePct: q.changePct, fails: [`시총 ${Math.round(w.mcEok).toLocaleString('ko-KR')}억 (상한 ${P.capMaxEok}억)`] }); continue; }
       const s0 = scr.map[w.code], c = { code: w.code, name: q.name || w.name, price: q.price, open: q.open, high: q.high, low: q.low, changePct: q.changePct, vol: q.vol, amt: q.amt,
         sector: w.sector || (s0 && s0.sector) || `미분류-${w.code}`, rs20: s0 ? num(s0.rs20_pctl) : null, smx: null, ...(kwMap[w.code] != null ? { kw8: kwMap[w.code], kwHigh: false } : {}), m: { fq: null, oq: null, pq: null, cttr: ct, fAmt: null, oAmt: null, pAmt: null, w52: null }, oh: { ohEok: w.ohEok, amtX: ev.m.amtX, prevHigh: w.prevHigh } };
@@ -1801,7 +1803,7 @@ function createAuto(deps) {
       regime: regime ? { date: regime.date, score: regime.score, stage: regime.stage, mult: regimeMult(I.params, regime), mode: I.params.regimeMode || 'info' } : null,
       strategy: { id: I.id, version: I.version, name: I.name }, params: I.params, letter: I.letter || 'A',
       events: EV.marketNotes(evs, date, 1),
-      picks: listP.slice(0, I.params.notifyTop).map(c => ({ ...(c.pb ? { pb: c.pb } : {}), ...(c.ch ? { ch: c.ch } : {}), ...(c.jh ? { jh: c.jh } : {}), ...(c.tf ? { tf: c.tf } : {}), ...(c.wl ? { wl: c.wl } : {}), ...(c.inv ? { inv: c.inv } : {}), ...(useAlt ? { alt: true, altSum: Math.round(c.altSum || 0) } : {}), ...(c.kw8 != null ? { kw8: Math.round(c.kw8 * 1000) / 1000, kwHigh: !!c.kwHigh } : {}), code: c.code, name: c.name, score: c.score.total, ratio: c.score.ratio, amt: c.amt, price: c.price, open: c.open, changePct: c.changePct, sector: c.sector, smx: c.smx, reasons: c.reasons, m: c.m, parts: c.score.parts, ev: EV.stockBadges(evs, c.code, date), ...(ltm.get(c.code) ? { lt: ltm.get(c.code) } : {}) })),
+      picks: listP.slice(0, I.params.notifyTop).map(c => ({ ...(c.pb ? { pb: c.pb } : {}), ...(c.ch ? { ch: c.ch } : {}), ...(c.jh ? { jh: c.jh } : {}), ...(c.tf ? { tf: c.tf } : {}), ...(c.wl ? { wl: c.wl } : {}), ...(c.inv ? { inv: c.inv } : {}), ...(useAlt ? { alt: true, altSum: Math.round(c.altSum || 0) } : {}), ...(c.kw8 != null ? { kw8: Math.round(c.kw8 * 1000) / 1000, kwHigh: !!c.kwHigh, kwM: KW_BASE.m } : {}), code: c.code, name: c.name, score: c.score.total, ratio: c.score.ratio, amt: c.amt, price: c.price, open: c.open, changePct: c.changePct, sector: c.sector, smx: c.smx, reasons: c.reasons, m: c.m, parts: c.score.parts, ev: EV.stockBadges(evs, c.code, date), ...(ltm.get(c.code) ? { lt: ltm.get(c.code) } : {}) })),
       shadow, dropped: sel.dropped, rejected: sel.rejected.slice(0, 40), approved: [], decision: null, noticeSent: false,
     };
     const st0 = sel.stat || {};
@@ -1836,7 +1838,7 @@ function createAuto(deps) {
       text = formatMessage(date, picks, { timeText: hhmm, warn: run.payload.warn, regime: regimeLine(rg, I.params, ps), exposure: exLine, events: EV.marketLine(run.payload.events), deadline: ST.hhmm(I.T.deadline), auto: I.params.approval === 'auto' && picks.length > 0 && !picks.every(p => p.alt) });
       if (picks.length && picks.every(p => p.alt)) text = text.replace('\n', `\n⚠️ 대체 조건 후보 — 외국인·기관 모두 순매수인 종목이 없어 "외국인+기관 합계 ${I.params.altFlowMinEok || 1}억 이상"으로 골랐어요. 매수하려면 승인하세요. 승인하지 않아도 다음 검토에도 후보면 자동 매수해요.\n`);
       const kwHi = picks.filter(p => p.kwHigh);
-      if (kwHi.length) text = text.replace('\n', `\n⚠️ 개인 계좌수가 8월 기준 ${I.params.kwMax || 100}% 이상인 종목(${kwHi.map(p => p.name + ' ' + Math.round(p.kw8 * 100) + '%').join(', ')})은 자동 승인에서 빼요. 사려면 직접 승인하세요.\n`);
+      if (kwHi.length) text = text.replace('\n', `\n⚠️ 개인 계좌수가 ${KW_BASE.m}월 기준 ${I.params.kwMax || 100}% 이상인 종목(${kwHi.map(p => p.name + ' ' + Math.round(p.kw8 * 100) + '%').join(', ')})은 자동 승인에서 빼요. 사려면 직접 승인하세요.\n`);
       if (lettered(sid) && picks.length) text = text.replace(/\n(\d+)\. /g, `\n${run.payload.letter || 'A'}$1. `).replace('답장: /매수 1 3 5 (번호)', `답장: /매수 ${run.payload.letter || 'A'}1 ${run.payload.letter || 'A'}3 (글자+번호)`);
       run.payload.noticeSent = true; run.payload.noticeAt = new Date().toISOString();
       LOG.push(run.payload, 'notice', `텔레그램 알림 전송 · 후보 ${picks.length}개 · 승인 마감 ${ST.hhmm(I.T.deadline)}${I.params.approval === 'auto' ? ' (자동 승인 설정)' : ''}`);
@@ -2173,7 +2175,7 @@ function createAuto(deps) {
       return { ok: true, fresh: 0, dropped: dropped.length };
     }
     const ltm = wantLT(I) ? await liveTheme(fresh) : new Map();
-    const mk = c => ({ ...(c.pb ? { pb: c.pb } : {}), ...(c.ch ? { ch: c.ch } : {}), ...(c.jh ? { jh: c.jh } : {}), ...(c.tf ? { tf: c.tf } : {}), ...(c.wl ? { wl: c.wl } : {}), ...(c.inv ? { inv: c.inv } : {}), ...(c.kw8 != null ? { kw8: Math.round(c.kw8 * 1000) / 1000, kwHigh: !!c.kwHigh } : {}), code: c.code, name: c.name, score: c.score.total, ratio: c.score.ratio, amt: c.amt, price: c.price, open: c.open, changePct: c.changePct, sector: c.sector, smx: c.smx, reasons: c.reasons, m: c.m, parts: c.score.parts, ev: EV.stockBadges(evs, c.code, date), round: n, ...(ltm.get(c.code) ? { lt: ltm.get(c.code) } : {}) });
+    const mk = c => ({ ...(c.pb ? { pb: c.pb } : {}), ...(c.ch ? { ch: c.ch } : {}), ...(c.jh ? { jh: c.jh } : {}), ...(c.tf ? { tf: c.tf } : {}), ...(c.wl ? { wl: c.wl } : {}), ...(c.inv ? { inv: c.inv } : {}), ...(c.kw8 != null ? { kw8: Math.round(c.kw8 * 1000) / 1000, kwHigh: !!c.kwHigh, kwM: KW_BASE.m } : {}), code: c.code, name: c.name, score: c.score.total, ratio: c.score.ratio, amt: c.amt, price: c.price, open: c.open, changePct: c.changePct, sector: c.sector, smx: c.smx, reasons: c.reasons, m: c.m, parts: c.score.parts, ev: EV.stockBadges(evs, c.code, date), round: n, ...(ltm.get(c.code) ? { lt: ltm.get(c.code) } : {}) });
     let startNum = 0, text = null, nums = [], nRetry = 0, holdNums = [];
     await mutateRun(date, I.id, r => {
       const P = r.payload; startNum = (P.picks || []).length; P.orders = P.orders || {};
@@ -2201,7 +2203,7 @@ function createAuto(deps) {
       if (lettered(I.id)) text = text.replace(/\n(\d+)\. /g, `\n${letter}$1. `).replace(/답장: \/매수 (\d+) (\d+)(?: \d+)? \(번호\)/, `답장: /매수 ${letter}$1 ${letter}$2 (글자+번호)`);
       if (useAlt) fresh.forEach(c => { const pk = P.picks.find(p => p.code === c.code); if (pk) { pk.alt = true; pk.altSum = Math.round(c.altSum || 0); } });
       holdNums = shown.filter(c => c.kwHigh).map(c => c.num);
-      if (holdNums.length && text) text = text.replace('\n', `\n⚠️ 개인 계좌수가 8월 기준 ${I.params.kwMax || 100}% 이상인 종목(${shown.filter(c => c.kwHigh).map(c => c.name + ' ' + Math.round(c.kw8 * 100) + '%').join(', ')})은 자동 승인에서 빼요. 사려면 직접 승인하세요.\n`);
+      if (holdNums.length && text) text = text.replace('\n', `\n⚠️ 개인 계좌수가 ${KW_BASE.m}월 기준 ${I.params.kwMax || 100}% 이상인 종목(${shown.filter(c => c.kwHigh).map(c => c.name + ' ' + Math.round(c.kw8 * 100) + '%').join(', ')})은 자동 승인에서 빼요. 사려면 직접 승인하세요.\n`);
       state.runs[I.id] = r;
     });
     if (text && useAlt) text = text.replace('\n', `\n⚠️ 대체 조건 후보 — 외국인·기관 모두 순매수인 종목이 없어 "외국인+기관 합계 ${I.params.altFlowMinEok || 1}억 이상"으로 골랐어요. 매수하려면 승인하세요. 승인하지 않아도 다음 검토에도 후보면 자동 매수해요.\n`);
