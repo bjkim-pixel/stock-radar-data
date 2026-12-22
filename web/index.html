@@ -554,6 +554,7 @@ ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 .ldr-t th{padding:6px 5px;text-align:right;font-weight:650;color:var(--ink-3);font-size:11px;border-bottom:1px solid var(--axis)}
 .ldr-t td{padding:7px 5px;text-align:right;border-bottom:1px solid var(--axis);font-variant-numeric:tabular-nums;vertical-align:top}
 .ldr-t th.l,.ldr-t td.l{text-align:left}.ldr-t .s{font-size:10px;color:var(--ink-3)}
+.ldr-t tr.ldr-r2 td{padding:0 5px 8px;text-align:left}.ldr-t tr.ldr-r1>td{border-bottom:0;padding-bottom:3px}.ldr-x{position:sticky;left:5px;white-space:normal;max-width:min(720px,calc(100vw - 66px));font-size:11px;color:var(--ink-2);line-height:1.55}
 .ldr-t td.w{white-space:normal;min-width:150px}
 .ldr-b{display:inline-block;font-size:10px;font-weight:650;padding:1px 5px;border-radius:4px;margin-left:4px;background:var(--surface-2);color:var(--ink-2)}
 .ldr-b.u{background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--up)}.ldr-b.w{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn-ink)}
@@ -2277,6 +2278,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
   <div class="card"><h3>미국과 한국의 업종 시차</h3><div id="ldrGap"></div></div>
   <div class="card"><h3>업종별 수급</h3><div id="ldrFlow"></div></div>
   <div class="card"><h3>미국에서 강한 테마</h3><div id="ldrTheme"></div></div>
+  <div class="card" id="ldrMapCard"><h3>한국 종목 연결 제안</h3><div id="ldrMap"></div></div>
   <div class="card"><h3>추천 성적</h3><div id="ldrTrack"></div></div>
 </section>
 <section id="v-grk" class="hide">
@@ -3471,7 +3473,7 @@ let LIVE=false;
    · data_version()이 없거나 실패하면 캐시 없이 예전처럼 매번 조회(동작 동일)
    · 장중 폴링 화면(상따 가상매매 intraday_*)·AI 브리핑·기준시각은 캐시하지 않음 */
 const QC={mem:new Map(),fly:new Map(),ver:null,verAt:0,verP:null,dbP:null};
-const QC_SKIP=/^(v_data_status|intraday_|ai_brief|review_daily|live_all_snap|rpc\/data_version)/;
+const QC_SKIP=/^(v_data_status|intraday_|ai_brief|review_daily|lead_|live_all_snap|rpc\/data_version)/;
 const QC_VER_TTL=30000;
 const qcClone=d=>typeof structuredClone==="function"?structuredClone(d):JSON.parse(JSON.stringify(d));
 function qcVer(){
@@ -18492,9 +18494,9 @@ async function ldrLoad(force){
   const L=S.ldr;if(L.busy)return;if(L.d&&!force&&Date.now()-L.at<600e3){ldrRender();return;}
   L.busy=true;$("#ldrGo").disabled=true;
   if(!L.d)$("#ldrTop").innerHTML='<div class="load">'+GRK_SPIN+'불러오는 중…</div>';
-  try{const r=await q("lead_radar","select=payload,updated_at&order=d.desc&limit=1");
+  try{const [r,m]=await Promise.all([q("lead_radar","select=payload,ai,updated_at&order=d.desc&limit=1"),q("lead_theme_map","select=etf,code,name,reason,src,status&order=etf,name&limit=500").catch(()=>[])]);
     if(!r.length)throw new Error("아직 계산된 자료가 없습니다. 로그인했는지도 확인해 주세요");
-    L.d=r[0].payload;L.up=r[0].updated_at;L.at=Date.now();
+    L.d=r[0].payload;L.ai=r[0].ai||{};L.map=m;L.up=r[0].updated_at;L.at=Date.now();
     if(!L.d.st.start.length&&L.tab==="start"&&L.d.st.go.length)L.tab="go";
     ldrRender();
   }catch(e){console.error("주도주 레이더",e);$("#ldrTop").innerHTML=`<div class="load">불러오지 못했습니다 — ${escH(String(e&&e.message||e).slice(0,160))}</div>`;}
@@ -18507,7 +18509,34 @@ const ldrNm=r=>`<a class="lk" data-ldr="${escH(r.c)}">${favList().includes(r.c)?
 function ldrSeg(id,items,cur,cb){const h=`<div class="qf seg" id="${id}" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px">${items.map(([v,t])=>`<button type="button" class="fchip" data-v="${v}" aria-pressed="${v===cur}">${t}</button>`).join("")}</div>`;
   setTimeout(()=>$$("#"+id+" button").forEach(b=>b.onclick=()=>cb(b.dataset.v)),0);return h;}
 function ldrLinks(){$$("#v-ldr a.lk[data-ldr]").forEach(a=>a.onclick=()=>go("detail",a.dataset.ldr));}
-function ldrRender(){ldrTop();ldrPick();ldrGap();ldrFlow();ldrTheme();ldrTrack();ldrLinks();}
+function ldrRender(){ldrTop();ldrPick();ldrGap();ldrFlow();ldrTheme();ldrMap();ldrTrack();ldrLinks();}
+const ldrSrc=a=>(a||[]).filter(x=>/^https:\/\//.test(x[1]||"")).map(x=>`<a href="${escH(x[1])}" target="_blank" rel="noopener" style="color:var(--ink-3);text-decoration:underline">${escH(x[0])}</a>`).join(" · ");
+const ldrWhy=id=>{const w=(S.ldr.ai.why||{})[id];return w?`<div>${escH(w.t)} <span class="ldr-b" style="margin:0" title="제미나이가 기사 제목을 보고 나눈 구분">${w.k==="지속"?"이어질 재료":"단발 뉴스"}</span> <span class="s">${ldrSrc(w.src)}</span></div>`:"";};
+/* 좁은 테마 ↔ 한국 종목: 제미나이 제안 → BJ 승인한 것만 다음 계산부터 사용 */
+async function ldrSetMap(etf,codes,status){
+  const L=S.ldr,inq=codes.map(c=>`"${c}"`).join(",");
+  const r=await fetch(`${CFG.url}/rest/v1/lead_theme_map?etf=eq.${encodeURIComponent(etf)}&code=in.(${encodeURIComponent(inq)})`,{method:"PATCH",headers:{...await authHdr(),"content-type":"application/json",Prefer:"return=representation"},body:JSON.stringify({status,decided_at:new Date().toISOString()})});
+  const j=r.ok?await r.json():null;
+  if(!j||j.length!==codes.length){$("#ldrMapMsg").textContent="저장하지 못했습니다. 로그인 상태를 확인해 주세요";if(!j)return;}else $("#ldrMapMsg").textContent="저장했습니다. 다음 계산(아침·저녁)부터 반영됩니다";
+  j.forEach(x=>{const m=L.map.find(y=>y.etf===x.etf&&y.code===x.code);if(m)m.status=x.status;});ldrMap(true);
+}
+function ldrMap(keep){
+  const L=S.ldr,M=(L.map||[]).filter(x=>x.code!=="-"),O=L.ai.out||{},nm=Object.fromEntries(L.d.themes.map(t=>[t.t,t])),E=[...new Set(M.map(x=>x.etf).concat(Object.keys(O)))].sort((a,b)=>((nm[b]||{}).x21||0)-((nm[a]||{}).x21||0)),msg=keep&&$("#ldrMapMsg")?$("#ldrMapMsg").textContent:"";
+  $("#ldrMapCard").classList.toggle("hide",!E.length);if(!E.length)return;
+  const nP=M.filter(x=>x.status==="proposed").length,btn=(e,c,st,t)=>`<button type="button" class="chip" data-lm="${escH(e)}|${escH(c)}|${st}">${t}</button>`;
+  const row=x=>`<tr><td class="l w"><a class="lk" data-ldr="${escH(x.code)}">${escH(x.name)}</a>${x.status==="approved"?'<span class="ldr-b u">승인</span>':""}<br><span style="font-size:11px;color:var(--ink-2)">${escH(x.reason||"")}</span><br><span class="s">${ldrSrc(x.src)}</span></td><td style="white-space:nowrap">${x.status==="proposed"?btn(x.etf,x.code,"approved","승인")+" "+btn(x.etf,x.code,"rejected","제외"):btn(x.etf,x.code,"proposed",x.status==="approved"?"승인 취소":"되돌리기")}</td></tr>`;
+  $("#ldrMap").innerHTML=`<div class="faint" style="font-size:11px;margin-bottom:6px">업종보다 좁은 미국 테마에 맞는 한국 종목을 제미나이가 최근 6개월 기사 제목에서 찾았습니다. <b>승인한 종목만</b> 후보 계산에 들어갑니다. 확인할 제안 ${nP}건</div><div id="ldrMapMsg" style="font-size:12px;color:var(--accent,#2563eb)">${escH(msg)}</div>`
+    +E.map(e=>{const A=M.filter(x=>x.etf===e),v=A.filter(x=>x.status!=="rejected"),rj=A.filter(x=>x.status==="rejected"),pr=A.filter(x=>x.status==="proposed"),t=nm[e]||{n:e};
+      return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 2px"><b style="font-size:13px">${escH(t.n)}</b><span class="s dim" style="font-size:11px">${escH(e)} · 미국 1개월 ${t.x21==null?"–":pm(t.x21,1)+"%p"}</span>${pr.length>1?`<button type="button" class="chip" data-lma="${escH(e)}">제안 ${pr.length}개 모두 승인</button>`:""}</div>
+        ${v.length?`<table class="ldr-t"><tbody>${v.map(row).join("")}</tbody></table>`:""}
+        ${(O[e]||[]).length?`<details style="margin-top:6px"><summary style="font-size:11px;cursor:pointer;color:var(--ink-3)">우리 DB에 없는 종목 ${O[e].length}개</summary>${O[e].map(x=>`<div style="font-size:11px;margin:5px 0"><b>${escH(x[0])}</b> ${escH(x[1])} <span class="s dim">${ldrSrc(x[2])}</span></div>`).join("")}</details>`:""}
+        ${rj.length?`<details style="margin-top:6px"><summary style="font-size:11px;cursor:pointer;color:var(--ink-3)">제외한 종목 ${rj.length}개</summary><table class="ldr-t"><tbody>${rj.map(row).join("")}</tbody></table></details>`:""}`;}).join("")
+    +'<div class="note" style="margin-top:10px">DB에 없는 종목은 시세와 수급이 없어 후보가 될 수 없습니다. 넣고 싶은 종목은 이름을 알려 주시면 추가합니다. 제안은 틀릴 수 있으니 근거 기사를 확인해 주세요.</div>';
+  const go1=(b,f)=>{b.onclick=async()=>{b.disabled=true;try{await f();}catch(e){console.error("테마 연결",e);$("#ldrMapMsg").textContent="저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요";b.disabled=false;}};};
+  $$("#ldrMap [data-lm]").forEach(b=>go1(b,()=>{const [e,c,st]=b.dataset.lm.split("|");return ldrSetMap(e,[c],st);}));
+  $$("#ldrMap [data-lma]").forEach(b=>go1(b,()=>ldrSetMap(b.dataset.lma,M.filter(x=>x.etf===b.dataset.lma&&x.status==="proposed").map(x=>x.code),"approved")));
+  ldrLinks();
+}
 function ldrTop(){
   const D=S.ldr.d,st=D.st,nm=(a,f)=>{const x=a.filter(f);return x.length?x.slice(0,8).map(r=>`${ldrNm(r)}<span class="s dim" style="font-size:11px"> ${escH(r.s)}</span>`).join(", ")+(x.length>8?` 외 ${x.length-8}`:""):'<span class="dim">없음</span>';};
   const both=D.sectors.filter(x=>x.st==="both").sort((a,b)=>b.k21-a.k21),us=D.sectors.filter(x=>x.st==="us");
@@ -18523,10 +18552,10 @@ function ldrPick(){
   const L=S.ldr,D=L.d,A=D.st[L.tab]||[],sig=L.tab!=="wait";
   const TX={start:"최근 3거래일 안에 60일 신고가와 거래대금 급증(20일 평균 2배·30억 이상)이 함께 나온 종목입니다.",go:"신호가 나온 뒤 20일선 추세가 이어지는 종목입니다.",wait:"미국 테마가 강한 업종에서 60일 고가까지 10% 안에 있고, 연기금·투신·사모가 20일 동안 순매수한 종목입니다. 돌파를 확인하기 전입니다.",warn:"신호는 있었지만 20일선 이탈, 연기금 매도 전환, 투자경고 중 하나에 걸린 종목입니다."};
   const row=r=>{const fl=LDR_FL.map(([k,t])=>`${t} ${ldrE(r.fl[k])}`).join(" · ");
-    return `<tr><td class="l w">${ldrNm(r)}${r.k==="re"?'<span class="ldr-b u">재신호</span>':""}${r.lead?'<span class="ldr-b" title="최근 이 업종에서 가장 먼저 출발">선발</span>':""}${r.hot?'<span class="ldr-b w" title="1개월에 50% 넘게 오름">과열</span>':""}
-      <br><span class="s">${escH(r.s)}${r.us?"":" · 미국 힘 약해짐"}${r.sd?` · 신호 ${r.sd.slice(5)}`:""}</span>${(r.why||[]).length?`<br><span class="s" style="color:var(--warn-ink)">${r.why.map(escH).join(" / ")}</span>`:""}
-      <br><span class="s">20일 수급(억) ${fl}</span></td>
-      <td>${N(r.p,0)}<br>${ldrP(r.d1)}</td><td>${sig?ldrP(r.since):ldrP(r.hi)}</td><td>${ldrP(r.m1)}</td><td>${r.ax==null?"–":N(r.ax,1)+"배"}<br><span class="s">${N(r.a,0)}억</span></td></tr>`;};
+    return `<tr class="ldr-r1"><td class="l w">${ldrNm(r)}${r.k==="re"?'<span class="ldr-b u">재신호</span>':""}${r.lead?'<span class="ldr-b" title="최근 이 업종에서 가장 먼저 출발">선발</span>':""}${r.hot?'<span class="ldr-b w" title="1개월에 50% 넘게 오름">과열</span>':""}
+      <br><span class="s">${escH(r.s)}${(r.tm||[]).length?" · "+r.tm.map(escH).join("·"):""}${r.us?"":" · 미국 힘 약해짐"}${r.sd?` · 신호 ${r.sd.slice(5)}`:""}</span>${(r.why||[]).length?`<br><span class="s" style="color:var(--warn-ink)">${r.why.map(escH).join(" / ")}</span>`:""}
+      </td>
+      <td>${N(r.p,0)}<br>${ldrP(r.d1)}</td><td>${sig?ldrP(r.since):ldrP(r.hi)}</td><td>${ldrP(r.m1)}</td><td>${r.ax==null?"–":N(r.ax,1)+"배"}<br><span class="s">${N(r.a,0)}억</span></td></tr><tr class="ldr-r2"><td colspan="5"><div class="ldr-x"><div class="s">20일 수급(억) ${fl}</div>${L.tab==="start"?ldrWhy(r.c):""}${(L.ai.view||{})[r.c]?`<div>주의: ${escH(L.ai.view[r.c])}</div>`:""}</div></td></tr>`;};
   $("#ldrPick").innerHTML=ldrSeg("ldrTab",Object.entries(LDR_ST).map(([k,t])=>[k,`${t} ${D.st[k].length}`]),L.tab,v=>{L.tab=v;ldrPick();ldrLinks();})
     +`<div class="faint" style="font-size:11px;margin-bottom:6px">${TX[L.tab]}</div>`
     +(A.length?`<div class="tw tw-scroll"><table class="ldr-t"><thead><tr><th class="l">종목</th><th>현재가</th><th title="${sig?"신호 다음 거래일 시가에 샀을 때":"60일 최고 종가까지 거리"}">${sig?"신호 뒤":"60일 고가"}</th><th>1개월</th><th>거래대금</th></tr></thead><tbody>${A.map(row).join("")}</tbody></table></div>`:'<div class="load">해당 종목이 없습니다</div>');
@@ -18546,9 +18575,9 @@ function ldrFlow(){
 }
 function ldrTheme(){
   const L=S.ldr,A=L.d.themes,B=L.all?A:A.slice(0,12);
-  $("#ldrTheme").innerHTML=`<div class="tw tw-scroll"><table class="ldr-t"><thead><tr><th class="l">테마</th><th>하루</th><th>5일</th><th>1개월</th><th>3개월</th><th class="l">한국 업종</th></tr></thead><tbody>${B.map((t,i)=>`<tr><td class="l"><span class="s">${i+1}</span> <b>${escH(t.n)}</b>${t.hi?'<span class="ldr-b u">60일 신고가</span>':""}<br><span class="s">${escH(t.t)}</span></td><td>${ldrP(t.d1)}</td><td>${ldrP(t.x5,"%p")}</td><td>${ldrP(t.x21,"%p")}</td><td>${ldrP(t.x63,"%p")}</td><td class="l">${t.kr.length?t.kr.map(escH).join("·"):'<span class="dim">연결 전</span>'}</td></tr>`).join("")}</tbody></table></div>
+  $("#ldrTheme").innerHTML=`<div class="tw tw-scroll"><table class="ldr-t"><thead><tr><th class="l">테마</th><th>하루</th><th>5일</th><th>1개월</th><th>3개월</th><th class="l">한국 업종</th></tr></thead><tbody>${B.map((t,i)=>{const w=ldrWhy(t.t);return `<tr${w?' class="ldr-r1"':""}><td class="l"><span class="s">${i+1}</span> <b>${escH(t.n)}</b>${t.hi?'<span class="ldr-b u">60일 신고가</span>':""}<br><span class="s">${escH(t.t)}</span></td><td>${ldrP(t.d1)}</td><td>${ldrP(t.x5,"%p")}</td><td>${ldrP(t.x21,"%p")}</td><td>${ldrP(t.x63,"%p")}</td><td class="l">${t.kr.length?t.kr.map(escH).join("·"):t.ap?`승인 ${t.ap}종목`:'<span class="dim">연결 전</span>'}</td></tr>${w?`<tr class="ldr-r2"><td colspan="6"><div class="ldr-x">${w}</div></td></tr>`:""}`;}).join("")}</tbody></table></div>
     ${A.length>12?`<button type="button" class="chip" id="ldrAll" style="margin-top:8px">${L.all?"상위 12개만":"전체 "+A.length+"개 보기"}</button>`:""}
-    <div class="note" style="margin-top:8px">5일·1개월·3개월은 S&P 500 ETF와의 차이입니다. "연결 전" 테마는 한국 종목을 아직 연결하지 않아 후보에 반영되지 않습니다.</div>`;
+    <div class="note" style="margin-top:8px">5일·1개월·3개월은 S&P 500 ETF와의 차이입니다. 오르는 이유는 제미나이가 최근 2주 기사 제목만 보고 정리한 것이라 틀릴 수 있습니다. "연결 전" 테마는 아래에서 종목을 승인해야 후보에 반영됩니다.</div>`;
   const b=$("#ldrAll");if(b)b.onclick=()=>{L.all=!L.all;ldrTheme();};
 }
 function ldrTrack(){
@@ -18556,7 +18585,7 @@ function ldrTrack(){
   const sec=(src,ttl)=>{const X=T[src];if(!X)return "";const rows=[];for(const k of ["new","re"])for(const [f,t] of [["","전체"],["r","최근 3개월"]]){const v=X[k]&&X[k]["20"+f];if(v)rows.push(`<tr><td class="l">${K[k]} <span class="s">${t}</span></td><td>${v[0]}</td><td>${ldrP(v[1])}</td><td>${ldrP(v[2],"%p")}</td><td>${ldrP(v[3],"%p")}</td><td>${N(v[4],0)}%</td></tr>`);}
     return rows.length?`<div style="font-size:12px;font-weight:650;margin:4px 0">${ttl}</div><div class="tw tw-scroll"><table class="ldr-t"><thead><tr><th class="l">신호</th><th>건수</th><th>20일 수익률</th><th>평균 대비</th><th>중간값</th><th>평균 이긴 비율</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`:"";};
   const nL=((T.live||{}).new||{}).n||0,nR=((T.live||{}).re||{}).n||0;
-  $("#ldrTrack").innerHTML=(sec("live","실제 기록")||`<div class="faint" style="font-size:12px;margin-bottom:8px">실제 기록은 12/22부터 쌓입니다. 지금까지 ${nL+nR}건이고, 20거래일이 지난 신호부터 성적이 나옵니다.</div>`)+sec("hist","과거 재현(2025-12~2026-12)")
+  $("#ldrTrack").innerHTML=(sec("live","실제 기록")||`<div class="faint" style="font-size:12px;margin-bottom:8px">실제 기록은 12/22부터 쌓입니다. 지금까지 ${nL+nR}건이고, 20거래일이 지난 신호부터 성적이 나옵니다.</div>`)+sec("theme","승인한 좁은 테마 신호")+sec("hist","과거 재현(2025-12~2026-12)")
     +`<details style="margin-top:10px"><summary style="font-size:12px;cursor:pointer">최근 신호 ${(T.recent||[]).length}건</summary><div class="tw tw-scroll" style="margin-top:6px"><table class="ldr-t"><thead><tr><th class="l">날짜</th><th class="l">종목</th><th class="l">신호</th><th>매수가</th><th>5일</th><th>20일</th></tr></thead><tbody>${(T.recent||[]).map(r=>`<tr><td class="l">${r[0].slice(5)}</td><td class="l"><a class="lk" data-ldr="${escH(r[1])}">${escH(r[2])}</a> <span class="s">${escH(r[3])}</span></td><td class="l">${K[r[4]]}</td><td>${r[6]==null?"–":N(r[6],0)}</td><td>${ldrP(r[7])}</td><td>${ldrP(r[8])}</td></tr>`).join("")}</tbody></table></div></details>
     <div class="note" style="margin-top:8px">신호 다음 거래일 시가에 사서 그대로 보유한 결과이며 수수료와 세금은 빼지 않았습니다. 과거 재현은 지금 DB에 있는 종목만 쓴 계산이라 실제보다 좋게 나왔을 수 있습니다.</div>`;
 }
