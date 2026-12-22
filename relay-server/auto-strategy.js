@@ -59,7 +59,7 @@ const SCHEMA = {
     F('kwOn', '매수 조건', '개인 계좌수(8월 기준) 확인', 'bool', true),
     F('kwMax', '매수 조건', '개인 계좌수 비율 상한(8월=100%, 넘으면 승인 후에만 매수)', 'num', 100, { min: 50, max: 300, step: 5, unit: '%' }),
     F('cttrMin', '매수 조건', '체결강도 하한', 'num', 100, { min: 80, max: 200, step: 1, unit: '%' }),
-    F('openRiseMax', '매수 조건', '시가 대비 상승률 상한', 'num', 8, { min: 2, max: 15, step: 0.5, unit: '%' }),
+    F('openRiseMax', '매수 조건', '시가 대비 상승률 상한(30 = 상한가와 같아 사실상 제한 없음)', 'num', 8, { min: 2, max: 30, step: 0.5, unit: '%' }),
     F('poolTop', '후보 수', '점수 상위 후보 수', 'num', 10, { min: 1, max: 20, step: 1, unit: '개' }),
     F('notifyTop', '후보 수', '알림에 싣는 수(이 수만큼 한 번에 매수)', 'num', 5, { min: 1, max: 20, step: 1, unit: '개' }),
     F('sectorMax', '후보 수', '같은 업종 최대', 'num', 2, { min: 1, max: 5, step: 1, unit: '개' }),
