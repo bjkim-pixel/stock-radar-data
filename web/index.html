@@ -2201,25 +2201,6 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
     <div id="flowSubjGrid" class="flow-subj-grid scrlike" style="margin-top:6px"></div>
   </div>
 
-  <!-- STEP 4 -->
-  <div class="step-hd" id="s4" style="margin-top:20px"><h2>후보 종목 수급 확인</h2>
-    <span class="q">돈이 계속 들어오고 있나?</span>
-    <span class="out" id="flowOut"></span></div>
-  <div class="card"><h3>후보 종목 5일 수급 흐름 <span class="tag-d b">조합</span>
-    <span class="r">막대 = 일별 비개인 순매수 · 오른쪽이 오늘</span></h3>
-    <div class="tw"><table><thead><tr>
-      <th class="l">종목</th><th class="l">5일 흐름</th><th>5일 누적</th><th class="opt">20일 누적</th>
-      <th class="opt">연속 양매수</th><th>방향</th><th>생로병사</th>
-    </tr></thead><tbody id="flowBody"><tr><td colspan="7" class="load sk"></td></tr></tbody></table></div>
-    <div class="note">같은 “+1,000억”이라도 <b>늘어나며 들어오는 돈</b>과 <b>줄어들며 빠지는 돈</b>은 정반대 신호입니다.</div>
-  </div>
-
-    <div class="card" style="border-color:var(--ink);margin-top:12px"><h3>종합 스코어 랭킹 <span class="r">모멘텀 35(당일 등락률·무게/주식수·개별RS) · 수급 35(당일 실측 외국인+기관·프로그램·공통매수) · 섹터 20(섹터RS 1위 최고점) · 단발성 급등·거래량 과열 감점 (백테스트 미검증 참고용 휴리스틱, 투자 조언 아님)</span></h3>
-    <div class="tw tw-scroll tw-rank"><table><thead><tr>
-      <th class="l">#</th><th class="l">종목</th><th>스코어</th><th class="opt">모멘텀</th><th class="opt">수급</th><th class="opt">섹터</th>
-      <th>등락률</th><th class="opt">시총</th><th title="이 종목을 구성종목(상위 30)에 담은 ETF 수">ETF</th><th class="l">사유</th>
-    </tr></thead><tbody id="tdScoreBody"><tr><td colspan="10" class="load sk"></td></tr></tbody></table></div>
-  </div>
 </section>
 
 
@@ -6535,14 +6516,6 @@ function topBucketsHtml(buckets,n=5,subj="개인"){
       <td class="${sgn(b.v)}">${fmtAmt(b.v)}</td></tr>`).join("")+
     `</tbody></table></div>`;
 }
-function sparkBars(v){
-  const m=Math.max(...v.map(x=>Math.abs(x)))||1,W=104,H=26,bw=W/v.length,y0=H/2;
-  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`+
-    `<line x1="0" y1="${y0}" x2="${W}" y2="${y0}" stroke="var(--axis)" stroke-width="1"/>`+
-    v.map((x,i)=>{const h=Math.max(1.5,Math.abs(x)/m*(H/2-3));
-      return `<rect x="${i*bw+2}" y="${x>=0?y0-h:y0}" width="${bw-4}" height="${h}" rx="2"
-        fill="${x>=0?"var(--up)":"var(--down)"}"/>`;}).join("")+`</svg>`;
-}
 
 /* ══ 생로병사 판정 ══════════════════════════════════════════════════
    가격·거래대금·수급 방향을 조합해 추세의 어느 국면인지 분류합니다.
@@ -6559,8 +6532,6 @@ function stage(r){
   if(c5>0 && vol>=120)                    return "birth";
   return fromHigh<-15?"die":"birth";
 }
-const STAGE={birth:"추세 탄생",grow:"추세 성장",hot:"추세 과열",die:"추세 사망"};
-const stg=k=>`<span class="st ${k}">${STAGE[k]}</span>`;
 
 /* ══ 탭 ══ */
 $$("#tabs button").forEach(b=>b.onclick=()=>{go(b.dataset.v);if(matchMedia("(max-width:960px)").matches)navSet(false);});
@@ -8795,49 +8766,13 @@ async function selectSectorTrend(sec){
   await pStk;
 }
 
-/* ══ STEP4 수급 / STEP5 타점 ══ */
-async function loadFlowStep(){
-  const [cand,allHigh]=await Promise.all([
-    q("v_screener",
-      "select=code,name,smart_cum5,smart_cum20,consec_both_buy,vol_ratio20_prev,is_new_high_all,"+
-      "near_high,pct_from_high,is_new_high,close,change_pct,sector,pick_score,signal_type"+
-      `&trade_date=eq.${S.date}&order=smart_cum5.desc&limit=8`),
-    q("v_screener",`select=code,pct_from_high,is_new_high_all,is_new_high&trade_date=eq.${S.date}`)
-  ]);
-  if(allHigh.length){
-    const near=allHigh.filter(r=>r.is_new_high_all||r.is_new_high||+r.pct_from_high>=-10).length;
-    const pct=Math.round(near/allHigh.length*100);
-    $("#chipHighPos").innerHTML=`신고가근처 <b>${pct}%</b><span class="faint" style="font-size:10px"> (${near}/${allHigh.length})</span>`;
-  }
-  // 2026-11-08: 종목마다 1번씩(8번) 보내던 조회를 1번으로 — 최근 10거래일을 한꺼번에 받아 종목별 최근 5일만 사용(결과 동일)
-  let fAll=[];
-  if(cand.length){
-    const d10=(S.market&&S.market.length>=10)?S.market.at(-10).trade_date:null;
-    fAll=await q("daily_flow",`select=code,trade_date,individual_net&code=in.(${cand.map(c=>c.code).join(",")})`
-      +(d10?`&trade_date=gte.${d10}`:"")+`&order=trade_date.desc`);
-  }
-  const rows=await Promise.all(cand.map(async c=>{
-    let f=fAll.filter(x=>x.code===c.code).slice(0,5);
-    if(f.length<5)   // 최근 10거래일 안에 5일치가 없으면(신규상장·거래정지 등) 예전 방식으로 그 종목만 다시 조회
-      f=await q("daily_flow",`select=trade_date,individual_net&code=eq.${c.code}&order=trade_date.desc&limit=5`);
-    return {...c,series:f.reverse().map(x=>-(+x.individual_net)/EOK)};
-  }));
-  $("#flowBody").innerHTML=rows.map(r=>{
-    const s=r.series,dir=s.length<2?"–":
-      (s.at(-1)>s.at(-2)&&s.at(-1)>0?"증가":s.at(-1)<0?"이탈":"불규칙");
-    return `<tr><td class="l"><a class="lk nm" data-code="${r.code}">${r.name}</a>
-        <span class="cd">${r.code}</span></td>
-      <td class="l">${sparkBars(s.length?s:[0])}</td>
-      <td class="${sgn(+r.smart_cum5)}">${pm(+r.smart_cum5/EOK,0)}억</td>
-      <td class="opt ${sgn(+r.smart_cum20)}">${pm(+r.smart_cum20/EOK,0)}억</td>
-      <td class="opt">${r.consec_both_buy>0?r.consec_both_buy+"일":"–"}</td>
-      <td class="${dir==="이탈"?"down":dir==="불규칙"?"dim":"up"}">${dir}</td>
-      <td>${stg(stage(r))}</td></tr>`;}).join("");
-  $$("#flowBody a.lk").forEach(a=>a.onclick=()=>{go("detail",a.dataset.code);});
-  makeSortable('flowBody');
-  $("#flowOut").innerHTML=`<b>${rows.length}종목</b>`;
-  $("#fn4").innerHTML=`${rows.length}<small>종목</small>`;
-
+/* 상단 "신고가근처 %" 칩 */
+async function loadHighPosChip(){
+  const allHigh=await q("v_screener",`select=code,pct_from_high,is_new_high_all,is_new_high&trade_date=eq.${S.date}`);
+  if(!allHigh.length)return;
+  const near=allHigh.filter(r=>r.is_new_high_all||r.is_new_high||+r.pct_from_high>=-10).length;
+  const pct=Math.round(near/allHigh.length*100);
+  $("#chipHighPos").innerHTML=`신고가근처 <b>${pct}%</b><span class="faint" style="font-size:10px"> (${near}/${allHigh.length})</span>`;
 }
 
 /* ══ 수급 동향 ══ */
@@ -8853,7 +8788,6 @@ const FLOW_SUBJ_ORDER=["combo","foreign","inst","fin_inv","inv_trust","pension",
 // 다른 것들의 합산/부분합이라 같이 넣으면 겹침 개수가 과대평가됩니다(예: 금융투자·투신·
 // 연기금이 다 사면 기관합계도 거의 항상 같이 +라 4곳이 동시에 산 것처럼 보이지만
 // 실은 3곳의 파생값). 서로 독립적인 7개(외국인/금융투자/투신/연기금/사모/개인/기타법인)만 씁니다.
-const FLOW_COMMON_SUBJ=["foreign","fin_inv","inv_trust","pension","pe","individual","corp_other"];
 S.flowPeriod=S.flowPeriod||"1d";S.flowRankSort=S.flowRankSort||"ratio";
 S.flowTrendDir=S.flowTrendDir||"desc";
 function flowVal(row,subj,period){
@@ -9122,10 +9056,7 @@ $$("[data-qf-toggle]").forEach(b=>b.onclick=()=>{
 /* ══════════════════════════════════════════════════════════════════════
    오늘의 종목 (Today's Picks)
    ──────────────────────────────────────────────────────────────────────
-   기존 데이터(v_screener, v_sector_rank, v_stock_flow_periods, v_market_flow_periods,
-   market_daily, v_market_amount_real)를 재사용해 5개 블록을 그립니다.
-   종합 스코어는 363건 종가베팅 백테스트 특징 분석에서 나온 인사이트를 반영한
-   참고용 점수이며 투자 조언이 아닙니다.
+   기존 데이터(v_screener, v_stock_flow_periods 등)를 재사용해 기준별 강한 종목을 그립니다.
    ────────────────────────────────────────────────────────────────────── */
 const TODAY_LIQ_CAP=100000000000;   // 시총 1,000억원 이상 (유동성 하한)
 const TODAY_LIQ_AMT=1000000000;     // 거래대금 10억원 이상 (유동성 하한)
@@ -9133,125 +9064,6 @@ const TODAY_FLOW_CAP=100000000000;  // 수급 상위 종목 표: 시총 1,000억
 
 function todayLiqOk(r){
   return +r.market_cap>=TODAY_LIQ_CAP && +r.trade_amount>=TODAY_LIQ_AMT;
-}
-function pctRank(arr,i,key){ // arr 내 i번째 값이 상위 몇 %인지 (0=최상위)
-  const v=+arr[i][key];
-  if(v==null||isNaN(v))return 1;
-  let better=0;
-  arr.forEach(r=>{const x=+r[key];if(x!=null&&!isNaN(x)&&x>v)better++;});
-  return better/arr.length;
-}
-// 업종별 오늘(1d) 순매수 방향 요약 — 독립 7개 주체(FLOW_COMMON_SUBJ) 기준
-function sectorFlowMap(rows){
-  const m={};
-  FLOW_COMMON_SUBJ.forEach(subj=>{
-    rows.forEach(r=>{
-      if(!r.sector)return;
-      const v=flowVal(r,subj,"1d");
-      if(!v)return;
-      const g=m[r.sector]||(m[r.sector]={buySet:new Set(),sellSet:new Set(),net:0});
-      (v>0?g.buySet:g.sellSet).add(subj);
-      g.net+=v;
-    });
-  });
-  const out={};
-  Object.keys(m).forEach(k=>out[k]={buyN:m[k].buySet.size,sellN:m[k].sellSet.size,net:m[k].net});
-  return out;
-}
-function stockCommonBuyN(r){
-  return FLOW_COMMON_SUBJ.filter(subj=>flowVal(r,subj,"1d")>0).length;
-}
-// ── 종합 스코어: 모멘텀 40 + 수급 40 + 섹터 20, 리스크 오버레이 반영 ──
-// 2026-09 개편: 기존 버전은 "오늘 실제로 강했던 종목"을 걸러내는 게 목적인데도
-// 정작 당일 등락률·당일 수급 금액을 전혀 안 쓰고, 5일 누적 스마트머니(smart_cum5·
-// 갭상승 백테스트에서 오히려 역신호로 확인됨)와 "섹터RS 3위가 제일 좋다"는
-// 근거 없는 스윗스팟 규칙에 배점을 몰아준 게 문제였습니다(주도섹터 1위가 오히려
-// 3위보다 낮은 점수를 받는 구조). 그 결과 당일 급등한 주도 테마주(2차전지·화장품 등)
-// 보다 턴오버만 큰 개별 이벤트성 종목이 위로 올라오는 왜곡이 있었습니다.
-// 이 버전은 (1) 당일 등락률과 당일 실측 수급 금액(외국인+기관, 프로그램)을 직접
-// 반영하고 (2) 섹터 랭크는 1위가 최고점이 되도록 단조 배점으로 바꾸고
-// (3) "많이 올랐는데 20일 추세가 없던" 단발성 급등 종목엔 리스크 감점을 추가한
-// 것입니다. 그래도 백테스트로 검증된 가중치는 아니고 참고용 휴리스틱입니다.
-function computeTodayScore(r,ctx){
-  const reasons=[];
-  const chg=r.change_pct==null?null:+r.change_pct;
-  // A. 모멘텀(당일 강도) 최대 35
-  let aChg=0;
-  if(chg!=null){
-    if(chg>=15){aChg=13;reasons.push(`당일 +${N(chg,1)}%`);}
-    else if(chg>=8){aChg=10;reasons.push(`당일 +${N(chg,1)}%`);}
-    else if(chg>=5)aChg=7;
-    else if(chg>=3)aChg=4;
-    else if(chg>0)aChg=1;
-  }
-  const wPct=pctRank(ctx.universe,ctx.idxByCode[r.code],"weight_per_share");
-  let aWeight=0;
-  if(wPct<=0.05){aWeight=12;reasons.push("무게/주식수 상위 5%");}
-  else if(wPct<=0.10)aWeight=10;
-  else if(wPct<=0.20)aWeight=7;
-  else if(wPct<=0.35)aWeight=4;
-  else if(wPct<=0.50)aWeight=2;
-  const rs=r.rs20_vs_mkt==null?null:+r.rs20_vs_mkt;
-  let aRs=0;
-  if(rs!=null){
-    if(rs>=15){aRs=10;reasons.push(`개별RS +${N(rs,1)}%p`);}
-    else if(rs>=10)aRs=8;
-    else if(rs>=5)aRs=5;
-    else if(rs>0)aRs=2;
-  }
-  const momentum=aChg+aWeight+aRs;
-  // B. 수급(당일 실측 금액) 최대 35
-  const fNet=+r.foreign_net||0, iNet=+r.inst_net||0, pgtrNet=+r.pgtr_net_amt||0;
-  const cap=+r.market_cap>0?+r.market_cap:null;
-  const fiPct=cap?(fNet+iNet)/cap*100:null;
-  let bFlow=0;
-  if(fiPct!=null){
-    if(fiPct>=1.0){bFlow=14;reasons.push("외국인+기관 당일 순매수 강함");}
-    else if(fiPct>=0.5){bFlow=10;reasons.push("외국인+기관 당일 순매수 강함");}
-    else if(fiPct>=0.2)bFlow=6;
-    else if(fiPct>0)bFlow=2;
-  }
-  const pgPct=cap?pgtrNet/cap*100:null;
-  let bPgtr=0;
-  if(pgPct!=null){
-    if(pgPct>=0.5){bPgtr=6;reasons.push("프로그램 당일 순매수 강함");}
-    else if(pgPct>=0.2)bPgtr=4;
-    else if(pgPct>0)bPgtr=1;
-  }
-  const commonN=stockCommonBuyN(r);
-  let bCommon=0;
-  if(commonN>=5){bCommon=10;reasons.push(`공통매수 ${commonN}/7`);}
-  else if(commonN===4)bCommon=8;
-  else if(commonN===3)bCommon=6;
-  else if(commonN===2)bCommon=3;
-  const cb=r.consec_both_buy==null?0:+r.consec_both_buy;
-  let bStreak=0;
-  if(cb===1)bStreak=5; else if(cb===2)bStreak=3; // 3일 이상은 신선도 저하 → 가점 없음(패널티도 없음)
-  const flow=bFlow+bPgtr+bCommon+bStreak;
-  // C. 섹터 최대 20 — 랭크는 1위가 최고점(단조), 순위가 낮을수록 완만하게 감소
-  const srk=r.sector_rs_rank==null?null:+r.sector_rs_rank;
-  let cRank=0;
-  if(srk!=null){
-    if(srk===1){cRank=15;reasons.push("섹터RS 1위(주도업종)");}
-    else if(srk===2){cRank=13;reasons.push("섹터RS 2위");}
-    else if(srk===3)cRank=11;
-    else if(srk===4)cRank=9;
-    else if(srk===5)cRank=7;
-    else if(srk>=6&&srk<=10)cRank=4;
-  }
-  const sf=ctx.sectorFlow[r.sector];
-  let cFlow=0;
-  if(sf){if(sf.buyN>sf.sellN)cFlow=5; else if(sf.buyN===sf.sellN&&sf.buyN>0)cFlow=2;}
-  const sector=cRank+cFlow;
-  // 리스크 오버레이 — 거래량 과열 단계화 + "추세 없는 단발성 급등" 감점
-  let risk=0;
-  const vol=r.vol_ratio20_prev==null?null:+r.vol_ratio20_prev;
-  if(vol!=null&&vol>300){risk-=15;reasons.push("거래량 극과열(단타성 의심)");}
-  else if(vol!=null&&vol>200){risk-=8;reasons.push("거래량 과열(리스크)");}
-  if(chg!=null&&chg>=15&&(rs==null||rs<=0)){risk-=8;reasons.push("단발성 급등 의심(20일 추세 부재)");}
-  const total=Math.max(0,momentum+flow+sector+risk);
-  if(cb>=3)reasons.push("연속양매수 3일+(신선도 낮음)");
-  return {total,momentum,flow,sector,reasons:reasons.slice(0,3)};
 }
 // 2026-10-09: 지수 박스위치(오늘 종가가 최근 10거래일 종가 최저~최고 구간의 몇 % 위치인지).
 // 25% 이하=하단권, 75% 이상=상단권. 매매 전략이 아니라 시장 위치를 보는 참고 지표.
@@ -9470,7 +9282,6 @@ async function loadToday(){
     // ── 데이터 로드: 스크리너 원본 + 수급 원본 ──
     const raw=await loadFlowRawData();
     const universe=raw.filter(todayLiqOk);
-    const sflow=sectorFlowMap(raw);
 
     // ── 2) 오늘의 주도업종 Top5 ──
 
@@ -9479,12 +9290,6 @@ async function loadToday(){
     loadTodayClusterSectors().then(()=>renderTodayTop(universe));
     renderTodayTop(universe);
 
-    // ── 5) 종합 스코어 랭킹 ──
-    const idxByCode={}; universe.forEach((r,i)=>idxByCode[r.code]=i);
-    const ctx={universe,idxByCode,sectorFlow:sflow};
-    const scored=universe.map(r=>({r,s:computeTodayScore(r,ctx)}))
-      .sort((a,b)=>b.s.total-a.s.total).slice(0,10);
-    renderTodayScoreTable(scored);
   }catch(e){
     console.error(e);
     $("#todayMktNote").textContent="불러오기 실패";
@@ -11275,24 +11080,6 @@ $$("#tdTopChips .fchip").forEach(b=>b.onclick=()=>{
   S.tdTopCrit=[...S.tdTopSet][0]||"weight";
   if(S.tdUniverse)renderTodayTop(S.tdUniverse);
 });
-function renderTodayScoreTable(scored){
-  $("#tdScoreBody").innerHTML=scored.length?scored.map(({r,s},i)=>`
-    <tr><td class="l rank">${i+1}</td>
-      <td class="l"><a class="lk nm" data-code="${r.code}">
-        ${r.sector?`<span class="cd">[${r.sector}]</span> `:""}${r.name}</a></td>
-      <td><b>${N(s.total,0)}</b></td>
-      <td class="opt faint">${N(s.momentum,0)}</td>
-      <td class="opt faint">${N(s.flow,0)}</td>
-      <td class="opt faint">${N(s.sector,0)}</td>
-      <td class="${sgn(+r.change_pct)}">${pm(+r.change_pct)}%</td>
-      <td class="opt">${N(+r.market_cap/JO,1)}조</td>${etfNCell(r.code)}
-      <td class="l faint" style="font-size:11px">${s.reasons.join(" · ")||"–"}</td>
-    </tr>`).join("")
-    :`<tr><td colspan="10" class="load">자료 없음</td></tr>`;
-  $$("#tdScoreBody a.lk").forEach(a=>a.onclick=()=>{go("detail",a.dataset.code);});
-  makeSortable("tdScoreBody");
-}
-
 /* ══ 조건 스크리너 ══ */
 // 종목 후보 화면과 수급 동향 화면은 조건 "항목·기준"(로직)은 똑같이 쓰지만
 // 값은 서로 독립입니다 — 두 화면이 서로 다른 DOM(다른 id, 다른 chip 그룹)을
@@ -20606,7 +20393,7 @@ async function boot(){
       $("#fn1").innerHTML=`${kr}<small>레짐</small>`;
     });
     const pSec=loadSectors().then(()=>{$("#fn3").innerHTML=`${S.stocks.length}<small>/${stk.length}</small>`;});
-    const pFlow=loadFlowStep();
+    const pFlow=loadHighPosChip();
     await Promise.all([pRegime,pIdx,pSec,pFlow,pAmt,pEtf]);
     status("live",`<b>실데이터 연결됨</b> — ${S.date} 기준 · ${stk.length}종목`);
     // 2026-10-08: 업종 딥링크 — ?sector=업종명 으로 들어오면 종목후보 탭으로
