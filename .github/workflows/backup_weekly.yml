@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: "0 1 * * 6"    # 토 10:00 KST
   workflow_dispatch:
+    inputs:
+      only:
+        description: '이 표만 백업(쉼표로 구분, 비우면 평소 전체) — 표를 지우기 전 보관용'
+        required: false
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -40,6 +45,7 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
           BACKUP_OUT: backup_out
+          BACKUP_ONLY: ${{ inputs.only || '' }}
         run: python 413_backup.py
       - name: 잠긴 백업 보관(90일)
         uses: actions/upload-artifact@v4

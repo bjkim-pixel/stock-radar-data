@@ -48,7 +48,14 @@ def dump(conn, outdir):
     cur.execute("""select table_name from information_schema.tables
                    where table_schema='public' and table_type='BASE TABLE' order by 1""")
     excl = excluded_tables()
-    tables = [r[0] for r in cur.fetchall() if r[0] not in excl]
+    all_tables = [r[0] for r in cur.fetchall()]
+    tables = [t for t in all_tables if t not in excl]
+    only = {x.strip() for x in os.environ.get("BACKUP_ONLY", "").split(",") if x.strip()}
+    if only:   # 2026-12-22: 표를 지우기 전 그 표만 잠가 보관할 때(수동 실행 입력 only, 비밀값 표 kis_token은 제외)
+        tables = sorted((only & set(all_tables)) - {"kis_token"})
+        if not tables:
+            sys.exit(f"❌ BACKUP_ONLY 표를 찾지 못했습니다: {', '.join(sorted(only))}")
+        print(f"  (표 지정 백업: {', '.join(tables)})", flush=True)
     os.makedirs(os.path.join(outdir, "tables"), exist_ok=True)
     man = {"created_kst": datetime.datetime.now(KST).isoformat(timespec="seconds"), "excluded": sorted(excl), "tables": {}}
     if excl != EXCLUDE:
@@ -110,7 +117,8 @@ def main():
     out = os.environ.get("BACKUP_OUT", "backup_out")
     os.makedirs(out, exist_ok=True)
     stamp = datetime.datetime.now(KST).strftime("%Y%m%d")
-    enc = os.path.join(out, f"stock-radar-backup-{stamp}.tar.gz.enc")
+    tag = "-only" if os.environ.get("BACKUP_ONLY", "").strip() else ""
+    enc = os.path.join(out, f"stock-radar-backup{tag}-{stamp}.tar.gz.enc")
     work = tempfile.mkdtemp(prefix="bk_")
     try:
         with psycopg2.connect(os.environ["SUPABASE_DB_URL"]) as conn:
