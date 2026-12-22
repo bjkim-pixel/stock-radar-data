@@ -865,6 +865,8 @@ a.ai-g,a.ai-s{cursor:pointer}
 .ai-kv{white-space:nowrap}
 .ai-hl td{background:color-mix(in srgb,var(--up) 7%,var(--surface))}
 #v-ai .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+/* 2026-12-22: 안쪽 스크롤이 있는 표 상자에서는 sticky top이 상자 기준 — 전역 헤더 높이(--stick-top)를 더하면 머리글이 표 중간으로 내려옴 → 0 */
+#v-ai .tw,.acc-pn .tw,.tw-scroll,.pc-tw,.trd-scroll,.trd-pt,.sv-sc,.ux-list,.ali-wrap,#flowTrendWrap,#scrWrap,.scrlike,.ldr-sh .bd,[style*="overflow:auto"],[style*="overflow-x:auto"]{--stick-top:0px}
 .ai-mini th,.ai-mini td{white-space:nowrap}
 .ai-wide{overflow-x:auto}
 .ai-wide table{width:max-content;min-width:100%}
