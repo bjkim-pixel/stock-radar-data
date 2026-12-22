@@ -54,3 +54,18 @@ test('⑤ 실전 계좌 상자(acctBox)는 화면만 — 실전 주문가능 금
   assert.doesNotMatch(f[1], /acctBox/, '주문가능 금액 계산은 acctBox 와 무관해야 함');
   assert.match(f[1], /A\.buyable\.cash/, '실전은 증권사 주문가능 조회값');
 });
+
+test('⑥ 실전 관심종목은 가상과 섞이지 않음: 실전은 서버 목록을 쓰지 않고 저장 칸도 따로', () => {
+  const m = /const DESKS=\{([\s\S]*?)\n\};/.exec(html);
+  const real = /\breal:\{([^}]*)\}/.exec(m[1])[1], paper = /\bpaper:\{([^}]*)\}/.exec(m[1])[1];
+  assert.match(real, /wsync:false/); assert.match(paper, /wsync:true/);
+  assert.match(html, /const trdQKey=d=>\(d\|\|trdDeskCfg\(\)\)\.wsync\?"sr_trade_wq":"sr_trade_q";/);
+  for (const f of ['trdWqPush', 'trdWqLoad']) assert.match(new RegExp(`async function ${f}\\(\\)\\{([\\s\\S]*?)\\n\\}`).exec(html)[1], /\.wsync/, f);
+});
+
+test('⑦ 실전 한눈 화면(slim): 주문 결과·자동 매도 경고가 주문 버튼 바로 위(휴대폰 고정 막대 안)에 있음', () => {
+  const m = /const trdMtsMoves=[^\n]*/.exec(html);
+  assert.ok(m && /\["trdOrderW","trdObar"\],\["trdMkt","trdObar"\]/.test(m[0]));
+  const L = /const TRD_MTS_MOVES=\[([\s\S]*?)\n\];/.exec(html)[1];
+  assert.ok(L.indexOf('"trdMkt"') < L.indexOf('"trdBtn"'), '경고가 버튼보다 먼저');
+});
