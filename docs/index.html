@@ -2246,7 +2246,8 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 </section>
 <section id="v-live" class="hide">
   <div class="lmk" id="liveMkt" style="margin-top:16px" aria-label="코스피·코스닥 지수와 외국인·기관 순매수"></div>
-  <div class="card" style="margin-top:10px"><h3><span id="liveTitle">당일 상승률 TOP 10</span> <span class="r" id="liveStat">연결 중…</span></h3>
+  <div class="card" style="margin-top:10px"><h3><span id="liveTitle">당일 상승률 TOP 10</span> <span class="r" id="liveStat">대기 중</span></h3>
+    <div class="dfrow" style="margin:0 0 8px;align-items:center;gap:8px"><button class="btn" id="liveGo">불러오기</button><span id="liveGoSt" class="faint" style="font-size:12px">조건을 고른 뒤 누르면 실시간 순위를 받습니다</span></div>
     <details id="lfBox" style="margin-bottom:8px"><summary style="cursor:pointer;font-size:12px;font-weight:650">조회 조건 <span class="faint" style="font-weight:400;font-size:11px">종목상세와 같은 조건 · 선택한 조건을 모두 만족하는 종목만 표시</span> <span id="lfCnt" class="up" style="font-size:11px"></span></summary><div id="lfRows" style="margin-top:6px"></div></details>
     <div class="tf-sel" id="liveSel"></div>
     <div class="qf seg" id="liveSide" style="margin-bottom:6px"><button class="fchip" data-v="up" aria-pressed="true">상승률</button><button class="fchip" data-v="down" aria-pressed="false">하락률</button></div>
@@ -3806,7 +3807,9 @@ const LIVE_TOP_N=10,LIVE_POOL=12,LIVE_SUB_GRACE=3,LIVE_EXCL=/스팩|ETN|KODEX|TI
   TR_EXCL=/스팩|ETN|인버스|레버리지|선물/;   // 종목 추세 전용: ETF(KODEX·TIGER 등)는 포함, ETN·스팩·인버스·레버리지·선물만 제외(실시간 종목은 ETF 제외 유지)
 S.liveMeta=S.liveMeta||{};   // code -> {mk, sc} (stocks.market · v_stock_sector.sector)
 S.live={min:0,fg:"",ob:"",pg:"",cs:"",k6:"",k8:"",lp:"",mr:"",lq:"",oh:"",on:false,pool:{},since:{},prev:{},log:[],timer:null,paint:0,at:0};
-function liveFcChanged(){const L=S.live;liveSelRender();L.pool={};L.since={};L.prev={};L.log=[];$("#liveBody").innerHTML='<tr><td colspan="20" class="load sk"></td></tr>';$("#liveLog").textContent="아직 변동이 없습니다";if(L.on)liveFetch();}
+function liveFcChanged(){const L=S.live;liveSelRender();L.pool={};L.since={};L.prev={};L.log=[];$("#liveBody").innerHTML=L.on?'<tr><td colspan="20" class="load sk"></td></tr>':LIVE_IDLE;$("#liveLog").textContent="아직 변동이 없습니다";if(L.on)liveFetch();}
+/* 2026-12-22: 화면을 열어도 자동으로 받지 않고 [불러오기]를 눌러야 순위·지수·조건 자료를 받는다(한 번 누르면 이 접속 동안은 다시 들어와도 이어서 받음) */
+const LIVE_IDLE='<tr><td colspan="20" class="load">[불러오기] 버튼을 누르면 실시간 순위를 받습니다</td></tr>';
 /* 수급 조건이 켜져 있으면 후보(상위 25)의 외국인·기관 잠정(/live-flow)·프로그램(/live-power)을 먼저 받아 거른다. 릴레이가 30~60초 캐시하므로 8초 주기여도 KIS 호출은 늘지 않는다 */
 async function liveFcFetch(codes){
   const L=S.live;if(L.k6||L.k8)await kwLoadMap().catch(()=>{});S.liveFcAt=S.liveFcAt||{};S.liveCs=S.liveCs||{};
@@ -3989,20 +3992,37 @@ function liveStart(){
   for(const [id,key] of [["liveLp","lp"],["liveMr","mr"],["liveLq","lq"],["liveOh","oh"]])if(!$("#"+id).dataset.b){$("#"+id).dataset.b=1;$$("#"+id+" .fchip").forEach(b=>b.onclick=()=>{S.live[key]=b.dataset.v;$$("#"+id+" .fchip").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));liveSelRender();liveRender();});}
   for(const [id,key] of [["liveK6","k6"],["liveK8","k8"]])if(!$("#"+id).dataset.b){$("#"+id).dataset.b=1;$$("#"+id+" .fchip").forEach(b=>b.onclick=()=>{S.live[key]=b.dataset.v;$$("#"+id+" .fchip").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));liveFcChanged();});}
   try{lfBuild();lfSyncSectors();}catch(e){console.error("조회 조건 UI",e);}
+  liveDefaultsUi();lmPaint();
+  const g=$("#liveGo");if(g&&!g.dataset.b){g.dataset.b=1;g.onclick=liveGo;}
+  const L=S.live;
+  if(L.go){liveRun();return;}   // 이번 접속에서 이미 불러왔으면 이어서
+  if(!L.on){$("#liveBody").innerHTML=LIVE_IDLE;$("#liveStat").textContent="대기 중";}
+}
+function liveGo(){
+  const L=S.live;
+  if(L.on&&L.timer){liveFetch();lmLoadLive();return;}   // 받는 중에 누르면 바로 한 번 새로 받기
+  L.go=true;liveRun();
+}
+function liveRun(){
+  const L=S.live;
   try{kwLoadMap();smxLoadMap().then(()=>smxFill()).catch(()=>{});}catch(e){}
-  lmPaint();lmLoadDb();lmLoadLive();
-  const L=S.live;if(L.on)return;L.on=true;L.pool={};L.since={};L.prev={};L.log=[];
-  $("#liveBody").innerHTML='<tr><td colspan="20" class="load sk"></td></tr>';$("#liveLog").textContent="아직 변동이 없습니다";
+  lmLoadDb();lmLoadLive();
+  const g=$("#liveGo"),st=$("#liveGoSt");if(g)g.textContent="다시 불러오기";if(st)st.textContent="이 화면에 있는 동안 8초마다 자동으로 새로 받습니다";
+  if(L.on)return;L.on=true;L.pool={};L.since={};L.prev={};L.log=[];
+  $("#liveBody").innerHTML='<tr><td colspan="20" class="load">'+GRK_SPIN+'불러오는 중…</td></tr>';$("#liveStat").textContent="연결 중…";$("#liveLog").textContent="아직 변동이 없습니다";
   liveDefaults().then(()=>{if(!L.on||L.timer)return;liveFetch();L.timer=setInterval(liveFetch,8000);});
 }
 /* 처음 열 때 기본 조건: 시총 1조 이상 · 종가 120일선 위 · 매집 전체(지속+고점 후 정체) 3개월 기준. 이후 바꾼 값은 그대로 유지 */
-async function liveDefaults(){
+function liveDefaultsUi(){
   const L=S.live;if(L.defaulted)return;L.defaulted=true;
   L.min=10000;$$("#liveCap .fchip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v==="10000"?"true":"false"));
   S.lf.ma="p120";S.lf.smx="CONT,STALL";S.lf.smxW="63";   // 2026-11-26: 120일선 위 · 매집 3개월 기준
   const a=$("#lf_dMaF"),b=$("#lf_dSmxF"),w=$("#lf_dSmxW");if(a)a.value="p120";if(b)b.value="CONT,STALL";if(w)w.value="63";
   const c=$("#lfCnt");if(c)c.textContent="· 2개 적용 중";liveSelRender();
-  try{await Promise.all([loadDetailMa(),smxLoadMap()]);}catch(e){console.error("기본 조건 데이터",e);}
+}
+async function liveDefaults(){
+  liveDefaultsUi();
+  try{await Promise.all([S.lf.ma?loadDetailMa():null,S.lf.smx?smxLoadMap():null]);}catch(e){console.error("기본 조건 데이터",e);}   // 기본 조건을 풀었으면 그 자료는 받지 않음
 }
 /* ── 실시간 종목 상단 박스: 코스피·코스닥 지수 + 외국인·기관 시장 순매수(코스피+코스닥 합산, 억원) ──
    장중: 릴레이 /live-market(KIS) 잠정치 · 장 마감 후 DB(market_investor_daily, 16·18시 적재) 확정치로 교체 · 전일 대비는 직전 확정 거래일 */
@@ -4048,9 +4068,9 @@ function lmPaint(){
   box.innerHTML=idxBox("KOSPI","코스피")+idxBox("KOSDAQ","코스닥")+invBox("외국인","f")+invBox("기관","o");
 }
 const fmtCap=v=>v>=1e12?N(v/1e12,1)+"조":N(v/1e8,0)+"억";
-$("#liveSide").addEventListener("seg-change",e=>{const L=S.live;L.side=e.detail==="down"?"down":"up";L.pool={};L.since={};L.prev={};L.log=[];$("#liveTitle").textContent=L.side==="down"?"당일 하락률 TOP 10":"당일 상승률 TOP 10";$("#liveBody").innerHTML='<tr><td colspan="20" class="load sk"></td></tr>';$("#liveLog").textContent="아직 변동이 없습니다";if(L.on)liveFetch();});
-$("#liveAmt").addEventListener("seg-change",e=>{setTimeout(liveSelRender,0);const L=S.live;L.amt=+e.detail||0;L.pool={};L.since={};L.prev={};L.log=[];$("#liveBody").innerHTML='<tr><td colspan="20" class="load sk"></td></tr>';$("#liveLog").textContent="아직 변동이 없습니다";if(L.on)liveFetch();});
-$("#liveCap").addEventListener("seg-change",e=>{setTimeout(liveSelRender,0);const L=S.live;L.min=+e.detail;L.pool={};L.since={};L.prev={};L.log=[];$("#liveBody").innerHTML='<tr><td colspan="20" class="load sk"></td></tr>';$("#liveLog").textContent="아직 변동이 없습니다";if(L.on)liveFetch();});
+$("#liveSide").addEventListener("seg-change",e=>{const L=S.live;L.side=e.detail==="down"?"down":"up";L.pool={};L.since={};L.prev={};L.log=[];$("#liveTitle").textContent=L.side==="down"?"당일 하락률 TOP 10":"당일 상승률 TOP 10";$("#liveBody").innerHTML=L.on?'<tr><td colspan="20" class="load sk"></td></tr>':LIVE_IDLE;$("#liveLog").textContent="아직 변동이 없습니다";if(L.on)liveFetch();});
+$("#liveAmt").addEventListener("seg-change",e=>{setTimeout(liveSelRender,0);const L=S.live;L.amt=+e.detail||0;L.pool={};L.since={};L.prev={};L.log=[];$("#liveBody").innerHTML=L.on?'<tr><td colspan="20" class="load sk"></td></tr>':LIVE_IDLE;$("#liveLog").textContent="아직 변동이 없습니다";if(L.on)liveFetch();});
+$("#liveCap").addEventListener("seg-change",e=>{setTimeout(liveSelRender,0);const L=S.live;L.min=+e.detail;L.pool={};L.since={};L.prev={};L.log=[];$("#liveBody").innerHTML=L.on?'<tr><td colspan="20" class="load sk"></td></tr>':LIVE_IDLE;$("#liveLog").textContent="아직 변동이 없습니다";if(L.on)liveFetch();});
 /* 외국인·기관 잠정(추정) 순매수 — 시총 1조↑ 구간만. 값은 수량이라 현재가를 곱해 금액으로 표시(증권사 집계 입력값, 갱신 시각은 칸에 함께 표시) */
 S.liveFlow=S.liveFlow||{};
 async function liveFlowFetch(){
