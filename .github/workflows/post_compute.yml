@@ -236,6 +236,13 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: python 361_gap_table.py --recent || true
 
+  # 2026-12-22: 무게수·종가베팅 종합 맨 위 "주도 업종 신호 흐름" — 상황판 바탕(sectorflow)과 시가갭 표(regime)가 새로 만들어진 뒤
+  wtstory:
+    needs: [sectorflow, regime]
+    if: ${{ !cancelled() && ((inputs.parts || 'all') == 'all') }}
+    uses: ./.github/workflows/wt_story.yml
+    secrets: inherit
+
   # AI 브리핑 — 위 4개 계산(앞 단계가 실패/생략돼도 진행)이 끝난 뒤 생성. 같은 날짜·회차가 이미 성공했으면 113_ai_brief.py 가 스스로 건너뜁니다.
   ai:
     needs: [flowcap, sectorflow, smartmoney, investor]
