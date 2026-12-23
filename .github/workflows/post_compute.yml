@@ -1,39 +1,24 @@
-name: "[상시4] 후처리·AI 브리핑 | 상시1이 이어서 실행 | 수급비율·업종수급·스마트머니·시장투자자"
+name: "[상시4] 후처리·복기 | 상시1이 이어서 실행 | 수급비율·업종수급·스마트머니·시장투자자·복기"
 
 # 2026-11-06 통합: 예전의 flow_cap_ratio / sector_flow_daily / smart_money / market_investor / ai_brief 5개 워크플로를 한 파일로 합쳤습니다.
 #
 # 언제 돌아가나
-#  ① daily_collect.yml(수집→계산) 안에서 호출(workflow_call) — 계산이 성공하면 아래 4개 잡이 동시에 돌고, 모두 끝나면 AI 브리핑 잡이 이어집니다.
+#  ① daily_collect.yml(수집→계산) 안에서 호출(workflow_call) — 계산이 성공하면 아래 4개 잡이 동시에 돌고, 모두 끝나면 복기 집계 잡이 이어집니다.
+#     (2026-12-23: AI 브리핑(113_ai_brief.py·ai_brief 표)은 폐지 — 복기 집계만 따로 남김)
 #     (예전의 "dispatch 후 25분 대기 루프"가 필요 없어짐: needs 로 순서를 보장)
-#  ② 수동 실행: 'parts' 로 일부만 고를 수 있음. AI 브리핑은 parts=ai 이거나 ai_round 를 none 이외로 고르면 생성.
+#  ② 수동 실행: 'parts' 로 일부만 고를 수 있음. 복기 집계는 parts=review 이거나 review 를 켜면 실행.
 #
-# 리포트 브랜치(읽는 법은 그대로): flowcap-report / sectorflow-report / smart-money-report / investor-collect-report / ai-brief-report
+# 리포트 브랜치(읽는 법은 그대로): flowcap-report / sectorflow-report / smart-money-report / investor-collect-report / review-report
 on:
   workflow_call:
     inputs:
       parts:
-        description: 'all | flowcap | sectorflow | smartmoney | investor | ai'
+        description: 'all | flowcap | sectorflow | smartmoney | investor | review'
         type: string
         required: false
         default: 'all'
-      ai_round:
-        description: 'AI 브리핑 회차: none(생성 안 함) | auto | 0(장중) | 1(16시) | 2(18시)'
-        type: string
-        required: false
-        default: 'none'
-      ai_force:
-        type: boolean
-        required: false
-        default: false
-      ai_min_amt:
-        type: string
-        required: false
-        default: ''
-      ai_mine_only:
-        type: boolean
-        required: false
-        default: false
-      ai_sim:
+      review:
+        description: '복기 집계(286_review.py)도 실행 — 장마감 자동 실행에서 켬'
         type: boolean
         required: false
         default: false
@@ -48,30 +33,9 @@ on:
         type: choice
         required: false
         default: 'all'
-        options: [all, flowcap, sectorflow, smartmoney, investor, ai]
-      ai_round:
-        description: 'AI 브리핑 회차 (none=생성 안 함, auto=지금 시각 기준, 0=장중, 1=16시 데이터, 2=18시 데이터). parts=ai 면 none 이어도 auto 로 생성'
-        type: choice
-        required: false
-        default: 'none'
-        options: [none, auto, '0', '1', '2']
-      ai_force:
-        description: 'AI 브리핑: 이미 있어도 다시 생성'
-        type: boolean
-        required: false
-        default: false
-      ai_min_amt:
-        description: 'AI 브리핑: 후보 최소 거래대금(억원, 비우면 기본값 300)'
-        type: string
-        required: false
-        default: ''
-      ai_mine_only:
-        description: 'AI 브리핑: 내 종목(관심·투자) 의견만 새로 생성해 오늘 최신 브리핑에 반영'
-        type: boolean
-        required: false
-        default: false
-      ai_sim:
-        description: 'AI 브리핑: 시뮬레이션만(저장·AI 호출 없이 후보 순위 리포트)'
+        options: [all, flowcap, sectorflow, smartmoney, investor, review]
+      review:
+        description: '복기 집계(오늘 상승 상위 vs 자동매매 매수)도 실행'
         type: boolean
         required: false
         default: false
@@ -209,7 +173,7 @@ jobs:
         uses: ./.github/actions/publish-report
         with: { branch: investor-collect-report, file: investor_collect_report.md }
 
-  # 시장 상태 점수(자동매매 보강 E1) — 계산 직후 최근 5거래일 다시 계산. 실패해도 다른 잡·AI 브리핑에 영향 없음
+  # 시장 상태 점수(자동매매 보강 E1) — 계산 직후 최근 5거래일 다시 계산. 실패해도 다른 잡에 영향 없음
   regime:
     if: ${{ ((inputs.parts || 'all') == 'all') }}
     runs-on: ubuntu-latest
@@ -243,60 +207,23 @@ jobs:
     uses: ./.github/workflows/wt_story.yml
     secrets: inherit
 
-  # AI 브리핑 — 위 4개 계산(앞 단계가 실패/생략돼도 진행)이 끝난 뒤 생성. 같은 날짜·회차가 이미 성공했으면 113_ai_brief.py 가 스스로 건너뜁니다.
-  ai:
+  # 복기(2026-12-01): 오늘 상승 상위 20 vs 자동매매(A·C·D) 매수 — 놓친 이유 집계 + AI 보완 포인트 한 줄.
+  # 2026-12-23: AI 브리핑 잡에서 떼어 냄(브리핑 폐지). 위 4개 계산(실패/생략돼도 진행)이 끝난 뒤 실행.
+  review:
     needs: [flowcap, sectorflow, smartmoney, investor]
-    if: ${{ !cancelled() && (inputs.parts == 'ai' || (inputs.ai_round != 'none' && inputs.ai_round != '')) }}
+    if: ${{ !cancelled() && (inputs.parts == 'review' || inputs.review == true) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
     concurrency:
-      group: ai-brief
+      group: review-daily
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
-      - name: 글로벌 시황 수집이 돌고 있으면 끝날 때까지 대기 (최대 15분)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # daily_collect 가 같은 시점에 띄운 global_collect(글로벌 팩)를 AI 가 읽으므로, 진행 중이면 잠깐 기다림. 없으면 즉시 통과.
-          for i in $(seq 1 30); do
-            # 2026-12-23: 브리핑이 읽는 것은 'Collect + pack' 결과뿐 — 뒤의 ETF 수집(수십 분)까지 기다리지 않음
-            n=0
-            for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/global_collect.yml/runs?per_page=5" \
-                 --jq '.workflow_runs[] | select(.status=="in_progress" or .status=="queued" or .status=="waiting") | .id' 2>/dev/null); do
-              d=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" --jq '[.jobs[].steps[]? | select(.name=="Collect + pack" and .status=="completed")] | length' 2>/dev/null || echo 0)
-              [ "${d:-0}" -gt 0 ] || n=$((n+1))
-            done
-            [ "${n:-0}" -eq 0 ] && { echo "✅ 글로벌 수집 대기 없음"; break; }
-            echo "⏳ global_collect 진행 중 — 30초 후 재확인"; sleep 30
-          done
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - run: pip install psycopg2-binary requests
-      - name: Generate brief
-        env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
-          ROUND: ${{ (inputs.ai_round == 'none' || inputs.ai_round == '') && 'auto' || inputs.ai_round }}
-          FORCE: ${{ inputs.ai_force }}
-          SIM: ${{ inputs.ai_sim }}
-          MINE: ${{ inputs.ai_mine_only }}
-          MINAMT: ${{ inputs.ai_min_amt }}
-        run: |
-          F=""
-          [ "$FORCE" = "true" ] && F="--force"
-          [ "$SIM" = "true" ] && F="$F --sim"
-          [ "$MINE" = "true" ] && F="$F --mine-only"
-          [ -n "$MINAMT" ] && F="$F --min-amt $MINAMT"
-          python 113_ai_brief.py --round "$ROUND" $F --dump --report brief_report.md
-      - if: always()
-        uses: ./.github/actions/publish-report
-        with: { branch: ai-brief-report, file: brief_report.md }
-      # 복기(2026-12-01): 오늘 상승 상위 20 vs 자동매매(A·C·D) 매수 — 놓친 이유 집계 + AI 보완 포인트 한 줄. 브리핑 성공 여부와 관계없이 실행
       - name: 복기 집계
-        if: always()
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

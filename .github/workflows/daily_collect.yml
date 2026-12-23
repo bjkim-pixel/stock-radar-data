@@ -19,11 +19,6 @@ on:
         type: boolean
         required: false
         default: false
-      intraday_ai:
-        description: '(장중 모드) 업데이트 뒤 AI 브리핑(장중 회차)도 생성'
-        type: boolean
-        required: false
-        default: true
 
 jobs:
   collect:
@@ -209,5 +204,5 @@ jobs:
     secrets: inherit
     with:
       parts: all
-      # 장중 수동: 'AI도 생성'이면 장중 회차(0), 아니면 생략 / 자동·일반 수동: 지금 시각 기준 회차(18시 전 1회차, 이후 2회차)
-      ai_round: ${{ github.event.inputs.intraday == 'true' && (github.event.inputs.intraday_ai == 'true' && '0' || 'none') || 'auto' }}
+      # 복기 집계: 장마감 자동·일반 수동 실행에서만(장중 잠정치 실행은 건너뜀). 2026-12-23 AI 브리핑 폐지
+      review: ${{ github.event.inputs.intraday != 'true' }}

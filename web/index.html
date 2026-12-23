@@ -92,14 +92,6 @@ b{font-weight:650}
 .hold.on{opacity:1;filter:none}
 .tg{display:inline-block;font-size:9px;line-height:1;padding:2px 4px;border-radius:4px;margin-left:3px;vertical-align:1px;font-weight:650;white-space:nowrap}
 .tg.hold-t{background:color-mix(in srgb,var(--ink) 14%,transparent);color:var(--ink)}
-.tg.ai-t{background:color-mix(in srgb,#8a5cf5 22%,transparent);color:#7a4fe0}
-.tg.act{cursor:pointer;color:#fff}
-.tg.act.buy{background:var(--up)} .tg.act.sell{background:var(--down)} .tg.act.hld{background:#6b7280}
-.mine-hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
-.mine-act{padding:3px 10px;border-radius:4px;color:#fff;font-weight:700;font-size:13px}
-.mine-act.buy{background:var(--up)} .mine-act.sell{background:var(--down)} .mine-act.hld{background:#6b7280}
-.mine-ev td,.mine-ev th{font-size:11px;padding:3px 6px}
-.mine-ev td.l{text-align:left}
 a.lk{color:inherit;text-decoration:underline dotted var(--ink-3);text-underline-offset:2px;cursor:pointer}
 a.lk:hover{color:var(--up);text-decoration-color:var(--up)}
 
@@ -836,49 +828,13 @@ section[id^="v-"]>.card:first-child{margin-top:8px!important}
 #tdFlowCard .gbar button,#flowRankCard .gbar button{padding:2px 9px}
 #flowRankCard .note{margin-top:6px}
 #flowRankCard .btn{min-height:0;padding:3px 11px;font-size:11px}
-/* AI 브리핑 */
-.ai-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 12px}
-.ai-bar .fchip{min-height:0;padding:2px 10px;font-size:11px}
-.ai-head{font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.45;margin:2px 0 8px}
-.ai-stance{display:inline-flex;align-items:center;font-size:11px;font-weight:700;border-radius:8px;padding:2px 9px;margin-right:8px;vertical-align:2px}
-.ai-stance.s-공격{background:color-mix(in srgb,var(--up) 14%,var(--surface));color:var(--up)}
-.ai-stance.s-중립{background:var(--surface-2);color:var(--ink-2)}
-.ai-stance.s-방어{background:color-mix(in srgb,var(--down) 14%,var(--surface));color:var(--down)}
-.ai-txt{font-size:13px;line-height:1.7;color:var(--ink-2);margin:4px 0}
-.ai-sub{font-size:11px;font-weight:700;color:var(--ink-3);letter-spacing:.05em;margin:16px 0 6px}
-.ai-chips{display:flex;gap:6px;flex-wrap:wrap}
-.ai-chip{border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--surface);font-size:12px;max-width:100%}
-.ai-chip b{display:block;font-size:12px;color:var(--ink)}
-.ai-chip span{color:var(--ink-3);font-size:11px}
-.ai-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
-.ai-pick{border:1px solid var(--border);border-radius:var(--r);background:var(--surface);padding:9px 12px}
-.ai-pick-hd{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:13px}
-.ai-pick-hd .nm{font-weight:700}
-.ai-pick-px{margin-left:auto;font-size:11px;color:var(--ink-2);white-space:nowrap}
-.ai-pick-bd{font-size:12px;line-height:1.6;color:var(--ink-2);margin-top:5px}
-.ai-pick-bd b{font-weight:650;margin-right:4px}
 .card.fold>h3{cursor:pointer;user-select:none}
 .card.fold>h3::before{content:"▾";display:inline-block;margin-right:6px;color:var(--ink-3);font-size:12px;transition:transform .15s}
 .card.fold.collapsed>h3::before{transform:rotate(-90deg)}
 .card.fold.collapsed>*:not(h3){display:none!important}
 .card.fold.collapsed>h3{margin-bottom:0}
-.ai-sec{border-top:1px solid var(--grid);margin-top:12px;padding-top:4px}
-.ai-sec summary{cursor:pointer;font-weight:650;font-size:13px;padding:6px 0;color:var(--ink)}
-.ai-back{position:fixed;left:12px;bottom:16px;z-index:70;box-shadow:0 4px 16px rgba(0,0,0,.25);border-radius:999px;padding:8px 16px;font-size:12px;font-weight:650;background:var(--ink);color:var(--surface);border:none;cursor:pointer}
-a.ai-g,a.ai-s{cursor:pointer}
-.ai-tiles{margin:6px 0 10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-.ai-kvs{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11px;margin-top:5px;font-variant-numeric:tabular-nums}
-.ai-kv{white-space:nowrap}
-.ai-hl td{background:color-mix(in srgb,var(--up) 7%,var(--surface))}
-#v-ai .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
 /* 2026-12-22: 안쪽 스크롤이 있는 표 상자에서는 sticky top이 상자 기준 — 전역 헤더 높이(--stick-top)를 더하면 머리글이 표 중간으로 내려옴 → 0 */
-#v-ai .tw,.acc-pn .tw,.tw-scroll,.pc-tw,.trd-scroll,.trd-pt,.sv-sc,.ux-list,.ali-wrap,#flowTrendWrap,#scrWrap,.scrlike,.ldr-sh .bd,[style*="overflow:auto"],[style*="overflow-x:auto"]{--stick-top:0px}
-.ai-mini th,.ai-mini td{white-space:nowrap}
-.ai-wide{overflow-x:auto}
-.ai-wide table{width:max-content;min-width:100%}
-.ai-wide td,.ai-wide th{white-space:nowrap}
-.ai-mini{width:auto;min-width:0;font-size:12px}
-.ai-mini td,.ai-mini th{padding:4px 8px}
+.acc-pn .tw,.tw-scroll,.pc-tw,.trd-scroll,.trd-pt,.sv-sc,.ux-list,.ali-wrap,#flowTrendWrap,#scrWrap,.scrlike,.ldr-sh .bd,[style*="overflow:auto"],[style*="overflow-x:auto"]{--stick-top:0px}
 .gbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 8px;font-size:11px;color:var(--ink-3)}
 .gbar button{padding:3px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-3);font-size:11px;cursor:pointer}
 .gbar button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
@@ -1759,7 +1715,6 @@ button,a,[role=button],.fchip{-webkit-tap-highlight-color:transparent}
   #uxTab button{border:0;background:none;color:var(--ink-3);font-family:inherit;font-size:11px;display:grid;gap:2px;justify-items:center;padding:6px 0 7px;cursor:pointer}
   #uxTab button[aria-current=page]{color:var(--ink);font-weight:700}
   body.ux-tab #tcBar{bottom:var(--tabh);padding-bottom:10px}
-  body.ux-tab .ai-back{bottom:calc(var(--tabh) + 12px)}
   body.ux-tab #auTopBtn{bottom:calc(var(--tabh) + 20px)}
 }
 </style>
@@ -1918,7 +1873,6 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
       <button data-v="real-auto">자동매매</button></div></div>
     <div class="ng" data-g="g4mkt"><div class="ngh" role="button" tabindex="0" aria-expanded="true">시황 · 요약</div><div class="ngi">
       <button data-v="proc" aria-selected="true">오늘의 시장</button>
-      <button data-v="ai">AI 브리핑</button>
       <button data-v="fav">★ 내 종목</button>
       <button data-v="gm">글로벌 시황</button>
       <button data-v="sector">업종·테마</button></div></div>
@@ -1967,7 +1921,6 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
 <div class="asof" id="asofBar"></div>
 
 <!-- ═══════════ 오늘의 프로세스 ═══════════ -->
-<button id="aiBackBtn" class="ai-back hide" type="button">← AI 브리핑으로</button>
 <section id="v-proc">
   <!-- STEP 1 -->
   <div class="step-hd" id="s1">
@@ -2354,7 +2307,7 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
 <!-- ═══════════ 짝꿍매매 ═══════════ -->
 <section id="v-fav" class="hide">
   <div class="card" style="margin-top:16px"><h3>내 종목 <span class="r" id="favCount"></span></h3>
-    <div class="tl-tabs" id="favTabs"><button data-t="all" class="on">전체</button><button data-t="fav">내 종목</button><button data-t="hold">투자</button><button data-t="ai">AI 추천</button><button data-t="th">테마</button></div>
+    <div class="tl-tabs" id="favTabs"><button data-t="all" class="on">전체</button><button data-t="fav">내 종목</button><button data-t="hold">투자</button><button data-t="th">테마</button></div>
     <div class="fav-add hide" id="favThBar"><span class="faint" style="font-size:11px">테마</span><select id="favThSel" style="width:auto;font-size:12px;padding:3px 6px"></select><button class="btn ghost" id="favThAdd" type="button">이 테마 종목 → 내 종목에 추가</button><button class="btn ghost" id="favThDel" type="button">이 테마 종목 내 종목에서 제외</button></div>
     <div class="fav-add">
       <input type="text" id="favAddIn" list="favAddList" placeholder="종목명 또는 코드 입력" autocomplete="off">
@@ -2381,7 +2334,6 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
     </div>
     <div id="thList"></div>
   </div>
-  <div class="card hide" id="favEvCard"><h3 id="favEvTitle">AI 의견 근거</h3><div id="favEv"></div></div>
 </section>
 
 <section id="v-fw" class="hide">
@@ -3307,19 +3259,6 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
 
 
 <!-- ═══════════ 전략 성과 ═══════════ -->
-<!-- ═══════════ AI 브리핑 ═══════════ -->
-<section id="v-ai" class="hide">
-  <div class="card" style="margin-top:16px"><h3>AI 데일리 브리핑 <span class="r">장마감 후 하루 2회(16시·18시 데이터) · 우리 사이트 데이터만 보고 Gemini가 종합 · 단기 스윙(3~10거래일) 관점</span></h3>
-    <div class="ai-bar">
-      <select id="aiDate" style="width:auto"></select>
-      <div class="qf seg" id="aiRound"></div>
-      <span class="faint" id="aiMeta" style="font-size:11px"></span>
-    </div>
-    <details class="ai-sec" id="aiPerfBox" style="margin:0 0 10px;border-top:none" open><summary>AI 추천 성과 <span class="faint" style="font-weight:400;font-size:11px">· 내 종목의 브리핑 기준일 종가 대비 이후 수익률 (KOSPI 비교)</span></summary>
-      <div id="aiPerf"><div class="load sk"></div></div></details>
-    <div id="aiBody"><div class="load sk"></div></div>
-  </div>
-</section>
 
 <!-- ═══════════ 투자일지 ═══════════ -->
 <section id="v-trade" class="hide">
@@ -3725,9 +3664,9 @@ let LIVE=false;
    · 데이터가 바뀌면 버전이 바뀌어 자동으로 새로 받음(버전은 30초마다 확인)
    · 같은 요청이 동시에 여러 번 나가면 1번만 보냄
    · data_version()이 없거나 실패하면 캐시 없이 예전처럼 매번 조회(동작 동일)
-   · 장중 폴링 화면(상따 가상매매 intraday_*)·AI 브리핑·기준시각은 캐시하지 않음 */
+   · 장중 폴링 화면(상따 가상매매 intraday_*)·기준시각은 캐시하지 않음 */
 const QC={mem:new Map(),fly:new Map(),ver:null,verAt:0,verP:null,dbP:null};
-const QC_SKIP=/^(v_data_status|intraday_|ai_brief|review_daily|lead_|live_all_snap|rpc\/data_version)/;
+const QC_SKIP=/^(v_data_status|intraday_|review_daily|lead_|live_all_snap|rpc\/data_version)/;
 const QC_VER_TTL=30000;
 const qcClone=d=>typeof structuredClone==="function"?structuredClone(d):JSON.parse(JSON.stringify(d));
 function qcVer(){
@@ -6649,7 +6588,7 @@ const GHA_REPO="https://github.com/bjkim-pixel/stock-radar-data/actions";
 const GHA_WF={   /* 파일명: [이름, 언제 도는지, 무엇을 채우는지] */
   daily_collect:["장마감 수집·계산","평일 16:05·18:05","시세·수급·지표·신호 (대부분 화면의 기본 자료)"],
   compute:["지표·신호 계산","수집 직후 자동","이동평균·RS·신호"],
-  post_compute:["후처리·AI브리핑","16·18시 연쇄","수급비율·업종수급·스마트머니·AI 브리핑·오늘의 종목 스캔"],
+  post_compute:["후처리·복기","16·18시 연쇄","수급비율·업종수급·스마트머니·복기 집계·오늘의 종목 스캔"],
   intraday_update:["장중 업데이트","수동 한 번 클릭","장중 잠정 시세·수급·지표"],
   global_collect:["글로벌시황·ETF 수집","장마감 계산 뒤 + 화~토 06:40","글로벌 지수·테마·ETF"],
   asia_collect:["아시아 일봉 수집","화~토 06:40","홍콩·도쿄·상해·심천"],
@@ -6688,7 +6627,6 @@ const GHA_WF={   /* 파일명: [이름, 언제 도는지, 무엇을 채우는지
 };
 const GHA_V={   /* 화면 id → 갱신 워크플로(순서 = 먼저 확인할 것) */
   proc:["run_pipeline","daily_collect","post_compute","global_collect"],
-  ai:["post_compute","daily_collect","global_collect"],
   fav:["daily_collect","intraday_update","post_compute"],
   gm:["global_collect","liquidity","market_regime","vkospi_daily"],
   sector:["daily_collect","post_compute"],
@@ -6811,13 +6749,11 @@ function go(v,detailCode){
   if(S.curTab==='live'&&v!=='live')liveStop();
   if(S.curTab==='trade'&&v!=='trade'){trdStop();trdDetailDetach();}
   S.curTab=v;
-  if(!S._keepBack)S.backAI=false;
-  if(typeof aiBackShow==="function")aiBackShow();
   {let sel=vOrig;if(v==="ovs"){const c=detailCode||S.ovs.code;sel=((S.ovs.list||[]).find(x=>x.code===c)||{}).is_etf||(!S.ovs.list&&vOrig==="ovse")?"ovse":"ovs";}
    $$("#tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.v===sel));
    if(typeof navCount==="function")navCount(sel);}
   if(typeof navSync==="function")navSync();
-  ["proc","gm","today","pe","acc","scr","fav","pair","sector","detail","ai","journal","sw","live","lall","pushlog","fw","semi","trade","trend","maup","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","ldr","f13","divinv","lt","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
+  ["proc","gm","today","pe","acc","scr","fav","pair","sector","detail","journal","sw","live","lall","pushlog","fw","semi","trade","trend","maup","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","ldr","f13","divinv","lt","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
   wideSet(v==="scr"||v==="trend"||v==="maup"||v==="allinfo"||v==="wtrec"||v==="dart"||v==="today"||v==="fav"||v==="pe"||v==="acc"||(v==="trade"&&(TRD.pane==="plan"||TRD_ORDER_P.includes(TRD.pane))));setPageW();setTimeout(setPageW,400);   // 폭 넓은 표 화면에서만 가로 숨김 해제
   scrollTo(0,0);
   // 2026-09-19: 다른 메뉴에서 종목명을 클릭하면 예전엔 go("detail") 안에서
@@ -6869,7 +6805,6 @@ function go(v,detailCode){
   if(v==="review")rvOpen();
   if(v==="pe")peOpen();
   if(v==="acc")kwOpen();
-  if(v==="ai")aiOpen();
   if(v==="today"&&!S.flowLoaded){S.flowLoaded=true;   // 수급 카드(2026-11 수급 동향에서 이동)
     Promise.all([loadFlowLists()]).catch(()=>{});
     loadFlowRawData().then(initTdFlowCard).catch(e=>{console.error("수급 상위",e);S._tdFlowInit=false;$("#tdFlowBody").innerHTML='<tr><td colspan="30" class="load">불러오기 실패</td></tr>';});}
@@ -14338,7 +14273,6 @@ async function jrApi(method,body,qs){
   if(r.status===503){jrAuthShow("서버에 토큰이 설정되지 않았습니다 (Render 환경변수 ACCESS_LOG_TOKEN 필요).");throw new Error("no token");}
   const j=await r.json();if(!j.ok)throw new Error(j.error||("HTTP "+r.status));return j;
 }
-/* ══════════ AI 데일리 브리핑 (113_ai_brief.py가 ai_brief 테이블에 저장) ══════════ */
 /* ══ 복기 (2026-12-01): review_daily(286_review.py 가 장 마감 뒤 생성)를 읽어 상승 상위 20 vs 자동매매 A·C·D 를 비교 ══ */
 S.rv=S.rv||{dates:null,cur:null,data:{},open:{},win:"1"};
 const RV_K={buy:["매수","#1a7f37"],pick:["선정·미매수","#b7791f"],fail:["탈락","#c0392b"],univ:["대상 밖","#888"],none:["기록 없음","#aaa"],off:["실행 안 함","#aaa"]};
@@ -14463,230 +14397,6 @@ async function rvFailsRender(){
     return `<div style="margin-bottom:10px"><div style="font-weight:650;font-size:13px">${nm[L]} — 가장 많이 걸린 조건</div>${a.length?a.map(([k,c])=>`<div style="display:flex;align-items:center;gap:6px;font-size:12px;margin:2px 0"><span style="width:130px;flex:none">${escH(k)}</span><span style="height:8px;border-radius:4px;background:#c0392b;opacity:.65;width:${Math.max(4,Math.round(c/mx*160))}px"></span><span class="faint">${c}</span></div>`).join(""):'<div class="faint" style="font-size:12px">기록 없음</div>'}</div>`;}).join("");
   const cur=R.data[R.cur],near=((cur&&cur.payload&&cur.payload.near)||[]);
   $("#rvNear").innerHTML=near.length?`<div style="font-weight:650;font-size:13px;margin-bottom:4px">조건 하나만 미달이었던 종목 <span class="faint" style="font-weight:400;font-size:11px">(${R.cur} · 이 조건만 보완하면 잡혔을 후보)</span></div>`+near.map(x=>`<div style="font-size:12px;margin:2px 0"><b>${x.L}</b> ${escH(x.name)} <span class="${sgn(x.chg)}">${pm(x.chg,2)}%</span> — ${escH((x.fails||[]).join(" · "))}</div>`).join(""):"";
-}
-async function aiOpen(){
-  if(!S.aiList){
-    try{
-      S.aiList=await q("ai_brief","select=trade_date,round,created_at,model,status,data_partial&order=trade_date.desc,round.desc&limit=120");
-    }catch(e){
-      S.aiList=null;
-      $("#aiBody").innerHTML=`<div class="load">${/ai_brief|404|PGRST|42P01/.test(String(e.message))?"아직 생성된 브리핑이 없습니다 — Actions의 'Post Compute'(AI 브리핑)가 처음 실행되면 표시됩니다.":"불러오기 실패: "+accEsc(String(e.message).slice(0,120))}</div>`;
-      return;
-    }
-    if(!S.aiList.length){$("#aiBody").innerHTML='<div class="load">아직 생성된 브리핑이 없습니다 — 장마감 후 16시·18시 수집이 끝나면 자동으로 만들어집니다.</div>';return;}
-    const dates=[...new Set(S.aiList.map(r=>r.trade_date))];
-    $("#aiDate").innerHTML=dates.map(d=>`<option value="${d}">${d}</option>`).join("");
-    $("#aiDate").onchange=()=>aiPick($("#aiDate").value);
-    aiPick(dates[0]);
-    aiPerfLoad();
-  }else if(S.aiCur)renderAsOf();
-}
-function aiPick(date,round){
-  const rs=S.aiList.filter(r=>r.trade_date===date).sort((a,b)=>a.round-b.round);
-  const cur=rs.find(r=>r.round===round)||rs.at(-1);
-  $("#aiRound").innerHTML=rs.map(r=>`<button class="fchip" data-r="${r.round}" aria-pressed="${r===cur}">${r.round===0?"장중(수동)":r.round===1?"16시 데이터":"18시 데이터"}${r.status!=="ok"?" (AI 미생성)":""}</button>`).join("");
-  $$("#aiRound .fchip").forEach(b=>b.onclick=()=>aiPick(date,+b.dataset.r));
-  aiLoad(cur);
-}
-async function aiLoad(meta){
-  const key=meta.trade_date+"/"+meta.round;
-  S.aiCache=S.aiCache||{};
-  $("#aiBody").innerHTML='<div class="load sk"></div>';
-  try{
-    if(!S.aiCache[key]){
-      const r=await q("ai_brief",`select=*&trade_date=eq.${meta.trade_date}&round=eq.${meta.round}`);
-      S.aiCache[key]=r[0];
-    }
-    S.aiCur=S.aiCache[key];renderAsOf();
-    await aiRender(S.aiCur);
-  }catch(e){console.error(e);$("#aiBody").innerHTML=`<div class="load">불러오기 실패: ${accEsc(String(e.message).slice(0,120))}</div>`;}
-}
-/* 추천 성과: ai_brief_perf(113_ai_brief.py가 매일 갱신) 집계 */
-async function aiPerfLoad(){
-  try{
-    S.aiPerf=await q("ai_brief_perf","select=*&order=trade_date.desc,round.asc,rank.asc&limit=2000");
-  }catch(e){
-    $("#aiPerf").innerHTML=`<div class="load">${/ai_brief_perf|404|PGRST|42P01/.test(String(e.message))?"아직 집계 전입니다 — AI 브리핑이 한 번 더 실행되면 표시됩니다.":"불러오기 실패"}</div>`;return;
-  }
-  aiPerfRender("all");
-}
-function aiPerfRender(rd){
-  const all=S.aiPerf||[];
-  const rows=all.filter(r=>rd==="all"||String(r.round)===rd);
-  const nb=new Set(rows.map(r=>r.trade_date+"/"+r.round)).size;
-  const H=[["1일 뒤","r1","k1"],["5일 뒤","r5","k5"],["20일 뒤","r20","k20"],["최신(현재)","r_last","k_last"]];
-  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
-  const body=H.map(([lb,rk,kk])=>{
-    const v=rows.filter(r=>r[rk]!=null).map(r=>({r:+r[rk],k:r[kk]==null?null:+r[kk]}));
-    const ex=v.filter(x=>x.k!=null).map(x=>x.r-x.k);
-    const win=v.length?v.filter(x=>x.r>0).length/v.length*100:null;
-    const ewin=ex.length?ex.filter(x=>x>0).length/ex.length*100:null;
-    const mr=avg(v.map(x=>x.r)),mk=avg(v.filter(x=>x.k!=null).map(x=>x.k)),me=avg(ex);
-    return `<tr><td class="l">${lb}</td><td>${v.length}</td>${aiP(mr,2)}${aiP(mk,2)}${aiP(me,2)}<td>${win==null?"–":N(win,0)+"%"}</td><td>${ewin==null?"–":N(ewin,0)+"%"}</td></tr>`;}).join("");
-  const chips=[["all","전체"],["1","16시 데이터"],["2","18시 데이터"]].map(([v,lb])=>`<button class="fchip" data-v="${v}" aria-pressed="${v===rd}">${lb}</button>`).join("");
-  $("#aiPerf").innerHTML=`<div class="ai-bar" style="margin:2px 0 6px"><div class="qf seg" id="aiPerfSel">${chips}</div><span class="faint" style="font-size:11px">브리핑 ${nb}회 · 추천 ${rows.length}건</span></div>
-    ${rows.length?aiTable("","<th class=\"l\">기간</th><th>집계 건수</th><th>평균 수익률</th><th>같은 기간 KOSPI</th><th title=\"종목 평균 − KOSPI\">초과수익</th><th>승률</th><th title=\"KOSPI보다 높았던 비율\">초과 승률</th>",body):'<div class="load">집계할 추천이 아직 없습니다 (브리핑 다음 거래일부터 쌓입니다)</div>'}
-    <div class="note" style="margin:6px 0 0">승률 = 수익률이 +인 비율, 초과 승률 = KOSPI보다 높았던 비율. 거래비용·슬리피지 미반영, 표본이 쌓이기 전(수십 건 미만)에는 우연 변동이 큽니다.</div>`;
-  $$("#aiPerfSel .fchip").forEach(b=>b.onclick=()=>aiPerfRender(b.dataset.v));
-}
-/* AI 브리핑에서 다른 화면으로 넘어갔을 때 "← AI 브리핑으로" 버튼 (다른 탭을 직접 누르면 사라짐) */
-function aiBackShow(){const b=$("#aiBackBtn");if(b)b.classList.toggle("hide",!(S.backAI&&S.curTab!=="ai"));}
-function aiNav(fn){
-  S.aiScroll=scrollY;S._keepBack=true;
-  try{fn();}finally{S._keepBack=false;}
-  S.backAI=true;aiBackShow();
-}
-$("#aiBackBtn").onclick=()=>{S.backAI=false;aiBackShow();go("ai");setTimeout(()=>scrollTo(0,S.aiScroll||0),60);};
-/* 지수·섹터·테마·매크로 항목 → 시장 탭 글로벌 시황의 그 차트로 */
-async function aiGoGlobal(tab,name){
-  const order=[tab,"US","KR","GL"].filter((x,i,a)=>x&&a.indexOf(x)===i);
-  for(const t of order){
-    if(!S.gm.packs[t]){const r=await q("global_pack",`select=as_of,updated_at,payload&tab=eq.${t}`).catch(()=>[]);if(r.length)S.gm.packs[t]=r[0];}
-    const pk=S.gm.packs[t];if(!pk||!pk.payload)continue;
-    const items=pk.payload.items||{};
-    const key=Object.keys(items).find(k=>items[k].n===name);
-    if(!key)continue;
-    aiNav(()=>go("gm"));
-    S.gm.tab=t;S.gm.big=key;S.gm.bigN=126;gmShow(t);
-    $$("#gmTabSel .fchip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===t?"true":"false"));
-    renderGlobal(pk);
-    setTimeout(()=>{const el=document.querySelector(`#gmBody [data-gmk="${CSS.escape(key)}"]`);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");}},150);
-    return;
-  }
-  status("err",`글로벌 시황에서 '${accEsc(name)}' 차트를 찾지 못했습니다`);
-}
-/* 숫자 셀 헬퍼 — 값이 없으면 – */
-const aiP=(v,d=1)=>`<td class="${sgn(v)}">${v==null?"–":pm(v,d)+"%"}</td>`;
-const aiE=(v)=>`<td class="${sgn(v)}">${v==null?"–":pm(v,0)}</td>`;
-let _aiTn=0;
-function aiTable(id,head,rowsHtml,cls){
-  if(!id)id="aiT"+(++_aiTn);   // 모든 표에 자동 id → 헤더 클릭 정렬
-  return `<div class="tw ${cls||""}"><table class="ai-mini"><thead><tr>${head}</tr></thead><tbody id="${id}">${rowsHtml||'<tr><td colspan="30" class="load">없음</td></tr>'}</tbody></table></div>`;
-}
-function aiGlobalRows(arr,tab){
-  return (arr||[]).map(x=>`<tr><td class="l"><a class="lk ai-g" data-tab="${tab||""}" data-n="${accEsc(x.n)}">${accEsc(x.n)}</a></td>${aiP(x["1d"],2)}${aiP(x["5d"])}${aiP(x["20d"])}${aiP(x["60d"])}${aiP(x["고점대비"])}
-    <td>${x.방향==="↑"?'<span class="up">↑</span>':x.방향==="↓"?'<span class="down">↓</span>':x.방향||""}</td><td class="l">${accEsc(x.국면||"")}</td><td class="l">${accEsc(x.추세||"")}</td></tr>`).join("");
-}
-const AI_GHEAD='<th class="l">종목·지수</th><th>1일</th><th>5일</th><th>20일</th><th>60일</th><th title="1년 고점 대비">고점대비</th><th>방향</th><th class="l" title="20일·60일 상대강도 기준 국면(주도/개선/둔화/부진)">국면</th><th class="l">추세</th>';
-async function aiRender(b){
-  const R=b.result||{},D=b.digest||{},E=accEsc,K=D.국내시장||{};
-  $("#aiMeta").innerHTML=`${b.data_partial?'<span style="color:var(--warn-ink)">수급 잠정</span>':'<span style="color:var(--good)">수급 확정</span>'} · ${b.model?E(b.model):"AI 없음(규칙 후보)"} · 생성 ${fmtKst(b.created_at)}`;
-  const picks=R.picks||[];
-  const cand={};(D.후보종목||[]).forEach(c=>cand[c.code]=c);
-  let now={};
-  if(picks.length&&S.date&&S.date>b.trade_date){
-    try{(await q("v_screener",`select=code,close&trade_date=eq.${S.date}&code=in.(${picks.map(p=>p.code).join(",")})`)).forEach(x=>now[x.code]=+x.close);}catch(e){}
-  }
-  const ret=p=>{const c=now[p.code];if(!c||!p.close)return'<span class="faint">–</span>';const v=(c/p.close-1)*100;return `<span class="${sgn(v)}">${pm(v,1)}%</span>`;};
-  // ── 상단 핵심 숫자 타일
-  const fl=K.수급_억원||{};
-  const tile=(lb,val,sub,cls)=>`<div class="tile"><div class="lb">${lb}</div><div class="vl ${cls||""}" style="font-size:16px">${val}</div><div class="faint" style="font-size:11px">${sub||""}</div></div>`;
-  const ix=(k)=>{const m=K[k];return m?tile(k,`${pm(m["1d"],2)}%`,`종가 ${N(m.종가,0)} · 5일 ${pm(m["5d"],1)}% · 20일 ${pm(m["20d"],1)}%`,sgn(m["1d"])):"";};
-  const tiles=ix("KOSPI")+ix("KOSDAQ")
-    +(K.거래대금?tile("거래대금",`${N(K.거래대금.오늘_조원,1)}조`,`20일평균 대비 ${pm(K.거래대금["20일평균대비%"],0)}%`,sgn(K.거래대금["20일평균대비%"])):"")
-    +["외국인","기관합계","개인"].map(k=>fl[k]?tile(k+" 오늘",`${pm(fl[k].오늘,0)}억`,`1주 ${pm(fl[k]["1주"],0)}억 · 1개월 ${pm(fl[k]["1개월"],0)}억`,sgn(fl[k].오늘)):"").join("");
-  // ── 관심 종목 카드 (수치 한 줄 포함)
-  const pickRows=picks.map((p,i)=>{
-    const c=cand[p.code]||{};
-    const m=(lb,v)=>v==null||v===""?"":`<span class="ai-kv"><span class="faint">${lb}</span> ${v}</span>`;
-    return `<div class="ai-pick"><div class="ai-pick-hd"><span class="faint">${i+1}</span> ${favStar(p.code)} <a class="lk nm" data-code="${E(p.code)}">${E(p.name)}</a>
-      <span class="faint" style="font-size:11px">${E(p.sector||"")}</span>
-      ${c.진입판정?`<span class="mine-act ${ACT_CLS[c.진입판정]||"hld"}" style="font-size:12px;padding:1px 8px" title="내 종목 의견과 같은 기준(추세·RS·수급·스마트머니·고점위치·업종)의 진입 판정">${E(c.진입판정)}</span><span class="faint" style="font-size:11px">점수 ${c.진입점수>0?"+":""}${c.진입점수}</span>`:""}
-      <span class="ai-pick-px">당시 ${p.close!=null?N(p.close,0):"–"} <span class="${sgn(p.chg)}">${p.chg!=null?pm(p.chg,1)+"%":""}</span> · 이후 ${ret(p)}</span></div>
-      <div class="ai-kvs">${m("점수",c.규칙점수)}${m("거래대금",c.거래대금억!=null?N(c.거래대금억,0)+"억":null)}${m("외국인",c.외국인오늘억!=null?pm(c.외국인오늘억,0)+"억":null)}${m("기관",c.기관오늘억!=null?pm(c.기관오늘억,0)+"억":null)}${m("외기5일",c.외기합5일억!=null?pm(c.외기합5일억,0)+"억":null)}${m("연속양매수",c.연속양매수일!=null?c.연속양매수일+"일":null)}${m("RS5/20",c.RS5백분위!=null?`${c.RS5백분위}/${c.RS20백분위}`:null)}${m("고점대비",c["고점대비%"]!=null?pm(c["고점대비%"],1)+"%":null)}${m("업종RS",c.업종RS순위!=null?c.업종RS순위+"위":null)}${m("SM",c.스마트머니국면)}</div>
-      <div class="ai-pick-bd"><div><b>근거</b> ${E(p.reason)}</div><div><b class="down">리스크</b> ${E(p.risk||"-")}</div><div><b class="faint">관심 제외 조건</b> ${E(p.invalidation||"-")}</div></div></div>`;}).join("");
-  const secSet=new Set((D.업종||[]).map(x=>x.업종));
-  const sLink=(n)=>secSet.has(n)?`<a class="lk ai-s" data-n="${E(n)}">${E(n)}</a>`:E(n);
-  const chips=(arr)=>(arr||[]).length?`<div class="ai-chips">${arr.map(x=>`<div class="ai-chip"><b>${sLink(x.name)}</b><span>${E(x.reason||"")}</span>${x.us_link?`<small class="faint" style="display:block;margin-top:2px">🇺🇸 ${E(x.us_link)}</small>`:""}</div>`).join("")}</div>`:'<div class="faint">–</div>';
-  // ── ① 국내 시장 표
-  const idxRow=(k)=>{const m=K[k];return m?`<tr><td class="l">${k}</td><td>${N(m.종가,2)}</td>${aiP(m["1d"],2)}${aiP(m["5d"])}${aiP(m["20d"])}${aiP(m["20일선대비"])}<td class="l">${E(m.레짐||"")}</td></tr>`:"";};
-  const FLOW_ORD=["외국인","기관합계","투신","금융투자","연기금","사모","기타법인","개인"],ordIx=k=>{const i=FLOW_ORD.indexOf(k);return i<0?99:i;};   // 표시 순서 고정(저장된 JSON은 키 순서가 바뀜)
-  const flowRows=Object.entries(fl).sort((x,y)=>ordIx(x[0])-ordIx(y[0])).map(([k,v])=>{const avg=v["1주"]!=null?v["1주"]/5:null,avg1m=v["1개월"]!=null?v["1개월"]/20:null;
-    return `<tr><td class="l">${E(k==="사모"?"사모펀드":k)}</td>${aiE(v.오늘)}${aiE(v["1주"])}${aiE(v["1개월"])}${aiE(avg!=null?Math.round(avg):null)}${aiE(avg1m!=null?Math.round(avg1m):null)}
-      <td class="${sgn(v.오늘-(avg||0))}" title="오늘 순매수 − 최근 1주 일평균">${avg==null?"–":pm(v.오늘-avg,0)}</td></tr>`;}).join("");
-  // ── ② 업종 표
-  const secRows=(D.업종||[]).map(x=>`<tr><td class="l">${sLink(x.업종)}${x.신흥주도?' <span class="up" style="font-size:10px">신흥</span>':""}${x.이탈조짐?' <span class="down" style="font-size:10px">이탈</span>':""}</td>
-    <td>${x.RS20순위??"–"}</td><td>${x.RS5순위??"–"}</td>${aiP(x["오늘평균등락%"],2)}<td>${x["거래대금비중%"]==null?"–":N(x["거래대금비중%"],1)+"%"}</td>${aiP(x["거래대금주간증감%"],0)}
-    ${aiE(x.외국인오늘억)}${aiE(x.기관오늘억)}${aiE(x.외기합5일억)}${aiE(x.개인5일억)}</tr>`).join("");
-  // ── ③ 후보·강한 종목 표
-  const hl=new Set(picks.map(p=>p.code));
-  const candRows=(D.후보종목||[]).map((c,i)=>`<tr${hl.has(c.code)?' class="ai-hl"':""}><td class="l rank">${i+1}</td><td class="l">${favStar(c.code)} <a class="lk nm" data-code="${E(c.code)}">${E(c.name)}</a> <span class="faint" style="font-size:10px">${E(c.업종||"")}</span></td>
-    <td><b>${c.규칙점수}</b></td>${aiP(c["등락%"],1)}<td>${N(c.거래대금억,0)}</td>${aiE(c.외국인오늘억)}${aiE(c.기관오늘억)}${aiE(c.외기합5일억)}
-    <td class="${sgn(c["외기합오늘_시총대비%"])}">${c["외기합오늘_시총대비%"]==null?"–":pm(c["외기합오늘_시총대비%"],3)+"%"}</td><td>${c.연속양매수일??"–"}</td><td>${c.RS5백분위??"–"}/${c.RS20백분위??"–"}</td>
-    ${aiP(c["고점대비%"],1)}<td class="l">${E(c.스마트머니국면||"")}</td><td class="l" style="white-space:normal;min-width:110px;font-size:11px">${(c.리스크||[]).map(E).join(", ")}</td></tr>`).join("");
-  const top3=(t,arr)=>`<div style="flex:1;min-width:230px"><div class="ai-sub" style="margin-top:6px">${t}</div>${aiTable("","<th class=\"l\">종목</th><th>등락</th><th>외기합(억)</th>",(arr||[]).map(x=>`<tr><td class="l"><a class="lk nm" data-code="${E(x.code)}">${E(x.name)}</a> <span class="faint" style="font-size:10px">${E(x.업종||"")}</span></td>${aiP(x["등락%"],1)}${aiE(x.외기합오늘억)}</tr>`).join(""))}</div>`;
-  const S2=D.강한종목||{};
-  const cl=(D.클러스터_같은업종_동반매수||[]).map(c=>`<tr><td class="l">${sLink(c.업종)}</td><td>${c.외국인동반??"–"}</td><td>${c.기관동반??"–"}</td><td class="l" style="white-space:normal">${(c.종목||[]).map(E).join(", ")}</td></tr>`).join("");
-  const TRC={"높음":"var(--good)","보통":"var(--ink-2)","낮음":"var(--warn)","확인불가":"var(--ink-3)"};
-  const trustHtml=(R.sector_trust||[]).length?`<div class="ai-sub">업종 신뢰도 <span class="faint" style="font-weight:400;font-size:11px">한국 상승 업종이 미국에서도 오르는가 (미국 동조 = 신뢰도 있는 상승)</span></div>
-    ${aiTable("","<th class=\"l\">업종</th><th>한국 오늘</th><th>미국 판정</th><th>신뢰도</th><th class=\"l\">근거</th>",R.sector_trust.map(x=>`<tr><td class="l">${sLink(x.name)}</td>${aiP(x.kr_chg,1)}<td>${E(x.us_tag||"–")}</td><td><b style="color:${TRC[x.trust]||"inherit"}">${E(x.trust||"–")}</b></td><td class="l" style="white-space:normal;min-width:220px;font-size:11px">${E(x.reason||"")}</td></tr>`).join(""))}`:"";
-  const leadersHtml=(R.leaders||[]).length?`<div class="ai-sub">오늘의 주도주 <span class="faint" style="font-weight:400;font-size:11px">거래대금·상승률·무게주식수·시총·윗매물대 중 2개 이상에 오른 종목</span></div>
-    <div class="ai-picks">${R.leaders.map(x=>`<div class="ai-pick"><div class="ai-pick-hd">${favStar(x.code)} <a class="lk nm" data-code="${E(x.code)}">${E(x.name)}</a> <span class="faint" style="font-size:11px">${E(x.sector||"")}</span>
-      <span class="ai-pick-px"><span class="${sgn(x.chg)}">${x.chg!=null?pm(x.chg,1)+"%":""}</span></span></div>
-      <div class="ai-kvs">${(x.appear||[]).map(a=>`<span class="ai-kv">${E(a)}</span>`).join("")}</div>
-      <div class="ai-pick-bd"><div><b>왜 뜨거웠나</b> ${E(x.why_hot||"")}</div><div><b>지속 조건</b> ${E(x.sustain||"-")}</div><div><b class="down">리스크</b> ${E(x.risk||"-")}</div></div></div>`).join("")}</div>`:"";
-  const SF=R.semi_flow,SD=D.반도체_외국인수급,VC={"지속":"var(--good)","이탈 주의":"var(--warn)","판단 유보":"var(--ink-3)"};
-  const semiHtml=SF?`<div class="ai-sub">반도체 외국인 수급 지속성 <span class="faint" style="font-weight:400;font-size:11px">삼성전자·SK하이닉스 · 현물·선물·프로그램·공매도·신용</span></div>
-    <div class="ai-pick"><div class="ai-pick-hd"><b style="color:${VC[SF.verdict]||"inherit"};font-size:14px">${E(SF.verdict||"판단 유보")}</b>${SF.rule?` <span class="faint" style="font-size:11px">코드 판정: ${E(SF.rule.판정||"")}</span>`:""}</div>
-      <div class="ai-pick-bd"><div>${E(SF.summary||"")}</div>
-      ${(SF.signals||[]).length?`<div><b>근거</b> ${(SF.signals||[]).map(E).join(" · ")}</div>`:""}
-      ${(SF.exit_triggers||[]).length?`<div><b class="down">이탈 신호</b> ${(SF.exit_triggers||[]).map(E).join(" · ")}</div>`:""}
-      ${SF.tomorrow?`<div><b class="faint">내일 확인</b> ${E(SF.tomorrow)}</div>`:""}</div></div>`:"";
-  const TL=D.오늘의종목||{};
-  const todayHtml=Object.keys(TL).length?Object.entries(TL).map(([k,arr])=>`<div style="flex:1;min-width:240px"><div class="ai-sub" style="margin-top:6px">${E(k.replace("상위"," 상위"))}</div>${aiTable("","<th class=\"l\">종목</th><th>등락</th><th>대금(억)</th><th>외기합(억)</th>",(arr||[]).map(x=>`<tr><td class="l"><a class="lk nm" data-code="${E(x.code)}">${E(x.name)}</a> <span class="faint" style="font-size:10px">${E(x.업종||"")}</span></td>${aiP(x["등락%"],1)}<td>${N(x.거래대금억,0)}</td>${aiE(x.외기합오늘억)}</tr>`).join(""))}</div>`).join(""):"";
-  const semiTbl=SD?(()=>{const kv=(o)=>Object.entries(o||{}).map(([a,b])=>`${E(a)} ${typeof b==="object"&&b?E(JSON.stringify(b).replace(/[{}"]/g,"")):E(String(b))}`).join(" · ");
-    return `<div class="ai-txt" style="font-size:12px;line-height:1.7">${["현물_외국인_삼성+하이닉스","과거패턴","선물_외국인_코스피200","코스피_외국인_전체현물","선물_미결제약정","프로그램_코스피","공매도비중%","신용융자잔고율%"].filter(k=>SD[k]).map(k=>`<div><b>${E(k.replace(/_/g," "))}</b> · ${typeof SD[k]==="object"?kv(SD[k]):E(String(SD[k]))}</div>`).join("")}</div>`;})():"";
-  const mac=R.macro||{};
-  const US=D.미국||{},GL=D.글로벌_국가지수||{},MC=D.매크로||{};
-  const sec=(t,inner,open)=>`<details class="ai-sec"${open?" open":""}><summary>${t}</summary>${inner}</details>`;
-  const txt=(t)=>t?`<div class="ai-txt">${E(t)}</div>`:"";
-  $("#aiBody").innerHTML=`
-    ${R.fallback?'<div class="note" style="color:var(--warn-ink);margin:0 0 8px">AI 응답을 받지 못해 규칙 점수 상위 후보만 표시합니다 (GEMINI_API_KEY 시크릿·호출 한도 확인).</div>':""}
-    <div class="ai-head">${R.stance?`<span class="ai-stance s-${E(R.stance)}">${E(R.stance)}</span>`:""}${E(R.headline||"")}</div>
-    <div class="tiles ai-tiles">${tiles}</div>
-    ${R.stance_reason?`<div class="ai-txt">${E(R.stance_reason)}</div>`:""}
-    ${R.global_view?`<div class="ai-sub">글로벌 시황 → 한국 시장 <span class="faint" style="font-weight:400;font-size:11px">미국·일본·매크로</span></div><div class="ai-txt">${E(R.global_view)}</div>`:""}
-    ${trustHtml}${leadersHtml}${semiHtml}
-    <div class="ai-sub">주목 업종</div>${chips(R.focus_sectors)}
-    <div class="ai-sub">관심 종목 (단기 스윙)</div>
-    <div class="ai-picks">${pickRows||'<div class="load">없음</div>'}</div>
-    ${(R.mine||[]).length?`<div class="ai-sub">내 종목 매수·보유·매도 의견 <span class="faint" style="font-weight:400;font-size:11px">내 종목·투자 종목 · 정량 점수 기반 · 행을 눌러 근거 보기</span></div>
-      <div class="ai-picks">${R.mine.map(m=>`<details class="ai-pick"><summary style="cursor:pointer;list-style:none"><div class="ai-pick-hd">${holdBtn(m.code)}${favStar(m.code)} <a class="lk nm" data-code="${E(m.code)}">${E(m.name)}</a>
-        <span class="tg ${m.kind==="투자"?"hold-t":"ai-t"}">${E(m.kind)}</span>${m.etype&&m.etype!=="주식"?` <span class="tg">${E(m.etype)}</span>`:""} <span class="mine-act ${ACT_CLS[m.action]||"hld"}" style="font-size:12px;padding:1px 8px">${E(m.action)}</span>
-        <span class="faint" style="font-size:11px">점수 ${m.score>0?"+":""}${m.score}</span><span class="ai-pick-px">${m.close!=null?N(m.close,0):"–"} <span class="${sgn(m.chg)}">${m.chg!=null?pm(m.chg,1)+"%":""}</span></span></div>
-        <div class="faint" style="font-size:12px;margin-top:3px">${E(m.opinion||"")}</div></summary><div style="margin-top:8px">${mineEvHTML(m)}</div></details>`).join("")}</div>`:""}
-    ${(R.avoid||[]).length?`<div class="ai-sub">피할 업종·유형</div>${chips(R.avoid)}`:""}
-    ${(R.checkpoints||[]).length?`<div class="ai-sub">내일 체크포인트</div><ul class="ai-txt" style="margin:0;padding-left:18px">${R.checkpoints.map(x=>`<li>${E(x)}</li>`).join("")}</ul>`:""}
-    ${sec("① 국내 시장 · 지수·거래대금·수급 비교",`${txt(R.market)}
-      ${aiTable("","<th class=\"l\">지수</th><th>종가</th><th>1일</th><th>5일</th><th>20일</th><th title=\"20일 이동평균 대비\">20일선대비</th><th class=\"l\">레짐</th>",idxRow("KOSPI")+idxRow("KOSDAQ"))}
-      <div class="ai-sub">주체별 순매수 (억원) · 기간 비교</div>
-      ${aiTable("","<th class=\"l\">주체</th><th>오늘</th><th>1주</th><th>1개월</th><th>1주 일평균</th><th>1개월 일평균</th><th title=\"오늘 − 1주 일평균\">오늘−주평균</th>",flowRows)}`,true)}
-    ${sec("② 업종·테마 · 22개 업종 전체 (헤더 클릭 정렬)",`${txt((R.sectors||{}).summary)}
-      ${aiTable("aiSecBody","<th class=\"l\">업종</th><th title=\"20일 수익률 업종 순위\">RS20</th><th title=\"5일 수익률 업종 순위\">RS5</th><th>오늘 평균등락</th><th>거래대금 비중</th><th title=\"최근 5일÷이전 5일 거래대금\">주간증감</th><th>외국인 오늘(억)</th><th>기관 오늘(억)</th><th>외기합 5일(억)</th><th>개인 5일(억)</th>",secRows)}
-      ${cl?`<div class="ai-sub">같은 업종 동반 매수 (외국인·기관)</div>${aiTable("","<th class=\"l\">업종</th><th>외국인 종목수</th><th>기관 종목수</th><th class=\"l\">종목</th>",cl)}`:""}
-      `,true)}
-    ${todayHtml?sec("⑧ 오늘의 종목 · 5개 기준 상위 (거래대금·상승률·무게주식수·시총·윗매물대 가벼운)",`<div style="display:flex;gap:10px;flex-wrap:wrap">${todayHtml}</div>`):""}
-    ${semiTbl?sec("⑨ 반도체 외국인 수급 · 원자료(코드 계산)",semiTbl):""}
-    ${sec("③ 종목 · 후보 30 점수·수급 비교 (★=내 종목, 헤더 클릭 정렬)",`${txt(R.stocks_today)}
-      <div class="tw ai-wide"><table class="ai-mini"><thead><tr><th class="l">#</th><th class="l">종목</th><th title="모멘텀·수급·추세·업종−리스크 규칙 점수">점수</th><th>등락</th><th>거래대금(억)</th><th>외국인(억)</th><th>기관(억)</th><th>외기합 5일(억)</th><th title="외국인+기관 오늘 순매수 ÷ 시가총액">외기합/시총</th><th>연속 양매수</th><th title="개별 RS 5일/20일 백분위(100=최상)">RS5/20</th><th>고점대비</th><th class="l">스마트머니</th><th class="l">리스크</th></tr></thead><tbody id="aiCandBody">${candRows}</tbody></table></div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">${top3("등락률 상위",S2.등락률상위)}${top3("외기합 순매수 상위",S2.외기합순매수상위)}${top3("외기합 순매도 상위",S2.외기합순매도상위)}</div>
-      ${(S2.신고가||[]).length?`<div class="ai-sub">신고가 종목</div><div class="ai-txt">${S2.신고가.map(E).join(" · ")}</div>`:""}`,true)}
-    ${sec("④ 미국 · 지수·섹터·테마 기간 비교",`${txt(R.us)}
-      <div class="ai-sub">지수</div>${aiTable("",AI_GHEAD,aiGlobalRows(US.지수,"US"))}
-      <div class="ai-sub">섹터</div>${aiTable("",AI_GHEAD,aiGlobalRows(US.섹터,"US"))}
-      <div class="ai-sub">테마</div>${aiTable("",AI_GHEAD,aiGlobalRows(US.테마,"US"))}`)}
-    ${sec("⑤ 글로벌 · 국가별 (GDP 큰 순)",`${txt(R.global)}${aiTable("",AI_GHEAD,aiGlobalRows(GL.국가,"GL"))}`)}
-    ${sec("⑥ 매크로 · 금리·환율·원자재·심리",`${txt(mac.summary)}
-      <div class="ai-sub">미국·원자재 (금리는 %, 변동은 %)</div>${aiTable("",AI_GHEAD,aiGlobalRows(MC.미국,"US"))}
-      <div class="ai-sub">한국 (원/달러·신용 등)</div>${aiTable("",AI_GHEAD,aiGlobalRows(MC.한국,"KR"))}
-      ${(mac.items||[]).length?`<div class="ai-sub">AI 해석</div>${aiTable("","<th class=\"l\">지표</th><th>방향</th><th class=\"l\">해석</th>",mac.items.map(x=>`<tr><td class="l">${E(x.name)}</td><td class="${x.dir==="↑"?"up":x.dir==="↓"?"down":""}" style="text-align:center">${E(x.dir||"")}</td><td class="l" style="white-space:normal">${E(x.comment||"")}</td></tr>`).join(""))}`:""}`)}
-    ${sec("⑦ 한국 테마 ETF",`${aiTable("",AI_GHEAD,aiGlobalRows(D.한국테마ETF,"KR"))}`)}
-    <div class="note" style="margin-top:14px">숫자는 모두 우리 사이트 데이터로 코드가 계산한 값이고, 문장 해석만 AI(Gemini)가 씁니다. 분석 보조이며 투자 권유가 아닙니다. 관심 종목은 규칙 점수 상위 30개 후보 안에서만 고르도록 제한했습니다. 이후 수익률은 브리핑 기준일 종가 대비 최신 거래일 종가입니다.</div>`;
-  $$("#aiBody a.lk[data-code]").forEach(a=>a.onclick=()=>aiNav(()=>go("detail",a.dataset.code)));
-  $$("#aiBody a.ai-g").forEach(a=>a.onclick=e=>{e.preventDefault();aiGoGlobal(a.dataset.tab,a.dataset.n).catch(console.error);});
-  $$("#aiBody a.ai-s").forEach(a=>a.onclick=e=>{e.preventDefault();aiNav(()=>goSectorStocks(a.dataset.n));});
-  /* AI 브리핑의 모든 표: 헤더 클릭 = 내림차순 → 다시 클릭 = 오름차순 (글자 열은 가나다순) */
-  $$("#aiBody tbody[id]").forEach(t=>makeSortable(t.id,true));
 }
 async function jrOpen(){
   if(!sriLS("sr_acc_token")){jrAuthShow("");return;}
@@ -19716,7 +19426,7 @@ document.addEventListener("click",e=>{
   const tr=t.closest("tr.ltr");if(tr){LT.open=LT.open===tr.dataset.c?null:tr.dataset.c;ltRender();}
 });
 document.addEventListener("input",e=>{if(e.target.id==="ltQ"){LT.q=e.target.value;LT.open=null;ltRender();}});
-const VIEW_IDS=["lall","pushlog","review","semi","seclog","etfhub","etf","ovs","grk","ldr","lb","f13","divinv","lt","trend","maup","allinfo","wtrec","gapbet","wtgap","dart","proc","gm","today","pe","acc","scr","fav","pair","sector","detail","ai","journal","trade","trplan","trhold","trhist","trauto"];
+const VIEW_IDS=["lall","pushlog","review","semi","seclog","etfhub","etf","ovs","grk","ldr","lb","f13","divinv","lt","trend","maup","allinfo","wtrec","gapbet","wtgap","dart","proc","gm","today","pe","acc","scr","fav","pair","sector","detail","journal","trade","trplan","trhold","trhist","trauto"];
 function setHash(v,code){
   const h="#"+(DESK_V.test(v)?v.replace("-","/"):v)+(code?"/"+code:"");   // 매매 화면: #paper/order · #real/auto
   if(location.hash!==h)history.pushState(null,"",h);
@@ -19743,7 +19453,7 @@ function toggleFav(code){
   wlPushSoon();if(S.curTab==="fav")loadFav();
 }
 document.addEventListener("click",e=>{const f=e.target.closest&&e.target.closest(".fav");if(!f)return;e.preventDefault();e.stopPropagation();toggleFav(f.dataset.fav);},true);
-// ── 투자종목(hold): 내 종목과 같은 방식(localStorage) + 서버 동기화(토큰이 있을 때만) — AI 브리핑이 서버 목록을 읽어 의견을 만듭니다
+// ── 투자종목(hold): 내 종목과 같은 방식(localStorage) + 서버 동기화(토큰이 있을 때만) — 다른 기기에서도 같은 목록
 function holdList(){try{const a=JSON.parse(localStorage.getItem("sr_hold")||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
 function isHold(code){return holdList().includes(code);}
 function holdBtn(code){const on=isHold(code);return `<span class="hold${on?" on":""}" data-hold="${code}" title="${on?"투자종목에서 빼기":"투자종목에 담기"}">💼</span>`;}
@@ -19765,7 +19475,7 @@ async function wlPush(){
     const r=await fetch(RELAY_HTTP_BASE+"/watchlist",{method:"POST",headers:{"x-access-token":tok,"content-type":"application/json"},body:JSON.stringify({fav:mk(favList()),hold:mk(holdList())})});
     if(r.status===401){wlSyncMsg("토큰이 맞지 않습니다 — 투자일지 탭에서 다시 입력",true);return;}
     const j=await r.json();if(!j.ok)throw new Error(j.error||r.status);
-    wlSyncMsg("서버 동기화됨 ✓ (AI 브리핑에 반영 · 다음 브리핑부터)");
+    wlSyncMsg("서버 동기화됨 ✓");
   }catch(e){wlSyncMsg("동기화 실패: "+String(e.message).slice(0,60),true);}
 }
 async function wlPull(){ // 이 브라우저 목록이 비어 있으면 서버 목록을 가져온다(다른 기기에서 담은 종목)
@@ -19779,41 +19489,6 @@ async function wlPull(){ // 이 브라우저 목록이 비어 있으면 서버 �
   }catch(e){}
 }
 S.favTab=S.favTab||"all";
-async function favAiLoad(){ // 최신 AI 브리핑의 추천 종목(picks)·내 종목 의견(mine)
-  if(S.favAi)return S.favAi;
-  S.favAi={date:null,picks:[],mine:{}};
-  try{
-    const r=await q("ai_brief","select=trade_date,round,status,picks:result->picks,mine:result->mine&order=trade_date.desc,round.desc&limit=2");
-    if(r.length){
-      S.favAi.date=r[0].trade_date;
-      r.filter(x=>x.trade_date===r[0].trade_date).forEach(x=>{
-        (x.picks||[]).forEach(p=>{if(!S.favAi.picks.some(y=>y.code===p.code))S.favAi.picks.push({code:p.code,name:p.name});});
-      });
-      const withMine=r.find(x=>Array.isArray(x.mine)&&x.mine.length);
-      if(withMine){S.favAi.mineDate=withMine.trade_date;S.favAi.mineRound=withMine.round;withMine.mine.forEach(m=>S.favAi.mine[m.code]=m);}
-    }
-  }catch(e){}
-  return S.favAi;
-}
-const ACT_CLS={"매수":"buy","매도":"sell","보유":"hld","관망":"hld"};
-function mineEvHTML(m){
-  const E=accEsc;
-  const ev=(m.evidence||[]).map(x=>`<tr><td class="l">${E(x.항목)}</td><td>${E(String(x.값))}</td><td class="${x.점수>0?"up":x.점수<0?"down":"dim"}">${x.점수>0?"+":""}${x.점수}</td><td class="l faint">${E(x.설명||"")}</td></tr>`).join("");
-  const lv=[m.stop!=null?`손절 참고 ${N(m.stop,0)}원`:"",m.resist!=null?`직전 고점 ${N(m.resist,0)}원`:"",m.avg_cost!=null?`내 평단 ${N(m.avg_cost,0)}원 (${m.pnl_pct!=null?pm(m.pnl_pct,1)+"%":"–"})`:""].filter(Boolean).join(" · ");
-  return `<div class="mine-hd"><span class="mine-act ${ACT_CLS[m.action]||"hld"}">${E(m.action)}</span>
-      <span class="faint t11">정량 점수 ${m.score>0?"+":""}${m.score} (규칙 판정: ${E(m.rule_action)}) · 기준 ${E(m.asof||"")}</span></div>
-    ${m.opinion?`<div style="margin:4px 0"><b>의견</b> ${E(m.opinion)}</div>`:""}
-    ${m.risk?`<div style="margin:4px 0"><b class="down">리스크</b> ${E(m.risk)}</div>`:""}
-    ${lv?`<div class="faint" style="font-size:12px;margin:4px 0">${E(lv)}</div>`:""}
-    <div class="tw"><table class="mine-ev"><thead><tr><th class="l">항목</th><th>값</th><th>점수</th><th class="l">해석</th></tr></thead><tbody>${ev}</tbody></table></div>`;
-}
-function favShowEv(code){
-  const m=(S.favAi&&S.favAi.mine||{})[code];if(!m)return;
-  $("#favEvTitle").textContent=`${codeName(code)} · 매수/매도 의견과 근거`;
-  $("#favEv").innerHTML=mineEvHTML(m);$("#favEvCard").classList.remove("hide");
-  $("#favEvCard").scrollIntoView({behavior:"smooth",block:"nearest"});
-}
-
 // ── 해외 내 종목: 국내 코드와 겹칠 수 있어(중국 6자리 등) 별도 저장(sr_fav_ov, 이 브라우저)
 function ovFavList(){try{const a=JSON.parse(localStorage.getItem("sr_fav_ov")||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
 function isOvFav(c){return ovFavList().includes(c);}
@@ -19857,9 +19532,7 @@ async function loadFav(){
   $$("#favTabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
   if(!$("#favAddList").children.length&&S.codes&&S.codes.length)$("#favAddList").innerHTML=S.codes.map(c=>`<option value="${accEsc(c.name)} (${c.code})">`).join("")
     +Object.values(S.etfMap||{}).map(c=>`<option value="${accEsc(c.name)} (${c.code})">`).join("");   /* ETF·인버스·레버리지도 담을 수 있게 */
-  const ai=await favAiLoad();
-  const hideL=favHide(),aiCodes=ai.picks.map(p=>p.code).filter(c=>!hideL.includes(c));
-  const kindsOf=c=>({fav:favs.includes(c),hold:holds.includes(c),ai:aiCodes.includes(c)});
+  const kindsOf=c=>({fav:favs.includes(c),hold:holds.includes(c)});
   let codes;
   const ths=thList();
   $("#favThBar").classList.toggle("hide",tab!=="th");
@@ -19870,25 +19543,21 @@ async function loadFav(){
     $("#favThAdd").onclick=()=>thFavSet(S.favTh,true);$("#favThDel").onclick=()=>thFavSet(S.favTh,false);
   }
   if(tab==="th")codes=[...new Set(ths.filter(t=>!S.favTh||t.id===S.favTh).flatMap(t=>t.codes))];
-  else if(tab==="fav")codes=favs;else if(tab==="hold")codes=holds;else if(tab==="ai")codes=aiCodes;
-  else codes=[...new Set([...holds,...favs,...aiCodes])];
-  $("#favCount").textContent=`내 종목 ${favs.length} · 투자 ${holds.length} · AI추천 ${aiCodes.length}`;
+  else if(tab==="fav")codes=favs;else if(tab==="hold")codes=holds;
+  else codes=[...new Set([...holds,...favs])];
+  $("#favCount").textContent=`내 종목 ${favs.length} · 투자 ${holds.length}`;
   $("#favNote").innerHTML=({
-    all:"내 종목·투자·AI 추천 종목을 모아서 봅니다",fav:"☆로 담은 종목",hold:"💼로 담은 종목(내가 투자 중인 종목)",
-    th:"단체상승 테마로 묶은 종목 · 위 버튼으로 내 종목에 한꺼번에 추가·제외",
-    ai:`최신 AI 브리핑(${ai.date||"–"}) 추천 종목 · 성과는 AI 브리핑 탭 하단`})[tab]
-    +" · ☆ 내 종목 · 💼 투자 · 이 브라우저에 저장되고, 투자일지 토큰이 있으면 서버에도 동기화되어 <b>AI 브리핑이 매수·보유·매도 의견</b>을 달아줍니다"
-    +(favHide().length?` · <a id="favHideRs" style="cursor:pointer;text-decoration:underline">숨긴 AI추천 ${favHide().length}개 복원</a>`:"")+(ai.mineDate?` · 최근 의견 ${ai.mineDate} ${ai.mineRound===0?"장중":ai.mineRound===1?"16시":"18시"} 브리핑`:"");
-  if(!codes.length){body.innerHTML='<tr><td colspan="30" class="load">'+(tab==="ai"?"최신 AI 브리핑에 추천 종목이 없습니다":"아직 담은 종목이 없습니다 — 위 입력창이나 종목 이름 앞의 ☆·💼를 눌러 보세요")+"</td></tr>";return;}
+    all:"내 종목·투자 종목을 모아서 봅니다",fav:"☆로 담은 종목",hold:"💼로 담은 종목(내가 투자 중인 종목)",
+    th:"단체상승 테마로 묶은 종목 · 위 버튼으로 내 종목에 한꺼번에 추가·제외"})[tab]
+    +" · ☆ 내 종목 · 💼 투자 · 이 브라우저에 저장되고, 투자일지 토큰이 있으면 서버에도 동기화됩니다";
+  if(!codes.length){body.innerHTML='<tr><td colspan="30" class="load">'+"아직 담은 종목이 없습니다 — 위 입력창이나 종목 이름 앞의 ☆·💼를 눌러 보세요"+"</td></tr>";return;}
   try{
     const raw=await loadFlowRawData();
     const byCode={};raw.forEach(r=>byCode[r.code]=r);
     const miss=codes.filter(c=>!byCode[c]&&(S.etfMap||{})[c]);   /* 주식 화면에 없는 ETF는 ETF 화면에서 가져옴 */
     if(miss.length){try{(await q("v_etf_screener",`select=*&code=in.(${miss.join(",")})&order=trade_date.desc&limit=${miss.length*3}`)).forEach(r=>{if(!byCode[r.code])byCode[r.code]=r;});}catch(e){console.error("etf 관심",e);}}
-    const tags=c=>{const k=kindsOf(c),m=(ai.mine||{})[c];
-      return (k.hold?'<span class="tg hold-t">투자</span>':"")+(k.ai?'<span class="tg ai-t">AI추천</span>':"")
-        +(m?`<span class="tg act ${ACT_CLS[m.action]||"hld"}" data-ev="${c}" title="${accEsc(m.opinion||"")}">${accEsc(m.action)}</span>`:"");};
-    const nameCell=(r)=>scrNameCell(r).replace(favStar(r.code),holdBtn(r.code)+favStar(r.code)).replace(/<\/td>$/,tags(r.code)+thTags(r.code)+`<span class="fav-rm" data-rm="${r.code}" title="내 종목에서 제외(내 종목·투자·AI추천 모두)">✕</span></td>`);
+    const tags=c=>kindsOf(c).hold?'<span class="tg hold-t">투자</span>':"";
+    const nameCell=(r)=>scrNameCell(r).replace(favStar(r.code),holdBtn(r.code)+favStar(r.code)).replace(/<\/td>$/,tags(r.code)+thTags(r.code)+`<span class="fav-rm" data-rm="${r.code}" title="내 종목에서 제외(내 종목·투자 모두)">✕</span></td>`);
 
     body.innerHTML=codes.map(c=>{const r=byCode[c];n++;
       if(r)return `<tr><td class="l rank">${n}</td>${nameCell(r)}${scrCells(r,SCR_ORD_FAV)}</tr>`;
@@ -19900,11 +19569,9 @@ async function loadFav(){
      $("#favNote").insertAdjacentHTML("beforeend",` · 종가·등락률은 <b>KIS 실시간</b>(상위 ${Math.min(FAV_LIVE_MAX,pri.length)}종목${pri.length>FAV_LIVE_MAX?", 나머지는 전일 기준":""})`);}
     $$("#favBody .fav-rm").forEach(x=>x.onclick=e=>{e.stopPropagation();favRemove(x.dataset.rm);});
     $$("#favBody a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
-    $$("#favBody .tg.act").forEach(a=>a.onclick=()=>favShowEv(a.dataset.ev));
     makeSortable("favBody");
   }catch(e){body.innerHTML='<tr><td colspan="30" class="load">불러오기 실패</td></tr>';}
 }
-document.addEventListener("click",e=>{if(e.target.id==="favHideRs"){try{localStorage.removeItem("sr_fav_hide");}catch(x){}loadFav();}});
 $$("#favTabs button").forEach(b=>b.onclick=()=>{S.favTab=b.dataset.t;loadFav();});
 function favAddFrom(kind){
   const v=$("#favAddIn").value.trim();if(!v)return;
@@ -20039,11 +19706,9 @@ function thFavSet(id,on){
   wlPushSoon();wlSyncMsg(on?`내 종목에 ${n}종목 추가`:`내 종목에서 ${n}종목 제외`);
   loadFav();
 }
-function favHide(){try{const a=JSON.parse(localStorage.getItem("sr_fav_hide")||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
-function favRemove(code){ // 이유(내 종목·투자·AI추천)와 상관없이 내 종목에서 제외 — AI추천은 이 브라우저에서만 숨김
+function favRemove(code){ // 이유(내 종목·투자)와 상관없이 내 종목에서 제외
   const wr=(k,a)=>{try{localStorage.setItem(k,JSON.stringify(a));}catch(e){}};
   wr("sr_fav",favList().filter(c=>c!==code));wr("sr_hold",holdList().filter(c=>c!==code));
-  if(((S.favAi||{}).picks||[]).some(p=>p.code===code)&&!favHide().includes(code))wr("sr_fav_hide",[...favHide(),code]);
   $$(`.fav[data-fav="${code}"]`).forEach(x=>{x.classList.remove("on");x.textContent="☆";});
   $$(`.hold[data-hold="${code}"]`).forEach(x=>x.classList.remove("on"));
   wlPushSoon();wlSyncMsg(`${codeName(code)} 내 종목에서 제외`);loadFav();
@@ -20351,9 +20016,7 @@ function renderAsOf(){
   const v=S.curTab||"proc",parts=[];
   let date=S.date;
   if(v==="detail"&&S.chart&&S.chart.rows&&S.chart.rows.length)date=S.chart.rows.at(-1).trade_date;
-  if(v==="ai"){
-    parts.push(S.aiCur?`AI 브리핑 <b>${S.aiCur.trade_date}</b> ${S.aiCur.round===0?"장중(수동)":S.aiCur.round===1?"16시":"18시"} 데이터 · 생성 <b>${fmtKst(S.aiCur.created_at)}</b>`:"AI 브리핑 불러오는 중");
-  }else if(v==="journal"){
+  if(v==="journal"){
     parts.push("나만 보는 일지 · 토큰으로 보호됨");
   }else if(v==="acc"){
     /* 매집 종목은 시세가 아니라 키움 엑셀에서 온 값 → 엑셀의 가장 최근 날짜를 기준일로 */
