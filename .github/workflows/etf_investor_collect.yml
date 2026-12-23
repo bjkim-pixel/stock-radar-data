@@ -1,4 +1,4 @@
-name: "[수집] ETF 투자자 수급·NAV 수동 실행 (30일 백필)"
+name: "[수집] ETF만 수동 실행 | 일봉·구성종목·투자자 수급·NAV (텔레그램 알림 없음)"
 on:
   workflow_dispatch:
 concurrency:
@@ -23,7 +23,9 @@ jobs:
           KIS_APP_KEY: ${{ secrets.KIS_APP_KEY }}
           KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-        run: python 170_etf_investor_collect.py 2>&1 | tee etf_investor_report.md
+        run: |
+          set -o pipefail
+          { time python 107_etf_collect.py && time python 161_etf_detail_collect.py && time python 170_etf_investor_collect.py; } 2>&1 | tee etf_investor_report.md
       - name: Publish report
         if: always()
         uses: ./.github/actions/publish-report
