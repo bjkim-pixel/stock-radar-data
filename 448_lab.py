@@ -9,21 +9,22 @@ import numpy as np, pandas as pd
 
 COST, START, SPLIT = 0.4, dt.date(2025, 12, 1), dt.date(2026, 7, 1)
 PREF = re.compile(r"우[A-C]?$|\d우[A-C]?\(|우선주"); EXCL = re.compile(r"스팩|ETN|KODEX|TIGER|인버스|레버리지")
-# 규칙: (id, 짝, 이름, 매도 방식) · 매도 'cur' = -5% 손절·분할 익절·손절선 올리기 / ('ma', 손절%, 최대 보유일)
+# 규칙: (id, 짝, 이름, 매도 방식) · 매도 'cur' = -5% 손절·분할 익절·손절선 올리기 / ('ma', 손절%, 최대 보유일) / ('half', 손절%, 절반 익절%) = 절반 익절 뒤 나머지는 10일선
 RULES = {
     "wl": ("당일 주도주", "원본", ("ma", 10, 20)), "wl2": ("당일 주도주", "개선판", ("ma", 10, 0)),
     "nh": ("52주 신고가 돌파", "원본", "cur"), "nh2": ("52주 신고가 돌파", "개선판", ("ma", 10, 0)),
     "ta": ("거래대금 신기록", "원본", "cur"), "ta2": ("거래대금 신기록", "개선판", ("ma", 10, 0)),
-    "fl": ("수급 돌파 장중", "원본", "cur"), "fl2": ("수급 돌파 장중", "개선판", "cur")}
+    "fl": ("수급 돌파 장중", "원본", "cur"), "fl2": ("수급 돌파 장중", "개선판", ("half", 10, 15))}
+VER = {"fl": 2, "fl2": 2}   # 규칙을 바꾸면 숫자를 올림 → 그 규칙의 기록만 새로 계산(2: 2026-12-23 승인, 프로그램 순매수 조건 + 개선판 매도 변경)
 PAIRS = [("wl", "wl2", "wl-default", "업종 1~5위 안에서 무게 20위까지, 시가총액 제한 없음"),
          ("nh", "nh2", "newhigh-default", "시장 조건, 업종 1~5위, 무게 20위, 10일선 매도"),
          ("ta", "ta2", "tfamt-default", "시장 조건, 업종 1~5위, 무게 20위, 10일선 매도"),
-         ("fl", "fl2", "intraday-default", "시장 조건, 업종 1~5위만")]
+         ("fl", "fl2", "intraday-default", "시장 조건, 업종 1~5위, +15%에 절반 팔고 나머지는 10일선 매도")]
 
 
 class Panel:
-    """px: (날짜, 코드, 시가, 고가, 저가, 종가, 등락률, 거래량, 거래대금, 시총) · fl: (날짜, 코드, 외국인, 기관) 원 · names/sec: 코드 → 값"""
-    def __init__(s, px, fl, names, sec):
+    """px: (날짜, 코드, 시가, 고가, 저가, 종가, 등락률, 거래량, 거래대금, 시총) · fl: (날짜, 코드, 외국인, 기관) 원 · pg: 프로그램 순매수인 (날짜, 코드) · names/sec: 코드 → 값"""
+    def __init__(s, px, fl, names, sec, pg):
         P = pd.DataFrame(px, columns="d code o h l c chg v amt cap".split())
         for k in P.columns[2:]: P[k] = pd.to_numeric(P[k], errors="coerce")
         P["d"] = pd.to_datetime(P.d); P = P[(P.d.dt.dayofweek < 5) & P.code.isin([c for c in names if not PREF.search(names[c]) and not EXCL.search(names[c])])]
@@ -51,7 +52,7 @@ class Panel:
         for q, u in enumerate(U): s.rk[20:, sc == u] = ((s.srs[20:] > s.srs[20:, q][:, None]).sum(1) + 1)[:, None]
         t5 = s.rk <= 5; up = trade & (chg > 0) & (chg < 28); ok = up & (amt >= 5e9); s.wrk = np.where(trade & np.isfinite(wt), wt, -1); s.wrk = (-s.wrk).argsort(axis=1, kind="stable").argsort(axis=1) + 1
         F = D(fl, columns="d code f i".split()); F["d"] = pd.to_datetime(F.d); F = F[F.d.isin(keep) & F.code.isin(s.codes)]; F["f"] = pd.to_numeric(F.f); F["i"] = pd.to_numeric(F.i); f, i = g(F, "f"), g(F, "i")
-        A = (f > 0) & (i > 0) & (C > M20) & (M20 > M60) & (amt >= 3e10) & (chg > 1) & (chg < 15) & trade; fc = (f + i) / cap
+        G = D(pg, columns=["d", "code"]); G["d"] = pd.to_datetime(G.d); G["x"] = 1.0; G = G[G.d.isin(keep) & G.code.isin(s.codes)]; A = (g(G, "x") > 0) & (f > 0) & (i > 0) & (C > M20) & (M20 > M60) & (amt >= 3e10) & (chg > 1) & (chg < 15) & trade; fc = (f + i) / cap
         s.sig = {"wl": top(np.where(up & (cap < 3e12), wt, np.nan), 10) & ok & mk, "wl2": top(np.where(up, wt, np.nan), 20) & ok & mk & t5,
                  "nh": nh, "nh2": nh & mk & ok & t5 & (s.wrk <= 20),
                  "ta": ta & (chg > 0) & (amt >= 1e10) & (C > prev(M60)) & (prev(M60) > prev(M120)), "ta2": ta & mk & ok & t5 & (s.wrk <= 20),
@@ -76,9 +77,12 @@ class Panel:
                 for n, (tp, w) in enumerate(((R, .25), (2 * R, .25), (3 * R, .30))):
                     if k == n and H[t, j] >= px * (1 + tp / 100): got += w * (max(O[t, j], px * (1 + tp / 100)) / px - 1); left -= w; k += 1
                 pk = max(pk, H[t, j]); continue
-            pk = max(pk, H[t, j]); r = (c / px - 1) * 100; _, st, mh = how
+            pk = max(pk, H[t, j]); r = (c / px - 1) * 100; kind, st, mh = how
+            if kind == "half":
+                if k == 0 and H[t, j] >= px * (1 + mh / 100): got, left, k = .5 * (max(O[t, j], px * (1 + mh / 100)) / px - 1), .5, 1
+                mh = 0
             why = f"-{st}% 손절" if r <= -st else "10일선 이탈" if c < s.M10[t, j] else f"{mh}거래일" if mh and held >= mh else None
-            if why: return True, t, r, (pk / px - 1) * 100, why
+            if why: return True, t, got * 100 + left * r, (pk / px - 1) * 100, why
         return False, lt, (got + left * (last / px - 1)) * 100, (pk / px - 1) * 100, None
 
     def row(s, v, t, j, src):
@@ -86,8 +90,8 @@ class Panel:
         return dict(v=v, d=s.days[t], code=s.codes[j], name=s.names[s.codes[j]], sector=str(s.sec[j]), sec_rk=int(s.rk[t, j]) if s.rk[t, j] < 99 else None, cap_eok=int(cap / 1e8) if np.isfinite(cap) else None, px=float(s.raw[t, j]),
                     status="closed" if done else "open", xd=s.days[x], xpx=round(float(s.C[x, j]), 2), pct=round(float(p) - COST, 2), mkt=round(float(s.EW[x] / s.EW[t] - 1) * 100, 2), mfe=round(float(m), 2), why=why, src=src)
 
-    def ledger(s, old, final, first):
-        """old: 저장된 행 {(v,d,code): row}. 새 매수는 규칙마다 마지막 기록일 다음 날부터 final 까지. 반환 (넣을·고칠 행, 전체)"""
+    def ledger(s, old, final, first, redo=()):
+        """old: 저장된 행 {(v,d,code): row}. 새 매수는 규칙마다 마지막 기록일 다음 날부터 final 까지(redo 규칙은 처음부터). 반환 (넣을·고칠 행, 전체)"""
         ti = {d: i for i, d in enumerate(s.days)}; cj = {c: i for i, c in enumerate(s.codes)}; allr, chg = dict(old), []
         for k, r in old.items():
             if r["status"] == "open" and r["code"] in cj and r["d"] in ti and s.days[-1] >= r["d"]:
@@ -99,11 +103,11 @@ class Panel:
             since = first.get(v); mine = [r for r in allr.values() if r["v"] == v]; busy = {}
             for r in mine: busy[r["code"]] = max(busy.get(r["code"], dt.date(1, 1, 1)), r["xd"] if r["status"] == "closed" else dt.date(9999, 1, 1))
             for t, d in enumerate(s.days):
-                if d < START or d > final or (since and d <= since): continue
+                if d < START or d > final or (since and d <= since and v not in redo): continue
                 for j in np.where(s.sig[v][t])[0]:
                     c = s.codes[j]
                     if busy.get(c, dt.date(1, 1, 1)) >= d: continue
-                    r = s.row(v, t, j, "live" if since else "past")
+                    r = s.row(v, t, j, "live" if since and d > since else "past")
                     if r["status"] == "closed" and r["xd"] > final: r.update(status="open", why=None)
                     busy[c] = r["xd"] if r["status"] == "closed" else dt.date(9999, 1, 1); allr[(v, d, c)] = r; chg.append(r)
         return chg, allr
@@ -177,14 +181,16 @@ def main():
     cur.execute("select s.code, s.name, coalesce(o.sector_override, s.sector_krx) from stocks s left join sector_override o using(code) where s.security_type='STOCK' and s.code in (select code from daily_price where trade_date > current_date - 20)"); R = cur.fetchall()
     _, px = fetch_rows(cur, "lab_px", "select p.trade_date, p.code, p.open, p.high, p.low, p.close, p.change_pct, p.volume, p.trade_amount, p.market_cap from daily_price p join stocks s on s.code=p.code and s.security_type='STOCK' where p.trade_date >= '2025-09-01'")
     _, fl = fetch_rows(cur, "lab_flow", "select f.trade_date, f.code, f.foreign_net, f.inst_net from daily_flow f join stocks s on s.code=f.code and s.security_type='STOCK' where f.trade_date >= '2025-09-01'")
-    s = Panel(px, fl, {a: b for a, b, _ in R}, {a: c for a, _, c in R})
+    _, pg = fetch_rows(cur, "lab_prog", "select p.trade_date, p.code from daily_program p join stocks s on s.code=p.code and s.security_type='STOCK' where p.trade_date >= '2025-09-01' and p.pgtr_net_amt > 0")
+    s = Panel(px, fl, {a: b for a, b, _ in R}, {a: c for a, _, c in R}, pg)
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))); lim = now.date() if now.hour * 60 + now.minute >= 1210 else now.date() - dt.timedelta(days=1); final = max(d for d in s.days if d <= lim)
     cols = "v d code name sector sec_rk cap_eok px status xd xpx pct mkt mfe why src".split()
     cur.execute(f"select {','.join(cols)} from lab_trades"); old = {}
     for r in cur.fetchall():
         x = dict(zip(cols, r)); x.update({k: float(x[k]) for k in ("px", "xpx", "pct", "mkt", "mfe") if x[k] is not None}); old[(x["v"], x["d"], x["code"])] = x
-    cur.execute("select payload->'last' from lab_board where id=1"); q = cur.fetchone(); first = {k: dt.date.fromisoformat(v) for k, v in ((q and q[0]) or {}).items()}
-    chg, allr = s.ledger(old, final, first)
+    cur.execute("select payload->'last', payload->'ver' from lab_board where id=1"); q = cur.fetchone(); first = {k: dt.date.fromisoformat(v) for k, v in ((q and q[0]) or {}).items()}
+    pv = (q and q[1]) or {}; redo = [v for v in RULES if v in first and pv.get(v, 1) != VER.get(v, 1)]; old = {k: r for k, r in old.items() if k[0] not in redo}
+    chg, allr = s.ledger(old, final, first, redo)
     cur.execute("""select t.sid, coalesce(st.name, (select j.strategy_name from auto_journal j where j.strategy_id=t.sid and j.strategy_name is not null order by j.trade_date desc limit 1), t.sid), t.code,
         (t.open_ts at time zone 'Asia/Seoul')::date, (t.close_ts at time zone 'Asia/Seoul')::date, t.buy_amt/nullif(t.qty,0), t.pct - coalesce(t.fee,0)/nullif(t.buy_amt,0)*100, t.mfe
         from auto_trips t left join auto_strategies st on st.id=t.sid where t.kind='paper' and t.status='closed' and t.sid is not null and t.sid !~ '^(inverse|sidecar)' and t.pct is not null""")
@@ -192,13 +198,14 @@ def main():
     nm = {x["sid"]: x["name"] for x in trips}; cur.execute("select distinct on (strategy_id) strategy_id, strategy_name from auto_journal where strategy_name is not null order by strategy_id, trade_date desc"); nm.update(dict(cur.fetchall()))
     cur.execute("select f.code, coalesce(f.sid, substring(o.origin from '^auto:(.+)$')) from paper_fills f left join paper_orders o on o.id=f.order_id where f.side='buy' and (f.ts at time zone 'Asia/Seoul')::date=%s", (s.days[-1],)); bought = {}
     for c, sid in cur.fetchall(): bought.setdefault(c, []); n = nm.get(sid, sid or "직접 매매"); n in bought[c] or bought[c].append(n)
-    pl = board(s, allr, trips, bought, final); pl["last"] = {v: str(max(final, first.get(v, final))) for v in RULES}
+    pl = board(s, allr, trips, bought, final); pl["last"] = {v: str(max(final, first.get(v, final))) for v in RULES}; pl["ver"] = {v: VER.get(v, 1) for v in RULES}
     js = json.dumps(pl, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     line = [f"검증실 {s.days[-1]} · 확정 {final} · 새로 쓰거나 고친 거래 {len(chg)} · 전체 {len(allr)} · {len(js)//1024}KB"]
     for p in pl["pairs"]: line += [f"{p['name']}: " + " | ".join(f"{k} {z['n']}건 {z.get('avg')}% (시장대비 {z.get('ex')})" for k in ("a", "b") for z in (p[k]["p1"], p[k]["p2"], p[k]["live"])) + " · " + p["vtext"]]
     line += ["오늘 후보: " + ", ".join(x["name"] + ("(매수)" if x["by"] else "") for x in pl["today"])] + [f"{c['name']} {c['n']}건 {c['avg']}% 주도업종 {c['lead']}% 10일선 {c['alt']}% → {c['why']}" for c in pl["cause"]]
     print("\n".join(line)); open("lab_report.md", "w", encoding="utf-8").write("```\n" + "\n".join(line) + "\n```\n")
     if "--dry" in sys.argv: return
+    if redo: cur.execute("delete from lab_trades where v = any(%s)", (redo,))
     psycopg2.extras.execute_values(cur, f"insert into lab_trades({','.join(cols)}) values %s on conflict (v,d,code) do update set status=excluded.status, xd=excluded.xd, xpx=excluded.xpx, pct=excluded.pct, mkt=excluded.mkt, mfe=excluded.mfe, why=excluded.why, updated_at=now() where lab_trades.status='open'",
                                    [tuple(r[c] for c in cols) for r in chg], page_size=500) if chg else None
     cur.execute("insert into lab_board(id,d,payload,updated_at) values (1,%s,%s,now()) on conflict (id) do update set d=excluded.d, payload=excluded.payload, updated_at=now()", (s.days[-1], js)); con.commit()
