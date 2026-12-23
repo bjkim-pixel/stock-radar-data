@@ -1520,6 +1520,8 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 .eh-mx td.l,.eh-mx th.l{position:sticky;left:0;background:var(--surface);z-index:2;text-align:left;min-width:96px}
 .mw-flow{font-size:13px;margin:2px 0 8px}.mw-flow b{color:var(--faint)}.mw-b{display:inline-block;font-size:10px;font-weight:700;border-radius:4px;padding:1px 6px;color:#fff;margin-right:2px}.mw-01{background:#d9a406}.mw-02{background:#e8761f}.mw-03{background:#d92d3a}.mw-so{background:#7a4fd6}.mw-st{background:#555}.mw-vi{background:#1d7fd8}.mw-sum{font-size:12px;margin:4px 0}.mw-t td,.mw-t th{padding:7px 6px;font-size:12px}.mw-r{cursor:pointer}.mw-x>td{background:var(--sur2,#f4f4f4);padding:8px 10px!important}.mw-fh{font-weight:700;font-size:12px;margin:2px 0 5px}.mw-ft{width:100%;font-size:12px;border-collapse:collapse}.mw-ft td,.mw-ft th{padding:3px 6px;text-align:left}.mw-crit{margin-top:10px;font-size:12px}.mw-ct p{margin:6px 0;line-height:1.55}
 .rv-ct td,.rv-ct th{white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere;vertical-align:top;padding:5px 4px}
+.sgs-h{font-size:13px;font-weight:650;margin:8px 0 6px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.sgs-v{font-size:12px;font-weight:700;border:1px solid currentColor;border-radius:999px;padding:1px 9px}
+.sgs-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:720px}.sgs-c{border:1px solid var(--border);border-radius:8px;padding:7px 9px;font-size:12px;line-height:1.5;color:var(--ink-2)}.sgs-c b.x{display:block;font-size:16px;font-variant-numeric:tabular-nums}.sgs-c small{display:block;font-size:11px;color:var(--ink-3)}
 .psgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pssc{border:1px solid var(--line,#e3e3e3);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.6}.pslb{font-weight:700;margin-bottom:2px}.pstbl{font-size:12px}.pstbl td.warn{color:#b26b00}@media(max-width:560px){.psgrid{grid-template-columns:1fr}}
 .rs-tb tr.rs-row{cursor:pointer}.rs-tb tr.rs-row.open td{background:var(--surface-2,#f4f4f4)}.rs-tb td.l .nm{white-space:nowrap}
 .rs-tb tr.rs-sub>td{padding:0 0 6px;background:var(--surface-2,#f4f4f4)}.rs-list{display:flex;flex-direction:column}
@@ -6868,6 +6870,7 @@ function go(v,detailCode){
   if(typeof navSync==="function")navSync();
   ghaClose();updPaint();
   ["proc","gm","today","pe","acc","scr","fav","pair","sector","detail","journal","sw","live","lall","pushlog","fw","semi","trade","trend","maup","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","ldr","f13","divinv","lt","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
+  sgLoad(v);
   wideSet(v==="scr"||v==="trend"||v==="maup"||v==="allinfo"||v==="wtrec"||v==="dart"||v==="today"||v==="fav"||v==="pe"||v==="acc"||(v==="trade"&&(TRD.pane==="plan"||TRD_ORDER_P.includes(TRD.pane))));setPageW();setTimeout(setPageW,400);   // 폭 넓은 표 화면에서만 가로 숨김 해제
   scrollTo(0,0);
   // 2026-09-19: 다른 메뉴에서 종목명을 클릭하면 예전엔 go("detail") 안에서
@@ -17846,7 +17849,7 @@ const ldrNm=r=>`<a class="lk" data-ldr="${escH(r.c)}">${favList().includes(r.c)?
 function ldrSeg(id,items,cur,cb){const h=`<div class="qf seg" id="${id}" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px">${items.map(([v,t])=>`<button type="button" class="fchip" data-v="${v}" aria-pressed="${v===cur}">${t}</button>`).join("")}</div>`;
   setTimeout(()=>$$("#"+id+" button").forEach(b=>b.onclick=()=>cb(b.dataset.v)),0);return h;}
 function ldrLinks(){$$("#v-ldr a.lk[data-ldr]").forEach(a=>a.onclick=()=>go("detail",a.dataset.ldr));}
-function ldrRender(){ldrTop();ldrPick();ldrGap();ldrFlow();ldrTheme();ldrMap();ldrTrack();ldrLinks();}
+function ldrRender(){ldrScore();ldrTop();ldrPick();ldrGap();ldrFlow();ldrTheme();ldrMap();ldrTrack();ldrLinks();}
 const ldrSrc=a=>(a||[]).filter(x=>/^https:\/\//.test(x[1]||"")).map(x=>`<a href="${escH(x[1])}" target="_blank" rel="noopener" style="color:var(--ink-3);text-decoration:underline">${escH(x[0])}</a>`).join(" · ");
 const ldrWhy=id=>{const w=(S.ldr.ai.why||{})[id];return w?`<div>${escH(w.t)} <span class="ldr-b" style="margin:0" title="제미나이가 기사 제목을 보고 나눈 구분">${w.k==="지속"?"이어질 재료":"단발 뉴스"}</span> <span class="s">${ldrSrc(w.src)}</span></div>`:"";};
 /* 좁은 테마 ↔ 한국 종목: 제미나이 제안 → BJ 승인한 것만 다음 계산부터 사용 */
@@ -17939,6 +17942,37 @@ function ldrTheme(){
     ${A.length>12?`<button type="button" class="chip" id="ldrAll" style="margin-top:8px">${L.all?"상위 12개만":"전체 "+A.length+"개 보기"}</button>`:""}
     <div class="note" style="margin-top:8px">5일·1개월·3개월은 S&P 500 ETF와의 차이입니다. 오르는 이유는 제미나이가 최근 2주 기사 제목만 보고 정리한 것이라 틀릴 수 있습니다. "연결 전" 테마는 아래에서 종목을 승인해야 후보에 반영됩니다.</div>`;
   const b=$("#ldrAll");if(b)b.onclick=()=>{L.all=!L.all;ldrTheme();};
+}
+/* ══ 신호 화면 맨 위 "최근 성적"(2026-12-23 bj 승인): signal_score(454_signal_score.sql, 마감 후 하루 한 번) 을 읽어 화면마다 같은 모양으로 ══ */
+const SG_V={acc:[["acc","8월보다 계좌수가 가장 많이 줄어든 20종목","계좌수 자료를 넣은 날마다 8월 대비 비율이 가장 낮은 20종목을 샀다고 본 결과입니다."]],
+  pe:[["pe","사모 6개월 비중 TOP 20","5거래일마다 그날 기준 TOP 20을 샀다고 본 결과입니다."]],
+  maup:[["maup","정배열 전체(종가>5>20>60>120)","5거래일마다 그날 정배열 전체인 종목(시총 1천억원 이상)을 모두 샀다고 본 결과입니다. 아래에서 고른 조건은 반영하지 않습니다."]],
+  wtrec:[["wt","주식무게수 역대 1·2위","그날까지의 기록만으로 역대 1·2위가 된 날을 셉니다. 순매수 1·2위 표는 포함하지 않습니다."]],
+  gapbet:[["gap","시가갭 5% 이상","갭이 난 날을 확인하고 다음 거래일에 산 결과입니다. 갭이 나기 전날 종가에 산 결과가 아닙니다."]]};
+SG_V.wtgap=[SG_V.wtrec[0],SG_V.gapbet[0]];
+function sgVerdict(c){if(!c||c.n<30||c.days!=null&&c.days<5)return ["표본 적음","faint"];
+  const w=c.win-(c.all??42);return c.ex>=1&&w>=0?["평균보다 앞섬","up"]:c.ex<=-1&&w<=0?["평균보다 뒤처짐","down"]:["평균과 비슷","dim"];}
+function sgRow(title,cs){const [t,k]=sgVerdict(cs[0]&&cs[0][1]);
+  return `<div class="sgs-h">${escH(title)} <span class="sgs-v ${k}">${t}</span></div><div class="sgs-g">${cs.map(([lb,c])=>`<div class="sgs-c">${lb}${c?`<b class="x ${sgn(c.ex)}">${pm(c.ex,1)}%p</b>이긴 비율 ${N(c.win,0)}%${c.all!=null?` <span class="faint">(아무 종목 ${N(c.all,0)}%)</span>`:""}<small>${N(c.n,0)}건${c.a?` · ${sgD(c.a)}~${sgD(c.b)}`:""}</small>`:'<b class="x dim">–</b><small>자료 없음</small>'}</div>`).join("")}</div>`;}
+const sgD=d=>`${d.slice(2,4)}.${+d.slice(5,7)}/${+d.slice(8,10)}`;
+function sgBox(v,html,note,asOf){const sec=$("#v-"+v);if(!sec)return;let b=sec.querySelector(":scope>.sgs");
+  if(!b){b=document.createElement("div");b.className="card sgs";b.style.marginTop="16px";sec.insertBefore(b,sec.firstChild);}
+  b.innerHTML=`<h3><span>최근 성적 <span class="faint" style="font-size:11px;font-weight:400">${asOf?asOf.slice(5).replace("-","/")+" 종가 기준":""}</span></span></h3>${html}<div class="note" style="margin-top:8px">큰 숫자는 신호 <b>다음 거래일 시가에 사서 20거래일</b> 들고 간 수익이 우리 DB 종목 평균보다 얼마나 높았는지입니다. ${note} 수수료·세금은 빼지 않았고, 지난 성적이 앞으로도 이어진다는 뜻은 아닙니다.</div>`;}
+async function sgLoad(v){
+  const D=SG_V[v];if(!D||S._sgOn&&S._sgOn[v]===S.date)return;
+  try{
+    if(S._sgD!==S.date||!S._sg){S._sgD=S.date;S._sg=q("signal_score","select=*");}
+    const R=await S._sg;if(!R.length)return;
+    const g=(k,p)=>{const r=R.find(x=>x.key===k&&x.per===p);return r&&{ex:+r.ex,win:+r.win,all:r.win_all==null?null:+r.win_all,n:+r.n,days:+r.days,a:r.d_from,b:r.d_to};};
+    sgBox(v,D.map(([k,t])=>sgRow(t,[["최근 3개월",g(k,"r")],["그 전",g(k,"p")],["진행 중(20일 미만)",g(k,"o")]])).join(""),D.map(x=>x[2]).join(" "),R[0].as_of);
+    (S._sgOn=S._sgOn||{})[v]=S.date;
+  }catch(e){console.error("최근 성적",e);S._sg=null;}
+}
+/* 주도주 레이더는 맨 아래 "추천 성적"과 같은 숫자(track)를 요약 */
+function ldrScore(){
+  const D=S.ldr.d,T=(D.track||{}).hist;if(!T)return;
+  const c=a=>a&&{ex:a[2],win:a[4],n:a[0]};
+  sgBox("ldr",[["new","첫 출발 신호"],["re","재신호"]].map(([k,t])=>{const x=T[k]||{};return sgRow(t,[["최근 3개월",c(x["20r"])],["전체 기간",c(x["20"])]]);}).join(""),'2025-12부터 과거를 다시 계산한 결과이고, 자세한 표는 맨 아래 "추천 성적"에 있습니다.',D.d);
 }
 function ldrTrack(){
   const T=S.ldr.d.track||{},K={new:"첫 출발",re:"재신호"};
