@@ -679,7 +679,7 @@ ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 .grk-t .rr{font-size:10px;color:var(--ink-3)} .grk-t .rr.top{color:var(--ink);font-weight:700}
 .grk-upd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:-2px 0 10px;padding:8px 10px;border-radius:8px;background:var(--surface-2);border:1px solid var(--grid)}
 .grk-asof{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;font-variant-numeric:tabular-nums}.grk-asof span{white-space:nowrap}.grk-asof .lv{color:var(--warn,#c80);font-weight:650}.grk-asof .cl{color:var(--good);font-weight:650}
-.grk-btns{display:flex;align-items:center;gap:6px;font-size:11px}.grk-gh{padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--ink);text-decoration:none;font-weight:650;white-space:nowrap}.grk-gh:hover{border-color:var(--ink-3)}
+
 .grk-chip{display:inline-block;margin:0 5px 4px 0;padding:2px 8px;border-radius:8px;background:var(--axis);font-size:11px}
 .legend{display:flex;gap:13px;flex-wrap:wrap;font-size:11px;color:var(--ink-2);margin-bottom:8px}
 .legend i{display:inline-block;width:11px;height:3px;border-radius:4px;margin-right:6px;vertical-align:2px}
@@ -1587,20 +1587,25 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 .mx-det{margin:0 0 10px}.mx-det>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink-2);padding:10px 4px}
 .mxrep .trd-per{margin:0 0 10px}
 #au-sec-hold .mx-sum,#au-sec-hold .mx-sec{border-radius:10px}
-/* 2026-12-21: 페이지 우측 상단 「데이터 갱신」 버튼 — 그 화면 데이터를 만드는 GitHub Actions 바로가기 */
+/* 2026-12-23: 모든 페이지 우측 상단 [↻ 업데이트] 버튼과 창 */
 .gha-host{position:relative}
-.gha-b{position:absolute;top:12px;right:0;z-index:20;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--grid);background:var(--surface);color:var(--ink-2);border-radius:16px;padding:4px 10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.05)}
-.gha-b:hover{color:var(--ink);border-color:var(--ink-3)}
-@media(max-width:960px){.gha-b{top:8px;padding:3px 9px;font-size:11.5px}}
-#ghaPop{position:fixed;z-index:9000;width:min(340px,calc(100vw - 20px));max-height:min(70vh,520px);overflow:auto;background:var(--surface);border:1px solid var(--grid);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.2);padding:6px 0;font-size:13px}
-#ghaPop .gh{padding:8px 14px 6px;font-size:12px;color:var(--ink-3);line-height:1.5}
-#ghaPop .gh b{color:var(--ink)}
-#ghaPop a.gi{display:block;padding:9px 14px;border-top:1px solid var(--grid);text-decoration:none;color:var(--ink)}
-#ghaPop a.gi:hover{background:var(--surface-2)}
-#ghaPop a.gi .t{font-weight:650;display:flex;justify-content:space-between;gap:8px}
-#ghaPop a.gi .t i{font-style:normal;color:var(--ink-3);font-weight:400}
-#ghaPop a.gi .d{font-size:11.5px;color:var(--ink-3);margin-top:2px;line-height:1.45}
-#ghaPop .gs{padding:8px 14px 4px;font-size:11px;font-weight:700;color:var(--ink-3);border-top:1px solid var(--grid)}
+.gha-b{position:absolute;top:12px;right:0;z-index:20;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--pt);background:var(--surface);color:var(--pt);border-radius:8px;padding:5px 11px;font:inherit;font-size:12px;font-weight:650;line-height:1.35;white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums}
+.gha-b:hover,.gha-b[aria-expanded=true]{background:color-mix(in srgb,var(--pt) 8%,var(--surface))}
+.gha-b[data-st=done]{background:var(--pt);color:#fff}
+.gha-b[data-st=fail]{border-color:#c0392b;color:#c0392b}
+.gha-b .bspin,#ghaPop .bspin{width:10px;height:10px;border-width:1.5px;margin:0;flex:0 0 auto}
+@media(max-width:960px){.gha-b{top:6px;min-height:34px;padding:4px 10px}}
+#ghaPop{position:fixed;z-index:9000;width:min(360px,calc(100vw - 20px));max-height:min(76vh,600px);overflow:auto;background:var(--surface);border:1px solid var(--border);border-top:2px solid var(--pt);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.2);font-size:13px;color:var(--ink)}
+#ghaPop .uh{padding:12px 14px 8px}#ghaPop .uh b{display:block;font-size:14px}#ghaPop .uh span{font-size:12px;color:var(--ink-3)}
+#ghaPop .ui{display:flex;align-items:center;gap:10px;padding:8px 14px}
+#ghaPop .ui+.ui{border-top:1px solid var(--grid)}
+#ghaPop .ul{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.45}#ghaPop .ul span{font-size:12px;color:var(--ink-2)}#ghaPop .ul i{font-style:normal;font-size:11.5px;color:var(--ink-3)}
+#ghaPop .us{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12px;margin-top:2px;color:var(--ink-3)}#ghaPop .us.run,#ghaPop .us.ok{color:var(--pt)}#ghaPop .us.bad{color:#c0392b}#ghaPop .ul .us .bspin{color:inherit}#ghaPop .us a{color:inherit}
+#ghaPop button{font:inherit;font-weight:650;border-radius:8px;cursor:pointer}#ghaPop button:disabled{opacity:.45;cursor:default}
+#ghaPop .ub{flex:0 0 auto;font-size:12px;min-height:32px;padding:0 12px;border:1px solid var(--pt);background:var(--surface);color:var(--pt)}
+#ghaPop .um{padding:6px 14px 12px}#ghaPop .ug{width:100%;min-height:40px;border:0;background:var(--pt);color:#fff;font-size:13.5px}#ghaPop .um p{margin:7px 0 0;font-size:12px;line-height:1.5;color:var(--ink-3)}
+#ghaPop .gs{padding:8px 14px 2px;font-size:12px;font-weight:650;color:var(--ink-2);border-top:1px solid var(--grid)}
+#ghaPop .uf{display:block;padding:10px 14px;border-top:1px solid var(--grid);font-size:12px;color:var(--ink-3)}
 </style>
 <style id="ds">
 /*ds-inline*//* ══ 디자인 기준(2026-12-22) — 이 블록이 화면 공통 모양의 기준. 규칙:
@@ -1661,7 +1666,6 @@ th{background:var(--surface-2)}tbody tr[aria-selected=true] td{background:var(--
 /* 세부 */
 :where(section:not(#v-trade)) .qf.seg:has(>:first-child:not(.fchip)){padding-left:9px}
 @media(min-width:961px){.gha-b{top:2px}}
-.gha-b{border-radius:8px;box-shadow:none;border-color:var(--border)}
 #v-pushlog>h2{display:none}
 #lfCnt,#trfCnt,#ehTfCnt{color:var(--ink)!important}
 :is(#trSel,#ehTfSel,#liveSel,#lvSel,.lf-sel,.trd-sel)>span:not(.faint):not(.dim){background:var(--sel)!important;border-color:transparent!important;color:var(--ink)!important}
@@ -1788,7 +1792,7 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
 /* ══ 촘촘한 한눈 주문 화면(slim · 2026-12-22 bj 시안 승인) — DESKS.slim 이 켜진 쪽(지금은 실전)만. 스크롤 없이 주문 버튼까지 보이게 ══ */
 #v-trade.desk-real .trd-band{margin-bottom:6px;padding:6px 12px}
 #v-trade.desk-real #trdTabs{margin-bottom:8px}#v-trade.desk-real #trdTabs button{min-height:40px}
-#v-trade.desk-real>.gha-b{top:4px;right:10px;min-height:28px;height:28px;padding:0 10px;font-size:12px}
+#v-trade.desk-real>.gha-b{top:4px;right:10px;min-height:28px;height:28px;padding:0 10px}
 /* 관심종목 = 한 줄 칩 */
 #trdPaneOrder.slim .trd-qcard,#trdPaneOrder.slim .trd-sellpick{padding:8px 14px;margin-bottom:8px;align-items:center;gap:8px 12px;flex-wrap:wrap}
 #trdPaneOrder.slim:not(.sellm) .trd-qcard,#trdPaneOrder.slim.sellm .trd-sellpick{display:flex}
@@ -2525,8 +2529,7 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
 </section>
 <section id="v-grk" class="hide">
   <div class="card" style="margin-top:16px"><h3>글로벌 종목 상승률 TOP</h3>
-    <div class="grk-upd"><div id="grkAsOf" class="grk-asof"></div>
-      <div class="grk-btns"><span class="faint">업데이트</span><a class="grk-gh" target="_blank" rel="noopener" href="https://github.com/bjkim-pixel/stock-radar-data/actions/workflows/intraday_update.yml" title="GitHub Actions에서 Run workflow를 누르면 한국 주식·ETF 장중 시세를 다시 받습니다">한국 장중 ↗</a><a class="grk-gh" target="_blank" rel="noopener" href="https://github.com/bjkim-pixel/stock-radar-data/actions/workflows/asia_collect.yml" title="홍콩·일본·중국 일봉 수집">아시아 ↗</a><a class="grk-gh" target="_blank" rel="noopener" href="https://github.com/bjkim-pixel/stock-radar-data/actions/workflows/us_collect.yml" title="미국 종목·ETF 일봉 수집">미국 ↗</a></div></div>
+    <div class="grk-upd"><div id="grkAsOf" class="grk-asof"></div></div>
     <div class="note" style="margin:0 0 8px">우리 DB에 있는 <b>한국 종목·ETF</b>와 <b>수집한 해외(미국·홍콩·일본·중국) 종목·ETF</b> 안에서의 순위입니다(시장 전체 순위가 아님). 한국과 미국은 지표 점수를 합칠 수 없어 <b>상승률(현지 통화 종가 기준)</b>로만 비교합니다. 상승률은 종목마다 자기 시장의 거래일 기준(오늘=전일 대비, 1주=5거래일, 1개월=21거래일, 3개월=63거래일)이고, 거래량이 없는 날은 빠집니다.</div>
     <div class="dfrow" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="faint" style="font-size:11px;width:34px">기간</span><span class="qf seg" id="grkPer" style="display:inline-flex"><button class="fchip" data-v="r1" aria-pressed="true">오늘</button><button class="fchip" data-v="r5">1주일</button><button class="fchip" data-v="r21">1개월</button><button class="fchip" data-v="r63">3개월</button></span></div>
     <div class="dfrow" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="faint" style="font-size:11px;width:34px">시장</span><span class="qf seg" id="grkMkt" style="display:inline-flex"><button class="fchip" data-v="all" aria-pressed="true">전체</button><button class="fchip" data-v="KR">한국</button><button class="fchip" data-v="US">미국</button><button class="fchip" data-v="HK">홍콩</button><button class="fchip" data-v="JP">일본</button><button class="fchip" data-v="CN">중국</button></span></div>
@@ -6572,106 +6575,154 @@ function navCount(v){if(!v||!navSrc(v))return;const c=navLS(NAV_CNT_K,{});c[v]=(
 $$("#tabs button[data-v]").forEach(b=>{const sec=document.getElementById("v-"+b.dataset.v);
   if(sec&&!sec.querySelector(":scope>.pg-title")){const h=document.createElement("h1");h.className="pg-title";h.textContent=b.textContent.trim();sec.prepend(h);}});
 {const sec=document.getElementById("v-trade");if(sec&&!sec.querySelector(":scope>.pg-title")){const h=document.createElement("h1");h.className="pg-title";h.textContent="매매";sec.prepend(h);}}   // 매매 화면 제목은 쪽·화면에 따라 trdTab 이 채움(가상매매 · 주식주문 …)
-/* ── 페이지 우측 상단 「데이터 갱신」: 화면별로 그 데이터를 만드는 GitHub Actions 링크(수동 실행은 링크 안 Run workflow 버튼) ── */
+/* ── 모든 페이지 우측 상단 [↻ 업데이트] (2026-12-23 bj 요청) ──
+   누르면 이 화면에 필요한 수집·계산을 깃허브 액션으로 바로 실행하고(Supabase page_refresh — 주인 로그인만, 토큰은 화면에 없음), 끝나면 [새 데이터 보기]로 바뀜.
+   진행 상태는 page_refresh_status 로 10초마다 확인하고, 화면을 옮기거나 새로고침해도 이어서 보여 줌(localStorage sr_upd). 서버 쪽: 444_page_refresh.sql */
 const GHA_REPO="https://github.com/bjkim-pixel/stock-radar-data/actions";
-const GHA_WF={   /* 파일명: [이름, 언제 도는지, 무엇을 채우는지] */
-  daily_collect:["장마감 수집·계산","평일 16:05·18:05","시세·수급·지표·신호 (대부분 화면의 기본 자료)"],
-  compute:["지표·신호 계산","수집 직후 자동","이동평균·RS·신호"],
-  post_compute:["후처리·복기","16·18시 연쇄","수급비율·업종수급·스마트머니·복기 집계·오늘의 종목 스캔"],
-  intraday_update:["장중 업데이트","수동 한 번 클릭","장중 잠정 시세·수급·지표"],
-  global_collect:["글로벌시황·ETF 수집","장마감 계산 뒤 + 화~토 06:40","글로벌 지수·테마·ETF"],
-  asia_collect:["아시아 일봉 수집","화~토 06:40","홍콩·도쿄·상해·심천"],
-  us_collect:["미국 종목·ETF 일봉","화~토 06:40","해외(미국) 시세"],
-  ovs_earnings:["해외 종목 실적","매일 08:10","네이버·SEC 재무"],
-  ovs_profile:["해외 종목 소개·주주","수동·매월 1일","네이버 소개·주주 구성"],
-  earnings_est:["실적·예상실적","평일 저녁 19:30","확정+컨센서스·BPS"],
-  kis_est27:["KIS 추정실적(27E)","평일 저녁 19:30","실적표·27E PER"],
-  earnings_actual:["확정 실적","실적 시즌","KIS 확정 실적"],
-  hourly_collect:["시간봉 수집","평일 14·15·18·20시","종목상세 시간대별 가격"],
-  monthly_collect:["5년 월봉","평일 저녁 19:30","종목상세 월봉 차트"],
-  dart_collect:["DART 공시","평일 저녁 19:30","5% 대량보유·내부자·자사주"],
-  dart_bs:["DART 재무상태·현금흐름","분기 공시 후","부채비율·FCF"],
-  dart_fin:["DART 재무 확정","분기 공시 후","실적 확정"],
-  owner_div:["지분 추이·배당 3년","분기 공시 후","종목상세 주요주주·배당"],
-  gov_collect:["지배구조","평일 저녁 19:30","이사회·최대주주·소액주주"],
-  dividend_collect:["배당 일정","평일 저녁 19:30","확정 배당"],
-  lt_collect:["장기 투자 데이터","평일 저녁 19:30 · 토 21:30","시총 100종목 분기말 종가·배당"],
-  semi_collect:["반도체 추종 선물","평일 저녁 19:30","KRX 선물"],
-  semi_hold:["반도체 외국인 보유율","평일 저녁 19:30","보유율"],
-  semi_short:["반도체 공매도·신용","평일 저녁 19:30","공매도·신용·시장 투자자"],
-  smx_state:["스마트머니 진단 상태","평일 저녁 19:30","매집·이탈 진단"],
-  sw_engine:["국면 전환 전략","장마감 계산 직후","상태·신호"],
-  f13_collect:["미국 13F 공시","공시철 매일","SEC EDGAR"],
-  etf_investor_collect:["ETF 투자자 수급·NAV","수동 (30일 백필)","ETF 수급"],
-  kiwoom_accounts:["키움 보유계좌수","수동·엑셀 푸시","매집 종목"],
-  market_events:["시장 이벤트","평일 08:15·10:00·저녁","실적·IR·만기일"],
-  liquidity:["돈의 순환(금리·유동성)","화~토 08:20","시장 사계 맨 위"],
-  market_regime:["시장 상태 점수","평일 08:15 + 장마감 계산 뒤","시황 단계"],
-  market_warn:["시장경보·VI","평일 저녁 19:30","단기과열·VI"],
-  vkospi_daily:["VKOSPI","평일 08:15","변동성 지수"],
-  auto_scorecard:["자동매매 주간 성적표","금 16:40","전략별 왕복 기록"],
-  security_summary:["로그인 기록·보안 요약","매일 07:30","보안 로그"],
-  daily_summary_trigger:["텔레그램 일일요약","계산 직후","알림 모음"],
-  run_pipeline:["00 통합 실행","장전 08:15·저녁 19:30·해외 06:40 자동","국내 장전·장마감·저녁 / 해외 새벽 묶음 한 번에"]
+const UPD_W={   /* 작업: [이름, 무엇을 받는지, 자동 실행, 걸리는 시간(분, 대략)] */
+  intraday:["장중 시세·지표","현재가·거래량·이동평균·지수(잠정). 종목별 외국인·기관 수급은 장마감 후","",10,"daily_collect"],
+  daily:["장마감 시세·수급·지표","시세·수급·지표·신호·후처리 전부","평일 16:05·18:05",12,"daily_collect"],
+  post_compute:["후처리만 다시 계산","수급비율·업종수급·스마트머니·스캔","장마감 계산 뒤",7],
+  global_collect:["글로벌 시황·테마·ETF","글로벌 지수·테마·국내 ETF","장마감 뒤 · 화~토 06:40",10],
+  us_collect:["미국 종목·ETF 일봉","해외(미국) 시세","화~토 06:40",5],
+  asia_collect:["아시아 일봉","홍콩·도쿄·상해·심천","화~토 06:40",3],
+  ovs_earnings:["해외 종목 실적","네이버·SEC 재무","매일 08:10",5],
+  earnings_est:["실적·예상실적","확정+컨센서스·BPS","평일 저녁",2],
+  kis_est27:["KIS 추정실적(27E)","실적표·27E PER","평일 저녁",3],
+  dart_collect:["DART 공시","5% 대량보유·내부자·자사주","평일 저녁",3],
+  gov_collect:["지배구조","이사회·최대주주·소액주주","평일 저녁",4],
+  dividend_collect:["배당 일정","확정 배당","평일 저녁",3],
+  hourly_collect:["시간봉","종목상세 시간대별 가격","평일 14·15·18·20시",3],
+  monthly_collect:["5년 월봉","종목상세 월봉 차트","평일 저녁",2],
+  lt_collect:["장기 투자 종가","시총 100종목 최신 종가","평일 저녁 · 토 21:30",2],
+  semi_collect:["반도체 추종 선물","KRX 선물","평일 저녁",1],
+  semi_hold:["반도체 외국인 보유율","보유율","평일 저녁",2],
+  semi_short:["반도체 공매도·신용","공매도·신용·시장 투자자","평일 저녁",3],
+  sw_engine:["국면 전환 전략 계산","상태·신호","장마감 계산 뒤",3],
+  f13_collect:["미국 13F 공시","SEC EDGAR","공시철 매일 · 토",1],
+  etf_investor_collect:["국내 ETF 전체","일봉·구성종목·투자자 수급·NAV","장마감 뒤",5],
+  kiwoom_accounts:["키움 보유계좌수","저장소에 올린 키움 엑셀을 다시 반영","엑셀을 올릴 때",1],
+  surge_news:["급등 무게수 종목 기사","종목별 재료 기사 3개","평일 하루 4번",2],
+  market_events:["시장 이벤트","실적·IR·만기일","평일 08:15·10:00·저녁",1],
+  market_regime:["시장 상태 점수","5개 항목 점수","평일 08:15 · 장마감 뒤",1],
+  liquidity:["돈의 순환(금리·유동성)","미국 금리·유동성 자료로 다시 판정","화~토 08:20",1],
+  vkospi_daily:["VKOSPI","변동성 지수","평일 08:15",1],
+  mcap_gdp:["시장 시가총액·GDP","버핏 지수","평일 08:15",1],
+  auto_scorecard:["자동매매 주간 성적표","전략별 왕복 기록 · 이번 주 성적표를 아직 안 보냈으면 텔레그램 발송","금 16:40",1],
+  security_summary:["로그인 기록·보안 요약","로그인 기록 복사 + 텔레그램 발송","매일 07:30",1],
+  daily_summary_trigger:["텔레그램 일일요약","누르면 지금 텔레그램으로 보냄","장마감 계산 뒤",1]
 };
-const GHA_V={   /* 화면 id → 갱신 워크플로(순서 = 먼저 확인할 것) */
-  proc:["run_pipeline","daily_collect","post_compute","global_collect"],
-  fav:["daily_collect","intraday_update","post_compute"],
-  gm:["global_collect","liquidity","market_regime","vkospi_daily"],
-  sector:["daily_collect","post_compute"],
-  live:["intraday_update","daily_collect"],
-  lall:["daily_collect","post_compute","intraday_update"],
-  today:["post_compute","daily_collect","intraday_update"],
-  scr:["daily_collect","post_compute","compute"],
-  trend:["daily_collect","compute"],maup:["daily_collect","compute"],
-  allinfo:["daily_collect","earnings_est","kis_est27","us_collect","asia_collect"],
-  grk:["us_collect","asia_collect","ovs_earnings"],
-  wtgap:["daily_collect","post_compute"],wtrec:["daily_collect","post_compute"],gapbet:["daily_collect","post_compute"],
-  sm:["post_compute","smx_state","daily_collect"],
-  fw:["daily_collect","post_compute"],
-  semi:["semi_collect","semi_hold","semi_short"],
-  pe:["post_compute","daily_collect"],
-  acc:["kiwoom_accounts"],
-  etfhub:["global_collect","etf_investor_collect"],
-  divinv:["dividend_collect","dart_collect"],
-  lt:["lt_collect"],
-  pair:["daily_collect","post_compute"],
-  sw:["sw_engine","daily_collect"],
-  detail:["daily_collect","hourly_collect","monthly_collect","earnings_est","kis_est27","dart_collect","owner_div","gov_collect"],
-  etf:["etf_investor_collect","global_collect","daily_collect"],
-  ovs:["us_collect","asia_collect","ovs_earnings","ovs_profile"],
-  ovse:["us_collect","asia_collect","global_collect"],
-  dart:["dart_collect"],
-  f13:["f13_collect"],
-  journal:["auto_scorecard","daily_collect"],
-  review:["post_compute","daily_collect"],
-  pushlog:["daily_summary_trigger"],
-  seclog:["security_summary"],
-  trade:["daily_collect","intraday_update","auto_scorecard"]
+/* 화면 → [지금 업데이트가 받는 것], [따로 받을 수 있는 것]. "mkt" = 지금 시각에 맞는 국내 시세(장중이면 잠정, 마감 뒤면 확정) */
+const UPD_V={
+  proc:[["mkt"],["market_regime","market_events","global_collect","vkospi_daily"]],fav:[["mkt"],["post_compute"]],
+  gm:[["global_collect"],["us_collect","asia_collect","vkospi_daily","liquidity"]],
+  sector:[["mkt"],["post_compute"]],live:[["mkt"],[]],lall:[["mkt"],["post_compute"]],today:[["mkt"],["post_compute","market_events"]],scr:[["mkt"],["post_compute"]],
+  trend:[["mkt"],[]],maup:[["mkt"],[]],allinfo:[["mkt"],["earnings_est","kis_est27","us_collect","asia_collect"]],
+  grk:[["us_collect","asia_collect"],["mkt","ovs_earnings"]],
+  wtgap:[["mkt"],["surge_news","post_compute"]],wtrec:[["mkt"],["surge_news","post_compute"]],gapbet:[["mkt"],["post_compute"]],ldr:[["mkt"],["post_compute","us_collect"]],
+  fw:[["mkt"],["post_compute"]],semi:[["semi_short","semi_hold","semi_collect"],["mkt"]],pe:[["mkt"],["earnings_est","kis_est27"]],acc:[["kiwoom_accounts"],["mkt"]],
+  etfhub:[["etf_investor_collect"],["global_collect"]],divinv:[["dividend_collect"],["dart_collect"]],lt:[["lt_collect"],[]],pair:[["mkt"],["post_compute"]],sw:[["sw_engine"],["mkt"]],
+  detail:[["mkt"],["hourly_collect","monthly_collect","earnings_est","kis_est27","dart_collect","gov_collect"]],etf:[["etf_investor_collect"],["global_collect"]],
+  ovs:[["us_collect","asia_collect"],["ovs_earnings"]],dart:[["dart_collect"],[]],f13:[["f13_collect"],[]],journal:[["mkt"],["auto_scorecard"]],review:[["daily"],[]],
+  pushlog:[["daily_summary_trigger"],[]],seclog:[["security_summary"],[]],trade:[["mkt"],["auto_scorecard"]]
 };
-function ghaUrl(f){return `${GHA_REPO}/workflows/${f}.yml`;}
-function ghaPopHtml(v){
-  const L=(GHA_V[v]||["daily_collect"]).filter(f=>GHA_WF[f]);
-  const item=f=>{const w=GHA_WF[f];return `<a class="gi" href="${ghaUrl(f)}" target="_blank" rel="noopener"><span class="t">${w[0]}<i>${w[1]}</i></span><div class="d">${w[2]}</div></a>`;};
-  const extra=["intraday_update","run_pipeline"].filter(f=>!L.includes(f));
-  const d=(window.S&&S.date)?`화면 기준일 <b>${S.date}</b> · `:"";
-  return `<div class="gh">${d}이 화면의 데이터를 만드는 작업입니다. 링크를 열고 오른쪽 <b>Run workflow</b> 버튼으로 수동 실행하세요(GitHub 로그인 필요). 마지막 성공 시각은 그 페이지 목록에서 확인합니다.</div>`
-    +L.map(item).join("")+`<div class="gs">그 밖에</div>`+extra.map(item).join("")
-    +`<a class="gi" href="${GHA_REPO}" target="_blank" rel="noopener"><span class="t">전체 Actions 목록</span></a>`;
+const UPD_GM={SS:["liquidity"],BF:["mcap_gdp"],US:["global_collect","us_collect"]};   // 글로벌 시황은 보고 있는 탭에 맞춤
+const UPD_K="sr_upd",UPD={jobs:{},t:null,off:null,busy:false};
+try{UPD.jobs=JSON.parse(localStorage.getItem(UPD_K)||"{}")||{};}catch(e){}
+const updSave=()=>{try{localStorage.setItem(UPD_K,JSON.stringify(UPD.jobs));}catch(e){}};
+function updNow(){const d=new Date(Date.now()+9*36e5);return {day:d.toISOString().slice(0,10),w:d.getUTCDay(),m:d.getUTCHours()*60+d.getUTCMinutes()};}
+/* 지금 누를 수 없는 작업이면 이유를 돌려줌 */
+function updOff(k){
+  const n=updNow(),wd=n.w>0&&n.w<6,hol=wd&&UPD.off&&UPD.off.has(n.day);
+  if(k==="intraday"||k==="daily"){
+    if(!wd||hol)return "오늘은 휴장일이라 새 시세가 없습니다";
+    if(k==="intraday")return n.m<545?"장 시작 전입니다. 평일 09:05부터 받을 수 있습니다":n.m>=940?"장이 끝났습니다":"";
+    return n.m<940?"장마감 뒤(15:40)부터 받을 수 있습니다":"";}
+  if(k==="etf_investor_collect"&&wd&&n.m<545)return "평일 09:05부터 받을 수 있습니다";
+  return "";
 }
-function ghaClose(){const e=document.getElementById("ghaPop");if(e)e.remove();}
+const updKey=k=>k==="mkt"?(updNow().m>=940?"daily":"intraday"):k;
+function updOf(v){const V=UPD_V[v]||[["mkt"],[]];let a=V[0],b=V[1];
+  if(v==="gm"&&UPD_GM[S.gm&&S.gm.tab]){a=UPD_GM[S.gm.tab];b=[...new Set([...V[0],...V[1]])].filter(k=>!a.includes(k));}
+  return [a.map(updKey),b.map(updKey)];}
+async function updRpc(fn,body){
+  const r=await fetch(`${CFG.url}/rest/v1/rpc/${fn}`,{method:"POST",headers:{...await authHdr(),"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error(r.status===401||r.status===403?"로그인이 필요합니다":"요청 실패(HTTP "+r.status+")");
+  return r.json();
+}
+async function updRun(keys){
+  if(UPD.busy)return;UPD.busy=true;updPaint();
+  for(const k of keys){
+    const J=UPD.jobs[k];if((J&&J.st==="run")||updOff(k))continue;
+    try{const j=await updRpc("page_refresh",{p_key:k});
+      UPD.jobs[k]=j.ok?{id:j.id,at:Date.parse(j.at)||Date.now(),st:"run"}:{st:"fail",at:Date.now(),msg:j.msg||"요청 실패"};}
+    catch(e){UPD.jobs[k]={st:"fail",at:Date.now(),msg:e.message||"요청 실패"};}
+    updSave();updPaint();
+  }
+  UPD.busy=false;updPaint();updTick(4000);
+}
+function updTick(ms){clearTimeout(UPD.t);if(Object.values(UPD.jobs).some(j=>j.st==="run"))UPD.t=setTimeout(updPoll,ms);}
+async function updPoll(){
+  if(document.hidden){updTick(10000);return;}
+  const run=Object.entries(UPD.jobs).filter(([,j])=>j.st==="run");
+  try{
+    const R=await updRpc("page_refresh_status",{p_ids:[...new Set(run.map(([,j])=>j.id))]});
+    for(const [k,j] of run){const r=R.find(x=>x.id===j.id);
+      if(r){j.run=r.run||j.run;j.q=r.status&&r.status!=="in_progress"&&r.status!=="completed";
+        if(r.http!=null&&r.http!==204){j.st="fail";j.msg=`실행 요청 실패(HTTP ${r.http})`;}
+        else if(r.status==="completed"){j.st=r.result==="success"?"done":"fail";j.end=Date.now();if(j.st==="fail")j.msg=r.result==="cancelled"?"취소됐습니다":"작업이 실패했습니다";}}
+      if(j.st==="run"&&Date.now()-j.at>108e5){j.st="fail";j.msg="3시간이 지나 확인을 멈췄습니다";}
+      if(j.st==="done"&&k==="liquidity")lqAfter();}
+    UPD.err="";
+  }catch(e){UPD.err=e.message||"상태 확인 실패";}
+  updSave();updPaint();updTick(10000);
+}
+function updSee(){for(const k in UPD.jobs)if(UPD.jobs[k].st==="done")delete UPD.jobs[k];updSave();location.reload();}
+const updMin=j=>Math.max(0,Math.floor((Date.now()-j.at)/6e4));
+/* 버튼 글자: 평소 → 업데이트 중 → 새 데이터 보기 / 실패 */
+function updPaint(){
+  const v=S.curTab||"proc",sec=document.getElementById("v-"+v),b=sec&&sec.querySelector(":scope>.gha-b");
+  if(b){const J=updOf(v).flat().map(k=>UPD.jobs[k]).filter(Boolean),run=J.filter(j=>j.st==="run"),done=J.some(j=>j.st==="done"),fail=J.some(j=>j.st==="fail"&&Date.now()-j.at<6e5);
+    const st=UPD.busy||run.length?"run":done?"done":fail?"fail":"";
+    b.dataset.st=st;b.setAttribute("aria-busy",String(st==="run"));
+    const m=run.length?Math.max(...run.map(updMin)):0;
+    b.innerHTML=st==="run"?`<span class="bspin"></span>업데이트 중${m?` ${m}분`:""}`:st==="done"?"✓ 새 데이터 보기":st==="fail"?"! 업데이트 실패":"↻ 업데이트";}
+  const p=document.getElementById("ghaPop");if(p){const h=updPopHtml(p.dataset.v);if(p._h!==h){p._h=h;p.innerHTML=h;}}
+}
+function updPopHtml(v){
+  const [A,B]=updOf(v),E=trdEsc,wf=k=>(UPD_W[k][4]||k),J=k=>UPD.jobs[k];
+  const state=k=>{const j=J(k);if(!j)return "";
+    const lk=j.run?` <a href="${GHA_REPO}/runs/${j.run}" target="_blank" rel="noopener">기록 ↗</a>`:"";
+    if(j.st==="run")return `<div class="us run"><span class="bspin"></span>${j.q?"차례를 기다리는 중":"받는 중"} · ${updMin(j)}분 지남${lk}</div>`;
+    if(j.st==="done")return `<div class="us ok">✓ 받았습니다. 화면을 새로 열면 보입니다${lk}</div>`;
+    return `<div class="us bad">${E(j.msg||"실패")}${lk}</div>`;};
+  const row=(k,btn)=>{const w=UPD_W[k],off=updOff(k),r=J(k)&&J(k).st==="run";
+    return `<div class="ui"><div class="ul"><b>${w[0]}</b><span>${w[1]}</span><i>${w[2]?`자동 ${w[2]} · `:""}약 ${w[3]}분</i>${state(k)||(btn&&off?`<div class="us">${off}</div>`:"")}</div>${btn?`<button type="button" class="ub" data-upd="${k}"${off||r||UPD.busy?" disabled":""}>받기</button>`:""}</div>`;};
+  const offs=A.map(updOff),can=A.filter((k,i)=>!offs[i]),run=A.some(k=>J(k)&&J(k).st==="run"),done=[...A,...B].some(k=>J(k)&&J(k).st==="done");
+  return `<div class="uh"><b>이 화면 데이터 업데이트</b>${S.date?`<span>지금 화면은 ${E(S.date)} 기준</span>`:""}</div>${A.map(k=>row(k)).join("")}
+    <div class="um">${done?`<button type="button" class="ug" data-updsee="1">✓ 새 데이터 보기</button>`:`<button type="button" class="ug" data-updall="1"${!can.length||run||UPD.busy?" disabled":""}>${run||UPD.busy?"받는 중…":"↻ 지금 업데이트"}</button>`}
+    <p>${!can.length?E(offs[0]):UPD.err?E(UPD.err)+". 다시 확인하고 있습니다":"다른 화면으로 옮겨도 계속 진행됩니다. 다른 수집이 돌고 있으면 차례를 기다려 더 걸릴 수 있습니다"}</p></div>`
+    +(B.length?`<div class="gs">따로 받기</div>${B.map(k=>row(k,true)).join("")}`:"")
+    +`<a class="uf" href="${GHA_REPO}/workflows/${wf(A[0])}.yml" target="_blank" rel="noopener">깃허브 실행 기록 ↗</a>`;
+}
+function ghaClose(){const e=document.getElementById("ghaPop");if(e){e.remove();$$(".gha-b[aria-expanded=true]").forEach(b=>b.setAttribute("aria-expanded","false"));}}
 document.addEventListener("click",e=>{
-  const b=e.target.closest&&e.target.closest(".gha-b");
-  if(!b){if(!(e.target.closest&&e.target.closest("#ghaPop")))ghaClose();return;}
-  const open=document.getElementById("ghaPop");ghaClose();if(open&&open.dataset.v===b.dataset.v)return;
-  const pop=document.createElement("div");pop.id="ghaPop";pop.dataset.v=b.dataset.v;pop.innerHTML=ghaPopHtml(b.dataset.v);document.body.appendChild(pop);
-  const r=b.getBoundingClientRect();pop.style.top=Math.min(r.bottom+6,innerHeight-120)+"px";pop.style.left=Math.max(10,Math.min(r.right-pop.offsetWidth,innerWidth-pop.offsetWidth-10))+"px";
+  const c=s=>e.target.closest&&e.target.closest(s),b=c(".gha-b"),u=c("[data-upd],[data-updall],[data-updsee]");
+  if(u){if(u.dataset.updsee)updSee();else updRun(u.dataset.upd?[u.dataset.upd]:updOf(document.getElementById("ghaPop").dataset.v)[0]);return;}
+  if(!b){if(!c("#ghaPop")&&e.target.isConnected)ghaClose();return;}
+  if(b.dataset.st==="done"){updSee();return;}
+  const open=document.getElementById("ghaPop");ghaClose();if(open)return;
+  const pop=document.createElement("div");pop.id="ghaPop";pop.dataset.v=b.dataset.v;pop.setAttribute("role","dialog");pop.setAttribute("aria-label","이 화면 데이터 업데이트");pop.innerHTML=pop._h=updPopHtml(b.dataset.v);document.body.appendChild(pop);b.setAttribute("aria-expanded","true");
+  const r=b.getBoundingClientRect();pop.style.top=Math.max(8,Math.min(r.bottom+6,innerHeight-pop.offsetHeight-10))+"px";pop.style.left=Math.max(10,Math.min(r.right-pop.offsetWidth,innerWidth-pop.offsetWidth-10))+"px";
+  if(!UPD.off)fetch("https://raw.githubusercontent.com/bjkim-pixel/stock-radar-data/main/.github/holidays.txt").then(r=>r.ok?r.text():"").then(t=>{UPD.off=new Set(t.match(/^\d{4}-\d\d-\d\d/gm)||[]);updPaint();}).catch(()=>{});
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")ghaClose();});
 addEventListener("scroll",ghaClose,{passive:true});
 (function ghaInit(){
-  Object.keys(GHA_V).forEach(v=>{const sec=document.getElementById("v-"+v);if(!sec||sec.querySelector(":scope>.gha-b"))return;
-    sec.classList.add("gha-host");const b=document.createElement("button");b.type="button";b.className="gha-b";b.dataset.v=v;b.title="이 화면의 데이터를 갱신하는 GitHub Actions";b.innerHTML="↻ 데이터 갱신";sec.prepend(b);});
+  $$("section[id^='v-']").forEach(sec=>{const v=sec.id.slice(2);if(!UPD_V[v]||sec.querySelector(":scope>.gha-b"))return;
+    sec.classList.add("gha-host");const b=document.createElement("button");b.type="button";b.className="gha-b";b.dataset.v=v;b.title="이 화면의 데이터를 새로 받습니다";b.setAttribute("aria-haspopup","dialog");b.setAttribute("aria-expanded","false");b.innerHTML="↻ 업데이트";sec.prepend(b);});
+  for(const k in UPD.jobs){const j=UPD.jobs[k];if(!UPD_W[k]||(j.st!=="run"&&Date.now()-(j.end||j.at)>36e5))delete UPD.jobs[k];}
+  updSave();updTick(1500);setInterval(()=>{if(!document.hidden&&Object.keys(UPD.jobs).length)updPaint();},30000);
 })();
 (function navInit(){
   let shut={};try{shut=JSON.parse(localStorage.getItem("sr_ng")||"{}");}catch(e){}
@@ -6742,6 +6793,7 @@ function go(v,detailCode){
    $$("#tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.v===sel));
    if(typeof navCount==="function")navCount(sel);}
   if(typeof navSync==="function")navSync();
+  ghaClose();updPaint();
   ["proc","gm","today","pe","acc","scr","fav","pair","sector","detail","journal","sw","live","lall","pushlog","fw","semi","trade","trend","maup","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","ldr","f13","divinv","lt","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
   wideSet(v==="scr"||v==="trend"||v==="maup"||v==="allinfo"||v==="wtrec"||v==="dart"||v==="today"||v==="fav"||v==="pe"||v==="acc"||(v==="trade"&&(TRD.pane==="plan"||TRD_ORDER_P.includes(TRD.pane))));setPageW();setTimeout(setPageW,400);   // 폭 넓은 표 화면에서만 가로 숨김 해제
   scrollTo(0,0);
@@ -9827,7 +9879,7 @@ function lqCard(D){
   const cell=z=>`<td><span class="${sgn(z.med)}">${p(z.med)}%</span> <small>${z.up==null?"–":z.up}% 오름</small></td><td>${tag(z.l)}</td>`;
   const old=(Date.now()-new Date(D.asof+"T00:00:00Z"))/864e5>7?` <span class="warn">자료가 일주일 넘게 갱신되지 않았습니다</span>`:"",on=L=>L.filter(x=>x[1]).length,same=D.state==="인하·좁아짐";
   return `<div class="lq">
-  <div class="lq-top"><div class="lq-up"><div class="k">돈의 순환 · 지금 위치 (미국 금리 자료 ${E(D.asof)} 기준)${old}</div><button type="button" class="btn ghost" id="lqGo" title="최신 자료를 받아 다시 판정합니다(1분쯤)">↻ 업데이트</button></div><div class="k lq-ut" id="lqSt" role="status">${D._at?`마지막 업데이트 ${lqAt(D._at)} · `:""}자동 갱신 화~토 08:20</div><h4>${E(D.head)}${D.tail?`. ${E(D.tail)}`:""}</h4><p>${E(D.lead)}</p>
+  <div class="lq-top"><div class="lq-up"><div class="k">돈의 순환 · 지금 위치 (미국 금리 자료 ${E(D.asof)} 기준)${old}</div></div><div class="k lq-ut" id="lqSt" role="status">${D._at?`마지막 업데이트 ${lqAt(D._at)} · `:""}자동 갱신 화~토 08:20</div><h4>${E(D.head)}${D.tail?`. ${E(D.tail)}`:""}</h4><p>${E(D.lead)}</p>
    <div class="lq-3">${D.box.map(b=>`<div><b>${E(b[0])}</b><strong>${E(b[1])}</strong><span>${E(b[2])}</span></div>`).join("")}</div></div>
   <div class="lq-h">금리가 만드는 순환<small>모든 자산은 미래에 받을 돈이고, 금리는 그 값을 깎는 비율입니다</small></div>
   <div class="lq-cy">${LQ_CY.map((c,i)=>`<div class="${i===D.stage-1?"on":""}"><div class="t">${c[0]}${i===D.stage-1?`<em>지금${D.late?", "+E(D.late):""}</em>`:""}</div>${c[1]}<div class="faint" style="margin-top:3px">${c[2]}</div></div>`).join("")}</div>
@@ -9855,30 +9907,13 @@ async function lqLoad(){
   if(S.gm.lq!==undefined)return S.gm.lq;
   try{return S.gm.lq=await lqGet();}catch(e){return null;}   // 실패는 기억하지 않아 다음에 다시 시도
 }
-/* [업데이트]: liq_refresh()가 440_liquidity 작업을 부르고, 저장 시각이 바뀔 때까지 5초마다 확인 */
-async function lqRefresh(){
-  if(S.gm.lqBusy)return;S.gm.lqBusy=true;
-  const say=t=>{const e=$("#lqSt");if(e)e.textContent=t;},b0=S.gm.lq||{},t0=Date.now();
-  btnBusy("#lqGo",true);say("최신 자료를 받는 중입니다. 1분쯤 걸립니다");
-  let msg="";
-  try{
-    const r=await fetch(`${CFG.url}/rest/v1/rpc/liq_refresh`,{method:"POST",headers:{...await authHdr(),"Content-Type":"application/json"},body:"{}"});
-    if(!r.ok)throw new Error(r.status===401||r.status===403?"로그인이 필요합니다":"요청 실패(HTTP "+r.status+")");
-    const j=await r.json();if(!j.ok)throw new Error("실행 토큰을 찾지 못했습니다");
-    if(j.already)say("3분 안에 이미 업데이트를 시작했습니다. 결과를 기다립니다");
-    let n=null;
-    while(Date.now()-t0<180000){
-      await new Promise(f=>setTimeout(f,5000));
-      const x=await lqGet().catch(()=>null);
-      if(x&&(x._at!==b0._at||(j.already&&Date.now()-new Date(x._at)<180000))){n=x;break;}
-    }
-    if(!n)msg="3분 안에 끝나지 않았습니다. 잠시 뒤 다시 열어 보세요";
-    else{S.gm.lq=n;msg=`업데이트했습니다 · ${lqAt(n._at)}`+(n.asof===b0.asof?` · 미국 금리 자료는 ${n.asof}이 아직 최신입니다`:"");
-      const h=document.querySelector("#gmBody .lq");if(h)h.outerHTML=lqCard(n);}
-  }catch(e){msg="업데이트하지 못했습니다: "+(e.message||e);}
-  S.gm.lqBusy=false;btnBusy("#lqGo",false);say(msg);
+/* 우측 상단 [업데이트]로 받은 뒤: 새로고침 없이 이 카드만 바꿈(updPoll 이 부름) */
+async function lqAfter(){
+  const b0=S.gm.lq||{},n=await lqGet().catch(()=>null);if(!n)return;
+  S.gm.lq=n;const h=document.querySelector("#gmBody .lq");if(!h)return;
+  h.outerHTML=lqCard(n);delete UPD.jobs.liquidity;updSave();updPaint();
+  const e=$("#lqSt");if(e)e.textContent=`업데이트했습니다 · ${lqAt(n._at)}`+(n.asof===b0.asof?` · 미국 금리 자료는 ${n.asof}이 아직 최신입니다`:"");
 }
-document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#lqGo"))lqRefresh();});
 async function ssShLoad(){   /* 2026-12-18 가상 추적(season_shadow) — 1년 52줄, 주인만 읽음 */
   if(S.gm.ssh!==undefined)return S.gm.ssh;
   const r=await q("season_shadow","select=week,phase_week,phase,mode,etf_ret,cost,ret,eq,hold_eq,last_date,partial,next_mode&order=week.asc").catch(()=>null);
@@ -10076,7 +10111,7 @@ $("#gmSum").addEventListener("click",e=>{
   if(S.gm.sumBig===k&&c.classList.contains("big")&&!e.target.closest("svg"))return;   /* 펼친 카드 안쪽 클릭은 유지, 차트 영역 클릭으로 접기 */
   S.gm.sumBig=S.gm.sumBig===k?null:k;S.gm.bigN=126;gmSummary().then(()=>{const n=document.querySelector(`#gmSum [data-gmsk="${CSS.escape(k)}"]`);if(n)n.scrollIntoView({block:"nearest"});});
 });
-$("#gmTabSel").addEventListener("seg-change",e=>{S.gm.big=null;loadGlobal(e.detail).catch(console.error);});
+$("#gmTabSel").addEventListener("seg-change",e=>{S.gm.big=null;setTimeout(updPaint);loadGlobal(e.detail).catch(console.error);});
 /* 모든 차트 기간 일괄 변경 (미국·한국 공통, "기본"은 묶음별 기본 기간) */
 $("#gmPerSel").addEventListener("seg-change",e=>{
   S.gm.allN=e.detail==="def"?null:+e.detail;
