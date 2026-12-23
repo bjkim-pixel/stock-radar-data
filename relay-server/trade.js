@@ -610,9 +610,10 @@ function createTrade(deps = {}) {
       now, sbGet: deps.sbGet, sbWrite: deps.sbWrite, getQuote, guard, alert, isOpenDay, table: 'dry', label: '드라이런', snaps: false, limitMode: 'REAL',
       checkLimits: x => checkLimits(cfg.limits, x), limits: cfg.limits.REAL, enabled: () => cfg.enabled, authority: hasAuthority,
       fees: { buy: numEnv(env.LIVE_FEE_BUY_PCT, 0.015), sell: numEnv(env.LIVE_FEE_SELL_PCT, 0.215) }, ...extOpts,
+      afterSweepMs: numEnv(env.PAPER_AFTER_SWEEP_MS, 60000),   // 2026-12-24: 드라이런 장부도 가상과 같은 간격(15:30 이후 1분) — Render 대역폭 절약
     })
     : null;
-  if (dry && !deps.skipLoop) dry.start();
+  if (dry && !deps.skipLoop) dry.start(numEnv(env.PAPER_LOOP_MS, 10000));   // 2026-12-24: 드라이런 감시 5초 → 10초(가상과 같음). 손절·익절선 닿는 틱은 kick 으로 바로 점검
 
   /* ── 실전매매(6단계) — REAL_TRADING_ENABLED=1 과 계좌 환경변수가 있어야 동작. 주문 코드는 kis-order.js 에만 있음 ── */
   const acctRaw = String(env.KIS_ACCOUNT_NO || '').replace(/\s/g, '');
