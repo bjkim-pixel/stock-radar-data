@@ -80,3 +80,26 @@ create or replace function public.kw_ratio(b1 date, b2 date) returns jsonb langu
 revoke all on function public.kw_ratio(date, date) from public, anon;
 grant execute on function public.kw_ratio(date, date) to authenticated;
 notify pgrst, 'reload schema';
+-- ETF 상세(2026-12-23): v_etf_chart 는 모든 ETF 의 순위까지 계산한 뒤 한 종목만 꺼내 1.4~6.7초 → 그 종목 일봉만 읽음. v_etf_summary 는 저장본(vc_etf_screener)에서. 적용 때 전체 49,624행이 이전과 같음을 확인
+do $$ declare c text; begin
+  if to_regclass('public.v_etf_summary_live') is null then alter view public.v_etf_summary rename to v_etf_summary_live; end if;
+  execute $v$create or replace view public.v_etf_chart with (security_invoker = true) as
+   select e.code, e.trade_date, e.close, e.open, e.high, e.low, e.volume, e.change_pct, e.ma5, e.ma20, e.ma60, e.ma120 from (
+    select d.code, d.trade_date, d.close, d.open, d.high, d.low, d.volume,
+      round(((d.close / nullif(lag(d.close, 1) over w, 0::numeric)) - 1::numeric) * 100::numeric, 2) as change_pct,
+      case when count(*) over (w rows between 4 preceding and current row) >= 5 then round(avg(d.close) over (w rows between 4 preceding and current row), 2) end as ma5,
+      case when count(*) over (w rows between 19 preceding and current row) >= 20 then round(avg(d.close) over (w rows between 19 preceding and current row), 2) end as ma20,
+      case when count(*) over (w rows between 59 preceding and current row) >= 60 then round(avg(d.close) over (w rows between 59 preceding and current row), 2) end as ma60,
+      case when count(*) over (w rows between 119 preceding and current row) >= 120 then round(avg(d.close) over (w rows between 119 preceding and current row), 2) end as ma120
+    from public.etf_daily d window w as (partition by d.code order by d.trade_date)) e
+   where e.close > 0::numeric and exists (select 1 from public.etf_master m where m.code = e.code)$v$;
+  select string_agg(quote_ident(column_name), ',' order by ordinal_position) into c from information_schema.columns where table_schema='public' and table_name = 'v_etf_summary_live';
+  execute format($v$create or replace view public.v_etf_summary with (security_invoker = true) as
+    select %1$s from public.vc_etf_screener c where (select src_key from public.vc_meta where name = 'etf') = (select public.view_src_key(public.vc_src('etf')))
+    union all
+    select %1$s from public.v_etf_summary_live l where (select src_key from public.vc_meta where name = 'etf') is distinct from (select public.view_src_key(public.vc_src('etf')))$v$, c);
+  revoke all on public.v_etf_summary, public.v_etf_summary_live from anon;
+  grant select on public.v_etf_summary, public.v_etf_summary_live to authenticated;
+  insert into public._anon_lock_list values ('v_etf_summary_live','v') on conflict (relname) do nothing;
+end $$;
+notify pgrst, 'reload schema';
