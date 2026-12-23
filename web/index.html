@@ -2954,22 +2954,11 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
     <div class="note" style="margin-top:8px">시장 거래대금은 시장 전체(KIS), 업종 표는 추적 종목 기준 · 억원 · 색칠 칸 = 그 업종 최대 순매수 주체</div>
   </div>
 
-  <div class="card" style="margin-top:12px"><h3>오늘의 클러스터
-    <span class="r">같은 업종 4종목↑ 동시 +5%↑ 급등 · 같은 수급주체(외국인/기관) 순매수</span></h3>
-    <div id="sectorClusterBody"><div class="note">불러오는 중…</div></div>
-  </div>
-
   <!-- 시장 매크로 STEP2·3 에서 이동 -->
   <div class="card" id="s2"><h3>업종별 수급 현황
     <span class="r">전체 업종 · 헤더 클릭 = 그 기준 정렬(다시 클릭하면 오름차순↔내림차순 전환) · 기본 거래대금 내림차순</span></h3>
     <div class="tw"><table><thead><tr id="sectorTrendHead"></tr></thead>
       <tbody id="sectorTrendBody"><tr><td colspan="10" class="load sk"></td></tr></tbody></table></div>
-    <div class="note">행을 누르면 아래 수급 주체별 누적 차트가 그 업종으로 바뀝니다.</div>
-  </div>
-
-  <div class="card"><h3><span id="sectorTrendMinisTitle">업종을 선택하세요</span>
-    <span class="r">전 기간 · 억원 · 각 차트 오른쪽 끝이 오늘</span></h3>
-    <div class="grid5" id="sectorTrendMinis"></div>
   </div>
 
   <!-- 2026-11-16: 수급 동향 페이지 삭제 — 업종 연결 기능(구성 종목)만 이곳으로 이동 -->
@@ -6825,7 +6814,7 @@ function go(v,detailCode){
   if(v==="semi")semiOpen();
   if(v==="sw")loadSw().catch(e=>{console.error("국면 전략",e);});
   if(v==="pair"&&!S.pairLoaded){S.pairLoaded=true;loadPairSectors().catch(()=>{});}
-  if(v==="sector"&&!S.sectorTrendLoaded){S.sectorTrendLoaded=true;bigLoad(63);loadHeatmap();loadFlowSectorMap().catch(()=>{});loadFlowTimeline().catch(()=>{});loadSectorTrend().catch(()=>{});loadSectorCluster().catch(()=>{});}
+  if(v==="sector"&&!S.sectorTrendLoaded){S.sectorTrendLoaded=true;bigLoad(63);loadHeatmap();loadFlowSectorMap().catch(()=>{});loadFlowTimeline().catch(()=>{});loadSectorTrend().catch(()=>{});}
   redraw(detailJustLoaded);
 }
 $("#dBack").onclick=()=>go(S.prevView||"proc");
@@ -7119,7 +7108,7 @@ function sectorTrendHeadRow(){
 }
 function sectorTrendBodyRows(list){
   return list.length?list.map((s,i)=>`
-    <tr class="clk" data-sec="${s.sector}" ${S.sectorTrendSel===s.sector?'aria-selected="true"':''}>
+    <tr data-sec="${s.sector}" ${S.sectorTrendSel===s.sector?'aria-selected="true"':''}>
       <td class="l rank">${i+1}</td><td class="l"><span class="nm">${s.sector}</span></td>
       ${SEC_COLS.map(c=>`<td class="${c.opt?"opt ":""}${c.cls?c.cls(s):""}">${c.fmt(s)}</td>`).join("")}
     </tr>`).join(""):`<tr><td colspan="10" class="load">자료 없음</td></tr>`;
@@ -7140,17 +7129,19 @@ function renderSectorTrendTable(){
       else{S.sectorTrendSort=th.dataset.key;S.sectorTrendDir="desc";}
       renderSectorTrendTable();
     });
-  $$("#sectorTrendBody tr[data-sec]").forEach(tr=>
-    tr.onclick=()=>selectSectorTrend(tr.dataset.sec).catch(()=>{}));
 }
 // 2026-10-08: 업종 터치 → 시장매크로 STEP2의 "업종 클릭 → 아래에 구성종목(+주체별
 // 누적 차트)" 기능(selectSector)을 그대로 재사용. 처음엔 종목후보 화면으로 보냈는데
 // 조건 검색 방식이라 복잡하다는 피드백으로 변경. ?sector= 딥링크도 같은 함수 사용.
+// 2026-12-23: 누적 차트 삭제 뒤에는 "업종별 수급 현황" 표에서 그 업종 줄을 표시하고 그 줄로 이동.
 async function goSectorStocks(sec){
   go("sector");
-  try{await selectSectorTrend(sec);}
+  try{await getSectorRank();}
   catch(e){status("err","업종 조회 실패 — "+loadErr(e));return;}
-  const _t=$("#sectorTrendMinisTitle");if(_t)_t.closest(".card").scrollIntoView({behavior:"smooth",block:"start"});
+  S.sectorTrendSel=sec;
+  renderSectorTrendTable();
+  const tr=[...$$("#sectorTrendBody tr[data-sec]")].find(t=>t.dataset.sec===sec);
+  (tr||$("#s2")).scrollIntoView({behavior:"smooth",block:tr?"center":"start"});
 }
 /* 업종 행 터치 → 그 행(날짜·시장·업종) 바로 아래에 종목별 거래대금·등락률·주체별 순매수 펼침.
    종목 데이터는 v_sector_stocks(업종 구성) + daily_flow(실측 주체별 순매수)라 업종 행 숫자 = 종목 합. */
@@ -7179,11 +7170,9 @@ async function toggleFsmSector(tr){
       html+=`<tr class="fsm-st" data-parent="${key}"><td class="sec"><span class="a2" style="margin:0">외 ${rest.length}종목 합계</span></td>${cellsOf(sum)}</tr>`;
     }
     if(!stk.length)html='<tr class="fsm-st" data-parent="'+key+'"><td colspan="5" class="load">구성 종목 없음</td></tr>';
-    html+=`<tr class="fsm-st fsm-more" data-parent="${key}"><td colspan="5"><a data-all="1">${sec} 업종 전체 흐름·주체별 누적 차트 보기 →</a></td></tr>`;
     ph.insertAdjacentHTML("afterend",html);ph.remove();
     [...tb.querySelectorAll("tr.fsm-st")].filter(x=>x.dataset.parent===key).forEach(x=>{
       x.querySelectorAll("a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
-      const all=x.querySelector("a[data-all]");if(all)all.onclick=()=>goSectorStocks(sec);
     });
   }catch(e){ph.innerHTML='<td colspan="5" class="load">불러오기 실패</td>';}
 }
@@ -8359,10 +8348,8 @@ async function tlOpenDetail(chartId,r,c){
     if(!stk.length)body='<tr class="fsm-st"><td colspan="5" class="load">구성 종목 없음</td></tr>';
     panel.innerHTML=`<div class="fsm-dh"><span class="dt">${date.slice(5).replace("-","/")}(${WD[dt.getDay()]}) ${sec}<small>${mkLb} · ${sortKey==="foreign_net"?"외국인":"기관합계"} ${asc?"순매도 큰 순":"순매수 큰 순"}</small></span><a data-close="1">닫기 ✕</a></div>
       <table><thead><tr><th>종목</th><th>외국인</th><th>기관합계</th><th>기타기관</th><th>개인</th></tr>
-      <tr class="fsm-tot"><td class="sec">업종 합계<span class="a2">${stk.length}종목</span></td>${cells(tot)}</tr></thead><tbody>${body}</tbody></table>
-      <div class="fsm-more" style="padding:6px 2px 0"><a data-all="1" style="font-size:11px;color:var(--ink-3);cursor:pointer">${sec} 업종 전체 흐름·주체별 누적 차트 보기 →</a></div>`;
+      <tr class="fsm-tot"><td class="sec">업종 합계<span class="a2">${stk.length}종목</span></td>${cells(tot)}</tr></thead><tbody>${body}</tbody></table>`;
     panel.querySelectorAll("a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
-    panel.querySelector("a[data-all]").onclick=()=>goSectorStocks(sec);
     panel.querySelector("a[data-close]").onclick=()=>{panel.remove();$$("#tlBody .tl-cell.sel").forEach(x=>x.classList.remove("sel"));};
   }catch(e){panel.innerHTML='<div class="load">불러오기 실패</div>';}
 }
@@ -8622,7 +8609,7 @@ function hbRender(rows){
     <svg width="${W}" height="${H}" style="position:absolute;left:0;top:0;z-index:150;pointer-events:none;stroke:var(--ink-3);stroke-width:.8">${L.map(far).join("")}</svg>
     ${L.map(p=>{const o=p.o,w=Math.max(p.d,24),on=o===sel;return `<button type="button" class="lb-o${on?" on":""}" data-hb="${escH(o.name)}" aria-label="${escH(o.name)} 등락 ${pm(o.chg,2)}%, 거래대금 ${fmtEokJo(o.amt/EOK)}, 회전율 ${N(o.to,2)}%" style="left:${p.x-w/2}px;top:${p.y-w/2}px;width:${w}px;height:${w}px;z-index:${100-Math.round(p.d)}"><i style="width:${p.d}px;height:${p.d}px;background:${col(o.chg)}"></i></button><span class="lb-ol${p.tp?" t":""}${on?" on":""}" style="left:${p.b[0]}px;top:${p.b[1]}px">${escH(p.t)}</span>`;}).join("")}
   </div>
-  <div class="hb-sel">${sel?`<b>${escH(sel.name)}</b> 등락 <b class="${sel.chg>0?"up":sel.chg<0?"dn":""}">${pm(sel.chg,2)}%</b> · 거래대금 ${fmtEokJo(sel.amt/EOK)} · 시총 ${fmtEokJo(sel.cap/EOK)} · 회전율 ${N(sel.to,2)}% · ${sel.n}종목 중 ${sel.up}종목 상승<button type="button" class="hb-go" data-hbgo="${escH(sel.name)}">종목 보기 ›</button>`:`<span class="faint">원을 누르면 그 업종의 거래대금·시총·오른 종목 수가 나옵니다</span>`}</div>`;
+  <div class="hb-sel">${sel?`<b>${escH(sel.name)}</b> 등락 <b class="${sel.chg>0?"up":sel.chg<0?"dn":""}">${pm(sel.chg,2)}%</b> · 거래대금 ${fmtEokJo(sel.amt/EOK)} · 시총 ${fmtEokJo(sel.cap/EOK)} · 회전율 ${N(sel.to,2)}% · ${sel.n}종목 중 ${sel.up}종목 상승<button type="button" class="hb-go" data-hbgo="${escH(sel.name)}">수급 현황 보기 ›</button>`:`<span class="faint">원을 누르면 그 업종의 거래대금·시총·오른 종목 수가 나옵니다</span>`}</div>`;
   host.onclick=e=>{const g=e.target.closest("[data-hbgo]");if(g){goSectorStocks(g.dataset.hbgo);return;}
     const b=e.target.closest("[data-hb]");if(b){S.hbSel=S.hbSel===b.dataset.hb?null:b.dataset.hb;hbRender(rows);}};
 }
@@ -8673,67 +8660,12 @@ async function loadFlowSectorMap(){
     $$("#fsmBody tr.fsm-sr td.sec a").forEach(a=>a.onclick=()=>toggleFsmSector(a.closest("tr")));
   }catch(e){host.innerHTML='<div class="load">불러오기 실패</div>';}
 }
-// 2026-09-30: 짝꿍매매 백테스트에서 검증된 "업종 클러스터"(같은 업종 4종목↑
-// 동시 +5%↑ 급등 + 같은 수급주체 순매수) 감지 카드. v_sector_cluster는 날짜
-// 필터 없이 전 기간을 담고 있어 여기서 S.date(최신 거래일)만 걸러서 씀.
-async function loadSectorCluster(){
-  const el=$("#sectorClusterBody");
-  try{
-    const rows=await q("v_sector_cluster",`select=*&trade_date=eq.${S.date}`);
-    if(!rows.length){el.innerHTML='<div class="note">오늘 감지된 클러스터가 없습니다.</div>';return;}
-    el.innerHTML=rows.map(r=>{
-      const parts=[];
-      if(r.foreign_cnt>=4)parts.push(`<div><span class="up">외국인 동반 ${r.foreign_cnt}종목</span>: ${r.foreign_names.join(", ")}</div>`);
-      if(r.inst_cnt>=4)parts.push(`<div><span class="up">기관 동반 ${r.inst_cnt}종목</span>: ${r.inst_names.join(", ")}</div>`);
-      return `<div class="tile" style="margin-bottom:8px"><div class="lb">${r.sector_krx}</div>${parts.join("")}</div>`;
-    }).join("");
-  }catch(e){el.innerHTML='<div class="note">불러오기 실패</div>';}
-}
+// 2026-12-23: 업종·테마 "오늘의 클러스터" 카드 삭제(bj 요청). v_sector_cluster는 오늘의 종목 "클러스터 업종" 칩이 계속 씀.
 async function loadSectorTrend(){
   S.sectors=await getSectorRank();
   renderSectorTrendTable();
-  if(S.sectors.length){
-    const keep=S.sectorTrendSel&&S.sectors.some(s=>s.sector===S.sectorTrendSel);
-    const sorted=[...S.sectors].sort((a,b)=>(+b.total_amount||0)-(+a.total_amount||0));
-    await selectSectorTrend(keep?S.sectorTrendSel:sorted[0].sector);
-  }
 }
-const SECTOR_MINI_K_OF={"금융투자":"fin_inv_cum","투신":"inv_trust_cum","연기금":"pension_cum","사모":"pe_cum",
-  "개인":"individual_cum","기타법인":"corp_other_cum"};
-async function selectSectorTrend(sec){
-  S.sectorTrendSel=sec;
-  const pStk=loadSectorStocks(sec).catch(()=>{});   // 하단 구성 종목 표
-  $$("#sectorTrendBody tr[data-sec]").forEach(t=>t.toggleAttribute("aria-selected",t.dataset.sec===sec));
-  $("#sectorTrendMinisTitle").textContent=`${sec} · 수급 주체별 누적`;
-  $("#sectorTrendMinis").innerHTML='<div class="load sk"></div>';
-  const fl=await q("v_sector_flow_daily",
-    `select=*&sector=eq.${encodeURIComponent(sec)}&order=trade_date.asc`);
-  if(!fl.length){$("#sectorTrendMinis").innerHTML='<div class="load">자료 없음</div>';await pStk;return;}
-  const lb=fl.map(p=>p.trade_date.slice(2).replace(/-/g,"/"));
-  const cumOf=k=>fl.map(p=>+p[k]/EOK);
-  const cumFg=cumOf("foreign_cum"), cumInst=cumOf("inst_cum");
-  const cumCombo=cumFg.map((v,i)=>v+cumInst[i]);
-  const last=fl.at(-1);
-  const minis=[
-    ["외국인+기관합계",cumCombo,cumCombo.at(-1)],
-    ["개인",cumOf("individual_cum"),null],
-    ["외국인",cumFg,cumFg.at(-1)],
-    ["기관합계",cumInst,cumInst.at(-1)],
-    ["금융투자",cumOf("fin_inv_cum"),null],
-    ["투신",cumOf("inv_trust_cum"),null],
-    ["연기금",cumOf("pension_cum"),null],
-    ["사모",cumOf("pe_cum"),null],
-    ["기타법인",cumOf("corp_other_cum"),null],
-  ];
-  minis.forEach(m=>{if(m[2]==null)m[2]=+last[SECTOR_MINI_K_OF[m[0]]]/EOK;});
-  $("#sectorTrendMinis").innerHTML=minis.map(([n,,lastV],i)=>
-    `<div class="mini"><h4>${n}<span class="${sgn(lastV)}">${pm(lastV,0)}억</span></h4>
-      <div class="chart" id="stMini_${i}"></div></div>`).join("");
-  minis.forEach(([n,arr],i)=>lineChart($("#stMini_"+i),
-    [{n,v:arr,c:"--s1"}],lb,{h:110,w:300,pr:8,pl:38,zero:true,labelEnds:false,
-      fy:v=>N(v,0),ft:v=>pm(v,0)+"억"}));
-  await pStk;
-}
+// 2026-12-23: 업종별 수급 현황 아래 "업종 · 수급 주체별 누적" 차트 삭제(bj 요청) — 행 선택·v_sector_flow_daily 조회도 함께 뺌.
 
 /* 상단 "신고가근처 %" 칩 */
 async function loadHighPosChip(){
@@ -14237,7 +14169,6 @@ function setupPairCarouselNav(pageCount){
 function redraw(skipDetailReload){
   loadMarketAmount().catch(()=>{});
   if(S.market.length)loadMarket().catch(()=>{});
-  if(S.sectorTrendSel)selectSectorTrend(S.sectorTrendSel).catch(()=>{});
   // 2026-09-19(2차): go()가 detail 뷰 전환 시 이미 loadDetail()을 호출했으면
   // (detailJustLoaded→skipDetailReload) 같은 종목을 또 조회하지 않는다 — 위
   // go() 주석 참고.
