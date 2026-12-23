@@ -59,6 +59,7 @@ function createPaper(deps) {
   const IDP = PFX === 'paper' ? '' : PFX.slice(0, 2);   // 드라이런 주문·체결 번호는 'dr' 로 시작(가상 번호와 겹치지 않게)
   const LBL = deps.label || '가상매매', SNAPS = deps.snaps !== false, LIM_MODE = deps.limitMode === 'REAL' ? 'REAL' : 'VIRTUAL';
   const fees = deps.fees || { buy: 0, sell: 0 };
+  const AFTER_SWEEP_MS = deps.afterSweepMs > 0 ? deps.afterSweepMs : 0;   // 15:30 이후 전 종목 점검 간격(0 = 루프마다)
   const STOP_TICKS = deps.stopTicks || 5, STOP_RETRY_MS = (deps.stopRetrySec || 20) * 1000;   // 시간외 손절 지정가: 매수 1호가 n호가 아래 · 다 안 팔리면 다시 내는 간격
   const TRAIL_PCT = deps.tpTrail || 2;   // 트레일링 익절 기본 폭(%) — 계획에 trail 이 없을 때
   const route = (ses) => (ses.venue === 'SOR' && deps.noSor) ? (ses.name === 'regular' ? 'KRX' : 'NXT') : ses.venue;   // % — 기본 0(수수료·세금 무시), 체결 행에 fee 를 따로 저장해 나중에 재계산 가능
@@ -624,7 +625,7 @@ function createPaper(deps) {
   }
   async function kick(code) {
     const t0 = now();
-    if (ticking || !deps.enabled() || !hb.open || !hb.lastTick || t0 - hb.lastTick > 12000) return false;   // 5초 루프가 장중 정상 동작 중일 때만
+    if (ticking || !deps.enabled() || !hb.open || !hb.lastTick || t0 - hb.lastTick > Math.max(12000, loopMs * 2 + 2000)) return false;   // 감시 루프가 장중 정상 동작 중일 때만(루프 간격의 2배 + 2초 안)
     if (!positions.has(code) || kicking.has(code) || t0 - (kickAt.get(code) || 0) < KICK_MIN_MS) return false;
     const t = kst(); if (!inSession(t)) return false;
     kickAt.set(code, t0); kicking.add(code);
@@ -661,6 +662,9 @@ function createPaper(deps) {
       if (!hb.open) { hb.open = true; if (planned.length) notify(`${LBL} 자동 매도 감시 시작 — 보유 ${planned.length}종목`); }
       const codes = new Set([...heldCodes()]);
       for (const o of orders.values()) if (isOpen(o)) codes.add(o.code);
+      /* 2026-12-23 Render 대역폭 절약: 15:30 이후(NXT 애프터마켓)는 afterSweepMs(기본 0 = 끔) 간격으로만 전 종목 점검. 손절·익절선에 닿는 틱은 kick 으로 바로 점검 */
+      if (AFTER_SWEEP_MS > 0 && t.min >= T.KRX_CLOSE && hb.sweptAt && now() - (hb.lastSweep || 0) < AFTER_SWEEP_MS) return;
+      hb.lastSweep = now();
       for (const code of codes) { if (kicking.has(code)) continue; await checkCode(code, t); }   // 틱으로 깨운 점검이 도는 종목은 이번 주기에서 건너뜀
       if (!hb.sweptAt) hb.sweptAt = now();   // 재시작 뒤 첫 한 바퀴(손절 점검)를 마쳤다 → 이제야 자동매매가 새 주문을 낼 수 있다
       if (hb.restartPending) { hb.restartPending = false; notify(`relay 재시작 — ${LBL} 보유 ${planned.length}종목 손절 점검을 먼저 마치고 자동 매도 감시를 다시 시작했습니다`); }
@@ -668,7 +672,8 @@ function createPaper(deps) {
     finally { ticking = false; }
   }
   let timer = null;
-  function start(ms = 5000) { if (timer) return; timer = setInterval(() => { tick(); }, ms); if (timer.unref) timer.unref(); }
+  let loopMs = 5000;
+  function start(ms = 5000) { if (timer) return; loopMs = ms; timer = setInterval(() => { tick(); }, ms); if (timer.unref) timer.unref(); }
   function stop() { if (timer) clearInterval(timer); timer = null; }
   /* 외부 감시(/health/engine)용: 감시 루프가 마지막으로 돈 시각 등 */
   function health() { const t = kst(); return { enabled: !!deps.enabled(), lastTick: hb.lastTick || 0, running: !!timer, inSession: inSession(t), closedToday: hb.closedDay === t.day, missing: !!missing, swept: !deps.enabled() || !inSession(t) || hb.closedDay === t.day || hb.sweptAt > 0 || (!!missing && !positions.size) }; }

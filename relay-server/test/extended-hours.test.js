@@ -121,3 +121,16 @@ test('모든 종목(이월 아님): NXT 프리마켓(~09:00)에는 손절 보류
   assert.equal(stops().length, 1);
   await c.close();
 });
+
+test('대역폭 절약(2026-12-23): 15:30 이후 가상 전 종목 점검은 PAPER_AFTER_SWEEP_MS 간격으로만, 정규장은 루프마다', async () => {
+  const db = fakeDb(), c = await boot(db, { clock: at('14:00'), envExtra: { PAPER_AFTER_SWEEP_MS: '60000' } }); await c.login();
+  const l = await c.order({ code: '000660', side: 'buy', type: 'limit', price: 9000, qty: 1 });
+  assert.equal(l.status, 200, JSON.stringify(l.body));
+  const n = () => c.st.mkts.length;
+  let k = n(); move(c, 10000, { step: 10000 }); await c.t.paper.tick(); assert.ok(n() > k, '정규장 첫 루프 점검');
+  k = n(); move(c, 10000, { step: 10000 }); await c.t.paper.tick(); assert.ok(n() > k, '정규장은 10초 뒤에도 점검');
+  c.st.clock = at('15:40'); k = n(); move(c, 10000, { step: 0 }); await c.t.paper.tick(); assert.ok(n() > k, '애프터마켓 첫 루프 점검');
+  k = n(); move(c, 10000, { step: 10000 }); await c.t.paper.tick(); assert.equal(n(), k, '애프터마켓 10초 뒤는 건너뜀');
+  k = n(); move(c, 10000, { step: 55000 }); await c.t.paper.tick(); assert.ok(n() > k, '1분 지나면 다시 점검');
+  await c.close();
+});

@@ -498,6 +498,7 @@ function createTrade(deps = {}) {
     if (infoCache.size > 500) infoCache.delete(infoCache.keys().next().value);
     return v;
   }
+  const STRENGTH_MS = numEnv(env.STRENGTH_CACHE_MS, 30000);
   const kstMin = () => { const d = new Date(now() + 9 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
   async function fetchQuote(code, mkt = 'J') {
     if (!deps.kisGet) throw new Error('kis unavailable');
@@ -515,7 +516,7 @@ function createTrade(deps = {}) {
     }
     const t = now();
     let st = strengthCache.get(code);
-    if (!st || t - st.t > 5000) {       // 체결강도는 5초에 한 번만(KIS 호출 절약)
+    if (!st || t - st.t > STRENGTH_MS) {   // 체결강도는 STRENGTH_MS(기본 30초)에 한 번만 — 2026-12-23 Render 대역폭 절약(예전 5초)
       let v = null;
       try {
         const c = await deps.kisGet(base + 'inquire-ccnl', 'FHKST01010300', P);
@@ -583,6 +584,7 @@ function createTrade(deps = {}) {
       now, sbGet: deps.sbGet, sbWrite: deps.sbWrite, getQuote, guard, alert, isOpenDay,
       checkLimits: x => checkLimits(cfg.limits, x), limits: cfg.limits.VIRTUAL, enabled: () => cfg.enabled, authority: hasAuthority,
       fees: { buy: numEnv(env.PAPER_FEE_BUY_PCT, 0), sell: numEnv(env.PAPER_FEE_SELL_PCT, 0) }, ...extOpts,
+      afterSweepMs: numEnv(env.PAPER_AFTER_SWEEP_MS, 60000),   // 2026-12-23: 15:30 이후 가상 전 종목 점검은 1분에 한 번(대역폭 절약). 0 이면 루프마다
       manualFillAlert: env.PAPER_FILL_ALERT !== '0',   // 직접 낸 가상 지정가 체결 텔레그램 알림(4-3) — 끄려면 PAPER_FILL_ALERT=0
       capital: numEnv(env.PAPER_CAPITAL, 30000000),   // 가상 원금(2026-12-13): 예수금·총자산·계좌 수익률 표시용 — 주문 한도로 쓰지 않음(0 이면 끔)
     })
@@ -599,7 +601,7 @@ function createTrade(deps = {}) {
     pendingAutoBuy: code => (autoRef && autoRef.pendingAutoBuy ? autoRef.pendingAutoBuy(code, 'paper') : null),
   }) : null;
   if (paperCond && !deps.skipLoop) paperCond.start();
-  if (paper && !deps.skipLoop) paper.start();
+  if (paper && !deps.skipLoop) paper.start(numEnv(env.PAPER_LOOP_MS, 10000));   // 2026-12-23: 가상 감시 5초 → 10초(Render 대역폭 절약). 손절·익절선 닿는 틱은 kick 으로 바로 점검
   /* ── 드라이런 장부(2026-11-19, 실전매매 자동매매): 가상과 같은 체결 시뮬레이터를 별도 테이블(dry_*)로 하나 더 띄움.
      드라이런 전략의 주문만 여기로 온다 — 가상 전략과 같은 종목을 각자 보유할 수 있게(가상 엔진은 종목당 보유 1개).
      한도는 실전 기준(1회·1일·종목 수)으로 점검하고 수수료·세금도 실전 추정치로 계산해 "실전이었다면"을 가깝게 재현. 사람이 직접 주문하는 화면은 없음 */

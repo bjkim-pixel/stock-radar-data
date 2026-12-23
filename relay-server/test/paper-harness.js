@@ -75,7 +75,7 @@ async function boot(db, { envExtra = {}, clock: c0 = T0, kx = null, extraDeps = 
     throw new Error('unexpected ' + trId);
   };
   const pinHash = await hashPin('123456', 100000);
-  const env = { ALLOWED_EMAIL: 'owner@example.com', SUPABASE_ANON_KEY: 'anon', TRADE_PIN_HASH: pinHash, TRADING_ENABLED: '1', TRADE_HOURS: '08:00-20:00', TRADE_APPROVAL: '0', TRADE_MAX_SESSIONS: '3', ...envExtra };
+  const env = { ALLOWED_EMAIL: 'owner@example.com', SUPABASE_ANON_KEY: 'anon', TRADE_PIN_HASH: pinHash, TRADING_ENABLED: '1', TRADE_HOURS: '08:00-20:00', TRADE_APPROVAL: '0', TRADE_MAX_SESSIONS: '3', PAPER_AFTER_SWEEP_MS: '0', STRENGTH_CACHE_MS: '5000', ...envExtra };   // 기존 시나리오는 예전 간격(애프터마켓도 루프마다·체결강도 5초)으로 시험
   const fakeFetch = async url => String(url).includes('/auth/v1/user')
     ? { ok: true, status: 200, json: async () => ({ id: 'uid-1', email: 'owner@example.com' }) } : { ok: true, status: 200 };
   if ('clockFn' in db) db.clockFn = () => st.clock;
