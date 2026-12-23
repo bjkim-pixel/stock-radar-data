@@ -606,7 +606,7 @@ def collect_kr(conn, stats, token, etf_codes):
         log(f"  - ⚠ 실패: {', '.join(cap_bad)}")
 
     # 보유종목 (ETF 카드용)
-    hold_ok, hold_bad = 0, []
+    hold_ok, hold_bad, hold_keep = 0, [], 0
     with conn.cursor() as cur:
         for nm, c in etf_codes:
             d = kis_get(token, "/uapi/etfetn/v1/quotations/inquire-component-stock-price", "FHKST121600C0", {
@@ -622,13 +622,17 @@ def collect_kr(conn, stats, token, etf_codes):
             rows.sort(key=lambda r: -r[2])
             if not rows:
                 hold_bad.append(f"{c}(구성종목 없음)"); continue
+            # 2026-12-23: 장 시작 전(화~토 06:40 미국 마감 실행 등)에는 KIS 전일대비 등락률이 전부 0으로 와서
+            #   직전 거래일 값을 0으로 덮어썼음(장중 내내 카드 구성종목이 0.00). 상위 5개가 모두 0/빈 값이면 기존 값을 그대로 둠
+            if all(not r[3] for r in rows[:5]):
+                hold_keep += 1; continue
             cur.execute("delete from etf_holdings where etf_symbol = %s", ("KR:" + c,))
             for i, (sc, sn, w, chg) in enumerate(rows[:5], 1):
                 cur.execute("""insert into etf_holdings (etf_symbol, rank, stock_code, stock_name, weight, change_pct, as_of)
                                values (%s,%s,%s,%s,%s,%s,%s)""", ("KR:" + c, i, sc, sn, w, chg, today.date()))
             hold_ok += 1
     conn.commit()
-    log(f"- 한국 ETF 보유종목: 성공 {hold_ok}/{len(etf_codes)}")
+    log(f"- 한국 ETF 보유종목: 성공 {hold_ok}/{len(etf_codes)}" + (f" · 등락률 전부 0이라 기존 값 유지 {hold_keep}" if hold_keep else ""))
     if hold_bad:
         log(f"  - ⚠ 실패: {', '.join(hold_bad)}")
 
