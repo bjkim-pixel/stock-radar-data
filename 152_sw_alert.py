@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """국면 전략 알림(ntfy). 환경변수 NTFY_TOPIC 이 없으면 아무것도 보내지 않는다.
-보내는 경우: ① 매수 허용 전환 · ① 오늘 조건 충족 종목 · ② 인버스 신규 신호 · 데이터 점검 경고(153이 만든 sw_check_report.md).
+보내는 경우: 반등 매도 인버스 신규 신호 · 데이터 점검 경고(153이 만든 sw_check_report.md). (① 선별 매수 알림은 2026-12-23 그만둠 · 바스켓 매매는 자동매매 P 전략이 텔레그램으로 알림)
 같은 날 같은 종류는 sw_alert_log 로 한 번만 보낸다."""
 import os, sys, json, requests, psycopg2
 import datetime as _dt
@@ -18,18 +18,10 @@ def send(key, title, msg, prio=3):
     r = requests.post("https://ntfy.sh/", data=json.dumps({"topic": topic, "title": title, "message": msg, "priority": prio, "tags": ["chart_with_upwards_trend"]}), timeout=20)
     print(key, r.status_code)
     if r.ok: cur.execute("insert into sw_alert_log(key) values(%s) on conflict do nothing", (key,))
-cur.execute("select trade_date,gate_open,n_new,inv_signal,inv_hold,inv_left,kospi,pos20 from sw_daily order by trade_date desc limit 2")
-rows = cur.fetchall()
-if rows:
-    t = rows[0]; p = rows[1] if len(rows) > 1 else None; d = t[0]
-    if p and t[1] != p[1]:
-        send(f"{d}:gate", "① 매수 허용 전환" if t[1] else "① 매수 보류 전환", f"{d} 코스피 {float(t[6]):,.0f} · 박스 위치 {float(t[7])*100:.0f}% → {'30% 위로 올라 신규 매수 허용' if t[1] else '30% 아래로 내려 신규 매수 보류'}", 4)
-    if t[1] and t[2]:
-        cur.execute("select s.name from sw_picks k join stocks s on s.code=k.code where k.trade_date=%s and k.kind='new' order by k.weight desc nulls last limit 8", (d,))
-        names = ", ".join(r[0] for r in cur.fetchall())
-        send(f"{d}:new", f"① 오늘 매수 대상 {t[2]}종목", f"{d} 종가 매수 · 3거래일 보유\n{names}\n(20시 마감 전 확인)", 4)
-    if t[3]:
-        send(f"{d}:inv", "② 인버스 신규 신호", f"{d} 하락 추세에서 3일간 4% 이상 반등 → KODEX 인버스 종가 매수, 5거래일 보유", 5)
+cur.execute("select trade_date,inv_signal from sw_daily order by trade_date desc limit 1")
+t = cur.fetchone()
+if t and t[1]:
+    send(f"{t[0]}:inv", "반등 매도 인버스 신호(관찰용)", f"{t[0]} 코스피가 60일선 아래에서 3일간 4% 이상 반등했습니다. 사례가 적어 참고만 하세요.", 3)
 if os.path.exists("sw_check_report.md"):
     txt = open("sw_check_report.md", encoding="utf-8").read()
     if "⚠" in txt:

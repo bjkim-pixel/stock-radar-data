@@ -26,7 +26,7 @@ const ENUM = {
   unfilledEnd: { cancel: '취소', keep: '장 마감까지 유지' },
   execMode: { paper: '가상(가상 엔진으로 주문)', dryrun: '드라이런(실제 계좌로 금액·점검만, 주문은 가상)', live: '실전(실제 계좌로 주문)' },
   pbRef: { close: '기준봉 종가', open: '기준봉 시가', vwap: '기준봉 평균가(거래대금÷거래량)' },
-  selector: { lb: '주도주 상황판(시장이 20일선 위인 날 15:10, 20일 강세 1~3위 내 테마·업종의 대장주를 모두 5종목까지 매수 · 10일선 이탈 또는 −8% 면 전량 매도)', wl: '당일 주도주(시장이 20일선 위인 날 15:10, 무게/주식수 상위 10 중 최대 5종목 매수 · 10일선 아래면 전량 매도)', tf: '오늘의 종목 표 추종(표에 든 종목을 15:10 시장가 + 저녁 NXT 지정가로 매수 · 다른 조건 없음)', jh: '전황(정배열 종목이 20일선 재돌파 + 외국인 대량 순매수 · 10일선 아래로 내려가면 전량 매도)', cuph2: '주도주 컵앤핸들 2(H 보강: 가짜하락 −12% · 대기 60일 · 절반 +20% 즉시 익절)', cuph: '주도주 컵앤핸들(무게·거래대금이 아주 큰 기준봉 → 가짜하락 → 기준봉 종가 회복 + 무게 재돌파 때 15:10 매수, 1~3개월 보유)', flow: '수급 돌파(외국인·기관·프로그램 + 체결강도)', ignite: '장초 상승 포착(거래 붙으며 오르기 시작하는 종목)', pullback: '눌림목(3개월 내 기준봉 시가 아래로 빠진 뒤 스마트머니 유지 확인 → 시가 돌파 매수)', leader: '주도주 추세(오늘의 종목 거래대금·상승률·무게/주식수 상위·52주 신고가 중 상승 추세 종목을 장중에 매수)', newhigh: '52주 신고가 돌파(오늘의 종목 52주 신고가·−15% 이내 종목이 신고가를 돌파하거나 돌파 임박·상승 추세일 때)', overhead: '매물대 공백 돌파(위쪽 개인 매물대가 가벼운 종목이 거래대금·상승률이 터지며 전일 고가를 돌파)', inverse: '인버스·사이드카(지수 ETF 매매: 하락 국면 보유 · 외국인 동반 순매도 · 매도 사이드카 반등)' },
+  selector: { fb: '외국인 매집 바스켓(시총 2조 이하 중 외국인 20일 순매수 비중 상위 15종목을 5거래일마다 교체 · 코스피200이 60일선 아래면 KODEX 인버스를 같은 금액으로 보유)', lb: '주도주 상황판(시장이 20일선 위인 날 15:10, 20일 강세 1~3위 내 테마·업종의 대장주를 모두 5종목까지 매수 · 10일선 이탈 또는 −8% 면 전량 매도)', wl: '당일 주도주(시장이 20일선 위인 날 15:10, 무게/주식수 상위 10 중 최대 5종목 매수 · 10일선 아래면 전량 매도)', tf: '오늘의 종목 표 추종(표에 든 종목을 15:10 시장가 + 저녁 NXT 지정가로 매수 · 다른 조건 없음)', jh: '전황(정배열 종목이 20일선 재돌파 + 외국인 대량 순매수 · 10일선 아래로 내려가면 전량 매도)', cuph2: '주도주 컵앤핸들 2(H 보강: 가짜하락 −12% · 대기 60일 · 절반 +20% 즉시 익절)', cuph: '주도주 컵앤핸들(무게·거래대금이 아주 큰 기준봉 → 가짜하락 → 기준봉 종가 회복 + 무게 재돌파 때 15:10 매수, 1~3개월 보유)', flow: '수급 돌파(외국인·기관·프로그램 + 체결강도)', ignite: '장초 상승 포착(거래 붙으며 오르기 시작하는 종목)', pullback: '눌림목(3개월 내 기준봉 시가 아래로 빠진 뒤 스마트머니 유지 확인 → 시가 돌파 매수)', leader: '주도주 추세(오늘의 종목 거래대금·상승률·무게/주식수 상위·52주 신고가 중 상승 추세 종목을 장중에 매수)', newhigh: '52주 신고가 돌파(오늘의 종목 52주 신고가·−15% 이내 종목이 신고가를 돌파하거나 돌파 임박·상승 추세일 때)', overhead: '매물대 공백 돌파(위쪽 개인 매물대가 가벼운 종목이 거래대금·상승률이 터지며 전일 고가를 돌파)', inverse: '인버스·사이드카(지수 ETF 매매: 하락 국면 보유 · 외국인 동반 순매도 · 매도 사이드카 반등)' },
   invMode: { regime: 'A 하락 국면 보유(코스피200 < 60일선이면 보유)', flow: 'B 외국인 현물·선물 동반 순매도 다음날 장중 매수', sidecar: 'C 매도 사이드카 반등 매수(이틀째 정리)' },
   invCode: { '114800': 'KODEX 인버스(1X)', '252670': 'KODEX 200선물인버스2X', '251340': 'KODEX 코스닥150선물인버스', '0197X0': 'SOL SK하이닉스단일종목인버스2X', '069500': 'KODEX 200(1X)', '122630': 'KODEX 레버리지(2X)', '494310': 'KODEX 반도체레버리지(2X)' },
   tfLists: { nh: '52주 신고가(오늘 52주 최고 종가 갱신 · 거래대금 상위 10)', amt: '52주 최고거래대금 + 20영업일 최고거래대금 돌파(각 거래대금 상위 15)' },
@@ -136,6 +136,9 @@ const SCHEMA = {
     F('wlExitMa', '당일 주도주', '(주도주 상황판도 함께 씀) 매도: 15:15 현재가가 이 일수 이동평균선 아래면 전량(매수 당일 제외)', 'num', 10, { min: 5, max: 60, step: 1, unit: '일' }),
     F('wlStopPct', '당일 주도주', '(주도주 상황판도 함께 씀) 손절: 15:15 현재가가 매수가보다 이 % 이상 낮으면 전량', 'num', 10, { min: 3, max: 25, step: 1, unit: '%' }),
     F('wlHoldDays', '당일 주도주', '(주도주 상황판도 함께 씀) 최대 보유 거래일(0 = 없음)', 'num', 20, { min: 0, max: 120, step: 5, unit: '일' }),
+    F('fbN', '외국인 매집 바스켓', '보유 종목 수(외국인 20일 순매수 ÷ 시총 상위)', 'num', 15, { min: 5, max: 18, step: 1, unit: '종목' }),
+    F('fbEvery', '외국인 매집 바스켓', '교체 주기', 'num', 5, { min: 1, max: 20, step: 1, unit: '거래일' }),
+    F('fbHedge', '외국인 매집 바스켓', '하락 구간(코스피200이 60일선 아래)에 KODEX 인버스를 바스켓과 같은 금액으로 보유', 'bool', true),
     F('jhFrnEok', '전황', '매수: 외국인 장중 잠정 순매수 하한', 'num', 30, { min: 0, max: 500, step: 5, unit: '억' }),
     F('jhReclaim', '전황', '20일선 재돌파만(전일 종가가 20일선 이하였던 종목이 오늘 20일선 위로) — 끄면 20일선 위 종목 전부', 'bool', true),
     F('jhExitMa', '전황', '매도: 15:15 현재가가 이 일수 이동평균선 아래면 전량 매도(매수 당일 제외)', 'num', 10, { min: 5, max: 60, step: 1, unit: '일' }),
@@ -243,7 +246,7 @@ const OLD_W = [['flow', 40], ['cttr', 15], ['rise', 15], ['amt', 15], ['trend', 
 const KINDS = { intraday: '장중매매', closing: '종가베팅' };
 const MAX_ACTIVE = { intraday: 14, closing: 1 };   // 동시에 켤 수 있는 수(종가베팅은 장중 보유분을 넘겨받는 방식이라 하나만). 장중은 쪽(가상매매·실전매매)마다 3개
 /* 전략 글자 고정(2026-12-23): 전략을 끄거나 켜도 다른 전략의 글자가 밀리지 않게, 기본 전략은 늘 같은 글자를 쓰고 나머지는 남는 글자를 만든 순서로 받는다 */
-const FIXED_LETTER = { 'intraday-default': 'A', 'ignite-default': 'C', 'pullback-default': 'D', 'overhead-default': 'E', 'newhigh-default': 'F', 'leader-default': 'G', 'cuph-default': 'H', 'cuph2-default': 'I', 'jh-default': 'J', 'tfamt-default': 'K', 'wl-default': 'L', 'lb-default': 'M' };
+const FIXED_LETTER = { 'intraday-default': 'A', 'ignite-default': 'C', 'pullback-default': 'D', 'overhead-default': 'E', 'newhigh-default': 'F', 'leader-default': 'G', 'cuph-default': 'H', 'cuph2-default': 'I', 'jh-default': 'J', 'tfamt-default': 'K', 'wl-default': 'L', 'lb-default': 'M', 'fb-default': 'P' };
 function lettersOf(list) {
   const out = {}, used = new Set(Object.values(FIXED_LETTER)), free = LETTERS.filter(x => !used.has(x));
   const L = (list || []).filter(r => r.kind === 'intraday' && !r.archived);
@@ -321,7 +324,7 @@ function validate(kind, input, base) {
     if (val.tpStyle === 'fixed' && !(val.tp2Pct > val.tp1Pct)) errs.push({ key: 'tp2Pct', msg: '2단계 익절은 1단계보다 높아야 합니다' });
     if (val.notifyTop > val.poolTop) errs.push({ key: 'notifyTop', msg: '알림에 싣는 수는 점수 상위 후보 수보다 클 수 없습니다' });
     const dl = tmin(val.selectAt) + val.noticeAfter + val.approveWindow;
-    const dlMax = (val.selector === 'pullback' || val.selector === 'inverse' || val.selector === 'cuph' || val.selector === 'cuph2' || val.selector === 'tf' || val.selector === 'wl' || val.selector === 'lb') ? 15 * 60 + 15 : 14 * 60 + 30;
+    const dlMax = (val.selector === 'pullback' || val.selector === 'inverse' || val.selector === 'cuph' || val.selector === 'cuph2' || val.selector === 'tf' || val.selector === 'wl' || val.selector === 'lb' || val.selector === 'fb') ? 15 * 60 + 15 : 14 * 60 + 30;
     if (dl > dlMax) errs.push({ key: 'approveWindow', msg: `승인 마감이 ${hhmm(dl)}입니다(${hhmm(dlMax)} 이전이어야 함)` });
   }
   if (!errs.length && kind === 'intraday' && val.roundMin > 0) {
@@ -447,6 +450,8 @@ const WL_PRESET = { selector: 'wl', capMinEok: 0, capMaxEok: 30000, amtMinEok: 5
 BUILTIN.push({ id: 'wl-default', name: '당일 주도주', kind: 'intraday', builtin: true, preset: WL_PRESET, desc: '전체 종목 평균이 20일선 위인 날만, 15:10에 무게/주식수(등락률 × 거래량 ÷ 상장주식수) 상위 10종목 중 무게 큰 순으로 최대 5종목을 시장가로 가상 매수(종목당 100만원 · 동시 보유 최대 15종목). 시총 3조 이상 · 거래대금 50억 미만 · 오늘 +28% 이상은 제외하고, 다른 전략이 보유 중이거나 오늘의 종목 추종 전략이 살 종목은 건너뛰고 다음 순위를 삼. 매도는 15:15 현재가가 10일선 아래이거나 매수가 −10% 이하이거나 20거래일이 지나면 전량(매수 당일 제외), 익절 없음. 일봉 백테스트: 한 건 평균 2025-09~2026-06 +3.5% · 2026-07~12 +2.0%, 승률 36%, 계좌 모의 최대 하락 −15%.' });
 /* 주도주 상황판(2026-12-22, lead-board.js) — 맨 뒤에 둬서 기존 전략 글자가 밀리지 않게. 맨 뒤라 15:10 에 다른 전략들이 산 다음에 돌아 겹치는 종목이 걸러짐 */
 BUILTIN.push({ id: 'lb-default', name: '주도주 상황판', kind: 'intraday', builtin: true, preset: { ...WL_PRESET, selector: 'lb', capMaxEok: 0, amtMinEok: 0, perStockKrw: 1000000, sectorMax: 5, wlMaxHold: 5, wlStopPct: 8 }, desc: '주도주 상황판 페이지와 같은 규칙. 추적 종목 평균이 20일선 위인 날만, 20일 동안 시장보다 많이 오른 1~3위 묶음(내 테마 5종목 이상 우선, 나머지는 기존 업종)에서 20일 상승 1~3위이고 하루 평균 거래대금이 100억 이상인 종목을 15:10에 시장가로 가상 매수(종목당 100만원 · 묶음당 2종목 · 모두 5종목까지 보유). 다른 전략이 보유한 종목은 건너뛰고 다음 순위를 삼. 매도는 15:15 현재가가 10일선 아래이거나 매수가 −8% 이하이거나 20거래일이 지나면 전량(매수 당일 제외), 익절 없음. 일봉 모의 계산(담는 순서를 바꾼 150회의 중간값): 2025-12~2026-06 +99% · 2026-07~12 +25%, 최대 손실폭 −35%.' });
+/* 외국인 매집 바스켓(2026-12-23, fb.js) — 국면 전략 페이지 ④를 그대로 옮긴 것 */
+BUILTIN.push({ id: 'fb-default', name: '외국인 매집 바스켓', kind: 'intraday', builtin: true, preset: { ...WL_PRESET, selector: 'fb', capMaxEok: 0, amtMinEok: 0, perStockKrw: 300000, poolTop: 20, notifyTop: 20, maxBuys: 20, stopPct: 10, fbN: 15, fbEvery: 5, fbHedge: true }, desc: '시총 2조 이하이고 하루 평균 거래대금이 30억 이상인 종목 중, 외국인이 최근 20거래일 동안 시총에 비해 가장 많이 산 15종목을 똑같이 30만원씩 가상 매수. 5거래일마다 15:10에 새로 든 종목을 사고 15:15에 빠진 종목을 팜(한 번에 6종목 안팎). 코스피200이 60일선 아래인 동안은 KODEX 인버스를 바스켓과 같은 금액으로 함께 보유(최대 투입 약 900만원). 다른 전략이 보유한 종목은 건너뛰고 다음 순위를 삼. 손절·익절 없음(안전선 −30%). 모의 계산(비용 포함, 최대 투입액 대비): 2025-09~2026-07 +42%(최대 하락 −20%) · 2026-08~11/9 +17%(−8%) · 11/10~12/23 +7.5%(−3%). 같은 방식으로 아무 종목이나 골랐을 때보다 좋았지만 우연일 가능성이 남아 있어 가상매매로 확인 중.' });
 const builtinRow = b => ({ ...b, enabled: !b.off, archived: false, version: 1, params: b.preset ? (validate(b.kind, b.preset).val || defaults(b.kind)) : defaults(b.kind), updated_at: null });
 
 /* 저장소: auto_strategies · auto_strategy_versions. 30초 캐시, 테이블이 없으면 기본 전략으로 동작 */

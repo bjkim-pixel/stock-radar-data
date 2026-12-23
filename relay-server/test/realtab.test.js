@@ -28,6 +28,7 @@ async function rig({ realOn = true, pParams = {}, rParams = {}, cParams = {}, cR
     { id: 'jh-default', name: '전황', kind: 'intraday', builtin: true, enabled: false, archived: false, version: 1, params: { ...D0 } },
     { id: 'wl-default', name: '당일 주도주', kind: 'intraday', builtin: true, enabled: false, archived: false, version: 1, params: { ...D0 } },
     { id: 'lb-default', name: '주도주 상황판', kind: 'intraday', builtin: true, enabled: false, archived: false, version: 1, params: { ...D0 } },
+    { id: 'fb-default', name: '외국인 매집 바스켓', kind: 'intraday', builtin: true, enabled: false, archived: false, version: 1, params: { ...D0 } },
     { id: 'tfamt-default', name: '거래대금 신기록', kind: 'intraday', builtin: true, enabled: false, archived: false, version: 1, params: { ...D0 } },
     { id: 'newhigh-default', name: '신고가', kind: 'intraday', builtin: true, enabled: false, archived: false, version: 1, params: { ...D0 } },
     { id: 'intraday-default', name: '기본', kind: 'intraday', builtin: true, enabled: false, archived: false, version: 1, params: { ...D0, ...dParams } },
@@ -315,13 +316,13 @@ test('전략 켜기: 쪽마다 4개를 켜도 되고(상한 12) 글자 A~H', asy
     sbWrite: async (p, m, b) => { if (p.startsWith('auto_strategies')) b.forEach(x => { const i = db.auto_strategies.findIndex(r => r.id === x.id); if (i >= 0) db.auto_strategies[i] = { ...db.auto_strategies[i], ...x }; else db.auto_strategies.push(x); }); else db.versions.push(...b); },
     now: () => (t += 1000),
   };
-  for (const b of ST.BUILTIN) db.auto_strategies.push({ ...b, enabled: b.kind === 'closing', archived: b.id === 'jh-default' || b.id === 'tfamt-default' || b.id === 'wl-default' || b.id === 'lb-default', version: 1, params: ST.defaults(b.kind) });   // 전황·거래대금 신기록(2026-12-21)은 보관 처리 — 기본 12개 + 새 8개가 '최대 20개' 한도를 넘지 않게
+  for (const b of ST.BUILTIN) db.auto_strategies.push({ ...b, enabled: b.kind === 'closing', archived: b.id === 'jh-default' || b.id === 'tfamt-default' || b.id === 'wl-default' || b.id === 'lb-default' || b.id === 'fb-default', version: 1, params: ST.defaults(b.kind) });   // 전황·거래대금 신기록(2026-12-21)은 보관 처리 — 기본 12개 + 새 8개가 '최대 20개' 한도를 넘지 않게
   const st = ST.createStore(io), P = [], R = [];
   for (let i = 0; i < 4; i++) P.push((await st.create({ kind: 'intraday', name: `가상${i}` })).strategy.id);
   for (let i = 0; i < 4; i++) { const id = (await st.create({ kind: 'intraday', name: `실전${i}` })).strategy.id; await st.save(id, { params: { execMode: 'dryrun' } }, 'test', { allowSide: true }); R.push(id); }   // 새 복제본만 쪽을 정할 수 있음(「실전에 적용」과 같은 경로)
   for (let i = 0; i < 4; i++) { assert.equal((await st.save(P[i], { enabled: true })).ok, true); assert.equal((await st.save(R[i], { enabled: true })).ok, true); }
   const A2 = await st.actives();
-  assert.equal(A2.Is.length, 8); assert.deepEqual(A2.Is.map(i => i.letter), ['B', 'O', 'P', 'Q', 'R', 'S', 'T', 'U']);   // 새로 만든 전략은 기본 전략의 고정 글자를 쓰지 않음(2026-12-23)
+  assert.equal(A2.Is.length, 8); assert.deepEqual(A2.Is.map(i => i.letter), ['B', 'O', 'Q', 'R', 'S', 'T', 'U', 'V']);   // 새로 만든 전략은 기본 전략의 고정 글자를 쓰지 않음(2026-12-23)
   { const many = Array.from({ length: 24 }, (_, i) => ({ id: 'x' + i, kind: 'intraday', enabled: true })).concat({ id: 'tfamt-default', kind: 'intraday', enabled: true }, { id: 'wl-default', kind: 'intraday', enabled: false }); const m = ST.lettersOf(many), v = many.filter(r => r.enabled).map(r => m[r.id]); assert.equal(m['tfamt-default'], 'K'); assert.ok(v.every(Boolean) && new Set(v).size === v.length); }
   /* 쪽 이동 자체가 금지(2026-11-19 섞임 방지): 실전매매 전략을 가상으로 바꾸면 거부 */
   assert.match((await st.save(R[0], { params: { execMode: 'paper' } })).error, /가상으로 바꿀 수 없어요/);

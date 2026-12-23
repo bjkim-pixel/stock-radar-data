@@ -38,7 +38,7 @@ test('장중 전략은 여러 개 켜지고(쪽마다 최대 14) 글자 A·B·C�
   assert.equal((await st.save(ids[1], { enabled: true })).ok, true);
   assert.equal((await st.save(ids[2], { enabled: true })).ok, true);
   const A2 = await st.actives();
-  assert.deepEqual(A2.Is.map(i => i.letter).sort(), ['A', 'B', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'O', 'P']);   // 기본 전략은 고정 글자 · 새로 만든 셋은 B·O·P(2026-12-23)
+  assert.deepEqual(A2.Is.map(i => i.letter).sort(), ['A', 'B', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'O', 'P', 'Q']);   // 기본 전략은 고정 글자(P = 외국인 매집 바스켓) · 새로 만든 셋은 B·O·Q(2026-12-23)
   assert.equal(A2.Is.find(i => i.id === 'tfamt-default').letter, 'K');
   assert.equal((await st.save('intraday-default', { enabled: false })).ok, true);
   { const Z = await st.actives(); assert.equal(Z.Is.find(i => i.id === 'tfamt-default').letter, 'K', 'A 를 꺼도 글자가 밀리지 않음'); assert.ok(!Z.Is.some(i => i.letter === 'A')); }
@@ -70,7 +70,7 @@ test('복제는 조건값을 그대로 가져오고, 보관은 기본·켜진 �
   assert.equal((await st.archive(c.strategy.id)).ok, true);
   const L = await st.list(true);
   assert.equal(L.find(r => r.id === c.strategy.id).archived, true);
-  assert.equal((await st.actives()).Is.length, 10);   // 기본 수급 돌파 + 매물대 공백 돌파 + 52주 신고가 돌파 + 주도주 추세 + 컵앤핸들 2개 + 전황 + 거래대금 신기록
+  assert.equal((await st.actives()).Is.length, 11);   // 기본 수급 돌파 + 매물대 공백 돌파 + 52주 신고가 돌파 + 주도주 추세 + 컵앤핸들 2개 + 전황 + 거래대금 신기록 외 3
   assert.match((await st.save(c.strategy.id, { enabled: true })).error, /보관된 전략/);
 });
 
