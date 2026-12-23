@@ -23,7 +23,7 @@ create table if not exists public.kis_credit_daily (
 create table if not exists public.market_investor_detail (
   trade_date date not null, market text not null,     -- KOSPI | KOSDAQ
   foreign_net numeric, personal numeric, inst numeric,
-  fin_inv numeric, inv_trust numeric, pe numeric, bank numeric, insurance numeric, other_fin numeric,
+  fin_inv numeric, inv_trust numeric, pe numeric,     -- 2026-12-23: bank·insurance·other_fin 열 삭제(쓰는 곳 없음)
   pension numeric,             -- 연기금 등(KIS '기금')
   etc_corp numeric,
   updated_at timestamptz not null default now(),      -- 단위: 억원

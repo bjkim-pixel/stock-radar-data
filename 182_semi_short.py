@@ -63,7 +63,7 @@ def credit_stock(cur,code,start,end):
         anchor=min(ds)-dt.timedelta(days=1)
     return n
 FLD=[("foreign_net","frgn_ntby_tr_pbmn"),("personal","prsn_ntby_tr_pbmn"),("inst","orgn_ntby_tr_pbmn"),("fin_inv","scrt_ntby_tr_pbmn"),("inv_trust","ivtr_ntby_tr_pbmn"),("pe","pe_fund_ntby_tr_pbmn"),
-     ("bank","bank_ntby_tr_pbmn"),("insurance","insu_ntby_tr_pbmn"),("other_fin","mrbn_ntby_tr_pbmn"),("pension","fund_ntby_tr_pbmn"),("etc_corp","etc_corp_ntby_tr_pbmn")]
+     ("pension","fund_ntby_tr_pbmn"),("etc_corp","etc_corp_ntby_tr_pbmn")]   # 2026-12-23: 은행·보험·기타금융(bank·insurance·other_fin)은 쓰는 곳이 없어 수집 중단·열 삭제(bj)
 def market(cur,start,end):
     cur.execute("select trade_date,foreign_net from market_investor_daily where market='KOSPI' and foreign_net is not null order by trade_date desc limit 60")
     ref={r[0]:float(r[1]) for r in cur.fetchall()}
