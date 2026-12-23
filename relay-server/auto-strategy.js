@@ -242,6 +242,16 @@ SCHEMA.closing = SCHEMA.closing.concat(SCHEMA.intraday.filter(f => CLOSE_COPY.in
 const OLD_W = [['flow', 40], ['cttr', 15], ['rise', 15], ['amt', 15], ['trend', 15]];   // 개인 계좌수 항목이 생기기 전 기본 배점
 const KINDS = { intraday: '장중매매', closing: '종가베팅' };
 const MAX_ACTIVE = { intraday: 14, closing: 1 };   // 동시에 켤 수 있는 수(종가베팅은 장중 보유분을 넘겨받는 방식이라 하나만). 장중은 쪽(가상매매·실전매매)마다 3개
+/* 전략 글자 고정(2026-12-23): 전략을 끄거나 켜도 다른 전략의 글자가 밀리지 않게, 기본 전략은 늘 같은 글자를 쓰고 나머지는 남는 글자를 만든 순서로 받는다 */
+const FIXED_LETTER = { 'intraday-default': 'A', 'ignite-default': 'C', 'pullback-default': 'D', 'overhead-default': 'E', 'newhigh-default': 'F', 'leader-default': 'G', 'cuph-default': 'H', 'cuph2-default': 'I', 'jh-default': 'J', 'tfamt-default': 'K', 'wl-default': 'L', 'lb-default': 'M' };
+function lettersOf(list) {
+  const out = {}, used = new Set(Object.values(FIXED_LETTER)), free = LETTERS.filter(x => !used.has(x));
+  const L = (list || []).filter(r => r.kind === 'intraday' && !r.archived);
+  for (const r of L) if (FIXED_LETTER[r.id]) out[r.id] = FIXED_LETTER[r.id];
+  for (const on of [true, false]) for (const r of L) if (!out[r.id] && !!r.enabled === on && free.length) out[r.id] = free.shift();   // 켜진 전략 먼저
+  if (L.some(r => r.enabled && !out[r.id])) { const busy = new Set(L.filter(r => r.enabled).map(r => out[r.id])), spare = LETTERS.filter(x => !busy.has(x)); for (const r of L) if (r.enabled && !out[r.id] && spare.length) { const x = spare.shift(); for (const k of Object.keys(out)) if (out[k] === x) delete out[k]; out[r.id] = x; } }   // 글자가 모자라면 꺼진 전략의 글자를 빌림
+  return out;
+}
 const LETTERS = 'ABCDEFGHIJKLMOPQRSTUVWXYZ'.split('');   // N 은 종가베팅 글자라 건너뜀   // 켜진 장중 전략 글자(텔레그램 답장 A1·D2). 가상·실전 합쳐 최대 6
 /* 쪽: 가상매매(실행 모드 가상) · 실전매매(드라이런·실전) — 2026-11-19 */
 /* 드라이런 점검 진행(2026-11-19): 드라이런으로 돈 거래일 수. dates = 시작일 이후 이 전략의 기록이 있는 거래일들.
@@ -511,9 +521,9 @@ function createStore({ sbGet, sbWrite, now = Date.now, cacheMs = 30000, fullMs =
   async function pair() { const [I, C] = await Promise.all([active('intraday'), active('closing')]); return { I, C, T: timesOf(I.params, C.params) }; }
   /* 켜진 장중 전략 전부(쪽마다 최대 3, 만든 순서) + 종가 전략 하나. 각 장중 전략의 시각 T 와 글자(A~F, 만든 순서) */
   async function actives() {
-    const L = await list(), C = await active('closing'), n = { paper: 0, real: 0 };
+    const L = await list(), C = await active('closing'), n = { paper: 0, real: 0 }, lt = lettersOf(L);
     const Is = L.filter(r => r.kind === 'intraday' && r.enabled && !r.archived).filter(r => ++n[sideOfParams(r.params)] <= MAX_ACTIVE.intraday)
-      .map((I, i) => ({ ...I, letter: LETTERS[i], T: timesOf(I.params, C.params) }));
+      .map(I => ({ ...I, letter: lt[I.id], T: timesOf(I.params, C.params) }));
     return { Is, C };
   }
   async function byId(id) {
@@ -622,4 +632,4 @@ function createStore({ sbGet, sbWrite, now = Date.now, cacheMs = 30000, fullMs =
 const publicSchema = () => ({ kinds: KINDS, fields: SCHEMA, maxActive: MAX_ACTIVE });
 
 const CLOSE_LETTER = 'N';   // 종가베팅 전략 글자(텔레그램 /매수 N1 · /정리 N1) — 장중 A~F 와 겹치지 않게
-module.exports = { dryProgress, SCHEMA, KINDS, ENUM, BUILTIN, MAX_ACTIVE, LETTERS, CLOSE_LETTER, CLOSE_COPY, closingFromIntraday, sideOfParams, defaults, validate, diff, timesOf, tmin, hhmm, createStore, publicSchema };
+module.exports = { dryProgress, SCHEMA, KINDS, ENUM, BUILTIN, MAX_ACTIVE, LETTERS, lettersOf, CLOSE_LETTER, CLOSE_COPY, closingFromIntraday, sideOfParams, defaults, validate, diff, timesOf, tmin, hhmm, createStore, publicSchema };

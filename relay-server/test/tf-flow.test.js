@@ -34,7 +34,7 @@ async function rig({ hold = false, ma = {}, chg = {} } = {}) {
   const I = mkI('tfamt-default');
   const C = { id: 'closing-default', version: 1, enabled: false, params: ST.defaults('closing') };
   I.T = ST.timesOf(I.params, C.params);
-  const strategies = { pair: async () => ({ I, C, T: I.T }), actives: async () => ({ Is: [I], C }), list: async () => [I, C], byId: async id => (id === I.id ? I : null), isMissing: () => false };
+  const strategies = { pair: async () => ({ I, C, T: I.T }), actives: async () => ({ Is: I.enabled ? [I] : [], C }), list: async () => [I, C], byId: async id => (id === I.id ? I : null), isMissing: () => false };
   const date0 = kst().date, isWk = d => { const w = new Date(`${d}T00:00:00Z`).getUTCDay(); return w !== 0 && w !== 6; };
   const prevTD = d => { let x = Date.parse(d + 'T00:00:00Z') - DAY; while (!isWk(new Date(x).toISOString().slice(0, 10))) x -= DAY; return new Date(x).toISOString().slice(0, 10); };
   // 111111: 20일 최고 거래대금 돌파 · 222222: 지금은 못 넘고 저녁엔 넘음(NXT 가능) · 333333: 저녁에 넘지만 NXT 불가 · 444444: 해당 없음
@@ -111,5 +111,22 @@ test('거래대금 신기록(K): 정배열(현재가>60일선>120일선) · 당�
     at(19, 41); quote(10000);
     await A.tick();
     assert.ok(!runs.r.payload.orders['222222'] && !runs.r.payload.orders['333333'], '저녁 매수에도 같은 조건');
+  } finally { await c.close(); }
+});
+
+test('전략을 꺼도 이미 산 종목은 보유 목록에 남고 손절이 그대로 걸린다 · 새로 사지 않는다 (2026-12-23)', async () => {
+  const { c, A, runs, at, quote, amt, I } = await rig();
+  I.kind = 'intraday';
+  try {
+    at(15, 10); quote(10000); await A.tick();
+    assert.ok(runs.r.payload.orders['111111']);
+    I.enabled = false; delete runs.r; amt['222222'] = 40e9;
+    c.st.clock += DAY - 6 * 3600e3; quote(10000); await A.tick();   // 다음 날 오전
+    assert.ok(!runs.r || !Object.keys(runs.r.payload.orders || {}).length, '새 매수 없음');
+    const v = await A.uiState(null, 'paper'), p = (v.positions || []).find(x => x.code === '111111');
+    assert.ok(p, '끈 전략의 보유 종목이 목록에 남음'); assert.equal(p.sid, 'tfamt-default'); assert.equal(p.strategy, '거래대금 신기록');
+    quote(9900);
+    const st = await c.t.paper.state(); const q = (st.positions || []).find(x => x.code === '111111');
+    assert.ok(q && q.plan.stop > 0 && q.plan.stopPct === 5, '손절 계획 유지');
   } finally { await c.close(); }
 });

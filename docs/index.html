@@ -15498,7 +15498,7 @@ const auArmTx=(key,a,b)=>TRD.auRunK===key?`<span class="au-spin" aria-hidden="tr
 
 /* ── 오늘: 단계 계산(서버 기록 + 전략 시각). 장중 전략마다 한 줄, 종가베팅 한 줄 ── */
 const auActive=()=>{const G=TRD.aus,A=TRD.au;return Array.isArray(A&&A.active)?A.active:((G&&G.active&&G.active.intraday)||[]);};   // 이 쪽(가상·실전)에서 켜진 장중 전략
-const auIds=()=>{const A=TRD.au;return [...new Set([...auActive(),...((A.todays||[]).filter(t=>t.kind!=="closing").map(t=>t.sid))])];};   // 장중 전략만(종가베팅은 따로)
+const auIds=()=>{const A=TRD.au;return [...new Set([...auActive(),...((A.todays||[]).filter(t=>t.kind!=="closing").map(t=>t.sid)),...((A.positions||[]).filter(p=>p.sid&&p.skind==="intraday").map(p=>p.sid))])];};   // 장중 전략만(종가베팅은 따로)
 const auCRuns=()=>((TRD.au&&TRD.au.todays)||[]).filter(t=>t.kind==="closing");
 const auCHere=()=>{const A=TRD.au||{};return !!(A.closing&&A.closing.here)||auCRuns().length>0||(A.carry||[]).length>0||(A.carryDone||[]).length>0;};   // 이 쪽(가상·실전매매)에 종가베팅이 있는지
 const auRun=sid=>((TRD.au&&TRD.au.todays)||[]).find(t=>t.sid===sid)||null;
@@ -16013,7 +16013,7 @@ function auTabsHtml(cur){
 /* 전체 탭: 전략별 한 줄 요약표 + 지금 진행 + 계좌 전체 현황 */
 function auAllHtml(){
   const A=TRD.au,R=auStageData(),ids=auIds(),rows=[];
-  const sumOf=sid=>{const D=auRun(sid),F=(A.trades||[]).filter(f=>f.sid===sid),rz=F.reduce((a,f)=>a+(f.realized||0),0);return {pk:D?(D.picks||[]).length:0,buy:D?(D.orders||[]).filter(o=>o.filled>0).length:0,hold:(A.positions||[]).filter(p=>p.sid===sid).length,rz,tx:D?auStatusTx(sid,D):"후보 선정 전"};};
+  const sumOf=sid=>{const D=auRun(sid),F=(A.trades||[]).filter(f=>f.sid===sid),rz=F.reduce((a,f)=>a+(f.realized||0),0);return {pk:D?(D.picks||[]).length:0,buy:D?(D.orders||[]).filter(o=>o.filled>0).length:0,hold:(A.positions||[]).filter(p=>p.sid===sid).length,rz,tx:auStrat(sid)&&auStrat(sid).enabled===false?((A.positions||[]).some(p=>p.sid===sid)?"꺼짐 · 남은 종목 손절·익절 감시":"꺼짐 — 새로 사지 않음"):D?auStatusTx(sid,D):"후보 선정 전"};};
   for(const k of auTabKeys().filter(x=>x!=="all")){
     let o;
     if(k==="closing"){const rs=auCRuns(),F=(A.trades||[]).filter(f=>auIsCSid(f.sid));o={pk:rs.reduce((a,r)=>a+(r.picks||[]).length,0),buy:rs.reduce((a,r)=>a+(r.orders||[]).filter(x=>x.filled>0).length,0),hold:(A.positions||[]).filter(p=>p.skind==="closing"||auIsCSid(p.sid)).length,rz:F.reduce((a,f)=>a+(f.realized||0),0),tx:"저녁 매수·판정·이월"};}

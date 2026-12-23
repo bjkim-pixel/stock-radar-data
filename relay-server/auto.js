@@ -2494,6 +2494,7 @@ function createAuto(deps) {
     // 오늘 자동매매 종목·종가 베팅으로 넘긴 종목의 현재 보유 상태(어느 전략 종목인지 함께). 키 = 장부|종목(가상·실전이 같은 종목을 각자 보유)
     const owner = {}, ownerKind = {}, ownerSid = {};
     todays.forEach(t => t.orders.filter(o => o.filled > 0).forEach(o => { owner[`${t.engine}|${o.code}`] = t.strategy ? t.strategy.name : t.sid; ownerKind[`${t.engine}|${o.code}`] = t.kind; ownerSid[`${t.engine}|${o.code}`] = t.sid; }));
+    const allS = store.list ? await store.list().catch(() => []) : [];   // 끈 전략이 산 종목도 보유 목록에 남기기 위함(2026-12-23)
     const pbI = (A.Is || []).find(i => i.params && i.params.selector === 'pullback');   // 눌림목은 며칠 들고 가므로 어제 이전에 산 종목도 보유 목록에 넣는다(종가 마감 손절 계획이 붙은 종목)
     const mine = i => (kindOfCarry(i) === 'paper' ? 'paper' : 'real') === side;   // 이월 종목은 넘긴 장부로 쪽을 가름
     const carryItems = Object.values((carry && carry.items) || {}).filter(i => i.state !== 'done' && mine(i));
@@ -2522,7 +2523,7 @@ function createAuto(deps) {
         const ohI = (A.Is || []).find(i => i.params && i.params.selector === 'overhead');
         if (ohI) ps.positions.filter(p => p.qty > 0 && p.plan && p.plan.tag === 'OH' && !owner[`${k}|${p.code}`]).forEach(p => { owner[`${k}|${p.code}`] = ohI.name; ownerKind[`${k}|${p.code}`] = 'intraday'; ownerSid[`${k}|${p.code}`] = ohI.id; });
         /* 2026-12-03: 매수 때 계획에 적어 둔 전략 id(plan.sid)로 소속을 찾아 며칠 보유한 장중 전략(수급 돌파 등) 종목도 보유 목록에 유지 — 오늘 주문 기준이던 목록에서 다음 날 사라지던 문제 */
-        ps.positions.filter(p => p.qty > 0 && p.plan && p.plan.sid && !owner[`${k}|${p.code}`]).forEach(p => { const si = (A.Is || []).find(i => i.id === p.plan.sid); if (si) { owner[`${k}|${p.code}`] = si.name; ownerKind[`${k}|${p.code}`] = 'intraday'; ownerSid[`${k}|${p.code}`] = si.id; } });
+        ps.positions.filter(p => p.qty > 0 && p.plan && p.plan.sid && !owner[`${k}|${p.code}`]).forEach(p => { const si = (A.Is || []).find(i => i.id === p.plan.sid) || (allS || []).find(i => i.id === p.plan.sid && i.kind === 'intraday' && !i.archived); if (si) { owner[`${k}|${p.code}`] = si.name; ownerKind[`${k}|${p.code}`] = 'intraday'; ownerSid[`${k}|${p.code}`] = si.id; } });
         ps.positions.filter(p => p.qty > 0 && p.plan && p.plan.tag && !owner[`${k}|${p.code}`]).forEach(p => { const iv = (A.Is || []).find(i => i.params && i.params.selector === 'inverse' && ({ A: 'regime', B: 'flow', C1: 'sidecar', C2: 'sidecar' })[p.plan.tag] === i.params.invMode); if (iv) { owner[`${k}|${p.code}`] = iv.name; ownerKind[`${k}|${p.code}`] = 'intraday'; ownerSid[`${k}|${p.code}`] = iv.id; } });   // 인버스·사이드카: 며칠 보유(A·C)도 보유 목록에
         const watch = new Set([...Object.keys(owner).filter(x => x.startsWith(k + '|')).map(x => x.slice(k.length + 1)), ...carryItems.filter(i => kindOfCarry(i) === k).map(i => i.code)]);
         const watchTr = new Set([...watch, ...carryDoneToday.filter(i => kindOfCarry(i) === k).map(i => i.code)]);   // 체결 내역용(이미 다 판 종목 포함)
@@ -2708,7 +2709,7 @@ function createAuto(deps) {
       return { ...r, side, sourceName: src ? src.name : null, sourceGone: !src || !!src.archived, sourceDiff: d ? d.length : null, sourceVersion: src ? src.version : null };
     });
     return { ok: true, missing: store.isMissing(), schema: ST.publicSchema(), strategies: out, ownKeys: [...OWN_KEYS], sourceOk: store.sourceOk ? store.sourceOk() : true,
-      active: { intraday: A.Is.map(i => i.id), closing: A.C.id, closingOn: !!A.C.enabled, closingSide: ST.sideOfParams(A.C.params), letters: Object.fromEntries([...A.Is.map(I => [I.id, I.letter]), [A.C.id, A.CI.letter]]) }, times: T0, timesBy };
+      active: { intraday: A.Is.map(i => i.id), closing: A.C.id, closingOn: !!A.C.enabled, closingSide: ST.sideOfParams(A.C.params), letters: Object.fromEntries([...Object.entries(ST.lettersOf(list)), ...A.Is.map(I => [I.id, I.letter]), [A.C.id, A.CI.letter]]) }, times: T0, timesBy };
   }
   /* 원본 변경 확인(화면 "원본 변경 반영" 미리 보기) */
   async function sourceDiff(id) {
