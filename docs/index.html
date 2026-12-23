@@ -10759,9 +10759,9 @@ function scrCellChunks0(r){return [
 `      ${kwCell(r.code,"r6",1)}${kwCell(r.code,"r8")}`,
 `      <td class="grp opt ${pctlSgn(r.rs5_pctl==null?null:+r.rs5_pctl)}" title="${r.rs5_vs_mkt==null?"":pm(+r.rs5_vs_mkt,1)+"%p"}">${pctlLabel(r.rs5_pctl==null?null:+r.rs5_pctl)}</td>
       <td class="opt ${pctlSgn(r.rs20_pctl==null?null:+r.rs20_pctl)}" title="${r.rs20_vs_mkt==null?"":pm(+r.rs20_vs_mkt,1)+"%p"}">${pctlLabel(r.rs20_pctl==null?null:+r.rs20_pctl)}</td>`,
-`      <td class="grp opt ${sgn((+r.foreign_1m||0)+(+r.inst_1m||0))}">${(r.foreign_1m==null&&r.inst_1m==null)?"–":pm(((+r.foreign_1m||0)+(+r.inst_1m||0))/EOK,0)}</td>
+`      <td class="grp opt" data-ldn="${r.code}" data-w="ms">–</td>
       <td class="opt" data-ldn="${r.code}" data-w="a">–</td>`,
-`      <td class="opt ${sgn((+r.foreign_1w||0)+(+r.inst_1w||0))}">${(r.foreign_1w==null&&r.inst_1w==null)?"–":pm(((+r.foreign_1w||0)+(+r.inst_1w||0))/EOK,0)}</td>
+`      <td class="opt" data-ldn="${r.code}" data-w="ws">–</td>
       <td class="opt" data-ldn="${r.code}" data-w="b">–</td>`,
 `      <td class="grp opt" data-sort-val="${r.above_high_supply_eok??''}">${fmtEokJo(r.above_high_supply_eok)}</td>`,
 `      <td class="grp opt ${sgn(+r.r_3m)}" title="외+기 누적 순매수 ÷ 3개월 전(60거래일 전) 시가총액${r.a_3m==null?"":" · 누적 "+pm(+r.a_3m/EOK,0)+"억"}">${r.r_3m==null?"–":pm(+r.r_3m,2)+"%"}</td>
@@ -12542,6 +12542,7 @@ function ldnFill(){
   const cells=[...document.querySelectorAll("[data-ldn]:not([data-ld1])")];if(!cells.length)return;
   if(!S.ldnMap){if(!S._ldnP&&!(S._ldnErr&&Date.now()-S._ldnErr<60000))S._ldnP=ldnLoadMap().catch(e=>{S._ldnErr=Date.now();console.error("주도",e);}).then(()=>{S._ldnP=null;if(S.ldnMap)ldnFill();});return;}
   cells.forEach(e=>{e.dataset.ld1="1";const x=S.ldnMap[e.dataset.ldn],w=e.dataset.w;if(!x)return;
+    if(w==="ms"||w==="ws"){const v=x[w[0]+"1_sum"];if(v==null)return;e.textContent=pm(+v,0);e.classList.toggle("up",+v>0);e.classList.toggle("down",+v<0);e.dataset.sortVal=v;e.title=(w==="ms"?"1개월(21거래일)":"1주일(5거래일)")+" 외국인+기관 순매수 합계(억원)";return;}
     if(w==="a"||w==="b"){const o=ldnOne(x,w==="a"?"m":"w");e.innerHTML=o.v==null?'<span class="dim">없음</span>':`<span class="up">${o.nm} ${pm(o.v,0)}억</span>`;e.title=o.t;e.dataset.sortVal=o.v==null?"":o.v;return;}
     if(w){const o=ldnOne(x,w);e.innerHTML=`<b>${o.nm}</b>${o.lab?` <span class="${o.cls}">${o.lab}</span>`:""}`;e.title=o.t;e.dataset.sortVal=o.v==null?"":o.v;return;}
     const a=ldnOne(x,"m"),b=ldnOne(x,"w");
@@ -12560,17 +12561,17 @@ async function smxLoadMap(){
   if(!S.smxHas21)document.querySelectorAll('select[id$="dSmxW"] option[value="21"],#fSmxW option[value="21"]').forEach(o=>{o.textContent="1개월 (준비 중)";});
   S.smxMap=m;return m;
 }
-/* 주도 세력(소개부): 3개월·1개월·1주일(수급이 있는 최근 5거래일) 동안 순매수 합계가 가장 큰 주체 1·2위 — 아래 매집·이탈 진단 표의 "누적" 열과 같은 값(detLead) */
-const LEAD_WINS=[[63,"3개월"],[21,"1개월"],[5,"1주일"]];
+/* 주도 세력(소개부): 1개월·1주일(수급이 있는 최근 5거래일) 동안 순매수 합계가 가장 큰 주체 1·2위 — 아래 매집·이탈 진단 표의 "누적" 열과 같은 값(detLead) */
+const LEAD_WINS=[[21,"1개월"],[5,"1주일"]];
 function renderLead(full,el){
   el=el||$("#dLead");if(!el)return;el.style.display="none";
   if(!full||full.length<10||full[0].foreign_cum==null)return;
   const rows=LEAD_WINS.map(([n,t])=>({n,t,r:detLead(full,n)})).filter(x=>x.r);if(!rows.length)return;
   const f=v=>pm(v,0),d=x=>x.slice(5).replace("-","/");
-  const w=full.slice(-63),m=smxModel(w,detBase(full,w[0]));
+  const w=full.slice(-21),m=smxModel(w,detBase(full,w[0]));
   el.innerHTML=`<div class="faint" style="font-size:11px" title="기간 순매수 합계가 가장 큰 주체. 억원">주도세력 <span>· 억원 · 수급 ${d(rows[0].r.to)}까지</span></div>
     <table class="ld-t"><tbody>${rows.map(({t,r})=>`<tr title="${r.from}~${r.to}"><td class="faint">${t}</td>${r.top?`<td><b>${r.top.nm}</b></td><td class="num up"><b>${f(r.top.v)}</b></td><td><b class="${r.cls}">${r.lab}</b></td><td class="faint">${r.sec?`2위 ${r.sec.nm} ${f(r.sec.v)}`:""}</td>`:'<td colspan="4" class="faint">순매수한 세력 없음</td>'}</tr>`).join("")}
-    <tr title="외국인+기관합계 누적 기준(최근 3개월)"><td class="faint">외+기</td><td colspan="2" class="num ${sgn(rows[0].r.sum)}"><b>${f(rows[0].r.sum)}</b></td><td colspan="2"><b class="${m.cls}">${m.st}</b> <span class="faint">3개월</span></td></tr></tbody></table>`;
+    <tr title="외국인+기관합계 누적 기준(최근 1개월)"><td class="faint">외+기</td><td colspan="2" class="num ${sgn(rows[0].r.sum)}"><b>${f(rows[0].r.sum)}</b></td><td colspan="2"><b class="${m.cls}">${m.st}</b> <span class="faint">1개월</span></td></tr></tbody></table>`;
   el.style.display="flex";
 }
 /* 종목상세 상단 거래량 차트 위: 수급 주체별 누적 카드의 무게/주식수 차트(막대 + 외+기 누적 선 + 종가 회색선 + 최고·최저·오늘 + 무게 TOP3)를 그대로 복사해 보여줌(2026-12-03) — renderWeight 와 같은 그리기 */

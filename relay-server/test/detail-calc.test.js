@@ -83,7 +83,7 @@ const mk2=(cum,ta,vol)=>({individual_cum:cum,trade_amount:ta,volume:vol,close:10
 const rr=[mk2(0,1000,100),mk2(100,1000,100),mk2(50,2000,100),mk2(150,2000,100)];
 t('detAvgBuy: 순매수한 날만 일 평균가로 가중',()=>{const v=f.detAvgBuy(rr,1,3,'개인');assert.ok(Math.abs(v-200/(100/10+100/20))<1e-9,String(v));assert.equal(f.detAvgBuy(rr,2,2,'개인'),null);});}
 
-/* 2026-12-23: 주도세력 3개월·1개월·1주일, 장중(오늘 수급 0) 처리 */
+/* 2026-12-23: 주도세력 1개월·1주일, 장중(오늘 수급 0) 처리 */
 const mk2=(n,f)=>{const c={};return mk(n,i=>{const d=f(i)||{};for(const k of ['foreign_cum','inst_cum','inv_trust_cum','pension_cum','individual_cum'])c[k]=(c[k]||0)+(d[k]||0)*1e8;return {...c};});};
 t('오늘 수급이 비면 전날을 기준으로',()=>{
   const r=mk2(30,i=>i===29?{}:{foreign_cum:1,individual_cum:-1});
