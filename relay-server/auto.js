@@ -1069,7 +1069,7 @@ function createAuto(deps) {
   /* ── 외국인 매집 바스켓(2026-12-23 · fb.js) ── 순위 = 저녁 계산 sw_basket(어제까지 수급). 교체일에만 종목을 바꾸고, 인버스는 매일 확인 */
   const fbOpts = P => { const o = {}; for (const k of Object.keys(FB.DEF)) o[k] = P[k] == null ? FB.DEF[k] : P[k]; return o; };
   const fbLast = async (sid, date) => {   // 마지막 교체일(선정 기록의 stat.rebal)
-    const r = await D.sbGet(`auto_runs?select=trade_date,rebal:payload->stat->rebal&strategy_id=eq.${encodeURIComponent(sid)}&trade_date=lt.${date}&payload->stat->rebal=eq.true&order=trade_date.desc&limit=1`);
+    const r = await D.sbGet(`auto_runs?select=trade_date,rebal:payload->stat->rebal&strategy_id=eq.${encodeURIComponent(sid)}&trade_date=lt.${date}&payload->stat->>rebal=eq.true&order=trade_date.desc&limit=1`);
     const x = (r || []).find(y => (y.rebal === undefined ? y.payload && y.payload.stat && y.payload.stat.rebal : y.rebal) === true);
     return x ? String(x.trade_date).slice(0, 10) : null;
   };
