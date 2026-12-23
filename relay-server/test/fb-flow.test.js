@@ -34,9 +34,9 @@ async function rig({ others = [] } = {}) {
       if (p.startsWith('daily_price?select=code,trade_date,close')) return p.includes('offset=0') ? codes.filter(x => p.includes(x)).flatMap(code => Array.from({ length: 15 }, (_, i) => ({ code, trade_date: String(i), close: clos.v }))) : [];
       return [];
     },
-    sbWrite: async (p, m, b) => { b.forEach(x => { if (p.startsWith('auto_runs')) { runs[x.strategy_id] = JSON.parse(JSON.stringify(x)); if (x.strategy_id === 'fb-default' && x.payload.stat && x.payload.stat.rebal) hist[x.trade_date] = { trade_date: x.trade_date, rebal: true }; } else if (x && x.key) cfg[x.key] = JSON.parse(JSON.stringify(x.value)); }); },
+    sbWrite: async (p, m, b) => { b.forEach(x => { if (p.startsWith('auto_runs')) { runs[x.strategy_id] = JSON.parse(JSON.stringify(x)); if (x.strategy_id === 'fb-default' && x.payload.stat && x.payload.stat.rebal) hist[x.trade_date] = JSON.parse(JSON.stringify({ trade_date: x.trade_date, rebal: true, keep: x.payload.stat.keep, buy: x.payload.stat.buy, orders: x.payload.orders })); } else if (x && x.key) cfg[x.key] = JSON.parse(JSON.stringify(x.value)); }); },
     sendTelegram: async t => sent.push(t), kstNow: kst, isTradingDay: d => (d ? isWk(d) : true), now: () => c.st.clock, prevTradingDay: d => step(d, -1),
-    paper: c.t.paper, getQuote: async code => ({ ...(await c.t.getQuote(code, true)), strength: 50 }), loadChart: async () => Array.from({ length: 30 }, (_, i) => ({ close: 9000 + i * 30, high: 9100 + i * 30, low: 8900 + i * 30, trade_amount: 5e10, individual_net: 0 })),
+    paper: c.t.paper, getQuote: async code => ({ ...(await c.t.getQuote(code, true)), strength: 50, ...(B.halt === code ? { warnings: ['거래정지'] } : {}) }), loadChart: async () => Array.from({ length: 30 }, (_, i) => ({ close: 9000 + i * 30, high: 9100 + i * 30, low: 8900 + i * 30, trade_amount: 5e10, individual_net: 0 })),
     pbQuotes: async L => L.map(code => ({ code, name: 'N' + code, price: code === '069500' ? B.k200 : px.v, open: 9900, high: 10100, low: 9800, changePct: B.chg[code] ?? 0.5, vol: 1e6, amt: 2e10 })),
     livePool: async () => [], fetchFlow: async () => ({ fq: -100, oq: -100 }), fetchPower: async () => ({ pgQty: -1 }), fetchCttr: async () => ({ cttr: 50 }), marketState: async () => null, marketIdx: async () => ({ 코스피: 0.2, 코스닥: 0.1 }),
   });
@@ -100,5 +100,20 @@ test('꺼진 인버스 A 가 남긴 KODEX 인버스는 09:05 에 한 번 전량 
     g.at(9, 4, '2026-12-24'); g.quote(10000); await g.A.tick(); assert.equal((await g.pos()).length, 1, '09:05 전');
     g.at(9, 5, '2026-12-24'); const o = await g.A.tick(); assert.equal((await g.pos()).length, 0, JSON.stringify(o)); assert.ok(g.sent.some(t => /인버스 A/.test(t)));
     g.at(9, 30, '2026-12-28'); g.quote(10000); await buy('inverse-regime'); await g.A.tick(); g.at(9, 40, '2026-12-28'); await g.A.tick(); assert.equal((await g.pos()).length, 1, '새로 산 물량은 그대로');
+  } finally { await g.c.close(); }
+});
+test('못 산 종목의 빈자리는 다음 날 채우고, 직접 판 종목은 되사지 않고 다음 순위로 채움 · 교체 주기는 그대로', async () => {
+  const g = await rig(), bk = async () => (await g.pos()).filter(p => p.code !== '114800').map(p => p.code).sort();
+  try {
+    g.B.halt = '200030'; g.at(15, 10); g.quote(10000); await g.A.tick();
+    assert.equal((await bk()).length, 14); assert.ok(!(await bk()).includes('200030'), JSON.stringify(g.runs['fb-default'].payload.orders['200030']).slice(0, 200));
+    let d = g.next(g.date0, 1); g.B.halt = null; g.at(15, 10, d); g.quote(10000); await g.A.tick();
+    let st = g.runs['fb-default'].payload.stat; assert.equal(st.refill, 1); assert.equal(st.rebal, false); assert.match(st.scanErr, /빈자리 1개 중 1개/);
+    assert.deepEqual(await bk(), top(g.L0, 15), '못 샀던 종목을 다시 삼');
+    const p = (await g.pos()).find(x => x.code === '200050'); await g.c.t.paper.place({ code: p.code, name: p.name, side: 'sell', type: 'market', qty: p.qty, cid: 'manual_sell_01' }); assert.equal((await bk()).length, 14);
+    g.at(15, 16, d); await g.A.tick(); assert.equal((await bk()).length, 14, '빈자리 날에는 팔지 않음');
+    d = g.next(d, 1); g.at(15, 10, d); g.quote(10000); await g.A.tick();
+    const now = await bk(); assert.equal(now.length, 15); assert.ok(!now.includes('200050') && now.includes('200150'), now.join());
+    d = g.next(d, 1); g.at(15, 10, d); g.quote(10000); await g.A.tick(); st = g.runs['fb-default'].payload.stat; assert.equal(st.refill, undefined); assert.equal(st.left, 2, '교체 주기는 첫날부터 셈');
   } finally { await g.c.close(); }
 });

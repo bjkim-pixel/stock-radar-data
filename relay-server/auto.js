@@ -1069,9 +1069,9 @@ function createAuto(deps) {
   /* ── 외국인 매집 바스켓(2026-12-23 · fb.js) ── 순위 = 저녁 계산 sw_basket(어제까지 수급). 교체일에만 종목을 바꾸고, 인버스는 매일 확인 */
   const fbOpts = P => { const o = {}; for (const k of Object.keys(FB.DEF)) o[k] = P[k] == null ? FB.DEF[k] : P[k]; return o; };
   const fbLast = async (sid, date) => {   // 마지막 교체일(선정 기록의 stat.rebal)
-    const r = await D.sbGet(`auto_runs?select=trade_date,rebal:payload->stat->rebal&strategy_id=eq.${encodeURIComponent(sid)}&trade_date=lt.${date}&payload->stat->>rebal=eq.true&order=trade_date.desc&limit=1`);
+    const r = await D.sbGet(`auto_runs?select=trade_date,rebal:payload->stat->rebal,keep:payload->stat->keep,buy:payload->stat->buy,orders:payload->orders&strategy_id=eq.${encodeURIComponent(sid)}&trade_date=lt.${date}&payload->stat->>rebal=eq.true&order=trade_date.desc&limit=1`);
     const x = (r || []).find(y => (y.rebal === undefined ? y.payload && y.payload.stat && y.payload.stat.rebal : y.rebal) === true);
-    return x ? String(x.trade_date).slice(0, 10) : null;
+    return x ? { d: String(x.trade_date).slice(0, 10), keep: x.keep, buy: x.buy, orders: x.orders } : { d: null };
   };
   const fbRegime = async (date, n) => { const [k] = await D.pbQuotes([INV.DEF.regimeCode]).catch(() => []); return k ? INV.regime(await etfPrevCloses(INV.DEF.regimeCode, n, date), k.price, n) : { ok: false }; };
   const isFb = (p, sid) => p.qty > 0 && p.plan && p.plan.tag === 'FB' && (!p.plan.sid || p.plan.sid === sid);
@@ -1079,26 +1079,31 @@ function createAuto(deps) {
     const { date } = kstParts(), o = fbOpts(P), r2 = v => Math.round(v * 100) / 100;
     const stat = { pool: 0, base: 0, flowPass: 0, errs: 0, fb: true, rebal: false, scanAt: null, scanErr: null };
     const none = (msg, diag) => { stat.scanErr = msg; return { picks: [], dropped: [], stat, scrDate: null, passedAll: [], rejected: [], alt: [], diag: diag || [] }; };
-    let pos, last;
+    let pos, last, L0;
     try { const S = await BR.of(sid).state(); if (!S || S.ok === false) throw new Error('상태 없음'); pos = (S.positions || []).filter(x => x.qty > 0); } catch (e) { return none('보유 종목을 확인하지 못해 오늘은 건너뜁니다'); }
-    try { last = await fbLast(sid, date); } catch (e) { return none('지난 교체일을 확인하지 못해 오늘은 건너뜁니다'); }
+    try { L0 = await fbLast(sid, date); last = L0.d; } catch (e) { return none('지난 교체일을 확인하지 못해 오늘은 건너뜁니다'); }
     const H = o.fbHedgeCode, own = pos.filter(p => isFb(p, sid)), mine = own.filter(p => p.code !== H), hedge = own.find(p => p.code === H), other = new Set(pos.filter(p => !isFb(p, sid)).map(p => p.code));
     const du = FB.due({ last, date, held: mine.length, every: +o.fbEvery, between: (a, b) => PB.tradingDaysBetween(a, b, D.isTradingDay) });
     stat.last = last; stat.held = mine.length; stat.left = du.left;
     let B = null, qm = new Map(), C = { keep: mine.map(p => p.code), buy: [], out: [] };
     const base = (q, x, extra) => ({ code: q.code, name: q.name || x.n, price: q.price, open: q.open, high: q.high, low: q.low, changePct: q.changePct, vol: q.vol, amt: q.amt, rs20: null, smx: null, m: { cttr: null }, ...extra });
-    const notes = [];
-    if (du.due) {
+    const notes = [], chgOf = c => { const q = qm.get(c); return q && q.changePct != null ? +q.changePct : null; }, pxOf = c => (qm.get(c) || {}).price || 0;
+    const short = !du.due && mine.length < +o.fbN;   // 빈자리(주문 실패·한도 등)
+    if (!du.due) notes.push(`교체일이 아닙니다(다음 교체까지 ${du.left}거래일)`);
+    if (du.due || short) {
       const row = ((await D.sbGet('sw_basket?select=d,payload&order=d.desc&limit=1').catch(() => null)) || [])[0], prev = await D.prevTradingDay(date);
       B = row && row.payload; const d = row && String(row.d).slice(0, 10);
-      if (!B || !(B.list || []).length || d !== prev) notes.push(`외국인 순위가 ${d || '없음'}까지라(필요 ${prev}) 오늘은 바꾸지 않고 다음 거래일에 다시 봅니다`);
+      if (!B || !(B.list || []).length || d !== prev) notes.push(`외국인 순위가 ${d || '없음'}까지라(필요 ${prev}) 오늘은 ${short ? '빈자리를 채우지' : '바꾸지'} 않고 다음 거래일에 다시 봅니다`);
       else {
         const qs = await D.pbQuotes(B.list.map(x => x.c)).catch(e => { stat.scanErr = e.message; return []; }); qm = new Map(qs.filter(q => q.price > 0).map(q => [q.code, q]));
         stat.pool = B.pool || B.list.length; stat.base = B.list.length; stat.errs = B.list.length - qm.size;
-        if (qm.size < B.list.length * 0.8) notes.push(`시세를 충분히 못 읽어(${qm.size}/${B.list.length}) 오늘은 바꾸지 않습니다`);
-        else { C = FB.choose({ list: B.list, mine: new Set(mine.map(p => p.code)), other, chg: c => { const q = qm.get(c); return q && q.changePct != null ? +q.changePct : null; }, price: c => (qm.get(c) || {}).price || 0, perStock: +P.perStockKrw, n: +o.fbN, chgMax: +o.fbChgMax }); stat.rebal = true; stat.keep = C.keep.concat(C.buy.map(x => x.c)); stat.sell = mine.filter(p => !C.keep.includes(p.code)).map(p => p.code); }
+        if (qm.size < B.list.length * 0.8) notes.push(`시세를 충분히 못 읽어(${qm.size}/${B.list.length}) 오늘은 ${short ? '빈자리를 채우지' : '바꾸지'} 않습니다`);
+        else if (short) {
+          const held = new Set(mine.map(p => p.code)), F = FB.refill({ list: B.list, mine: held, skip: FB.goneOf(L0, held), other, chg: chgOf, price: pxOf, perStock: +P.perStockKrw, n: +o.fbN, chgMax: +o.fbChgMax });
+          C = { keep: C.keep, buy: F.buy, out: F.out }; stat.refill = F.buy.length; notes.push(`빈자리 ${+o.fbN - mine.length}개 중 ${F.buy.length}개를 채웁니다`);
+        } else { C = FB.choose({ list: B.list, mine: new Set(mine.map(p => p.code)), other, chg: chgOf, price: pxOf, perStock: +P.perStockKrw, n: +o.fbN, chgMax: +o.fbChgMax }); stat.rebal = true; stat.buy = C.buy.map(x => x.c); stat.keep = C.keep.concat(stat.buy); stat.sell = mine.filter(p => !C.keep.includes(p.code)).map(p => p.code); }
       }
-    } else notes.push(`교체일이 아닙니다(다음 교체까지 ${du.left}거래일)`);
+    }
     stat.scanAt = new Date().toISOString(); stat.flowPass = C.buy.length;
     const rk = B ? new Map(B.list.map((x, i) => [x.c, i + 1])) : new Map(), picks = [];
     /* 인버스: 바스켓과 같은 금액 */
@@ -1149,7 +1154,7 @@ function createAuto(deps) {
     if (!own.length) { f.done = true; return { ok: true, none: true }; }
     const run = await readRun(date, I.id), st = (run && run.payload && run.payload.stat) || {}, sell = [];
     if (I.enabled === false) {
-      const du = FB.due({ last: await fbLast(I.id, date), date, held: bk.length, every: +o.fbEvery, between: (a, c) => PB.tradingDaysBetween(a, c, D.isTradingDay) });
+      const du = FB.due({ last: (await fbLast(I.id, date)).d, date, held: bk.length, every: +o.fbEvery, between: (a, c) => PB.tradingDaysBetween(a, c, D.isTradingDay) });
       if (du.due) own.forEach(p => sell.push([p, '전략을 꺼서 교체일에 정리']));
     } else if (st.rebal && Array.isArray(st.keep)) bk.filter(p => !st.keep.includes(p.code)).forEach(p => sell.push([p, `외국인 매집 ${o.fbN}위 밖`]));
     let wait = false;
