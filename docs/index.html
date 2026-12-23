@@ -4573,7 +4573,7 @@ function trLoadRaw(){
   const d=S.date;if(_trRaw&&_trRaw.d===d)return _trRaw.p;
   const p=(async()=>{
     const [rows,rk,per,fcr,etfR]=await Promise.all([q("v_screener",`select=*&trade_date=eq.${d}`),qFlowRank(d),
-      q("v_stock_flow_periods","select=code,foreign_1m,inst_1m,foreign_2m,inst_2m,fin_inv_1m,inv_trust_1m,pension_1m,pe_1m,fin_inv_2m,inv_trust_2m,pension_2m,pe_2m,individual_1m,corp_other_1m,individual_2m,corp_other_2m").catch(()=>[]),
+      q("v_stock_flow_periods","select=code,foreign_1m,inst_1m,foreign_1w,inst_1w").catch(()=>[]),
       loadFlowCapRatio(),
       q("v_etf_screener",`select=*&trade_date=eq.${d}`).catch(e=>{console.error("종목 추세 ETF",e);return[];})]);   // 2026-11-20 ETF 포함
     const rkB={},perB={};rk.forEach(x=>rkB[x.code]=x);per.forEach(x=>perB[x.code]=x);
@@ -10492,15 +10492,6 @@ function flowAmtRankCell(net,rank,total){
   const amt=net==null||isNaN(net)?"–":pm(+net/EOK,0);   // 단위(억)는 머리글 "당일 순매수(억)"에
   return rank?`${amt}<span class="dim" style="font-size:10px"> (${rank}위)</span>`:amt;
 }
-// 기간별 주도 = 외국인·기관 중 순매수 합계가 가장 큰 주체(2026-12-23: 개인·기타법인 제외, 종목상세 주도세력과 같은 기준). 기타기관 = 기관합계 − 세부
-const TOP_SUBJ=[["foreign","외국인"],["fin_inv","금융투자"],["inv_trust","투신"],["pension","연기금"],["pe","사모"]];
-function topBuyer(row, sfx){
-  const g=k=>row[`${k}_${sfx}`];if(g("foreign")==null&&g("inst")==null)return"–";
-  const a=TOP_SUBJ.map(([k,lb])=>({lb,v:+g(k)||0}));
-  a.push({lb:"기타기관",v:(+g("inst")||0)-a.slice(1).reduce((t,x)=>t+x.v,0)});
-  const b=a.reduce((m,x)=>x.v>m.v?x:m);
-  return b.v<0.5*EOK?'<span class="dim">없음</span>':`<span class="up">${b.lb} ${pm(b.v/EOK,0)}억</span>`;
-}
 /* ══ 종목명 칸 폭 조절(↔ 손잡이) ══ */
 (function(){
   const PRE=[6.3,11,18];let w=6.3;
@@ -10770,8 +10761,8 @@ function scrCellChunks0(r){return [
       <td class="opt ${pctlSgn(r.rs20_pctl==null?null:+r.rs20_pctl)}" title="${r.rs20_vs_mkt==null?"":pm(+r.rs20_vs_mkt,1)+"%p"}">${pctlLabel(r.rs20_pctl==null?null:+r.rs20_pctl)}</td>`,
 `      <td class="grp opt ${sgn((+r.foreign_1m||0)+(+r.inst_1m||0))}">${(r.foreign_1m==null&&r.inst_1m==null)?"–":pm(((+r.foreign_1m||0)+(+r.inst_1m||0))/EOK,0)}</td>
       <td class="opt" data-ldn="${r.code}" data-w="a">–</td>`,
-`      <td class="opt ${sgn((+r.foreign_2m||0)+(+r.inst_2m||0))}">${(r.foreign_2m==null&&r.inst_2m==null)?"–":pm(((+r.foreign_2m||0)+(+r.inst_2m||0))/EOK,0)}</td>
-      <td class="opt">${topBuyer(r,"2m")}</td>`,
+`      <td class="opt ${sgn((+r.foreign_1w||0)+(+r.inst_1w||0))}">${(r.foreign_1w==null&&r.inst_1w==null)?"–":pm(((+r.foreign_1w||0)+(+r.inst_1w||0))/EOK,0)}</td>
+      <td class="opt" data-ldn="${r.code}" data-w="b">–</td>`,
 `      <td class="grp opt" data-sort-val="${r.above_high_supply_eok??''}">${fmtEokJo(r.above_high_supply_eok)}</td>`,
 `      <td class="grp opt ${sgn(+r.r_3m)}" title="외+기 누적 순매수 ÷ 3개월 전(60거래일 전) 시가총액${r.a_3m==null?"":" · 누적 "+pm(+r.a_3m/EOK,0)+"억"}">${r.r_3m==null?"–":pm(+r.r_3m,2)+"%"}</td>
       <td class="opt ${sgn(+r.r_1m)}" title="외+기 누적 순매수 ÷ 1개월 전(20거래일 전) 시가총액${r.a_1m==null?"":" · 누적 "+pm(+r.a_1m/EOK,0)+"억"}">${r.r_1m==null?"–":pm(+r.r_1m,2)+"%"}</td>
@@ -10803,7 +10794,7 @@ function scrCellChunks(r){const c=scrCellChunks0(r);return c.concat([
       <td class="opt dim">${shortDate(r.high_period_date)}</td>`]);}
 const SCR_ORD_DEF=[0,1,2,3,4,5,6,7,10,8,9];
 const SCR_ORD_TODAY=[11,12,13,1,2,3,4,5,6,14,10,8,9];
-// 내 종목 표: 기본 → 외+기 1개월·2개월 → 외+기 순매수/시총 → 위쪽매물대 → 매집 → 개별RS → 나머지
+// 내 종목 표: 기본 → 외+기 1개월·1주일 → 외+기 순매수/시총 → 위쪽매물대 → 매집 → 개별RS → 나머지
 const SCR_ORD_FAV=[0,3,4,6,5,1,2,7,10,8,9];
 function scrCells(r,ord){const c=scrCellChunks(r);return (ord||SCR_ORD_DEF).map(i=>c[i]).join("");}
 /* 표 머리글(2단): 열 순서는 scrCells와 같은 25칸. [그룹명(윗줄), 열묶음 클래스, 세부열[[라벨,툴팁],…]] 또는 [라벨,열묶음,툴팁](=두 줄 높이 한 칸).
@@ -10813,7 +10804,7 @@ const SCR_HD=[
   {top:"매집",g:"g1",title:"키움증권 회원 보유 계좌수 비율 = 최근 ÷ 기준월 기준일. 낮을수록 개인 물량이 줄어든 종목(매집 가능성). 매집 종목 탭 참고",subs:[["8월","최근 ÷ 8월 기준일 계좌수"],["10월","최근 ÷ 10월 기준일 계좌수"]]},
   {top:"개별RS",g:"g2",subs:[["5"],["20"]]},
   {top:"1개월",g:"g3",subs:[["외+기(억)"],["주도","외국인·기관 중 1개월 순매수 합계가 가장 큰 주체와 금액 — 종목상세 주도세력과 같은 값(개인 제외)"]]},
-  {top:"2개월",g:"g3",subs:[["외+기(억)"],["주도","외국인·기관 중 2개월 순매수 합계가 가장 큰 주체와 금액(개인 제외)"]],nogrp:1},
+  {top:"1주일",g:"g3",subs:[["외+기(억)"],["주도","외국인·기관 중 최근 1주일(5거래일) 순매수 합계가 가장 큰 주체와 금액 — 종목상세 주도세력과 같은 값(개인 제외)"]],nogrp:1},
   ["위쪽매물대","g2","현재가~조회기간 내 최고 종가 구간을 24등분한 개인 누적 순매수 합계(양수 구간만)","grp"],
   {top:"외+기 순매수/시총",g:"g3",title:"외+기 순매수 주식수 ÷ 상장주식수의 누적(지분 변화율). 종목상세 수급표의 순매수/시총과 같은 값",
     subs:[["3M","3개월 전(60거래일) 시점"],["1M","1개월 전(20거래일) 시점"],["1W","1주 전(5거래일) 시점"]]},
@@ -10853,7 +10844,7 @@ async function runScreener(){
   let [rows,rk,per,d20Rows,fcr,etfRows]=await Promise.all([
     wantStk?q("v_screener",`select=*&trade_date=eq.${date}`):Promise.resolve([]),
     qFlowRank(date),
-    q("v_stock_flow_periods","select=code,foreign_1m,inst_1m,foreign_2m,inst_2m,fin_inv_1m,inv_trust_1m,pension_1m,pe_1m,fin_inv_2m,inv_trust_2m,pension_2m,pe_2m,individual_1m,corp_other_1m,individual_2m,corp_other_2m").catch(()=>[]),
+    q("v_stock_flow_periods","select=code,foreign_1m,inst_1m,foreign_1w,inst_1w").catch(()=>[]),
     q("daily_price",`select=trade_date&trade_date=lt.${date}&order=trade_date.desc&limit=1&offset=19`).catch(()=>[]),
     loadFlowCapRatio(),
     wantEtf?q("v_etf_screener",`select=*&trade_date=eq.${date}`).catch(e=>{console.error("ETF 조회 실패",e);status("err","ETF 조회 실패 — 108_etf_views.sql 적용 여부 확인");return[];}):Promise.resolve([])]);
@@ -12329,8 +12320,7 @@ async function aliStart(){
     /* 5% 이상 대량보유자(종목상세와 같은 gov_major, 최대주주·특수관계인과 겹치는 보고자는 제외) · 스마트머니 진단(smx_state, 종목상세와 같은 값) */
     const mj=[],ow=[];
     const pg=async(t,sel,extra,out)=>{for(let off=0;off<60000;off+=1000){const part=await q(t,`select=${sel}${extra}&limit=1000&offset=${off}`);out.push(...part);if(part.length<1000)break;}};
-    const lgl={};   // 3·6개월 주도 세력(v_lead_long, 종목상세 주도세력과 같은 계산)
-    await Promise.all([pg("gov_major","code,repror,rate","&order=code.asc,rate.desc",mj).catch(e=>console.error("대량보유",e)),pg("gov_owner","code,nm","&order=code.asc,shares.desc.nullslast",ow).catch(e=>console.error("최대주주",e)),smxLoadMap().catch(e=>console.error("수급 진단",e)),ldnLoadMap().catch(e=>console.error("주도 1개월",e)),q("v_lead_long","select=*&limit=1000").then(a=>a.forEach(r=>{lgl[r.code]=r;})).catch(e=>console.error("주도 3·6개월",e))]);
+    await Promise.all([pg("gov_major","code,repror,rate","&order=code.asc,rate.desc",mj).catch(e=>console.error("대량보유",e)),pg("gov_owner","code,nm","&order=code.asc,shares.desc.nullslast",ow).catch(e=>console.error("최대주주",e)),smxLoadMap().catch(e=>console.error("수급 진단",e)),ldnLoadMap().catch(e=>console.error("주도",e))]);
     const nm1=x=>String(x||"").replace(/\s+/g,""),ownBy={};ow.forEach(r=>{if(r.nm!=="계")(ownBy[r.code]=ownBy[r.code]||new Set()).add(nm1(r.nm));});
     const hdBy={};mj.forEach(r=>{if(r.rate==null||(ownBy[r.code]&&ownBy[r.code].has(nm1(r.repror))))return;(hdBy[r.code]=hdBy[r.code]||[]).push(r);});
     const by={};earn.forEach(r=>{(by[r.code]=by[r.code]||{})[r.period]=r;});
@@ -12342,8 +12332,9 @@ async function aliStart(){
         o["per"+y]=(px>0&&eps>0)?px/eps:null;o["pbr"+y]=(px>0&&bps>0)?px/bps:null;o["div"+y]=(px>0&&dps>0)?dps/px*100:null;});
       const h=hdBy[r.code]||[];o.hdNm=h.length?h[0].repror:null;o.hdRate=h.length?+h[0].rate:null;o.hdN=h.length||null;
       [["126","6"],["63","3"],["21","1"]].forEach(([w,k])=>{const x=((S.smxMap||{})[r.code]||{})[w]||null,T=x&&SMX_ST[x.st];
-        o["st"+k]=T?x.st:null;const L=k==="1"?(S.ldnMap||{})[r.code]:lgl[r.code],p=k==="1"?"m1_":"l"+k+"_",nm=L&&L[p+"nm"],tr=nm?detLeadTr(+L[p+"r5"],+L[p+"r20"]):null;
-        o["lead"+k]=nm||null;o["leadv"+k]=nm?+L[p+"eok"]:null;o["ltr"+k]=tr?LEAD_RK[tr[0]]:null;o["ltrk"+k]=tr;});
+        o["st"+k]=T?x.st:null;});
+      ["m","w"].forEach(k=>{const l=ldnOne((S.ldnMap||{})[r.code],k),on=l&&l.v!=null;   // 주도 1개월·1주일(목록·종목상세와 같은 값)
+        o["lead"+k]=on?l.nm:null;o["leadt"+k]=on?l.t:"";o["ltrk"+k]=on?[l.lab,l.cls]:null;o["ltr"+k]=!on?null:k==="w"?parseInt(l.lab):LEAD_RK[l.lab];});
       return o;});
     A.raw=true;A.date=S.date;
     if(window.innerWidth<700&&!A.mobInit){A.mobInit=1;A.yrs={25:false,26:true,27:false,hd:false,sm:false};}   // 모바일은 2026E만 먼저 펼침
@@ -12436,11 +12427,12 @@ function aliRender(){
   let h1='<tr><th rowspan="2" class="f0">No</th><th rowspan="2" class="f1" data-k="sector">업종</th><th rowspan="2" class="f2" data-k="name">종목<span class="nmh" title="드래그: 종목명 폭 조절 · 탭: 6자→11자→전체 순환 (실시간 종목 등과 같은 폭)">↔</span></th><th rowspan="2" data-k="close">종가</th><th rowspan="2" data-k="cap">시총</th>';
   ys.forEach(([y,,lb])=>{h1+=`<th class="grp" colspan="${ALI_C.length}">${lb}${y==="25"?" (확정)":" (예상)"}</th>`;});
   if(A.yrs.hd)h1+='<th class="grp" colspan="3">5% 이상 대량보유자</th>';
-  if(A.yrs.sm)[["6","6개월"],["3","3개월"],["1","1개월"]].forEach(([k,lb])=>{h1+=`<th class="grp" colspan="3">수급 진단 · ${lb}</th>`;});
+  if(A.yrs.sm)h1+='<th class="grp" colspan="3">수급 진단 단계</th><th class="grp" colspan="2">주도 · 1개월</th><th class="grp" colspan="2">주도 · 1주일</th>';
   h1+="</tr>";let h2='<tr class="g2">';
   ys.forEach(([y])=>ALI_C.forEach(([c,t],i)=>{h2+=`<th data-k="${c+y}"${i===0?' class="gs"':""}>${t}</th>`;}));
   if(A.yrs.hd)h2+='<th data-k="hdNm" class="gs">최대 보유자</th><th data-k="hdRate">지분율</th><th data-k="hdN">인원</th>';
-  if(A.yrs.sm)["6","3","1"].forEach(k=>{h2+=`<th data-k="st${k}" class="gs">진단 단계</th><th data-k="lead${k}" title="${k}개월 순매수 합계가 가장 큰 외국인·기관 주체 — 종목상세 주도세력과 같은 값">주도 세력</th><th data-k="ltr${k}" title="주도 세력의 최근 5일·20일 순매수 방향">추세</th>`;});
+  if(A.yrs.sm){["6","3","1"].forEach((k,i)=>{h2+=`<th data-k="st${k}"${i?"":' class="gs"'}>${k}개월</th>`;});
+    [["m","1개월(21거래일)","추세","최근 5일·20일 순매수 방향"],["w","1주일(5거래일)","산 날","5거래일 중 순매수한 날 수"]].forEach(([k,t,b,bt])=>{h2+=`<th data-k="lead${k}" class="gs" title="최근 ${t} 순매수 합계가 가장 큰 외국인·기관 — 종목상세 주도세력과 같은 값">세력</th><th data-k="ltr${k}" title="${bt}">${b}</th>`;});}
   h2+="</tr>";
   $("#aliWrap thead").innerHTML=h1+h2;
   {const r1=$("#aliWrap thead tr");if(r1)$("#aliWrap").style.setProperty("--ali-h1",r1.offsetHeight+"px");}
@@ -12448,13 +12440,13 @@ function aliRender(){
   const sf=A.smxF?A.smxF.split(","):null,sk={"126":"6","63":"3","21":"1"}[A.smxW]||"6";
   let rows=A.rows.filter(r=>(!qs||r.name.toLowerCase().includes(qs)||r.code.includes(qs))&&(!sf||sf.includes(r["st"+sk])));
   const so=A.sort;
-  if(so){const d=so.dir==="asc"?1:-1,k=so.k,str=k==="name"||k==="sector"||k==="hdNm"||/^lead\d$/.test(k)||/^st\d$/.test(k);
+  if(so){const d=so.dir==="asc"?1:-1,k=so.k,str=k==="name"||k==="sector"||k==="hdNm"||/^lead[mw]$/.test(k)||/^st\d$/.test(k);
     rows=rows.slice().sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;   // 값 없는 종목은 항상 아래
       return (str?String(x).localeCompare(String(y),"ko"):x-y)*d;});}
   $$("#aliWrap thead th[data-k]").forEach(th=>{const on=so&&so.k===th.dataset.k;th.classList.toggle("sorted",!!on);if(on)th.dataset.ar=so.dir==="asc"?"▲":"▼";});
   $("#aliStat").textContent=`${N(rows.length)}종목 · 기준일 ${S.date}`;
-  const nc=5+ys.length*ALI_C.length+(A.yrs.hd?3:0)+(A.yrs.sm?9:0);
-  let rn=0;const rowH=r=>`<tr><td class="num f0">${++rn}</td><td class="ali-l f1">${trdEsc(r.sector)}</td><td class="ali-l f2"><a class="lk nm" data-code="${r.code}" title="${r.code}">${trdEsc(r.name)}</a></td><td class="num">${r.close==null?"–":N(r.close)}</td><td class="num">${r.cap==null?"–":fmtJo1(r.cap)}</td>${ys.map(([y])=>ALI_C.map(([c],i)=>`<td class="num${i===0?" gs":""}">${aliFmt(c,r[c+y])}</td>`).join("")).join("")}${A.yrs.hd?`<td class="gs ali-l" style="max-width:84px" title="${r.hdNm?trdEsc(r.hdNm):""}">${r.hdNm?trdEsc(r.hdNm.length>8?r.hdNm.slice(0,7)+"…":r.hdNm):"–"}</td><td class="num">${r.hdRate==null?"–":N(r.hdRate,2)+"%"}</td><td class="num">${r.hdN==null?"–":r.hdN+"명"}</td>`:""}${A.yrs.sm?["6","3","1"].map(k=>{const T=SMX_ST[r["st"+k]],L=r["ltrk"+k];return `<td class="gs ${T?T[1]:""}">${T?T[0]:"–"}</td><td title="${r["lead"+k]?`${k}개월 순매수 ${pm(r["leadv"+k],0)}억`:""}">${r["lead"+k]?trdEsc(r["lead"+k]):"–"}</td><td class="${L?L[1]:""}">${L?L[0]:"–"}</td>`;}).join(""):""}</tr>`;
+  const nc=5+ys.length*ALI_C.length+(A.yrs.hd?3:0)+(A.yrs.sm?7:0);
+  let rn=0;const rowH=r=>`<tr><td class="num f0">${++rn}</td><td class="ali-l f1">${trdEsc(r.sector)}</td><td class="ali-l f2"><a class="lk nm" data-code="${r.code}" title="${r.code}">${trdEsc(r.name)}</a></td><td class="num">${r.close==null?"–":N(r.close)}</td><td class="num">${r.cap==null?"–":fmtJo1(r.cap)}</td>${ys.map(([y])=>ALI_C.map(([c],i)=>`<td class="num${i===0?" gs":""}">${aliFmt(c,r[c+y])}</td>`).join("")).join("")}${A.yrs.hd?`<td class="gs ali-l" style="max-width:84px" title="${r.hdNm?trdEsc(r.hdNm):""}">${r.hdNm?trdEsc(r.hdNm.length>8?r.hdNm.slice(0,7)+"…":r.hdNm):"–"}</td><td class="num">${r.hdRate==null?"–":N(r.hdRate,2)+"%"}</td><td class="num">${r.hdN==null?"–":r.hdN+"명"}</td>`:""}${A.yrs.sm?["6","3","1"].map((k,i)=>{const T=SMX_ST[r["st"+k]];return `<td class="${i?"":"gs "}${T?T[1]:""}">${T?T[0]:"–"}</td>`;}).concat(["m","w"].map(k=>{const L=r["ltrk"+k];return `<td class="gs" title="${r["leadt"+k]}">${r["lead"+k]||"–"}</td><td class="${L?L[1]:""}">${L?L[0]:"–"}</td>`;})).join(""):""}</tr>`;
   $$("#aliGrp").forEach(b=>b.setAttribute("aria-pressed",A.grp?"true":"false"));
   let body="";
   if(!rows.length)body='<tr><td colspan="30" class="load">조건에 맞는 종목이 없습니다</td></tr>';
@@ -12550,7 +12542,7 @@ function ldnFill(){
   const cells=[...document.querySelectorAll("[data-ldn]:not([data-ld1])")];if(!cells.length)return;
   if(!S.ldnMap){if(!S._ldnP&&!(S._ldnErr&&Date.now()-S._ldnErr<60000))S._ldnP=ldnLoadMap().catch(e=>{S._ldnErr=Date.now();console.error("주도",e);}).then(()=>{S._ldnP=null;if(S.ldnMap)ldnFill();});return;}
   cells.forEach(e=>{e.dataset.ld1="1";const x=S.ldnMap[e.dataset.ldn],w=e.dataset.w;if(!x)return;
-    if(w==="a"){const o=ldnOne(x,"m");e.innerHTML=o.v==null?'<span class="dim">없음</span>':`<span class="up">${o.nm} ${pm(o.v,0)}억</span>`;e.title=o.t;e.dataset.sortVal=o.v==null?"":o.v;return;}
+    if(w==="a"||w==="b"){const o=ldnOne(x,w==="a"?"m":"w");e.innerHTML=o.v==null?'<span class="dim">없음</span>':`<span class="up">${o.nm} ${pm(o.v,0)}억</span>`;e.title=o.t;e.dataset.sortVal=o.v==null?"":o.v;return;}
     if(w){const o=ldnOne(x,w);e.innerHTML=`<b>${o.nm}</b>${o.lab?` <span class="${o.cls}">${o.lab}</span>`:""}`;e.title=o.t;e.dataset.sortVal=o.v==null?"":o.v;return;}
     const a=ldnOne(x,"m"),b=ldnOne(x,"w");
     e.innerHTML=[["1개월",a],["1주",b]].map(([t,o])=>`<span class="ldk">${t}</span> ${o.nm}${o.lab?` <span class="${o.cls}">${o.lab}</span>`:""}`).join(" · ");e.title=a.t+"\n"+b.t;});
