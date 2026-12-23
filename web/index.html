@@ -4112,33 +4112,43 @@ function la5Lines(){   // 이웃한 날 칸에 같은 종목이 있으면 점선
   v.setAttribute("width",g.scrollWidth);v.setAttribute("height",g.scrollHeight);
   v.innerHTML=["p","f","s"].filter(c=>P[c]).map(c=>`<path class="${c}" d="${P[c]}"/>`).join("");g.appendChild(v);
 }
+/* 2026-12-23: 릴레이(증권사 조회)가 몰리거나 DB 응답이 늦으면 끝없이 기다려 버튼이 "불러오는 중"에 멈추던 문제 —
+   단계마다 시간 제한을 두고, 무슨 일이 있어도 마지막에 버튼을 풀어 다시 누를 수 있게 한다 */
+const LA_TO_MS=30000;
+function laT(p,ms,what){let t;return Promise.race([p,new Promise((_,rej)=>{t=setTimeout(()=>{const e=new Error(what+" 응답이 "+Math.round(ms/1000)+"초 넘게 없습니다");e.la_to=true;rej(e);},ms);})]).finally(()=>clearTimeout(t));}
+function laFetch(url,ms){const c=typeof AbortController==="function"?new AbortController():null;return laT(fetch(url,{cache:"no-store",signal:c?c.signal:undefined}).then(x=>x.json()),ms||LA_TO_MS,"증권사 순위 서버").catch(e=>{try{c&&c.abort();}catch(_){}throw e;});}
 async function laLoad(){
-  const L=S.la;if(L.busy)return;L.busy=true;btnBusy("#laGo",true);$("#laStat").textContent="불러오는 중…";laCrit();
-  try{await laDays();}catch(e){}
-  if(L.day==="5d"){try{await la5Load();}catch(e){$("#la5").innerHTML=`<div class="note">불러오지 못했습니다 — ${escH(String(e.message||e))}</div>`;$("#laStat").textContent="조회 실패";}L.busy=false;btnBusy("#laGo",false);return;}
+  const L=S.la;if(L.busy)return;L.busy=true;btnBusy("#laGo",true);$("#laStat").textContent="불러오는 중…";
+  try{await laLoad1();}
+  catch(e){console.error("노필터",e);$("#laBody").innerHTML=`<tr><td colspan="10" class="load">불러오지 못했습니다 — ${escH(String(e.message||e))}. 잠시 뒤 다시 눌러 주세요</td></tr>`;$("#laStat").textContent="조회 실패";}
+  finally{L.busy=false;btnBusy("#laGo",false);}
+}
+async function laLoad1(){
+  const L=S.la;laCrit();
+  try{await laT(laDays(),LA_TO_MS,"DB");}catch(e){}
+  if(L.day==="5d"){try{await laT(la5Load(),LA_TO_MS*2,"5일 자료");}catch(e){$("#la5").innerHTML=`<div class="note">불러오지 못했습니다 — ${escH(String(e.message||e))}. 잠시 뒤 다시 눌러 주세요</div>`;$("#laStat").textContent="조회 실패";}return;}
   la5Mode(false);
   $("#laDayNote").textContent=L.day==="live"?"N = 직전 거래일 상위 70에 없던 등록 종목(주말·장 시작 전에는 마지막 거래일 기준)":"등록 종목 DB 기준 상위 70(선택한 정렬) · N = 그 전 거래일 같은 순위 50에 없던 종목";
-  try{await laLists();}catch(e){}
-  if(L.day!=="live"){L.rows=laDayRows(L.day);L.etf=false;await laSec();await laAmt(L.rows);$("#laStat").textContent=L.day+" 종가 기준 "+({up:"상승률",down:"하락률",amt:"거래대금",amtup:"거래대금·상승",hot:"대금2000억↑·8%↑"}[L.sort])+" 상위";laRender();L.busy=false;btnBusy("#laGo",false);return;}
+  try{await laT(laLists(),LA_TO_MS,"DB");}catch(e){}
+  if(L.day!=="live"){L.rows=laDayRows(L.day);L.etf=false;await laT(laSec(),LA_TO_MS,"DB").catch(()=>{});await laT(laAmt(L.rows),LA_TO_MS,"DB").catch(()=>{});$("#laStat").textContent=L.day+" 종가 기준 "+({up:"상승률",down:"하락률",amt:"거래대금",amtup:"거래대금·상승",hot:"대금2000억↑·8%↑"}[L.sort])+" 상위";laRender();return;}
   $("#laBody").innerHTML='<tr><td colspan="10" class="load sk"></td></tr>';
   const etf=L.kind==="ETF";
   try{
     let j;
     if(L.sort==="hot"&&!etf){   // 노필터 모아보기: 거래대금 상위 30 + 상승률 상위 30을 함께 받아 합친 뒤 거래대금 2000억↑·등락률 8%↑만 남김(등락률 큰 순)
-      const [a,b]=await Promise.all(["amt","up"].map(k=>fetch(RELAY_HTTP_BASE+"/live-all?sort="+k,{cache:"no-store"}).then(x=>x.json())));
+      const [a,b]=await Promise.all(["amt","up"].map(k=>laFetch(RELAY_HTTP_BASE+"/live-all?sort="+k).catch(e=>({ok:false,err:e.message}))));
       if(!(a&&a.ok)&&!(b&&b.ok))throw new Error((a&&(a.err||a.error))||"응답 없음");
       const m=new Map();[...((a&&a.rows)||[]),...((b&&b.rows)||[])].forEach(x=>{if(!m.has(x.code))m.set(x.code,x);});
       const rows=[...m.values()].filter(x=>x.amt>=2000*EOK&&x.changePct>=8).sort((p,q)=>q.changePct-p.changePct);
       j={ok:true,ts:Math.max((a&&a.ts)||0,(b&&b.ts)||0),rows};
     }else{
-      const r=await fetch(RELAY_HTTP_BASE+"/live-all?sort="+(L.sort==="hot"?"up":L.sort)+(etf?"&etf=1":""),{cache:"no-store"});j=await r.json();
+      j=await laFetch(RELAY_HTTP_BASE+"/live-all?sort="+(L.sort==="hot"?"up":L.sort)+(etf?"&etf=1":""));
     }
     if(!j||!j.ok)throw new Error((j&&(j.err||j.error))||"응답 없음");
-    L.rows=j.rows||[];L.at=j.ts||Date.now();L.etf=etf;await laSec();await laAmt(L.rows);
+    L.rows=j.rows||[];L.at=j.ts||Date.now();L.etf=etf;await laT(laSec(),LA_TO_MS,"DB").catch(()=>{});await laT(laAmt(L.rows),LA_TO_MS,"DB").catch(()=>{});
     const t=new Date(L.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
     $("#laStat").textContent=`${{up:"상승률",down:"하락률",amt:"거래대금",hot:"대금2000억↑·8%↑ "+L.rows.length+"종목"}[L.sort]} · ${etf?"ETF":"전체"} · ${t} 조회`;laCrit();laRender();
-  }catch(e){$("#laBody").innerHTML=`<tr><td colspan="10" class="load">불러오지 못했습니다 — ${escH(String(e.message||e))}. 장이 열려 있는 시간에 다시 눌러 주세요</td></tr>`;$("#laStat").textContent="조회 실패";}
-  L.busy=false;btnBusy("#laGo",false);
+  }catch(e){$("#laBody").innerHTML=`<tr><td colspan="10" class="load">불러오지 못했습니다 — ${escH(String(e.message||e))}. ${(e.la_to||/초 넘게 없습니다/.test(String(e.message)))?"증권사 조회가 몰려 늦어지는 중이에요. 잠시 뒤 다시 눌러 주세요":"장이 열려 있는 시간에 다시 눌러 주세요"}</td></tr>`;$("#laStat").textContent="조회 실패";}
 }
 (function(){
   $("#laGo").onclick=laLoad;laCrit();
