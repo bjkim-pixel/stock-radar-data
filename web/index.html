@@ -208,7 +208,7 @@ body.nav-open .navopen{display:none}
 .smx-s{font-size:12.5px;line-height:1.4}.smx-s>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 7px;padding:3px 0}.smx-s .k{flex:none;min-width:28px;color:var(--ink-3);font-size:11px}.smx-s .faint{font-size:11.5px}.smx-s .tag-d{font-size:11.5px;padding:1px 7px}
 .smx-s .warn,.ld-t .warn{color:var(--warn-ink)}
 .smx-n th span{font-weight:400;font-size:10px;color:var(--ink-3)}.smx-n td.l i{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:4px}.smx-n td.l em{font-style:normal;font-size:9px;font-weight:700;color:#fff;background:var(--pt,#3f6bc9);border-radius:4px;padding:0 4px;margin-left:3px}
-.smx-n tr.ld td{background:var(--pt-on,rgba(80,120,200,.08))}.smx-n td.ldc{font-weight:700;background:color-mix(in srgb,var(--up) 9%,transparent)}.smx-n tr.tot td{border-top:2px solid var(--border);font-weight:700}.smx-n tr.inf td{color:var(--ink-2);background:var(--surface-2)}
+.smx-n tr.ld td{background:var(--pt-on,rgba(80,120,200,.08))!important}.smx-n td.ldc{font-weight:700;background:color-mix(in srgb,var(--up) 9%,transparent)}.smx-n tr.tot td{border-top:2px solid var(--border);font-weight:700}.smx-n tr.inf td{color:var(--ink-2);background:var(--surface-2)!important}
 #dWeight.phin{margin-top:22px}
 .smx-d{font-size:11.5px;line-height:1.55;color:var(--ink-3);margin:4px 0 6px}.smx-d summary{cursor:pointer;color:var(--ink-2)}
 .ld-t{border-collapse:collapse;font-size:12px;width:auto!important;min-width:0!important}.ld-t td{padding:2px 9px 2px 0!important;border:0!important;text-align:left;white-space:nowrap;background:none!important}
@@ -3137,12 +3137,13 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
   </div>
 
   <div class="card" id="dWeightCard"><h3>무게/주식수 <span class="r" id="dWtRange"></span></h3>
-    <div class="qf seg" id="dWtWin" style="margin:6px 0 4px">
+    <div class="qf seg" id="dWtWin" style="margin-bottom:8px">
       <button class="fchip" data-v="21" aria-pressed="false">1개월</button>
       <button class="fchip" data-v="63" aria-pressed="false">3개월</button>
       <button class="fchip" data-v="126" aria-pressed="false">6개월</button>
       <button class="fchip" data-v="all" aria-pressed="false">전체</button>
     </div>
+    <div id="dWtSum" style="margin:8px 0 4px"></div>
     <div class="chart" id="dWeight"></div>
     <div id="dWtTop"></div>
   </div>
@@ -12077,7 +12078,7 @@ function renderWeight(rp){
   const fi0=detBase(rows,wr[0]),fiLine=wr.map(r=>((+r.foreign_cum+ +r.inst_cum)-(+fi0.foreign_cum+ +fi0.inst_cum))/EOK);
   const PH=innerWidth<700;$("#dWeight").classList.toggle("phin",PH);   // 휴대폰: 좁은 판에 그려 글씨를 읽을 수 있게(글자 자동 축소 제외)
   if(PH)flags.forEach(f=>f.t=f.t.replace(/ · .*?원/,""));
-  volumeBars($("#dWeight"),wps,lb,{...(PH?{h:270,w:470,pr:92,pl:38,tickGap:26}:{h:468,w:1180,pr:96}),monthTicks:true,marks:true,flags,line:{v:fiLine,c:"--up",n:"외+기 누적",ft:v=>pm(v,0)+"억"},sub:wr.map(r=>+r.close),bg:wr.map(r=>+r.close),fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
+  volumeBars($("#dWeight"),wps,lb,{...(PH?{h:270,w:470,pr:92,pl:44,tickGap:26}:{h:468,w:1180,pr:96}),monthTicks:true,marks:true,flags,line:{v:fiLine,c:"--up",n:"외+기 누적",ft:v=>pm(v,0)+"억"},sub:wr.map(r=>+r.close),bg:wr.map(r=>+r.close),fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
   const cur=S.wtWin||S.dPeriod||"";
   $$("#dWtWin .fchip").forEach(b=>b.setAttribute("aria-pressed",String(!!cur&&b.dataset.v===cur)));
   const rg=$("#dWtRange");if(rg)rg.textContent=`${shortDate(wr[0].trade_date)}~${shortDate(wr.at(-1).trade_date)}`;
@@ -12094,21 +12095,22 @@ function detWtLead(rows,top,F){
     return {nm,e,now,d:rows[i0].trade_date,st:detLeadState(e,now-e)};}).filter(Boolean).sort((a,b)=>b.e-a.e);
 }
 function renderWtTop(rows,start,end){
-  const host=$("#dWtTop");if(!host)return;
+  const host=$("#dWtTop"),sm=$("#dWtSum");if(!host)return;if(sm)sm.innerHTML="";   // 요약 → 차트 → 표(매집·이탈 진단과 같은 순서)
   if(S.chart&&S.chart.etf){host.innerHTML="";return;}
   const top=detWtTop(rows,start,end,3).sort((a,b)=>a.i-b.i);   // 순위(rank)=무게 크기순 그대로, 표는 날짜순
   if(!top.length){host.innerHTML='<div class="faint" style="font-size:12px;margin-top:8px">이 기간에는 무게가 플러스(주가 상승)인 날이 없습니다.</div>';return;}
   const F=detFlowLast(rows),cur=+rows.at(-1).close,CN=["①","②","③"],CL={add:"up",hold:"up",part:"warn",most:"down",out:"down",none:"faint"},f=v=>Math.round(v/EOK)===0?"0":pm(v/EOK,0);
   const all=detWtLead(rows,top,F),fi=all.find(x=>x.nm==="외+기 합계"),ld=all.filter(x=>x.nm!=="외+기 합계").slice(0,2);
   const WD={add:"추가 매집",hold:"보유 유지",part:"일부 매도",most:"대부분 매도",out:"모두 매도"};
-  const ln=(k,x)=>`<div><span class="k">${k}</span><b>${x.nm==="외+기 합계"?"합계":x.nm}</b><span>산 금액 <b class="up">${f(x.e)}</b> <span class="faint">→ ${+x.d.slice(5,7)}/${+x.d.slice(8,10)}부터 지금까지 <span class="${sgn(x.now)}">${f(x.now)}</span></span></span><b class="${CL[x.st.k]}">${WD[x.st.k]||x.st.t}</b></div>`;
-  const sum=`<div class="smx-s" style="margin-top:8px">${ld.map((x,i)=>ln((i+1)+"위",x)).join("")}${fi?ln("외+기",fi):""}</div>`;
+  const ln=(k,x)=>`<div><span class="k">${k}</span>${x===fi?`<b class="tag-d" style="background:color-mix(in srgb,var(--${CL[x.st.k]==="up"?"up":CL[x.st.k]==="down"?"down":"warn"}) 15%,transparent);color:var(--${CL[x.st.k]==="up"?"up":CL[x.st.k]==="down"?"down":"ink"})">${WD[x.st.k]||x.st.t}</b>`:`<b>${x.nm}</b>`}<span>산 금액 <b class="up">${f(x.e)}</b> <span class="faint">→ ${+x.d.slice(5,7)}/${+x.d.slice(8,10)}부터 지금까지 <span class="${sgn(x.now)}">${f(x.now)}</span></span></span>${x===fi?"":`<b class="${CL[x.st.k]}">${WD[x.st.k]||x.st.t}</b>`}</div>`;
+  const sum=`<div class="smx-s">${fi?ln("외+기",fi):""}${ld.map((x,i)=>ln((i+1)+"위",x)).join("")}</div>`;
   const leadOf=x=>{const l=x.subj.filter(z=>DET_LEAD_NM.concat("개인").includes(z.nm)&&z.nm!=="기타기관"&&z.net>0).sort((p,q)=>q.net-p.net)[0];return l?l.nm:null;};
   const now=detSpanNet(rows,top[0].i-1,F)||{},COL=Object.fromEntries(SMX_SUBJ.map(s=>[s[0],s[1]]));
   const net=(x,nm)=>(x.subj.find(z=>z.nm===nm)||{}).net||0,td=(v,b,c="")=>`<td class="num ${sgn(Math.round(v/EOK))}${c}"${b?' style="font-weight:700"':""}>${f(v)}</td>`;
   const row=(nm,cl="")=>`<tr${cl?` class="${cl}"`:""}><td class="l">${COL[nm]?`<i style="background:var(${COL[nm]})"></i>`:""}${nm}</td>${top.map(x=>td(net(x,nm),0,leadOf(x)===nm?" ldc":"")).join("")}${td(top.reduce((a,x)=>a+net(x,nm),0),1)}${td(now[nm]||0,1)}</tr>`;
   const inf=(k,fn)=>`<tr class="inf"><td class="l">${k}</td>${top.map(x=>`<td class="num">${fn(x)}</td>`).join("")}<td></td><td></td></tr>`;
-  host.innerHTML=sum+`<div class="tw tw-scroll"><table class="earn-t smx-t smx-n"><thead><tr><th class="l">주체<br><span>억원</span></th>${top.map(x=>`<th title="무게 ${x.rank}위 ${x.d}">${CN[x.rank-1]} ${+x.d.slice(5,7)}/${+x.d.slice(8,10)}<br><span>무게 ${N(x.w,0)}%</span></th>`).join("")}<th title="표의 날짜들 순매수 합">합<br><span>${top.length}일</span></th><th title="${top[0].d}부터 ${rows[F].trade_date}까지 순매수 전체">지금까지<br><span>${+top[0].d.slice(5,7)}/${+top[0].d.slice(8,10)}~</span></th></tr></thead><tbody>`
+  sm.innerHTML=sum;
+  host.innerHTML=`<div class="tw tw-scroll" style="margin:8px 0 4px"><table class="earn-t smx-t smx-n"><thead><tr><th class="l">주체<br><span>억원</span></th>${top.map(x=>`<th title="무게 ${x.rank}위 ${x.d}">${CN[x.rank-1]} ${+x.d.slice(5,7)}/${+x.d.slice(8,10)}<br><span>무게 ${N(x.w,0)}%</span></th>`).join("")}<th title="표의 날짜들 순매수 합">합<br><span>${top.length}일</span></th><th title="${top[0].d}부터 ${rows[F].trade_date}까지 순매수 전체">지금까지<br><span>${+top[0].d.slice(5,7)}/${+top[0].d.slice(8,10)}~</span></th></tr></thead><tbody>`
     +inf("그날 종가",x=>N(x.close,0))+inf("그 뒤 주가",x=>x.close>0&&cur>0?`<span class="${sgn(cur-x.close)}">${pm((cur/x.close-1)*100,1)}%</span>`:"–")
     +["외국인","금융투자","투신","연기금","사모"].map(n=>row(n)).join("")+row("외+기 합계","tot")+row("기타법인","faint")+row("개인","faint")+`</tbody></table></div>`
     +`<details class="smx-d"><summary>보는 법</summary>무게 = 등락률 × 거래량 ÷ 상장주식수. 거래가 크게 실리며 오른 날일수록 큽니다. ①②③은 이 기간에 무게가 가장 큰 날 순위이고, 색칠한 칸은 그날 가장 많이 산 세력입니다. 위 요약의 "지금까지"는 그 세력이 이 날들 중 처음 산 날부터 지금까지의 순매수입니다.</details>`;
