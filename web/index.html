@@ -10784,7 +10784,9 @@ function kwCell(code,k,grp,nog){   // 지도가 아직 안 왔으면 빈 칸(dat
 function kwFill(root){
   if(!S.kwMap)return;
   (root||document).querySelectorAll("td.kwc[data-kwc],span.kwc[data-kwc]").forEach(td=>{
-    const v=(S.kwMap[td.dataset.kwc]||{})[td.dataset.kw];td.textContent=kwFmt(v);td.style.cssText=kwStyle(v);});
+    /* 2026-12-23: 이미 채운 칸은 건너뜀 — 매번 모든 칸을 다시 써서 화면 변화 감시(MutationObserver) → kwFill 이 1초에 60번 끝없이 되풀이되던 문제 */
+    if(td._kw===S.kwMap)return;td._kw=S.kwMap;
+    const v=(S.kwMap[td.dataset.kwc]||{})[td.dataset.kw],t=kwFmt(v);if(td.textContent!==t)td.textContent=t;td.style.cssText=kwStyle(v);});
 }
 /* 종목후보 표의 종목 셀·지표 셀(종가~프로그램, 25칸) — 오늘의 종목 표들도 같이 쓰도록 공용화 */
 function scrSecCell(r){return `<td class="l scsec" title="${String(r.sector||"").replace(/"/g,"&quot;")}">${r.sector?String(r.sector):"–"}</td>`;}   /* 오늘의 종목 표: 종목명 왼쪽 업종 열 */
