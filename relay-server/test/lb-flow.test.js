@@ -26,7 +26,7 @@ async function rig({ mkt = 1, others = [] } = {}) {
     sbGet: async p => {
       if (p.startsWith('auto_config')) { const k = (p.match(/key=eq\.(\w+)/) || [])[1]; return cfg[k] ? [{ key: k, value: JSON.parse(JSON.stringify(cfg[k])) }] : []; }
       if (p.startsWith('auto_runs')) return Object.values(runs).filter(r => !/strategy_id=eq/.test(p) || p.includes(r.strategy_id)).map(r => JSON.parse(JSON.stringify(r)));
-      if (p.startsWith('v_screener?select=code,name,sector,high_period')) return p.includes('offset=0') ? codes.map(code => ({ code, name: 'N' + code, sector: 'IT', high_period: 99999, close: 10000, market_cap: 1e12 })) : [];
+      if (p.startsWith('v_screener?select=code,name,sector,high_period')) return p.includes('offset=0') ? codes.map(code => ({ code, name: 'N' + code, sector: 'IT', high_period: 99999, ma60: 9000, ma120: 8000, close: 10000, market_cap: 1e12 })) : [];
       if (p.startsWith('rpc/tf_hist')) return codes.map(code => ({ code, a250: 1e15, c250: 250, a20: code === '111111' ? 1e9 : 1e14, c20: 20 }));   // 111111 만 20일 최고 거래대금 돌파
       if (p.startsWith('lead_board')) { const d = B.d || step(kst().date, -1); return [{ d, payload: mkB(d, mkt) }]; }
       if (p.startsWith('my_themes')) return B.themes === null ? null : [{ payload: { themes: B.themes } }];

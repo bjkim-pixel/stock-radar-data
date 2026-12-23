@@ -24,7 +24,7 @@ test('순수 함수: 표 계산(신고가 · 52주/20일 최고거래대금 · �
   assert.equal(TF.histOk(new Map(), rows), false);
 });
 
-async function rig({ hold = false } = {}) {
+async function rig({ hold = false, ma = {}, chg = {} } = {}) {
   const db = fakeDb();
   for (const c of ['111111', '222222', '333333']) db.t.stocks.set(c, { code: c, nxt_ok: c !== '333333', security_type: 'STOCK' });
   const c = await boot(db, {});
@@ -44,7 +44,7 @@ async function rig({ hold = false } = {}) {
     sbGet: async p => {
       if (p.startsWith('auto_config')) { const k = (p.match(/key=eq\.(\w+)/) || [])[1]; return cfg[k] ? [{ key: k, value: JSON.parse(JSON.stringify(cfg[k])) }] : []; }
       if (p.startsWith('auto_runs')) return runs.r ? [JSON.parse(JSON.stringify(runs.r))] : [];
-      if (p.startsWith('v_screener?select=code,name,sector,high_period')) return p.includes('offset=0') ? Object.keys(amt).map(code => ({ code, name: 'N' + code, sector: 'IT', high_period: 99999 })) : [];
+      if (p.startsWith('v_screener?select=code,name,sector,high_period')) return p.includes('offset=0') ? Object.keys(amt).map(code => ({ code, name: 'N' + code, sector: 'IT', high_period: 99999, ma60: ma[code] ? ma[code][0] : 9000, ma120: ma[code] ? ma[code][1] : 8000 })) : [];
       if (p.startsWith('rpc/tf_hist')) return Object.keys(amt).map(code => ({ code, a250: 1e12, c250: 250, a20: 10e9, c20: 20 }));
       if (p.startsWith('stocks?select=code,nxt_ok')) return [...db.t.stocks.values()].map(s => ({ code: s.code, nxt_ok: s.nxt_ok }));
       if (p.startsWith('daily_price?select=trade_date')) return [{ trade_date: prevTD(kst().date) }];
@@ -53,7 +53,7 @@ async function rig({ hold = false } = {}) {
     sbWrite: async (p, m, b) => { b.forEach(x => { if (p.startsWith('auto_runs')) runs.r = JSON.parse(JSON.stringify(x)); else if (x && x.key) cfg[x.key] = JSON.parse(JSON.stringify(x.value)); }); },
     sendTelegram: async t => sent.push(t), kstNow: kst, isTradingDay: () => true, now: () => c.st.clock, prevTradingDay: prevTD,
     paper: c.t.paper, getQuote: async code => ({ ...(await c.t.getQuote(code, true)), strength: 50 }), loadChart: async () => Array.from({ length: 30 }, (_, i) => ({ close: 9000 + i * 30, high: 9100 + i * 30, low: 8900 + i * 30, trade_amount: 5e10, individual_net: 0 })),
-    pbQuotes: async codes => codes.map(code => ({ code, name: 'N' + code, price: 10000, open: 9900, high: 10100, low: 9800, changePct: 1, vol: 1e5, amt: amt[code] })),
+    pbQuotes: async codes => codes.map(code => ({ code, name: 'N' + code, price: 10000, open: 9900, high: 10100, low: 9800, changePct: chg[code] == null ? 1 : chg[code], vol: 1e5, amt: amt[code] })),
     livePool: async () => [], fetchFlow: async () => ({ fq: -100, oq: -100 }), fetchPower: async () => ({ pgQty: -1 }), fetchCttr: async () => ({ cttr: 50 }), marketState: async () => null, marketIdx: async () => ({ 코스피: 0.2, 코스닥: 0.1 }),
   });
   const at = (hh, mm) => { c.st.clock = Date.parse(`${date0}T00:00:00+09:00`) + (hh * 60 + mm) * MIN; };
@@ -90,4 +90,25 @@ test('F(52주 신고가 돌파)는 오늘의 종목 52주 신고가 표 추종�
   const b = ST.BUILTIN.find(x => x.id === 'newhigh-default'), v = ST.validate('intraday', { ...ST.defaults('intraday'), ...b.preset }).val;
   assert.equal(v.selector, 'tf'); assert.equal(v.tfLists, 'nh'); assert.equal(v.selectAt, '15:10'); assert.equal(v.stopPct, 5); assert.equal(v.tpStyle, 'r');
   assert.equal(ST.timesOf(v, ST.defaults('closing')).eve, 19 * 60 + 40);
+});
+
+test('거래대금 신기록(K): 정배열(현재가>60일선>120일선) · 당일 상승만 산다, F 는 조건 없음 (2026-12-23)', async () => {
+  const p = id => ST.validate('intraday', { ...ST.defaults('intraday'), ...ST.BUILTIN.find(x => x.id === id).preset }).val, K = p('tfamt-default'), F = p('newhigh-default');
+  assert.equal(K.maTrend, true); assert.equal(K.tfUpOnly, true); assert.equal(F.maTrend, false); assert.equal(F.tfUpOnly, false);
+  const x = { price: 100, ma60: 90, ma120: 80, chg: 1 };
+  assert.equal(TF.gate(x, K), null);
+  assert.match(TF.gate({ ...x, chg: 0 }, K), /당일 상승 아님/); assert.match(TF.gate({ ...x, chg: -5.5 }, K), /-5\.5%/); assert.match(TF.gate({ ...x, chg: null }, K), /읽지 못함/);
+  assert.match(TF.gate({ ...x, ma120: 95 }, K), /정배열 아님/); assert.match(TF.gate({ ...x, price: 85 }, K), /정배열 아님/); assert.match(TF.gate({ ...x, ma120: null }, K), /확인 불가/);
+  assert.equal(TF.gate({ price: 100, ma60: null, ma120: null, chg: -3 }, F), null);
+  const { c, A, runs, at, quote, amt } = await rig({ ma: { '222222': [9000, 9500] }, chg: { '333333': -2 } });
+  try {
+    amt['222222'] = 40e9; amt['333333'] = 30e9;
+    at(15, 10); quote(10000);
+    await A.tick();
+    assert.deepEqual(runs.r.payload.picks.map(z => z.code), ['111111'], '역배열·하락 종목은 빠짐');
+    amt['444444'] = 20e9;
+    at(19, 41); quote(10000);
+    await A.tick();
+    assert.ok(!runs.r.payload.orders['222222'] && !runs.r.payload.orders['333333'], '저녁 매수에도 같은 조건');
+  } finally { await c.close(); }
 });

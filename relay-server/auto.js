@@ -928,7 +928,7 @@ function createAuto(deps) {
       const res = { lastD, prevD, stale: !!(prevD && lastD && lastD < prevD), rows: [], hist: new Map() };
       if (res.stale) return res;
       res.screenDay = prevD || lastD;
-      res.rows = await pbPages(`v_screener?select=code,name,sector,high_period,close,market_cap&trade_date=eq.${res.screenDay}&order=code.asc`, 12);
+      res.rows = await pbPages(`v_screener?select=code,name,sector,high_period,close,market_cap,ma60,ma120&trade_date=eq.${res.screenDay}&order=code.asc`, 12);
       res.hpMissing = res.rows.length > 0 && res.rows.filter(r => +r.high_period > 0).length < res.rows.length * 0.5;
       if (needHist) (await D.sbGet(`rpc/tf_hist?d=${date}`).catch(() => []) || []).forEach(h => res.hist.set(h.code, h));
       return res;
@@ -961,6 +961,7 @@ function createAuto(deps) {
     let list = TF.picksOf(T, mode);
     stat.base = list.length; stat.hist = list.length;
     const mine = sid ? await tfMine(sid) : new Set(), rejected = [];
+    list = list.filter(x => { const why = TF.gate(x, P); if (why) { rejected.push({ code: x.code, name: x.name, changePct: x.chg, fails: [why] }); return false; } return true; });   // 정배열 · 당일 상승(거래대금 신기록)
     list = list.filter(x => { if (mine.has(x.code)) { rejected.push({ code: x.code, name: x.name, changePct: null, fails: ['이미 보유 중(이 전략)'] }); return false; } return true; });
     if (eve) { const ok = new Set((await nxtOnly(list)).map(x => x.code)); list = list.filter(x => { if (!ok.has(x.code)) { rejected.push({ code: x.code, name: x.name, changePct: null, fails: ['NXT 거래 불가(저녁)'] }); return false; } return true; }); }
     const qm = new Map(qs.map(q => [q.code, q]));
@@ -1005,8 +1006,8 @@ function createAuto(deps) {
     let pos;
     try { const S = await BR.of(sid).state(); if (!S || S.ok === false) throw new Error('상태 없음'); pos = (S.positions || []).filter(x => x.qty > 0); } catch (e) { return none('보유 종목을 확인하지 못해 오늘 선정은 건너뜁니다'); }
     const heldBy = new Map(pos.map(p => [p.code, p.plan && p.plan.sid === sid ? '이미 보유 중(이 전략)' : '다른 전략이 보유 중'])), room = Math.max(0, o.wlMaxHold - pos.filter(p => p.plan && p.plan.sid === sid).length);
-    const modes = new Set(((await actives().catch(() => null)) || { Is: [] }).Is.filter(I => I.id !== sid && I.params.selector === 'tf' && I.params.execMode === 'paper').map(I => (I.params.tfLists === 'amt' ? 'amt' : 'nh')));
-    const T = modes.size ? TF.tables(U.rows, qm, U.hist) : null, taken = new Set(); for (const m of modes) TF.picksOf(T, m).forEach(x => taken.add(x.code));
+    const modes = new Set(((await actives().catch(() => null)) || { Is: [] }).Is.filter(I => I.id !== sid && I.params.selector === 'tf' && I.params.execMode === 'paper').map(I => I.params));
+    const T = modes.size ? TF.tables(U.rows, qm, U.hist) : null, taken = new Set(); for (const p of modes) TF.picksOf(T, p.tfLists === 'amt' ? 'amt' : 'nh').forEach(x => { if (!TF.gate(x, p)) taken.add(x.code); });
     const rejected = [], passed = [];
     for (const x of top) {
       const why = !(x.amt >= (+P.amtMinEok || 0) * 1e8) ? `거래대금 ${Math.round(x.amt / 1e8)}억 (하한 ${P.amtMinEok}억)` : heldBy.has(x.code) ? heldBy.get(x.code) : taken.has(x.code) ? '오늘의 종목 추종 전략이 사는 종목(겹치면 매도 규칙이 바뀜)' : null;

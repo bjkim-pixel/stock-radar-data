@@ -126,6 +126,7 @@ const SCHEMA = {
     F('chHoldDays', '주도주 컵앤핸들', '시간 청산: 매수 후 이 거래일째 15:05 에 남은 수량 전량 매도(60 ≈ 3개월, 0 = 없음)', 'num', 60, { min: 0, max: 120, step: 5, unit: '일' }),
     F('chMrMin', '주도주 컵앤핸들', '시장 필터: 전날 시장 상태 점수가 이 점수 미만이면 신규 매수 쉼(0 = 끔 · 백테스트 40)', 'num', 40, { min: 0, max: 80, step: 5, unit: '점' }),
     F('tfLists', '오늘의 종목 추종', '따라 살 표', 'enum', 'nh', { opts: ENUM.tfLists }),
+    F('tfUpOnly', '오늘의 종목 추종', '당일 상승 종목만: 살 때 등락률이 0%보다 클 때만', 'bool', false),
     F('tfEveOn', '오늘의 종목 추종', '저녁 추가 매수: NXT 마감 전 한 번 더 표를 다시 보고 NXT 거래 종목만 최우선 매도호가 지정가로(하루 최대 종목 수는 합산)', 'bool', true),
     F('tfEveAt', '오늘의 종목 추종', '저녁 추가 매수 시각', 'time', '19:40', { min: '15:40', max: '19:50' }),
     F('wlTopN', '당일 주도주', '매수: 무게/주식수 상위 몇 위까지(시총 상한·거래대금 하한은 위 대상 조건)', 'num', 10, { min: 3, max: 30, step: 1, unit: '위' }),
@@ -427,7 +428,7 @@ const JH_PRESET = { selector: 'jh', capMinEok: 0, capMaxEok: 0, amtMinEok: 50, m
   jhFrnEok: 30, jhReclaim: true, jhExitMa: 10 };
 BUILTIN.push({ id: 'jh-default', name: '전황', kind: 'intraday', builtin: true, preset: JH_PRESET, desc: '60일선·120일선 위(정배열) 종목 중 전일 20일선 아래였던 종목이 오늘 20일선 위로 다시 올라서고, 외국인 장중 잠정 순매수 30억 이상 · 상승 중이면 09:30부터 30분마다 가상 매수(종목당 100만원·하루 3종목). 매도는 15:15 현재가가 10일선 아래면 전량(매수 당일 제외), 익절·손절 없음. 일봉 백테스트(3~12월) 342건 평균 +0.82% · 승률 25% · 4월 편중 — 가상매매로 검증 중.' });
 /* 거래대금 신기록(2026-12-21, 오늘의 종목 추종) — 맨 뒤에 둬서 기존 전략 글자가 밀리지 않게 */
-BUILTIN.push({ id: 'tfamt-default', name: '거래대금 신기록', kind: 'intraday', builtin: true, preset: { ...TF_BASE, tfLists: 'amt' }, desc: '오늘의 종목 "52주 최고거래대금"(오늘 거래대금이 직전 1년 최고) · "20영업일 최고거래대금 돌파"(직전 20영업일 최고 초과) 표(각 거래대금 상위 15)에 든 종목을 그대로 가상 매수 — 15:10 정규장 시장가, 19:40 표를 다시 보고 NXT 거래 종목만 최우선 매도호가 지정가(종목당 100만원 · 하루 최대 20종목 · 이미 보유한 종목은 겹쳐 사지 않음). 표 외 조건 없음. 매도는 기본 계획(+1R·중간·목표 25/25/50 + 러너 트레일링, 단계마다 손절 올림) · 손절 매수가 −5%.' });
+BUILTIN.push({ id: 'tfamt-default', name: '거래대금 신기록', kind: 'intraday', builtin: true, preset: { ...TF_BASE, tfLists: 'amt', maTrend: true, tfUpOnly: true }, desc: '오늘의 종목 "52주 최고거래대금"(오늘 거래대금이 직전 1년 최고) · "20영업일 최고거래대금 돌파"(직전 20영업일 최고 초과) 표(각 거래대금 상위 15)에 든 종목 중 정배열(현재가 > 60일선 > 120일선)이고 당일 상승 중인 종목만 가상 매수 — 15:10 정규장 시장가, 19:40 표를 다시 보고 NXT 거래 종목만 최우선 매도호가 지정가(종목당 100만원 · 하루 최대 20종목 · 이미 보유한 종목은 겹쳐 사지 않음). 정배열·당일 상승 조건은 2026-12-23 추가. 매도는 기본 계획(+1R·중간·목표 25/25/50 + 러너 트레일링, 단계마다 손절 올림) · 손절 매수가 −5%.' });
 /* 당일 주도주(2026-12-22, wl.js) — 맨 뒤에 둬서 기존 전략 글자가 밀리지 않게 */
 const WL_PRESET = { selector: 'wl', capMinEok: 0, capMaxEok: 30000, amtMinEok: 50, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, altAutoBuy: false, kwOn: false,
   selectAt: '15:10', noticeAfter: 0, approveWindow: 5, roundMin: 0, poolTop: 5, notifyTop: 5, sectorMax: 5, maxBuys: 5, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
