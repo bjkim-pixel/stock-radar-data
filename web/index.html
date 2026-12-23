@@ -1952,9 +1952,9 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
   <div class="card" id="mkSum" style="margin-top:12px"><h3>오늘의 시장 요약 <span class="r" id="todayMktNote">불러오는 중…</span></h3>
     <div class="tiles">
       <div class="tile"><div class="lb">시장 레짐</div><div class="vl" id="tdRegime">–</div><div class="sub" id="tdRegimeSub"></div></div>
+      <div class="tile"><div class="lb">시장 거래대금</div><div class="vl" id="tdAmt">–</div><div class="sub" id="tdAmtSub"></div></div>
       <div class="tile"><div class="lb">KOSPI</div><div class="vl" id="tdKospi">–</div><div class="sub" id="tdKospiSub"></div></div>
       <div class="tile"><div class="lb">KOSDAQ</div><div class="vl" id="tdKosdaq">–</div><div class="sub" id="tdKosdaqSub"></div></div>
-      <div class="tile"><div class="lb">시장 거래대금</div><div class="vl" id="tdAmt">–</div><div class="sub" id="tdAmtSub"></div></div>
       <div class="tile"><div class="lb">KOSPI 10일 박스</div><div class="vl" id="tdBoxKospi">–</div><div class="boxbar" id="tdBoxKospiBar"></div><div class="sub" id="tdBoxKospiSub"></div></div>
       <div class="tile"><div class="lb">KOSDAQ 10일 박스</div><div class="vl" id="tdBoxKosdaq">–</div><div class="boxbar" id="tdBoxKosdaqBar"></div><div class="sub" id="tdBoxKosdaqSub"></div></div>
       <div class="tile"><div class="lb">KOSPI 상승·하락 종목</div><div class="vl" id="tdBrKospi">–</div><div class="sub" id="tdBrKospiSub"></div></div>
@@ -1980,7 +1980,7 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
   <div class="card"><h3>왜 이 업종·테마인가 <span class="r"><button class="chip" id="lbMore" type="button">모두 보기</button></span></h3><div class="faint lb-cap">고르는 기준은 20일 시장 대비 1~3위 하나이고, 나머지 칸은 참고 정보입니다. 수급은 억 원입니다</div><div class="tw" id="lbRank"></div><div id="lbSmall"></div></div>
   <div class="lb-two2"><div class="card"><h3>단체로 오르는 중</h3><div id="lbUp"></div></div><div class="card"><h3>단체로 내리는 중</h3><div id="lbDn"></div></div></div>
   <div class="card"><h3>눈에 띄지만 빠진 종목</h3><div class="tw" id="lbMiss"></div></div>
-  <div class="card"><h3>고르는 규칙과 과거 성적</h3><div id="lbNote"></div></div>
+  <div class="card"><details id="lbNoteBox"><summary style="cursor:pointer;list-style:none"><h3 style="margin:0">고르는 규칙과 과거 성적 <span class="r">눌러서 펼치기</span></h3></summary><div id="lbNote" style="margin-top:8px"></div></details></div>
 
   <!-- 시장 자세히 -->
   <div class="card" id="mrCard" style="margin-top:12px"><h3>시장 상태 점수 <span class="r faint" id="mrAsOf"></span></h3><div id="mrBody"><div class="load">불러오는 중…</div></div>
