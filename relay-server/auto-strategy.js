@@ -130,6 +130,7 @@ const SCHEMA = {
     F('tfEveOn', '오늘의 종목 추종', '저녁 추가 매수: NXT 마감 전 한 번 더 표를 다시 보고 NXT 거래 종목만 최우선 매도호가 지정가로(하루 최대 종목 수는 합산)', 'bool', true),
     F('tfEveAt', '오늘의 종목 추종', '저녁 추가 매수 시각', 'time', '19:40', { min: '15:40', max: '19:50' }),
     F('wlTopN', '당일 주도주', '매수: 무게/주식수 상위 몇 위까지(시총 상한·거래대금 하한은 위 대상 조건)', 'num', 10, { min: 3, max: 30, step: 1, unit: '위' }),
+    F('wlSecTop', '당일 주도주', '업종 조건: 20일 강한 업종 이 순위 안의 종목만(0 = 끔 · 오늘 포함, 종목 5개 이상 업종)', 'num', 5, { min: 0, max: 20, step: 1, unit: '위' }),
     F('wlChgMax', '당일 주도주', '제외: 오늘 등락률이 이 이상(상한가 근처는 못 삼)', 'num', 28, { min: 10, max: 30, step: 1, unit: '%' }),
     F('wlMktMa', '당일 주도주', '시장 조건: 전체 종목 평균 지수가 이 일수 이동평균선 위인 날만', 'num', 20, { min: 5, max: 40, step: 5, unit: '일' }),
     F('wlMaxHold', '당일 주도주', '(주도주 상황판도 함께 씀) 동시에 보유하는 최대 종목 수', 'num', 15, { min: 1, max: 40, step: 1, unit: '종목' }),
@@ -446,8 +447,8 @@ BUILTIN.push({ id: 'tfamt-default', name: '거래대금 신기록', kind: 'intra
 const WL_PRESET = { selector: 'wl', capMinEok: 0, capMaxEok: 0 /* 2026-12-23 bj: 시총 3조 상한 해제 */, amtMinEok: 50, maTrend: false, smx: 'off', flowForeign: 'ignore', flowInst: 'ignore', flowProgram: 'ignore', altFlowOn: false, altAutoBuy: false, kwOn: false,
   selectAt: '15:10', noticeAfter: 0, approveWindow: 5, roundMin: 0, poolTop: 5, notifyTop: 5, sectorMax: 5, maxBuys: 5, maxTries: 1, retryUnfilled: false, perStockKrw: 1000000, approval: 'auto',
   buyType: 'market', stopPct: 10, rr: 3, minRr: 0, tpStyle: 'fixed', tp1Pct: 30, tp2Pct: 50, tp1Share: 50, runnerPct: 0, ratchet: false, trail: 10, flatOn: false, execMode: 'paper',
-  wlTopN: 10, wlChgMax: 28, wlMktMa: 20, wlMaxHold: 15, wlExitMa: 10, wlStopPct: 10, wlHoldDays: 20 };
-BUILTIN.push({ id: 'wl-default', name: '당일 주도주', kind: 'intraday', builtin: true, preset: WL_PRESET, desc: '전체 종목 평균이 20일선 위인 날만, 15:10에 무게/주식수(등락률 × 거래량 ÷ 상장주식수) 상위 10종목 중 무게 큰 순으로 최대 5종목을 시장가로 가상 매수(종목당 100만원 · 동시 보유 최대 15종목). 시가총액 제한 없음 · 거래대금 50억 미만 · 오늘 +28% 이상은 제외하고, 다른 전략이 보유 중이거나 오늘의 종목 추종 전략이 살 종목은 건너뛰고 다음 순위를 삼. 매도는 15:15 현재가가 10일선 아래이거나 매수가 −10% 이하이거나 20거래일이 지나면 전량(매수 당일 제외), 익절 없음. 일봉 백테스트(시총 제한 없이, 비용 뺀 한 건 평균): 2025-12~2026-06 +4.5% · 2026-07~12 +1.8%, 승률 38%, 계좌 모의 최대 하락 −40%.' });
+  wlSecTop: 5, wlTopN: 10, wlChgMax: 28, wlMktMa: 20, wlMaxHold: 15, wlExitMa: 10, wlStopPct: 10, wlHoldDays: 20 };
+BUILTIN.push({ id: 'wl-default', name: '당일 주도주', kind: 'intraday', builtin: true, preset: WL_PRESET, desc: '전체 종목 평균이 20일선 위인 날만, 15:10에 무게/주식수(등락률 × 거래량 ÷ 상장주식수) 상위 10종목 중 20일 동안 가장 강한 업종 1~5위에 드는 종목만 무게 큰 순으로 최대 5종목을 시장가로 가상 매수(종목당 100만원 · 동시 보유 최대 15종목). 시가총액 제한 없음 · 거래대금 50억 미만 · 오늘 +28% 이상은 제외하고, 다른 전략이 보유 중이거나 오늘의 종목 추종 전략이 살 종목은 건너뛰고 다음 순위를 삼. 매도는 15:15 현재가가 10일선 아래이거나 매수가 −10% 이하이거나 20거래일이 지나면 전량(매수 당일 제외), 익절 없음. 일봉 백테스트(비용 뺀 한 건 평균): 2025-12~2026-06 +3.0% · 2026-07~12 +3.5%, 승률 39%, 계좌 모의 최대 하락 −30%.' });
 /* 주도주 상황판(2026-12-22, lead-board.js) — 맨 뒤에 둬서 기존 전략 글자가 밀리지 않게. 맨 뒤라 15:10 에 다른 전략들이 산 다음에 돌아 겹치는 종목이 걸러짐 */
 BUILTIN.push({ id: 'lb-default', name: '주도주 상황판', kind: 'intraday', builtin: true, preset: { ...WL_PRESET, selector: 'lb', capMaxEok: 0, amtMinEok: 0, perStockKrw: 1000000, sectorMax: 5, wlMaxHold: 5, wlStopPct: 8 }, desc: '주도주 상황판 페이지와 같은 규칙. 추적 종목 평균이 20일선 위인 날만, 20일 동안 시장보다 많이 오른 1~3위 묶음(내 테마 5종목 이상 우선, 나머지는 기존 업종)에서 20일 상승 1~3위이고 하루 평균 거래대금이 100억 이상인 종목을 15:10에 시장가로 가상 매수(종목당 100만원 · 묶음당 2종목 · 모두 5종목까지 보유). 다른 전략이 보유한 종목은 건너뛰고 다음 순위를 삼. 매도는 15:15 현재가가 10일선 아래이거나 매수가 −8% 이하이거나 20거래일이 지나면 전량(매수 당일 제외), 익절 없음. 일봉 모의 계산(담는 순서를 바꾼 150회의 중간값): 2025-12~2026-06 +99% · 2026-07~12 +25%, 최대 손실폭 −35%.' });
 /* 외국인 매집 바스켓(2026-12-23, fb.js) — 국면 전략 페이지 ④를 그대로 옮긴 것 */

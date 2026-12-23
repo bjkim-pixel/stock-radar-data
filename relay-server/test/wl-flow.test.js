@@ -27,8 +27,9 @@ test('순수 함수: 시장 조건 · 무게 순위 · 매도 판정', () => {
   assert.equal(WL.exitCheck({ closes: [100], price: 120, avg: 100, held: 1 }).sell, null);
 });
 
-async function rig({ mkt = 1, others = [] } = {}) {
+async function rig({ mkt = 1, others = [], secs = {}, secD = -1 } = {}) {
   const db = fakeDb(), codes = ['111111', '222222', '333333', '444444', '555555'];
+  const extra = ['가', '나', '다', '라', '마', 'IT'].flatMap((s, i) => Array.from({ length: 5 }, (_, k) => ({ code: `9${i}000${k}`, sector: s })));   // 업종 순위용(오늘 하락이라 매수 대상 아님)
   for (const c of codes) db.t.stocks.set(c, { code: c, nxt_ok: true, security_type: 'STOCK' });
   const c = await boot(db, {}), runs = {}, cfg = { main: { on: true, liveOn: true, perStockKrw: 1000000 } }, sent = [];
   const kst = () => { const d = new Date(c.st.clock + 9 * 3600e3); return { date: d.toISOString().slice(0, 10), min: d.getUTCHours() * 60 + d.getUTCMinutes() }; };
@@ -46,8 +47,9 @@ async function rig({ mkt = 1, others = [] } = {}) {
     sbGet: async p => {
       if (p.startsWith('auto_config')) { const k = (p.match(/key=eq\.(\w+)/) || [])[1]; return cfg[k] ? [{ key: k, value: JSON.parse(JSON.stringify(cfg[k])) }] : []; }
       if (p.startsWith('auto_runs')) return Object.values(runs).filter(r => !/strategy_id=eq/.test(p) || p.includes(r.strategy_id)).map(r => JSON.parse(JSON.stringify(r)));
-      if (p.startsWith('v_screener?select=code,name,sector,high_period')) return p.includes('offset=0') ? codes.map(code => ({ code, name: 'N' + code, sector: 'IT', high_period: 99999, ma60: 9000, ma120: 8000, close: 10000, market_cap: 1e12 })) : [];
-      if (p.startsWith('rpc/tf_hist')) return codes.map(code => ({ code, a250: 1e15, c250: 250, a20: code === '111111' ? 1e9 : 1e14, c20: 20 }));   // 111111 만 20일 최고 거래대금 돌파
+      if (p.startsWith('v_screener?select=code,name,sector,high_period')) return p.includes('offset=0') ? codes.map(code => ({ code, name: 'N' + code, sector: secs[code] || 'IT', high_period: 99999, ma60: 9000, ma120: 8000, close: 10000, market_cap: 1e12 })).concat(extra.map(e => ({ ...e, name: 'N' + e.code, high_period: 99999, close: 10000, market_cap: 1e12 }))) : [];
+      if (p.startsWith('rpc/wl_sec')) return ['IT', '가', '나', '다', '라', '마'].map((sector, i) => ({ sector, s: 0.5 - i * 0.1, days: 19, last_d: step(kst().date, secD) }));
+      if (p.startsWith('rpc/tf_hist')) return codes.concat(extra.map(e => e.code)).map(code => ({ code, a250: 1e15, c250: 250, a20: code === '111111' ? 1e9 : 1e14, c20: 20 }));   // 111111 만 20일 최고 거래대금 돌파
       if (p.startsWith('rpc/wl_mkt')) { let d = kst().date; const L = []; for (let i = 0; i < 30; i++) { d = step(d, -1); L.unshift({ trade_date: d, r: mkt }); } return L; }
       if (p.startsWith('stocks?select=code,nxt_ok')) return [...db.t.stocks.values()].map(s => ({ code: s.code, nxt_ok: s.nxt_ok }));
       if (p.startsWith('daily_price?select=trade_date')) return [{ trade_date: step(kst().date, -1) }];
@@ -57,7 +59,7 @@ async function rig({ mkt = 1, others = [] } = {}) {
     sbWrite: async (p, m, b) => { b.forEach(x => { if (p.startsWith('auto_runs')) runs[x.strategy_id] = JSON.parse(JSON.stringify(x)); else if (x && x.key) cfg[x.key] = JSON.parse(JSON.stringify(x.value)); }); },
     sendTelegram: async t => sent.push(t), kstNow: kst, isTradingDay: d => (d ? isWk(d) : true), now: () => c.st.clock, prevTradingDay: d => step(d, -1),
     paper: c.t.paper, getQuote: async code => ({ ...(await c.t.getQuote(code, true)), strength: 50 }), loadChart: async () => Array.from({ length: 30 }, (_, i) => ({ close: 9000 + i * 30, high: 9100 + i * 30, low: 8900 + i * 30, trade_amount: 5e10, individual_net: 0 })),
-    pbQuotes: async L => L.map(code => ({ code, name: 'N' + code, price: px.v, open: 9900, high: 10100, low: 9800, changePct: Q[code][0], vol: Q[code][1], amt: code === '444444' ? 1e9 : 2e10 })),
+    pbQuotes: async L => L.map(code => Q[code] ? ({ code, name: 'N' + code, price: px.v, open: 9900, high: 10100, low: 9800, changePct: Q[code][0], vol: Q[code][1], amt: code === '444444' ? 1e9 : 2e10 }) : { code, name: 'N' + code, price: 9900, open: 9900, high: 10000, low: 9800, changePct: -0.1, vol: 1e5, amt: 1e9 }),
     livePool: async () => [], fetchFlow: async () => ({ fq: -100, oq: -100 }), fetchPower: async () => ({ pgQty: -1 }), fetchCttr: async () => ({ cttr: 50 }), marketState: async () => null, marketIdx: async () => ({ 코스피: 0.2, 코스닥: 0.1 }),
   });
   const at = (hh, mm, d = date0) => { c.st.clock = Date.parse(`${d}T00:00:00+09:00`) + (hh * 60 + mm) * MIN; };
@@ -119,4 +121,18 @@ test('전략을 꺼도 들고 있는 종목은 10일선 이탈 때 판다 · 새
     g.at(15, 20, d2); await g.A.tick();
     const E = g.cfg.excursion, all = E.done.concat(Object.values(E.pos)); assert.equal(all.length, 3, JSON.stringify(E)); assert.ok(all.every(x => x.since === g.date0), JSON.stringify(all));
   } finally { await g.c.close(); }
+});
+
+test('업종 조건(2026-12-23): 20일 업종 1~5위 종목만 사고, 순위 자료가 오래되면 사지 않음', async () => {
+  const mk = (sector, k, c) => Array.from({ length: k }, (_, i) => ({ code: sector + i, name: 'n', sector, c }));
+  const rows = [...mk('A', 5, 0), ...mk('B', 5, 10), ...mk('C', 4, 20)], qm = new Map(rows.map(r => [r.code, { price: 100, changePct: r.c }]));
+  const R = WL.sectorRank(rows, qm, [{ sector: 'A', s: 0.05, days: 19 }, { sector: 'B', s: 0, days: 19 }, { sector: 'C', s: 1, days: 19 }]);
+  assert.deepEqual([...R], [['B', 1], ['A', 2]], '오늘 등락을 더해 순위 · 5종목 미만 업종 제외');
+  const g = await rig({ secs: { '222222': '마' } });
+  try {
+    g.at(15, 10); g.quote(10000); await g.A.tick(); const P = g.runs['wl-default'].payload;
+    assert.equal(P.stat.secs.length, 5, JSON.stringify(P.stat)); assert.ok(!P.picks.some(p => p.code === '222222')); assert.match(JSON.stringify(P), /업종 마 6위/);
+  } finally { await g.c.close(); }
+  const h = await rig({ secD: -2 });
+  try { h.at(15, 10); h.quote(10000); await h.A.tick(); assert.equal((await h.pos()).length, 0); assert.match(JSON.stringify(h.runs['wl-default'].payload), /업종 순위 자료/); } finally { await h.c.close(); }
 });

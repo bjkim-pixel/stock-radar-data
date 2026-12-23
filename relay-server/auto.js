@@ -992,7 +992,7 @@ function createAuto(deps) {
   }
   /* ── 당일 주도주(2026-12-22 · wl.js) ── 대상·시세는 오늘의 종목 추종과 같은 것을 함께 씀 */
   const wlOpts = P => { const o = { capMaxEok: +P.capMaxEok || 0 }; for (const k of Object.keys(WL.DEF)) o[k] = P[k] == null ? WL.DEF[k] : +P[k]; return o; };
-  const wlC = { key: '', p: null };
+  const wlC = { key: '', p: null }, wlS = { key: '', p: null };
   async function selectWl(P, sid) {
     const { date, min } = kstParts(), o = wlOpts(P);
     const stat = { pool: 0, base: 0, flowPass: 0, errs: 0, wl: true, scanAt: null, scanErr: null };
@@ -1014,6 +1014,14 @@ function createAuto(deps) {
     stat.base = top.length; stat.hist = top.length;
     if (mk.on == null) return none('시장 조건을 계산할 자료가 부족해 오늘 선정은 건너뜁니다');
     if (!mk.on) return none(`전체 종목 평균이 ${o.wlMktMa}일선보다 ${Math.abs(mk.gap).toFixed(1)}% 낮아 오늘은 쉽니다(오늘 평균 ${av.avg >= 0 ? '+' : ''}${av.avg.toFixed(1)}%)`, top.map(x => ({ code: x.code, name: x.name, stage: 'eval', fails: [`시장 조건: 전체 평균이 ${o.wlMktMa}일선 아래`], v: v(x) })));
+    let sr = null;   // 업종 조건(2026-12-23): 자료가 없으면 사지 않음
+    if (o.wlSecTop > 0) {
+      if (wlS.key !== date || !wlS.p) { wlS.key = date; wlS.p = D.sbGet(`rpc/wl_sec?d=${date}`); }
+      const sh = await wlS.p.catch(() => null), sd = (sh || []).reduce((m, x) => { const d = String(x.last_d || '').slice(0, 10); return d > m ? d : m; }, '');
+      sr = sd === U.screenDay ? WL.sectorRank(U.rows, qm, sh) : new Map();
+      if (sr.size < o.wlSecTop) { wlS.p = null; return none(`업종 순위 자료가 ${sd || '없음'}까지라(필요 ${U.screenDay}) 오늘 선정은 건너뜁니다`); }
+      stat.secs = [...sr].slice(0, o.wlSecTop).map(x => x[0]);
+    }
     // 다른 전략 보유 · 오늘 추종 전략이 살 종목 · 내 보유 수
     let pos;
     try { const S = await BR.of(sid).state(); if (!S || S.ok === false) throw new Error('상태 없음'); pos = (S.positions || []).filter(x => x.qty > 0); } catch (e) { return none('보유 종목을 확인하지 못해 오늘 선정은 건너뜁니다'); }
@@ -1022,11 +1030,11 @@ function createAuto(deps) {
     const T = modes.size ? TF.tables(U.rows, qm, U.hist) : null, taken = new Set(); for (const p of modes) TF.picksOf(T, p.tfLists === 'amt' ? 'amt' : 'nh').forEach(x => { if (!TF.gate(x, p)) taken.add(x.code); });
     const rejected = [], passed = [];
     for (const x of top) {
-      const why = !(x.amt >= (+P.amtMinEok || 0) * 1e8) ? `거래대금 ${Math.round(x.amt / 1e8)}억 (하한 ${P.amtMinEok}억)` : heldBy.has(x.code) ? heldBy.get(x.code) : taken.has(x.code) ? '오늘의 종목 추종 전략이 사는 종목(겹치면 매도 규칙이 바뀜)' : null;
+      const why = !(x.amt >= (+P.amtMinEok || 0) * 1e8) ? `거래대금 ${Math.round(x.amt / 1e8)}억 (하한 ${P.amtMinEok}억)` : sr && !(sr.get(x.sector) <= o.wlSecTop) ? `업종 ${x.sector || '미분류'} ${sr.has(x.sector) ? sr.get(x.sector) + '위' : '순위 없음'}(1~${o.wlSecTop}위만)` : heldBy.has(x.code) ? heldBy.get(x.code) : taken.has(x.code) ? '오늘의 종목 추종 전략이 사는 종목(겹치면 매도 규칙이 바뀜)' : null;
       if (why) { rejected.push({ code: x.code, name: x.name, changePct: x.chg, fails: [why], x }); continue; }
       const q = qm.get(x.code), c = { code: x.code, name: x.name, price: q.price, open: q.open, high: q.high, low: q.low, changePct: q.changePct, vol: q.vol, amt: q.amt, sector: x.sector || `미분류-${x.code}`, rs20: null, smx: null, m: { cttr: null },
         wl: { rank: x.rank, w: Math.round(x.w * 1000) / 1000, stopPx: q.price * (1 - WL.DEF.wlSafetyPct / 100), mktGap: stat.mkt.gap, screenDay: U.screenDay } };
-      c.score = WL.score(x); c.reasons = WL.reasons(x, mk); passed.push(c);
+      c.score = WL.score(x); c.reasons = WL.reasons(x, mk); if (sr) c.reasons.push(`업종: ${x.sector} 20일 ${sr.get(x.sector)}위`); passed.push(c);
     }
     stat.flowPass = passed.length;
     const k = Math.min(P.poolTop, room), pick = passed.slice(0, k);
