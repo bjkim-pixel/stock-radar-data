@@ -1,0 +1,38 @@
+name: "[자동] 증권사 접속 실패 재시도 | 실패 10분 뒤 | 실패한 작업만, 최대 2번"
+# 2026-12-23 bj 승인: 깃허브 러너에서 KIS 에 접속이 안 되면(kis_http.ask_retry) 이 워크플로를 부름.
+# 끝난 실행만 다시 돌릴 수 있어서, 그 실행이 끝나고 실패한 지 10분이 지난 뒤 '실패한 작업만' 새 러너에서 다시 돌림.
+# 두 번째도 실패하면 그 실행이 다시 부름(총 2번까지). 그 뒤는 저녁 안전망(kis_safety_net.yml) 몫.
+run-name: "접속 실패 재시도 ${{ inputs.run_id }}"
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: {description: "다시 돌릴 실행 번호", required: true}
+      wait: {description: "기다릴 시간(분)", default: "10"}
+concurrency:
+  group: kis-retry-${{ inputs.run_id }}
+  cancel-in-progress: false
+permissions:
+  actions: write
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run_id }}
+          WAIT: ${{ inputs.wait }}
+          API: repos/${{ github.repository }}/actions/runs
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ && "$WAIT" =~ ^[0-9]{1,2}$ ]] || { echo "::error::입력값이 숫자가 아님"; exit 1; }
+          sleep $((WAIT * 60))
+          for i in $(seq 1 170); do
+            read -r ST CON ATT NAME < <(gh api "$API/$RUN" --jq '"\(.status) \(.conclusion) \(.run_attempt) \(.name)"' || echo "error - 0 -")
+            [ "$ST" = "completed" ] && break
+            sleep 60
+          done
+          echo "$NAME — 상태 $ST, 결과 $CON, ${ATT}번째 실행"
+          if [ "$ST" != "completed" ]; then echo "::warning::아직 안 끝남 — 저녁 안전망에 맡김"; exit 0; fi
+          if [ "$CON" != "failure" ]; then echo "실패가 아니라 다시 돌리지 않음"; exit 0; fi
+          if [ "$ATT" -ge 3 ]; then echo "이미 두 번 다시 돌림 — 저녁 안전망에 맡김"; exit 0; fi
+          gh api -X POST "$API/$RUN/rerun-failed-jobs" && echo "::notice::$NAME — 실패한 작업만 다시 실행 요청함" | tee -a "$GITHUB_STEP_SUMMARY"

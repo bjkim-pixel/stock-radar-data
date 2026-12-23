@@ -86,12 +86,25 @@ def get(url, params=None, **kw):
         if a < 3 and (b"EGW00201" in r.content[:400] or r.status_code == 429): time.sleep(1.0); continue
         return r
 
+def ask_retry():
+    """접속이 안 된 건 이 러너(인터넷 주소) 탓인 경우가 많음 → 10분 뒤 새 러너에서 실패한 작업만 다시 돌리도록 kis_retry.yml 을 부름(최대 2번).
+    깃허브 토큰이 없는 단계에서도 되도록 DB의 gh_dispatch(432_gh_dispatch.sql)로 부름. 실패해도 저녁 안전망이 있음."""
+    run, att, db = os.environ.get("GITHUB_RUN_ID"), int(os.environ.get("GITHUB_RUN_ATTEMPT") or 1), os.environ.get("SUPABASE_DB_URL")
+    if not run or not db or att > 2: return False
+    try:
+        import json, psycopg2
+        con = psycopg2.connect(db, connect_timeout=15); con.autocommit = True
+        con.cursor().execute("select public.gh_dispatch('kis_retry.yml', %s::jsonb)", (json.dumps({"run_id": run}),)); con.close()
+        print("::notice::약 10분 뒤 실패한 작업만 자동으로 다시 돌립니다(kis_retry)", flush=True); return True
+    except Exception as e:
+        print(f"::warning::자동 재시도 요청 실패 — 저녁 안전망에 맡김({str(e)[:100]})", flush=True); return False
+
 def require():
     """KIS 가 없으면 할 일이 없는 스크립트의 첫머리에서 부름 — 접속 안 되는 러너면 1분 안에 끝냄"""
     for i in range(3):
         try: _ses.get(f"https://{KIS}:9443/", timeout=(8, 10)); return
         except requests.exceptions.RequestException as e: err = e; time.sleep(5)
-    print(f"::error::이 러너에서 KIS 에 접속할 수 없음 — 중단({str(err)[:120]})", flush=True); sys.exit(3)
+    print(f"::error::이 러너에서 KIS 에 접속할 수 없음 — 중단({str(err)[:120]})", flush=True); ask_retry(); sys.exit(3)
 
 # ── 미리 받기 ─────────────────────────────────────────
 _tl = threading.local()
@@ -131,6 +144,6 @@ def ahead(items, pre, workers=6, depth=None):
 
 def _bye():
     if kis_down():
-        print("::error::KIS 접속이 끊긴 채로 끝남 — 실패로 표시(안전망이 다시 돌림)", flush=True); sys.stdout.flush(); sys.stderr.flush(); os._exit(3)
+        print("::error::KIS 접속이 끊긴 채로 끝남 — 실패로 표시(10분 뒤 자동 재시도, 그래도 안 되면 저녁 안전망)", flush=True); ask_retry(); sys.stdout.flush(); sys.stderr.flush(); os._exit(3)
 atexit.register(_bye)
 requests.get = get

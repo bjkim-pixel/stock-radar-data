@@ -7,13 +7,13 @@ import os, time, psycopg2
 
 con = psycopg2.connect(os.environ["SUPABASE_DB_URL"]); cur = con.cursor()
 cur.execute("set statement_timeout='120s'")
-cur.execute("select to_regprocedure('public.refresh_flow_rank_daily()') is not null")
+cur.execute("select to_regprocedure('public.refresh_flow_rank_day(date)') is not null")
 if not cur.fetchone()[0]:
     cur.execute(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "366_flow_rank_cache.sql"), encoding="utf-8").read())
 t0 = time.time()
 cur.execute("select public.refresh_flow_rank_daily()")
 n = cur.fetchone()[0]
 con.commit()
-cur.execute("select max(trade_date), count(*) from flow_rank_daily")
-d, cnt = cur.fetchone()
-print(f"flow_rank_daily: {d} {cnt}행 (이번 갱신 {n}행, {time.time() - t0:.1f}초)", flush=True)
+cur.execute("select trade_date, count(*), (select count(distinct trade_date) from flow_rank_daily) from flow_rank_daily group by 1 order by 1 desc limit 1")
+d, cnt, days = cur.fetchone()
+print(f"flow_rank_daily: {d} {cnt}행 · {days}거래일치 (이번 갱신 {n}행, {time.time() - t0:.1f}초)", flush=True)
