@@ -1124,6 +1124,19 @@ function createAuto(deps) {
     const dg = C.out.map(z => ({ code: z.x.c, name: z.x.n, stage: 'eval', fails: [z.why], v: v(z.x.c) })).concat(C.buy.map(x => ({ code: x.c, name: x.n, stage: 'pass', fails: [], v: v(x.c) })));
     return { picks, dropped: [], stat, scrDate: B ? date : null, passedAll: picks, rejected: C.out.map(z => ({ code: z.x.c, name: z.x.n, changePct: (qm.get(z.x.c) || {}).changePct ?? null, fails: [z.why] })), alt: [], diag: dg };
   }
+  /* 한 번만(2026-12-23 bj 요청 "인버스 팔아"): 꺼진 인버스 A 전략이 12/24 전에 산 KODEX 인버스(가상)를 12/24 09:05 이후 전량 시장가 매도. 다른 전략·새로 산 물량은 건드리지 않음. 없으면 끝 */
+  async function sellInvLeft(date) {
+    if (state.invLeftAt && Date.now() - state.invLeftAt < 55000) return { ok: true, skipped: true };
+    state.invLeftAt = Date.now();
+    const sid = 'inverse-regime', b = BR.of(sid), S = await b.state();
+    if (b.mode !== 'paper' || !S || !S.ok) return { ok: false, err: '매매 상태를 읽지 못했어요' };
+    const p = (S.positions || []).find(x => x.code === '114800' && x.qty > 0 && x.plan && x.plan.sid === sid && x.openedAt && x.openedAt < Date.parse('2026-12-24T00:00:00+09:00'));
+    if (!p) { state.invLeftDone = true; return { ok: true, none: true }; }
+    const r = await b.place({ code: p.code, name: p.name, side: 'sell', type: 'market', qty: p.avail > 0 ? p.avail : p.qty, cid: `invleft_${date.replace(/-/g, '')}_${Math.floor(Date.now() / 60000)}` }).catch(e => ({ ok: false, error: e.message }));
+    const n = r && r.ok ? (r.fills || []).reduce((t, x) => t + x.qty, 0) : 0;
+    if (n > 0) await tgFor(sid)(`🧹 [인버스 A] 요청하신 대로 ${p.name || 'KODEX 인버스'} ${n.toLocaleString('ko-KR')}주를 시장가로 팔았어요. P 전략은 오늘 15:10에 자기 몫을 새로 삽니다.`).catch(() => {});
+    return { ok: !!(r && r.ok), qty: n, err: r && !r.ok ? r.error : null };
+  }
   /* 바스켓 매도: 15:15~15:20. 교체일이면 순위에서 빠진 종목, 코스피200이 60일선 위로 오면 인버스. 꺼진 전략은 다음 교체일이 됐을 때 전부 정리 */
   async function fbExitFor(I, date) {
     state.fbexit = state.fbexit || {};
@@ -2161,6 +2174,7 @@ function createAuto(deps) {
       if (!(await onFor(sideOfSid(I.id)))) continue;
       (out.flat = out.flat || {})[I.id] = await flattenFor(I, date).catch(err);
     }
+    if (hasPaper && min >= 9 * 60 + 5 && min < 15 * 60 + 5 && date >= '2026-12-24' && !state.invLeftDone) out.invLeft = await sellInvLeft(date).catch(err);
     const exitIs = min >= 15 * 60 + 5 && min < 15 * 60 + 20 ? A.Is.concat(await offHolders(A).catch(e => { state.lastErr = '꺼진 전략의 보유 종목을 읽지 못함: ' + e.message; return []; })) : A.Is;   // 꺼진 전략도 들고 있는 종목은 원래 규칙대로 정리(새로 사지는 않음)
     for (const I of exitIs) {   // 눌림목: 매수 후 pbHoldDays 거래일째 15:05 이후 시간 청산 — 선정 창 밖에서도 돈다
       if (!((I.params.selector === 'pullback' && +I.params.pbHoldDays > 0) || (I.params.selector === 'overhead' && +I.params.ohHoldDays > 0) || (isCH(I.params.selector) && +(I.params.chHoldDays == null ? CH.DEF.chHoldDays : I.params.chHoldDays) > 0)) || min < 15 * 60 + 5 || min >= 15 * 60 + 20) continue;   // pbHoldDays 0 = 시간 청산 없음

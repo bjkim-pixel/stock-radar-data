@@ -91,3 +91,14 @@ test('교체일 · 고르기 계산', () => {
   assert.deepEqual(FB.choose({ list: [{ c: 'a' }, { c: 'b' }], mine: new Set(), other: new Set(), chg: () => 1, price: c => (c === 'a' ? 5e5 : 1e4), perStock: 3e5, n: 1 }).buy.map(x => x.c), ['b']);
   assert.deepEqual([r.keep, r.buy.map(x => x.c), r.out.length], [['c'], ['d'], 2]);
 });
+test('꺼진 인버스 A 가 남긴 KODEX 인버스는 09:05 에 한 번 전량 매도 · 새로 산 물량은 그대로', async () => {
+  const g = await rig();
+  try {
+    const buy = async sid => g.c.t.paper.place({ code: '114800', name: 'KODEX 인버스', side: 'buy', type: 'market', qty: 100, plan: { stopPct: 7, stop: 7000, tag: 'A', steps: [], sid }, origin: `auto:${sid}`, cid: `test_buy_${Math.random().toString(36).slice(2, 10)}` });
+    g.at(10, 0, '2026-12-23'); g.quote(10000); const r = await buy('inverse-regime'); assert.ok(r.ok, JSON.stringify(r));
+    assert.equal((await g.pos()).length, 1);
+    g.at(9, 4, '2026-12-24'); g.quote(10000); await g.A.tick(); assert.equal((await g.pos()).length, 1, '09:05 전');
+    g.at(9, 5, '2026-12-24'); const o = await g.A.tick(); assert.equal((await g.pos()).length, 0, JSON.stringify(o)); assert.ok(g.sent.some(t => /인버스 A/.test(t)));
+    g.at(9, 30, '2026-12-28'); g.quote(10000); await buy('inverse-regime'); await g.A.tick(); g.at(9, 40, '2026-12-28'); await g.A.tick(); assert.equal((await g.pos()).length, 1, '새로 산 물량은 그대로');
+  } finally { await g.c.close(); }
+});
