@@ -2683,7 +2683,7 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
     <div class="qf seg" id="muSort" style="margin-bottom:6px"><span class="faint" style="font-size:11px;align-self:center;margin-right:4px;min-width:44px">정렬</span><button class="fchip" data-v="rs20" aria-pressed="true">RS20</button><button class="fchip" data-v="rs5" aria-pressed="false">RS5</button><button class="fchip" data-v="near" aria-pressed="false">20일선 가까운 순</button><button class="fchip" data-v="chg" aria-pressed="false">등락률</button><button class="fchip" data-v="cap" aria-pressed="false">시총</button><button class="fchip" data-v="amt" aria-pressed="false">거래대금</button></div>
     <div class="muv">
     <div class="qf seg" id="muView" style="margin-bottom:6px"><span class="faint" style="font-size:11px;align-self:center;margin-right:4px;min-width:44px">보기</span><button class="fchip" data-v="table" aria-pressed="true">표</button><button class="fchip" data-v="card" aria-pressed="false">차트 카드</button></div>
-    <div class="qf seg" id="muWin" style="margin-bottom:6px"><span class="faint" style="font-size:11px;align-self:center;margin-right:4px;min-width:44px">차트 기간</span><button class="fchip" data-v="63" aria-pressed="false">3개월</button><button class="fchip" data-v="126" aria-pressed="true">6개월</button><button class="fchip" data-v="252" aria-pressed="false">1년</button></div>
+    <div class="qf seg" id="muWin" style="margin-bottom:6px"><span class="faint" style="font-size:11px;align-self:center;margin-right:4px;min-width:44px">차트 기간</span><button class="fchip" data-v="63" aria-pressed="false">3개월</button><button class="fchip" data-v="126" aria-pressed="true">6개월</button><button class="fchip" data-v="252" aria-pressed="false">1년</button><button class="fchip" data-v="1260" aria-pressed="false" title="월봉 5년(2022-01~) · 이평선은 5·10·20개월선, 자료가 쌓인 달부터 표시 · 월봉 있는 일반 종목만(ETF 등은 차트 없음)">5년</button></div>
     </div>
     <div class="note" style="margin-bottom:8px">종목상세의 이평선 조건과 같은 기준입니다. <b>이격</b> = 종가가 그 이동평균선보다 몇 % 위(+)·아래(−)인지. 표에서 <b>행을 누르면</b> 이동평균선(5·20·60·120일)이 그려진 캔들 차트가 펼쳐지고, <b>차트 카드</b>에서는 같은 순서로 차트가 이어집니다. 종목명을 누르면 종목상세로 이동합니다.</div>
     <div class="ldw"><button type="button" class="btn" id="muGo">불러오기</button></div>
@@ -4897,10 +4897,37 @@ function muRender(){
   if(T.open)muDraw($("#muChart"),T.open,true);
 }
 /* 캔들 + 5·20·60·120일선. 이평선은 받은 일봉 종가로 계산(기간 앞쪽도 끊기지 않게 120일 더 받음) */
+/* 2026-12-23 bj: 차트 기간 5년 = 월봉(stock_monthly, 2022-01~, 국내 보통주만) 캔들 + 5·10·20개월선(자료가 쌓인 달부터). 카드가 화면에 들어올 때 그 종목 월봉 60줄(약 5KB)만 받음. 월봉 없는 ETF·우선주 등은 차트 없이 안내만 */
+const MU_LNM=[[5,"--ink-2"],[10,"--mac2"],[20,"--mac1"]];
+async function muDrawMon(host,code,title){
+  const M=S.muMon=S.muMon||{};
+  if(M[code]===undefined)M[code]=(await q("stock_monthly",`select=ym,open,high,low,close&code=eq.${code}&order=ym.desc&limit=60`)).filter(r=>+r.close>0).reverse();
+  if(!host.isConnected)return true;
+  const mm=M[code].map(m=>({...m}));if(!mm.length)return false;
+  /* 월봉 수집(평일 20:40) 전에도 이번 달 캔들이 오늘 가격과 맞게: 일봉을 이미 받아 뒀으면 그걸로, 아니면 목록의 오늘 종가로 마지막 달을 고침 */
+  {const lastYm=mm.at(-1).ym.slice(0,7),dr=((S.muPx||{})[code]||[]).filter(r=>r.trade_date.slice(0,7)>=lastYm),byM={};
+   dr.forEach(r=>(byM[r.trade_date.slice(0,7)]=byM[r.trade_date.slice(0,7)]||[]).push(r));
+   Object.keys(byM).sort().forEach(k=>{const a=byM[k],hi=Math.max(...a.map(r=>+r.high||+r.close)),lo=Math.min(...a.map(r=>+r.low||+r.close)),cl=+a.at(-1).close,ex=mm.find(m=>m.ym.slice(0,7)===k);
+     if(ex){ex.high=Math.max(+ex.high,hi);ex.low=Math.min(+ex.low,lo);ex.close=cl;}else mm.push({ym:k+"-01",open:+a[0].open||+a[0].close,high:hi,low:lo,close:cl});});
+   const rr=(S.mu.raw||[]).find(r=>r.code===code),cur=rr&&+rr.close,lm=mm.at(-1);
+   if(!dr.length&&cur>0&&S.date&&lm.ym.slice(0,7)===S.date.slice(0,7)){lm.close=cur;lm.high=Math.max(+lm.high,cur);lm.low=Math.min(+lm.low,cur);}}
+  const ma=maSeries(mm),L=mm.length-1,lb=mm.map(m=>m.ym.slice(2,7).replace("-","/")+"/01");
+  const up=i=>{const v=[+mm[i].close,ma[5][i],ma[10][i],ma[20][i]];return v.every(x=>x!=null)&&v.every((x,k)=>!k||v[k-1]>x);};
+  let k=0;while(L-k>=0&&up(L-k))k++;
+  const W=title?trW():Math.max(260,Math.round(host.clientWidth||320)),H=Math.round(Math.min(360,W*(title?0.5:0.62)));
+  const nm=((S.mu.raw||[]).find(r=>r.code===code)||{}).name||code,f=mm[0].ym.slice(0,7),t=mm.at(-1).ym.slice(0,7);
+  const tk=[];lb.forEach((l,i)=>{if(i===0||l.slice(3,5)==="01")tk.push(i);});
+  host.innerHTML=`${title?`<div style="font-size:12px;font-weight:650;margin-bottom:4px">${escH(nm)} · 월봉 · 이동평균선 <span class="faint" style="font-weight:400">${f}~${t}</span></div>`:""}
+    <div class="legend" style="margin:2px 0 3px"><span><i style="background:linear-gradient(90deg,var(--up) 50%,var(--down) 50%)"></i>월봉</span>${MU_LNM.map(([n,c])=>`<span><i style="background:var(${c})"></i>${n}개월선</span>`).join("")}<span class="faint">${mm.length<60?`${f}부터 ${mm.length}개월(상장 뒤 자료만)`:`${f}~${t} 60개월`}${k?` · 월 정배열 ${k}개월째`:""}</span></div><div class="muin"></div>`;
+  lineChart(host.querySelector(".muin"),[{n:"종가",v:mm.map(m=>+m.close),c:"--ink",hide:true},...MU_LNM.map(([n,c])=>({n:n+"개월선",v:ma[n],c}))],lb,
+    {h:H,w:W,pr:W<420?52:62,pl:W<420?44:52,labelEnds:false,marks:true,tickIdx:tk,tickFmt:l=>"20"+l.slice(0,2)+"년",tickGap:W<420?34:30,candles:{o:mm.map(m=>+m.open||+m.close),h:mm.map(m=>+m.high),l:mm.map(m=>+m.low),c:mm.map(m=>+m.close)},fy:v=>N(v,0),fm:v=>N(v)+"원",ft:v=>N(v)+"원"});
+  return true;
+}
 async function muDraw(host,code,title){
   if(!host)return;
   try{
     const etf=!!(S.etfMap&&S.etfMap[code]),C=S.muPx=S.muPx||{};
+    if(S.mu.win>=1000){if(etf||!(await muDrawMon(host,code,title)))host.innerHTML='<div class="load">5년 월봉 자료 없음 (일반 종목만 표시)</div>';return;}   /* bj: 5년은 월봉 있는 일반 종목만, ETF 등은 차트 없음 */
     if(!C[code])C[code]=(await q(etf?"etf_daily":"daily_price",`select=trade_date,open,high,low,close&code=eq.${code}&order=trade_date.desc&limit=380`)).filter(r=>+r.close>0).reverse();
     if(!host.isConnected)return;
     const all=C[code];if(!all.length){host.innerHTML='<div class="load">차트 자료 없음</div>';return;}
@@ -5867,10 +5894,10 @@ function lineChart(host,series,labels,opt={}){
     const t=el("text",{x:P.l-7,y:y+3.5,"text-anchor":"end","font-size":10,fill:css("--ink-3")});
     t.textContent=opt.fy?opt.fy(v):N(v,0);svg.appendChild(t);});
   {let lastX=-1e9;
-  (opt.monthTicks?monthTicks(labels):[0,Math.floor(labels.length/2),labels.length-1]).forEach(i=>{
+  (opt.tickIdx||(opt.monthTicks?monthTicks(labels):[0,Math.floor(labels.length/2),labels.length-1])).forEach(i=>{
     if(opt.tickGap&&(X(i)-lastX<opt.tickGap||(i!==0&&i!==labels.length-1&&X(labels.length-1)-X(i)<opt.tickGap*0.7)))return;lastX=X(i);
     const t=el("text",{x:X(i),y:H-6,"text-anchor":i===0?"start":i===labels.length-1?"end":"middle",
-      "font-size":8.5,fill:css("--ink-3")});t.textContent=monthLabel(labels[i]);svg.appendChild(t);});}
+      "font-size":8.5,fill:css("--ink-3")});t.textContent=opt.tickFmt?opt.tickFmt(labels[i]):monthLabel(labels[i]);svg.appendChild(t);});}
   if(opt.opBars&&opt.opBars.length)opgDraw(svg,opt.opBars,P,W,H,X,Y(Math.max(...all)));   /* 분기 영업이익 막대(분기 말일) — 선 뒤에 깔림 */
   /* opt.shadeFrom = 인덱스: 그 이후 구간을 옅게 칠함(예: 고점 이후) */
   /* 2026-12-16 opt.band={from,to,c,t}: 두 날짜 사이 구간 띠(예: 매집 구간) · opt.vlines=[{i,c,t}]: 세로 점선(예: 외+기 고점) */
