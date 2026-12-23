@@ -1348,15 +1348,20 @@ async function handleTelegramCommand(chatId, text) {
 }
 
 let tgUpdateOffset = 0;
+/* 2026-12-23 Render 대역폭 절약: 4초마다 묻던 방식(timeout=0, 하루 약 2만 번) → 롱폴링(timeout=50).
+   텔레그램이 새 메시지가 올 때까지 최대 50초 기다렸다가 답하므로, 명령 반응은 같거나 더 빠르고 요청 수는 약 95% 줄어든다.
+   요청이 겹치면 텔레그램이 409 를 주므로 setInterval 대신 한 번 끝나면 다음을 거는 루프로 돈다. */
+const TG_LONG_POLL_SEC = 50;
 async function pollTelegramCommands() {
-  if (!TELEGRAM_BOT_TOKEN) return;
+  if (!TELEGRAM_BOT_TOKEN) return 60000;
   /* 검토 #8: 배포 겹침 중 다른 인스턴스가 주문 권한을 확실히 쥐고 있으면 이 인스턴스는 텔레그램을 읽지 않음(명령은 권한 쥔 쪽만 처리).
      권한 상태를 모를 때(잠금 오류 등)는 계속 읽는다 — /정지 같은 명령이 묻히지 않게 */
-  try { const a = orderLock.status(); if (!a.held && a.holder && a.holder !== a.me && !a.lastErr) return; } catch (_) {}
+  try { const a = orderLock.status(); if (!a.held && a.holder && a.holder !== a.me && !a.lastErr) return 4000; } catch (_) {}
   try {
-    const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getUpdates?offset=${tgUpdateOffset}&timeout=0`);
+    const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getUpdates?offset=${tgUpdateOffset}&timeout=${TG_LONG_POLL_SEC}`,
+      { signal: AbortSignal.timeout((TG_LONG_POLL_SEC + 15) * 1000) });
     const json = await res.json();
-    if (!json.ok) return;
+    if (!json.ok) return res.status === 409 ? 5000 : 10000;   // 409: 배포 겹침 등으로 다른 쪽이 읽는 중 → 잠시 뒤 다시
     for (const upd of json.result) {
       tgUpdateOffset = upd.update_id + 1;
       const msg = upd.message;
@@ -1366,11 +1371,15 @@ async function pollTelegramCommands() {
       }
       handleTelegramCommand(msg.chat.id, msg.text.trim());
     }
+    return 0;
   } catch (err) {
     console.error('[telegram] getUpdates 에러:', err.message);
+    return 5000;
   }
 }
-setInterval(pollTelegramCommands, 4000);
+(function tgLoop() {
+  pollTelegramCommands().then(d => d, () => 5000).then(d => { const t = setTimeout(tgLoop, Math.max(200, d || 0)); if (t.unref) t.unref(); });
+})();
 
 // ----------------------------------------------------------------------------
 // 6) "오늘의 종목" 요약 — 매일 장마감 후 텔레그램으로 발송
