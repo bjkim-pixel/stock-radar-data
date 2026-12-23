@@ -62,6 +62,7 @@ try:  # 전략 검증실(448_lab.py): 원본과 개선판, 주문 없는 기록
     if r:
         fx = lambda z: f"{z['n']}건 평균 {f(z['avg'])}(시장 대비 {f(z['ex'], suf='%p')})" if z.get("n") else f"끝난 거래 없음(보유 {z.get('hold', 0)})"
         msg += "\n\n🔬 전략 검증실 · 원본과 개선판(주문 없음)\n" + "\n".join(f"• {p['name']}: 원본 {fx(p['a']['live'])} / 개선판 {fx(p['b']['live'])} → {p['vtext']}" for p in r[0]["pairs"])
+        if (dt.date.today() - dt.date.fromisoformat(r[0]["d"])).days > 3: msg += f"\n⚠️ 검증실 계산이 {r[0]['d']} 이후 멈춰 있습니다"
         ok = [p["name"] for p in r[0]["pairs"] if p["verdict"] == "ok"]
         if ok: msg += f"\n✅ 교체 기준 충족: {', '.join(ok)} — 승인하시면 가상매매에 반영합니다"
 except Exception as e:

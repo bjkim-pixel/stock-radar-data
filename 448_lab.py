@@ -84,7 +84,7 @@ class Panel:
     def row(s, v, t, j, src):
         done, x, p, m, why = s.exit(t, j, RULES[v][2]); cap = s.cap[t, j]
         return dict(v=v, d=s.days[t], code=s.codes[j], name=s.names[s.codes[j]], sector=str(s.sec[j]), sec_rk=int(s.rk[t, j]) if s.rk[t, j] < 99 else None, cap_eok=int(cap / 1e8) if np.isfinite(cap) else None, px=float(s.raw[t, j]),
-                    status="closed" if done else "open", xd=s.days[x], xpx=round(float(s.C[x, j]), 2), pct=round(p - COST, 2), mkt=round((s.EW[x] / s.EW[t] - 1) * 100, 2), mfe=round(m, 2), why=why, src=src)
+                    status="closed" if done else "open", xd=s.days[x], xpx=round(float(s.C[x, j]), 2), pct=round(float(p) - COST, 2), mkt=round(float(s.EW[x] / s.EW[t] - 1) * 100, 2), mfe=round(float(m), 2), why=why, src=src)
 
     def ledger(s, old, final, first):
         """old: 저장된 행 {(v,d,code): row}. 새 매수는 규칙마다 마지막 기록일 다음 날부터 final 까지. 반환 (넣을·고칠 행, 전체)"""
@@ -204,4 +204,9 @@ def main():
     cur.execute("insert into lab_board(id,d,payload,updated_at) values (1,%s,%s,now()) on conflict (id) do update set d=excluded.d, payload=excluded.payload, updated_at=now()", (s.days[-1], js)); con.commit()
 
 
-if __name__ == "__main__": main()
+if __name__ == "__main__":
+    try: main()
+    except Exception:
+        import traceback
+        with open("lab_report.md", "a", encoding="utf-8") as f: f.write("\n**실패 — 저장 안 됨**\n```\n" + traceback.format_exc()[-1500:] + "\n```\n")
+        raise
