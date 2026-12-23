@@ -9,3 +9,7 @@
 
 ## archive/workflows/ (2026-12-23)
 2주 넘게 쓰지 않은 수동 점검·1회성 액션 10개. 다시 쓰려면 `git mv archive/workflows/<파일> .github/workflows/` 로 되돌리면 됩니다(부르는 스크립트는 루트에 그대로 있음).
+
+## 반도체 추종 정리 (2026-12-23)
+화면은 삼성·하이닉스 일별 수급, 종목별 등락 히트, 일별 자금 타임라인만 남김. 표 kis_credit_daily·semi_hold_daily·krx_fut_daily 삭제, kis_short_daily는 두 종목만 남김.
+지우기 전 사본: Actions 주간 백업 실행 9번(stock-radar-backup-9, 90일 보관, 비밀번호로 잠김). 관련 스크립트: scripts/180_semi.sql, 183, 185, workflows/semi_hold.yml.

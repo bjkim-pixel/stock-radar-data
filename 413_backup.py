@@ -20,8 +20,8 @@ EXCLUDE = {"daily_metrics", "kis_token"}
 #   거래 기록·전략·일지·G 기록·키움 계좌·시간봉 등 다시 받을 수 없는 표는 그대로 백업. BACKUP_FULL=1 이면 기간 안에도 전체.
 LIGHT_UNTIL = datetime.date(2027, 1, 10)
 LIGHT_EXCLUDE = {"daily_price", "daily_flow", "us_daily", "daily_program", "signals", "etf_daily", "sector_surge_daily",
-                 "gap_open", "stock_monthly", "us_master", "kis_short_daily", "f13_holding", "kis_credit_daily",
-                 "semi_hold_daily", "etf_holdings_daily", "sector_daily", "global_series_daily", "etf_investor_daily"}
+                 "gap_open", "stock_monthly", "us_master", "kis_short_daily", "f13_holding",
+                 "etf_holdings_daily", "sector_daily", "global_series_daily", "etf_investor_daily"}
 ITER = "200000"
 KST = datetime.timezone(datetime.timedelta(hours=9))
 csv.field_size_limit(1 << 30)

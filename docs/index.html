@@ -251,7 +251,6 @@ body.nav-open .navopen{display:none}
 .tl-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--ink-3);margin:0 2px 4px}
 .tl-legend span{display:inline-flex;align-items:center;gap:4px}
 .tl-legend i{display:inline-block}
-.sv-lg div{margin-top:4px;line-height:1.55}
 .tl-sub{font-size:12px;font-weight:700;margin:12px 0 6px}
 .tl-chart{position:relative}
 .tl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:thin}
@@ -561,10 +560,6 @@ ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 .sv-tm .hsl{position:absolute;left:0;top:0;right:0;font-size:10px;font-weight:700;color:#fff;background:rgba(0,0,0,.38);padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2;line-height:15px;height:15px}
 .sv-tm .ht{position:absolute;box-sizing:border-box;border:1px solid rgba(255,255,255,.55);color:#fff;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.12;text-shadow:0 1px 2px rgba(0,0,0,.45);padding:0}
 .sv-tm .ht b{font-weight:700;display:block}
-.sv-strip{display:flex;gap:2px}.sv-strip button{flex:1;min-width:0;height:26px;border:0;padding:0;border-radius:4px;background:color-mix(in srgb,var(--c) 60%,var(--surface));cursor:pointer}
-.sv-strip button.na{background:var(--surface-2)}.sv-strip button.cur{outline:2px solid var(--ink);outline-offset:1px}
-.sv-strip.sv-sg{margin-top:1px;height:10px}.sv-sg span{flex:1;min-width:0;text-align:center;font-size:9px;line-height:10px;overflow:visible;white-space:nowrap}
-.sv-axis{display:flex;justify-content:space-between;font-size:10px;color:var(--ink-3);margin-top:2px}
 .sv-sc{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:8px}.sv-sc.sv-hv{max-height:560px}
 .sv-t{border-collapse:separate;border-spacing:0;font-size:10px;width:max-content;min-width:100%}
 .sv-t th,.sv-t td{padding:2px 4px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border);background:var(--surface)}
@@ -578,13 +573,7 @@ ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 .sv-t .sv-gl{font-size:9px;line-height:1.1;min-height:10px}
 .sv-dt{font-size:11px}.sv-dt td,.sv-dt th{padding:7px 6px;min-width:50px;text-align:center}.sv-dt .sv-d1{min-width:78px;max-width:78px;padding:6px 6px;line-height:1.25}
 .sv-dt .sv-d2{position:sticky;left:78px;z-index:1;min-width:58px;border-right:1px solid var(--border);background:var(--surface-2)}.sv-dt thead .sv-d2{z-index:3}
-.sv-t .sv-cur{background:color-mix(in srgb,var(--warn) 18%,var(--surface));font-weight:700}
-.sv-lt{font-size:11px;border-collapse:collapse;width:100%}.sv-lt th,.sv-lt td{padding:4px 6px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border)}.sv-lt .l{text-align:left}.sv-lt tr.sv-sel td{background:color-mix(in srgb,var(--warn) 16%,transparent)}
-.sv-fl{flex-wrap:wrap}.sv-fl button{flex:0 0 auto;padding:6px 10px}
-.sv-x td{white-space:normal;text-align:left;background:var(--surface-2);padding:8px 6px}
 .svx{position:sticky;left:6px;width:min(760px,calc(100vw - 64px));white-space:normal;text-align:left}
-.sv-bd tr.sv-op td{background:color-mix(in srgb,var(--warn) 12%,var(--surface))}
-.sv-bd td{vertical-align:middle}
 .semi-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.hc{min-height:58px;border:1px solid var(--border);border-radius:8px;padding:3px 5px;font-size:11px;line-height:1.35;overflow:hidden}.hc.off{opacity:.35}.hc .faint{font-size:10px}
 .chart svg{display:block;width:100%;height:auto;overflow:visible}
 .smstage{display:inline-flex;gap:3px;vertical-align:middle}
@@ -2371,20 +2360,11 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
   </div>
 </section>
 <section id="v-semi" class="hide">
-  <div class="card" style="margin-top:16px"><h3>오늘의 국면 <span class="r faint" id="semiAsOf">불러오는 중…</span></h3>
-    <div id="semiRg"></div>
-    <div class="tl-legend"><span>국면 띠 — 최근 60거래일. 칸을 누르면 그날을 아래 ⑤에서 확대합니다.</span></div>
-    <div id="svStrip"><div class="load sk"></div></div>
-    <div class="note">국면 규칙과 과거 적중률은 맨 아래 "참고 지표"의 패턴 달력에 있습니다. 선물 이력이 2026-04-27부터라 그 이전 칸은 비어 있습니다.</div></div>
-  <div class="card"><h3>삼성전자·SK하이닉스 일별 수급 <span class="r faint" id="svDaySub"></span></h3>
+  <div class="card" style="margin-top:16px"><h3>삼성전자·SK하이닉스 일별 수급 <span class="r faint" id="svDaySub"></span></h3>
     <div class="tl-tabs" id="svDayTabs" style="max-width:300px"><button data-c="005930" class="on">삼성전자</button><button data-c="000660">SK하이닉스</button></div>
     <div id="svDay"><div class="load sk"></div></div>
     <div class="note"><b>읽는 법</b> — 외국인이 현물을 사흘 이상 연속으로 팔면 파랑 "매도 N일" 구간, 그 직후 순매수로 돌아서 3일까지는 빨강 "되사기" 구간입니다(공매도 금액이 20일 평균+1σ 이상이면 ↑). 맨 왼쪽 "20일"은 합계(등락률은 누적, 공매도는 평균, 외국인은 합계), 오른쪽이 최근입니다. 외국인 현물·연기금은 종목별 순매수(억원), 공매도는 종목 전체 공매도 금액(억원, 공시가 다음 영업일이라 최근일은 비어 있음), 선물은 <b>코스피200 선물 시장 전체</b> 외국인 순매수(2026-04-27부터)입니다.<br><b>검증 결과(2025-09~2026-11, 삼성전자·SK하이닉스)</b> ① 외국인이 3일 연속 팔면 다음날도 파는 경우가 많았습니다(다음날 순매수 확률 23%, 평소 38%) ② 순매수로 돌아선 날은 다음날 외국인이 다시 사는 경우가 55%였고 주가는 평균 +2.9%(건수 42, 통계적 확신은 약함, 전반기엔 거의 없다가 후반기에 몰림) ③ 공매도 비중이 높았는지는 결과를 더 낫게 하지 않았습니다. 곧 "팔 때 공매도가 늘고 → 갚는다"는 모양은 이 표본에서 뚜렷하지 않았고, <b>순매수 전환 자체</b>가 더 눈여겨볼 신호였습니다. 표본이 작고 두 종목이 같이 움직여 우연일 수 있으니 참고용입니다. 대차거래와 옵션 롱·숏은 공개 자료가 없어 뺐습니다.</div></div>
-  <div class="card"><h3>① 시장 매크로 <span class="r faint" id="svMacSub"></span></h3>
-    <div class="tl-tabs per" id="svMacTabs"><button data-p="63">3개월</button><button data-p="126">6개월</button><button data-p="ytd" class="on">연초 이후</button><button data-p="252">1년</button></div>
-    <div id="svMac"><div class="load sk"></div></div>
-    <div class="note">카드마다 선택 기간의 최고(빨강 점)·최저(파랑 점)·오늘 값을 표시합니다. 숫자는 당일 등락률(누적·수준 카드는 현재 값)입니다. 코스피·VKOSPI·원/달러·대형5 거래대금 비중·ADR은 글로벌 시황(한국)과 같은 자료이고, 외국인 현물·선물 누적과 선물 미결제약정은 이 페이지 자료입니다.</div></div>
-  <div class="card"><h3>② 반도체 종목별 등락 히트 <span class="r faint" id="svHmSub"></span></h3>
+  <div class="card"><h3>반도체 종목별 등락 히트 <span class="r faint" id="svHmSub"></span></h3>
     <div class="tl-tabs" id="svHmTabs"></div>
     <h4 class="sv-h" id="svTm1T">삼성전자·SK하이닉스 포함</h4><div class="sv-tm" id="svTm1"><div class="load sk" style="height:240px"></div></div>
     <h4 class="sv-h" id="svTm2T">5종목 제외</h4><div class="sv-tm" id="svTm2"><div class="load sk" style="height:240px"></div></div>
@@ -2392,95 +2372,12 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
     <div class="tl-tabs" id="svHeatInc" style="max-width:320px"><button data-v="1" class="on">전체 포함</button><button data-v="0">5종목 제외</button></div>
     <div id="svHeat"><div class="load sk"></div></div>
     <div class="note">면적 = 시가총액, 색 = 등락률(빨강 상승·파랑 하락). 업종은 사이트의 "반도체" 업종 전체이고, 전공정·후공정은 SOL 반도체 전공정·후공정 ETF 구성종목 기준입니다. 표는 맨 위 두 줄이 업종 전체 요약(시총가중 평균, 상승 종목 비율)입니다. 종목명을 누르면 종목상세로 이동합니다.</div></div>
-  <div class="card"><h3>③ 일별 자금 타임라인 <span class="r faint" id="svTlSub"></span></h3>
+  <div class="card"><h3>일별 자금 타임라인 <span class="r faint" id="svTlSub"></span></h3>
     <div class="tl-tabs" id="svTlMode"><button data-v="sec" class="on">업종 합계</button><button data-v="stk">종목별</button></div>
     <div class="tl-tabs" id="svTlInc" style="max-width:320px"><button data-v="1" class="on">전체 포함</button><button data-v="0">5종목 제외</button></div>
     <div class="tl-tabs hide" id="svTlSubj"></div>
     <div id="svTl"><div class="load sk"></div></div>
-    <div class="note">칸 숫자 = 그날 순매수(억원), 빨강 순매수·파랑 순매도, 진할수록 그 행의 평소보다 큰 날입니다(행마다 따로 색 강도를 맞춤). 5일·20일 평균이 아니라 <b>하루 값</b>입니다. 날짜 아래 표시: ◆ 현물·선물 반대 매매 · ▲▼ 사이드카 · ● 선물 미결제약정 급증·급감. 맨 위 두 줄은 코스피 전체 외국인 현물과 코스피200 선물이고, 선물 이력은 2026-04-27부터입니다. 종목별 보기에서는 오른쪽이 최근이고 맨 왼쪽 "20일"은 마지막 20거래일 합계입니다.</div></div>
-  <div class="card"><h3>④ 투자 흐름 — 외국인 현물·선물과 주가 <span class="r faint" id="svFlowSub"></span></h3>
-    <div class="tl-tabs per" id="svFlowTabs"><button data-n="63" class="on">3개월</button><button data-n="126">6개월</button><button data-n="0">전체</button></div>
-    <div class="chart" id="svFlow"><div class="load sk" style="height:300px"></div></div>
-    <div id="svFlowLeg"></div>
-    <div class="note sv-lg"><b>표시 의미</b>
-      <div><b style="color:var(--warn-ink)">◆ 현물 매수·선물 매도</b> 외국인이 같은 날 현물은 크게 사고 선물은 크게 판 날. 현물 매수의 헤지(선물 매도)일 수 있어 방향 신호는 아니고, 다음날 지수가 약했는지 봅니다.</div>
-      <div><b style="color:var(--s4)">◆ 현물 매도·선물 매수</b> 반대로 현물은 크게 팔고 선물은 크게 산 날. 기존 선물 매도분의 청산(숏커버)이나 포지션 전환일 수 있습니다. (◆ 기준: 두 쪽 모두 이 기간 일별 규모 상위 40% 이상)</div>
-      <div><b style="color:var(--down)">▼ 매도 사이드카</b> 코스피200 선물이 급락해 프로그램 매도호가 5분간 정지된 날(다음날 반등이 나왔는지 확인).</div>
-      <div><b style="color:var(--up)">▲ 매수 사이드카</b> 선물이 급등해 프로그램 매수호가가 정지된 날(다음날 시가 갭 이후 장중 흐름 확인).</div>
-      <div><b style="color:var(--s3)">● 미결제약정 급증</b> 선물 미결제약정(아직 청산 안 된 계약 수)이 하루에 크게 늘어난 날(상위 10%). 가격이 내렸다면 신규 매도 쌓임, 올랐다면 신규 매수 유입.</div>
-      <div><b style="color:var(--ma3)">● 미결제약정 급감</b> 크게 줄어든 날. 가격이 올랐다면 숏커버, 내렸다면 롱 청산으로 읽습니다.</div>
-      <div><span style="display:inline-block;width:12px;height:10px;background:color-mix(in srgb,var(--warn) 35%,transparent)"></span> <b>되밀림 경고</b> 삼성·하이닉스 평균이 +1~+5% 오른 날인데 외국인이 선물을 순매도 — 오른 만큼 다음날 밀릴 수 있다는 주의.</div>
-      <div><span style="display:inline-block;width:12px;height:10px;background:color-mix(in srgb,var(--up) 35%,transparent)"></span> <b>귀환</b> 외국인 현물·선물 동반 순매수 — 다음날 강세 경향.</div>
-      <div><span style="display:inline-block;width:12px;height:10px;background:color-mix(in srgb,var(--down) 35%,transparent)"></span> <b>공세</b> 외국인 현물·선물 동반 순매도 — 다음날 시가 반등 후 장중 밀림 주의(연기금도 팔면 더 강함).</div>
-      <div class="faint">띠 색은 방향 예측이 아니라 그날의 국면 분류입니다. 외국인 선물 자료가 2026-04-27부터라 표본이 작아 참고용입니다.</div></div>
-    <div class="note">위 칸: 삼성전자·SK하이닉스 평균 주가(굵은 선, 기간 시작=100)와 코스피200 선물(회색). 배경 색 = 그날의 국면(되밀림 경고·귀환·공세). 가운데 칸: 외국인 일별 순매수(주황 현물·보라 선물, 억원). 아래 칸: 코스피200 선물 미결제약정. 표시를 누르면 그날을 ⑤에서 확대합니다.</div></div>
-  <div class="card" id="svZoomCard"><h3>⑤ 변곡점 확대 분석 <span class="r faint" id="svZoomSub"></span></h3>
-    <div id="svZoom"><div class="load sk"></div></div></div>
-  <div class="card"><h3>⑥ 종목별 주체 현황 보드 <span class="r faint" id="svBdSub"></span></h3>
-    <div class="tl-tabs per" id="svBdWin"><button data-w="63">3개월</button><button data-w="126" class="on">6개월</button></div>
-    <div id="svBdSum"></div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0"><label style="font-size:12px;color:var(--ink-3)">정렬 <select id="svBdSort" style="font-size:12px"><option value="cap">시가총액</option><option value="today">오늘 등락률</option><option value="hold">외국인 보유율 변화(20일)</option><option value="f">외국인 순매수</option><option value="i">기관합계 순매수</option><option value="p">연기금 순매수</option><option value="n">개인 순매수</option><option value="kw">통장 8월(낮은 순)</option></select></label></div>
-    <div id="svBd"><div class="load sk"></div></div>
-    <div class="note">반도체 업종 82종목 전체입니다. <b>종목을 누르면 아래로 ⑦ 매집·이탈 진단이 펼쳐지고</b>(외+기 누적과 주체별 누적, 외국인 보유율 추이), 종목명을 누르면 종목상세로 이동합니다. 주도 세력과 매집 상태는 종목상세와 같은 진단(외국인+기관합계 누적, 선택한 기간 기준)이고, 주체별 누적은 그 기간 순매수 합계(억원)입니다. 외국인 보유율은 매일 저녁 수집하는 상장주식 대비 외국인 보유 비율이며, 20일 변화는 %p입니다. 기관의 실제 보유 잔고는 공개 자료가 없어 순매수 누적으로 대신합니다. 통장 = 키움증권 보유 계좌수(최근 ÷ 8월·10월 기준일, 낮을수록 개인 물량 감소).</div></div>
-  <details class="card" id="semiRef" style="padding:10px 12px"><summary style="cursor:pointer;list-style:none"><h3 style="margin:0">참고 지표 <span class="r faint">눌러서 펼치기 · 이전 카드 모음</span></h3></summary>
-  <div id="semiRefBody" style="margin-top:10px">
-  <div class="card" style="margin-top:0"><h3>A. 국면 요약</h3>
-    <div id="semiA"><div class="load sk"></div></div>
-    <div class="note">관찰용 요약입니다. 선물 미결제약정은 KRX, 외국인 선물·현물 순매수는 네이버(장 마감 후 확정), 연기금은 KIS 종목별 투자자 중 "기금" 값입니다.</div></div>
-  <div class="card"><h3>B. 외국인 현물 대 선물 <span class="r faint">기준일 2025-09-01</span></h3>
-    <div class="tl-tabs per" id="semiBTabs"><button data-n="63">3개월</button><button data-n="126" class="on">6개월</button><button data-n="0">전체</button></div>
-    <div class="tl-legend"><span>누적 순매수(억원) · 선택 기간 첫날을 0으로 시작</span></div>
-    <div class="chart" id="semiB1"></div>
-    <div class="tl-legend" style="margin-top:10px"><span>일별 순매수(억원) 최근 30거래일 — 주황 현물 · 보라 선물</span></div>
-    <div class="chart" id="semiB2"></div>
-    <div class="tl-legend" style="margin-top:10px"><span>코스피200 선물 미결제약정(계약) · 노란 선 = VKOSPI(2026-01-02부터)</span></div>
-    <div class="chart" id="semiB3"></div>
-    <div class="note">현물은 코스피 시장 전체, 선물은 코스피200 선물 투자자별 순매수입니다. 현물 매수 + 선물 매도가 같이 나오면 헤지성 거래일 수 있고, 둘 다 매도면 방향성 매도에 가깝습니다. 미결제약정이 늘면서 가격이 내리면 신규 매도(숏) 쌓임, 줄면서 오르면 숏커버로 읽습니다.</div></div>
-  <div class="card"><h3>C. 레버리지·인버스 쏠림 <span class="r faint" id="semiCRng"></span></h3>
-    <div id="semiC"><div class="load sk"></div></div>
-    <div class="note">순자산·개인 순매수는 KIS(개인은 최근 30거래일만 보관), 거래대금은 일봉 기준입니다. 20일 평균 대비 = 오늘 거래대금 ÷ 직전 20거래일 평균. 레버리지 순자산 대비 인버스 비율이 한쪽으로 크게 기울면 개인 쏠림 신호로 봅니다.</div></div>
-  <div class="card"><h3>D. 삼성전자 · SK하이닉스 <span class="r faint" id="semiDRng"></span></h3>
-    <div class="pt-grid"><div><h4 style="margin:0 0 4px;font-size:13px">삼성전자 — 외국인 누적(주황) · 종가(회색)</h4><div class="chart" id="semiD1"></div></div>
-      <div><h4 style="margin:0 0 4px;font-size:13px">SK하이닉스 — 외국인 누적(주황) · 종가(회색)</h4><div class="chart" id="semiD2"></div></div></div>
-    <div id="semiDT" style="margin-top:10px"></div>
-    <div class="note">표는 최근 10거래일, 단위 억원. 선물 열은 해당 주식선물 미결제약정의 전일 대비 증감(계약)입니다.</div></div>
-  <div class="card"><h3>E. 반도체 업종 확산 <span class="r faint" id="semiERng"></span></h3>
-    <div id="semiE"><div class="load sk"></div></div>
-    <div class="note">업종 = 사이트의 "반도체" 업종 전체. 전공정·후공정 구분은 SOL 반도체 전공정·후공정 ETF 구성종목 기준이고, 어느 쪽에도 없으면 "그 외(소재·부품 등)"입니다. 순매수 종목 비율 = 최근 5거래일 외국인 합계가 플러스인 종목 수 ÷ 전체.</div></div>
-  <div class="card"><h3>F. 레버리지·인버스 거래대금·개인 쏠림</h3>
-    <div class="tl-legend"><span>레버리지 거래대금 ÷ (레버리지+인버스) — 50% 위면 레버리지 쏠림</span></div>
-    <div class="chart" id="semiF1"></div>
-    <div class="tl-legend" style="margin-top:10px"><span>개인 순매수 누적(억원, 최근 30거래일)</span></div>
-    <div class="chart" id="semiF2"></div></div>
-  <div class="card"><h3>K. 공매도·신용 <span class="r faint" id="semiKRng"></span></h3>
-    <div class="tl-legend"><span>삼성전자·SK하이닉스 공매도 거래대금 비중(%)</span></div>
-    <div class="chart" id="semiK1"></div>
-    <div id="semiK" style="margin-top:10px"><div class="load sk"></div></div>
-    <div class="note">공매도는 체결 다음 영업일에 공시되어 오늘 값은 비어 있습니다. 신용잔고율 = 융자 잔고 ÷ 상장주식수. 대차거래 잔고는 KIS에서 제공하지 않아 제외했습니다. 공매도 비중이 높아도 곧바로 하락 신호는 아니며, 급증 후 숏커버로 되돌릴 때 반등 폭이 커지는지 함께 봅니다.</div></div>
-  <div class="card"><h3>G. 사이클 위치 <span class="r faint">시작일 = 100</span></h3>
-    <div class="tl-tabs per" id="semiGTabs"><button data-n="63">3개월</button><button data-n="126" class="on">6개월</button><button data-n="0">전체</button></div>
-    <div class="chart" id="semiG"></div>
-    <div class="note">미국 반도체(SOXX)·마이크론이 먼저 꺾이는지, 한국 대형주가 따라가는지 봅니다. 값이 없는 날은 선을 끊습니다.</div></div>
-  <div class="card"><h3>I. 창과 방패 — 외국인 vs 연기금 <span class="r faint" id="semiIRng"></span></h3>
-    <div class="chart" id="semiI"></div>
-    <div id="semiICover" style="margin-top:8px"></div>
-    <div id="semiI2"></div>
-    <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
-      <div style="font-size:13px;font-weight:700;margin-bottom:6px">국민연금 국내주식 비중 (직접 입력)</div>
-      <div id="semiNpsIn" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px">
-        <label>현재 <input id="npsW" type="number" step="0.1" style="width:70px"> %</label>
-        <label>목표 <input id="npsT" type="number" step="0.1" style="width:70px"> %</label>
-        <label>허용폭 ± <input id="npsB" type="number" step="0.1" style="width:60px"> %p</label>
-        <button class="chip" id="npsSave" type="button">저장</button></div>
-      <div id="semiNpsG" style="margin-top:8px"></div></div>
-    <div class="note">연기금 순매수는 삼성전자·SK하이닉스 두 종목 합계입니다(시장 전체 연기금 시계열은 2단계에서 확인). 국민연금 비중은 분기 보고·언론 자료를 보고 직접 입력하면 이 브라우저에만 저장됩니다. 기본 목표 20.8%는 기획안 값이며 바뀌면 고쳐 주세요.</div></div>
-  <div class="card"><h3>J. 사이드카 달력 <span class="r faint" id="semiJRng"></span></h3>
-    <div id="semiJ"><div class="load sk"></div></div>
-    <div class="note">"확정"은 뉴스로 확인해 직접 넣은 날, "추정"은 KRX 코스피200 선물의 장중 고·저가가 전일 종가 대비 ±5%에 닿은 날입니다(실제 발동은 1분 지속·현물 ±1% 조건이 더 붙어서 추정일이 실제보다 많을 수 있음). 등락률은 종가 기준이고 다음날 = 다음 거래일입니다.</div></div>
-  <div class="card"><h3>H. 패턴 달력 — 국면과 다음날 결과 <span class="r faint">○ 적중 · ✕ 빗나감</span></h3>
-    <div id="semiH"></div>
-    <div class="note"><b>국면 규칙</b>(오른쪽 표의 신호): ① 되밀림 경고 = 삼성·하이닉스 평균 +1~+5% 상승 + 외국인 선물 순매도, ② 귀환 = 외국인 현물·선물 동반 순매수, ③ 공세 = 동반 순매도(연기금도 순매도면 강도 높음), ④ 사이드카는 위 국면과 별개로 겹쳐 표시(SC↓ 매도, SC↑ 매수). 방향 적중은 되밀림·공세·매수 사이드카는 "약세(공세·매수 사이드카는 장중 하락)", 귀환·매도 사이드카는 "상승"을 기대로 본 비율입니다. 외국인 선물 이력이 2026-04-27부터라 표본이 작고 우연일 수 있으므로, <b>규칙 확정일(2026-11-25) 이후</b> 실제 적중 수를 따로 셉니다. 선물 자료가 없는 날은 칠하지 않습니다.</div></div>
-  </div></details>
+    <div class="note">칸 숫자 = 그날 순매수(억원), 빨강 순매수·파랑 순매도, 진할수록 그 행의 평소보다 큰 날입니다(행마다 따로 색 강도를 맞춤). 5일·20일 평균이 아니라 <b>하루 값</b>입니다. 날짜 아래 표시: ◆ 현물·선물 반대 매매 · ▲▼ 사이드카. 맨 위 두 줄은 코스피 전체 외국인 현물과 코스피200 선물이고, 선물 이력은 2026-04-27부터입니다. 종목별 보기에서는 오른쪽이 최근이고 맨 왼쪽 "20일"은 마지막 20거래일 합계입니다.</div></div>
 </section>
 <section id="v-live" class="hide">
   <div class="lmk" id="liveMkt" style="margin-top:16px" aria-label="코스피·코스닥 지수와 외국인·기관 순매수"></div>
@@ -6702,9 +6599,8 @@ const UPD_W={   /* 작업: [이름, 무엇을 받는지, 자동 실행, 걸리�
   hourly_collect:["시간봉","종목상세 시간대별 가격","평일 14·15·18·20시",3],
   monthly_collect:["5년 월봉","종목상세 월봉 차트","평일 저녁",2],
   lt_collect:["장기 투자 종가","시총 100종목 최신 종가","평일 저녁 · 토 21:30",2],
-  semi_collect:["반도체 추종 선물","KRX 선물","평일 저녁",1],
-  semi_hold:["반도체 외국인 보유율","보유율","평일 저녁",2],
-  semi_short:["반도체 공매도·신용","공매도·신용·시장 투자자","평일 저녁",3],
+  semi_collect:["사이드카 추정일","코스피200 선물 ±5%","평일 저녁",1],
+  semi_short:["시장 투자자·삼성·하이닉스 공매도","코스피·코스닥 투자자별, 두 종목 공매도","평일 저녁",1],
   sw_engine:["국면 전환 전략 계산","상태·신호","장마감 계산 뒤",3],
   f13_collect:["미국 13F 공시","SEC EDGAR","공시철 매일 · 토",1],
   etf_investor_collect:["국내 ETF 전체","일봉·구성종목·투자자 수급·NAV","장마감 뒤",5],
@@ -6727,7 +6623,7 @@ const UPD_V={
   trend:[["mkt"],[]],maup:[["mkt"],[]],allinfo:[["mkt"],["earnings_est","kis_est27","us_collect","asia_collect"]],
   grk:[["us_collect","asia_collect"],["mkt","ovs_earnings"]],
   wtgap:[["mkt"],["surge_news","post_compute"]],wtrec:[["mkt"],["surge_news","post_compute"]],gapbet:[["mkt"],["post_compute"]],ldr:[["mkt"],["post_compute","us_collect"]],
-  fw:[["mkt"],["post_compute"]],semi:[["semi_short","semi_hold","semi_collect"],["mkt"]],pe:[["mkt"],["earnings_est","kis_est27"]],acc:[["kiwoom_accounts"],["mkt"]],
+  fw:[["mkt"],["post_compute"]],semi:[["semi_short"],["mkt","semi_collect"]],pe:[["mkt"],["earnings_est","kis_est27"]],acc:[["kiwoom_accounts"],["mkt"]],
   etfhub:[["etf_investor_collect"],["global_collect"]],divinv:[["dividend_collect"],["dart_collect"]],lt:[["lt_collect"],[]],pair:[["mkt"],["post_compute"]],sw:[["sw_engine"],["mkt"]],
   detail:[["mkt"],["hourly_collect","monthly_collect","earnings_est","kis_est27","dart_collect","gov_collect"]],etf:[["etf_investor_collect"],["global_collect"]],
   ovs:[["us_collect","asia_collect"],["ovs_earnings"]],dart:[["dart_collect"],[]],f13:[["f13_collect"],[]],journal:[["mkt"],["auto_scorecard"]],review:[["daily"],[]],
@@ -7521,13 +7417,11 @@ async function fwOpen(){
   try{S.fw=await fwLoad();S.fwAt=Date.now();fwRender();}
   catch(e){console.error("외국인 추종",e);$("#fwBody").innerHTML='<div class="load">불러오기 실패</div>';}
 }
-/* ───────── 수급 · 반도체 추종 (2026-11-25, 1단계) ─────────
-   카드: A 국면 요약 · B 외국인 현물 대 선물(+미결제약정·VKOSPI) · D 삼성전자·SK하이닉스 · E 업종 확산 · G 사이클 위치 · I 창과 방패 · J 사이드카 달력
-   데이터: market_investor_daily(KOSPI·FUT) · vkospi_daily · krx_fut_daily(KRX 선물) · daily_flow · daily_price · v_stock_sector · etf_holdings_now · global_series_daily · market_events(sidecar) */
+/* ───────── 수급 · 반도체 추종 ─────────
+   2026-12-23 bj: 세 카드만 남김 — 삼성전자·SK하이닉스 일별 수급 · 종목별 등락 히트 · 일별 자금 타임라인
+   데이터: market_investor_daily(KOSPI·FUT) · daily_flow · daily_price · kis_short_daily(두 종목) · v_stock_sector · etf_holdings_now · market_events(sidecar) */
 const SEMI_FROM="2025-09-01",SEMI_BIG=["005930","000660"],SV_EXC=["005930","000660","009150","011070","034220"],SEMI_NM={"005930":"삼성전자","000660":"SK하이닉스"};
 async function semiAll(view,params){let out=[];for(let o=0;o<30000;o+=1000){const r=await q(view,`${params}&limit=1000&offset=${o}`);out=out.concat(r||[]);if(!r||r.length<1000)break;}return out;}
-const semiLb=d=>d.slice(2).replace(/-/g,"/");
-const semiSum=(m,ds,n)=>ds.slice(-n).reduce((s,d)=>s+(m[d]||0),0);
 function semiEvents(rows){   // 같은 날·같은 방향은 확정(수동)을 우선하고 추정(KRX)은 버림
   const m=new Map();
   (rows||[]).forEach(r=>{const dir=/매수/.test(r.title)?"buy":"sell",k=r.event_date+"|"+dir,cur=m.get(k);
@@ -7536,378 +7430,43 @@ function semiEvents(rows){   // 같은 날·같은 방향은 확정(수동)을 �
 }
 async function semiLoad(){
   const F=SEMI_FROM,big=SEMI_BIG.join(",");
-  const d0=new Date((S.date||new Date().toISOString().slice(0,10))+"T00:00:00");d0.setDate(d0.getDate()-45);const dU=d0.toISOString().slice(0,10);
-  const [mi,vk,fut,fl,px,uni,ev,gs,etfm]=await Promise.all([
+  const [mi,fl,px,sh,uni,ev,etfm]=await Promise.all([
     semiAll("market_investor_daily",`select=trade_date,market,foreign_net&market=in.(KOSPI,FUT)&trade_date=gte.${F}&order=trade_date.asc,market.asc`),
-    semiAll("vkospi_daily","select=trade_date,close&order=trade_date.asc"),
-    semiAll("krx_fut_daily",`select=trade_date,sym,close,chg,oi&trade_date=gte.${F}&order=trade_date.asc,sym.asc`).catch(()=>[]),
-    semiAll("daily_flow",`select=trade_date,code,foreign_net,inst_net,pension_net,individual_net&code=in.(${big})&trade_date=gte.${F}&order=trade_date.asc,code.asc`),
-    semiAll("daily_price",`select=trade_date,code,open,close,change_pct&code=in.(${big})&trade_date=gte.${F}&order=trade_date.asc,code.asc`),
+    semiAll("daily_flow",`select=trade_date,code,foreign_net,pension_net&code=in.(${big})&trade_date=gte.${F}&order=trade_date.asc,code.asc`),
+    semiAll("daily_price",`select=trade_date,code,close,change_pct&code=in.(${big})&trade_date=gte.${F}&order=trade_date.asc,code.asc`),
+    semiAll("kis_short_daily",`select=trade_date,code,short_amt&code=in.(${big})&order=trade_date.asc,code.asc`).catch(()=>[]),
     q("v_stock_sector","select=code&sector=eq.반도체&limit=1000").catch(()=>[]),
     q("market_events","select=event_date,kind,title,detail,source&kind=eq.sidecar&order=event_date.desc&limit=500").catch(()=>[]),
-    semiAll("global_series_daily",`select=symbol,trade_date,close&symbol=in.(US:SOXX,US:MU,KR:091160)&trade_date=gte.${F}&order=trade_date.asc,symbol.asc`).catch(()=>[]),
     q("etf_master","select=code,name&or=(name.ilike.*전공정*,name.ilike.*후공정*)").catch(()=>[])]);
-  const D={bN:126,gN:126};
+  const D={};
   D.miDates=[...new Set(mi.filter(r=>r.market==="KOSPI").map(r=>r.trade_date))].sort();
   D.fK={};D.fF={};mi.forEach(r=>{(r.market==="KOSPI"?D.fK:D.fF)[r.trade_date]=+r.foreign_net||0;});
-  D.vkRows=vk.map(r=>({d:r.trade_date,v:+r.close}));D.vk={};D.vkRows.forEach(r=>D.vk[r.d]=r.v);
-  D.fut={K200:{},SEC:{},HYX:{}};fut.forEach(r=>{if(D.fut[r.sym])D.fut[r.sym][r.trade_date]={close:+r.close,chg:+r.chg,oi:+r.oi};});
-  D.futDates=[...new Set(fut.map(r=>r.trade_date))].sort();
   D.fl={};D.flDates=[...new Set(fl.map(r=>r.trade_date))].sort();
-  SEMI_BIG.forEach(c=>D.fl[c]={});fl.forEach(r=>{D.fl[r.code][r.trade_date]={f:(+r.foreign_net||0)/EOK,i:(+r.inst_net||0)/EOK,p:(+r.pension_net||0)/EOK,n:(+r.individual_net||0)/EOK};});
-  D.px={};D.pxDates=[...new Set(px.map(r=>r.trade_date))].sort();SEMI_BIG.forEach(c=>D.px[c]={});px.forEach(r=>{D.px[r.code][r.trade_date]={c:+r.close,o:r.open==null?null:+r.open,p:r.change_pct==null?null:+r.change_pct};});
-  D.gs={};gs.forEach(r=>{(D.gs[r.symbol]=D.gs[r.symbol]||{})[r.trade_date]=+r.close;});
-  D.ev=semiEvents(ev);
-  // 업종 확산(E): 반도체 업종 종목의 최근 약 30거래일 외국인·연기금, 전공정/후공정은 ETF 구성종목으로 분류
-  const codes=uni.map(r=>r.code);D.uni=codes;
-  if(codes.length){
-    const inl=codes.join(","),ec=etfm.map(r=>r.code);
-    const [ufl,upx,hold]=await Promise.all([
-      semiAll("daily_flow",`select=trade_date,code,foreign_net,pension_net&code=in.(${inl})&trade_date=gte.${dU}&order=trade_date.asc,code.asc`),
-      q("daily_price",`select=code,market_cap&trade_date=eq.${S.date}&code=in.(${inl})&limit=1000`).catch(()=>[]),
-      ec.length?q("etf_holdings_now",`select=etf_code,stock_code&etf_code=in.(${ec.join(",")})&limit=1000`).catch(()=>[]):[]]);
-    const nm={};etfm.forEach(r=>nm[r.code]=/후공정/.test(r.name)?"post":"pre");
-    D.grp={};hold.forEach(h=>{const g=nm[h.etf_code];if(g&&!D.grp[h.stock_code])D.grp[h.stock_code]=g;});
-    D.ufl={};ufl.forEach(r=>{(D.ufl[r.code]=D.ufl[r.code]||[]).push({d:r.trade_date,f:(+r.foreign_net||0)/EOK,p:(+r.pension_net||0)/EOK});});
-    D.mcap={};upx.forEach(r=>D.mcap[r.code]=+r.market_cap||0);
-    D.uDates=[...new Set(ufl.map(r=>r.trade_date))].sort();
-  }
+  SEMI_BIG.forEach(c=>D.fl[c]={});fl.forEach(r=>{D.fl[r.code][r.trade_date]={f:(+r.foreign_net||0)/EOK,p:(+r.pension_net||0)/EOK};});
+  D.px={};D.pxDates=[...new Set(px.map(r=>r.trade_date))].sort();SEMI_BIG.forEach(c=>D.px[c]={});px.forEach(r=>{D.px[r.code][r.trade_date]={c:+r.close,p:r.change_pct==null?null:+r.change_pct};});
+  D.x={shB:Object.fromEntries(SEMI_BIG.map(c=>[c,{}]))};sh.forEach(r=>{D.x.shB[r.code][r.trade_date]={a:(+r.short_amt||0)/EOK};});
+  D.ev=semiEvents(ev);D.uni=uni.map(r=>r.code);D.grp={};
+  // 전공정/후공정은 ETF 구성종목으로 분류
+  const ec=etfm.map(r=>r.code),nm={};etfm.forEach(r=>nm[r.code]=/후공정/.test(r.name)?"post":"pre");
+  (ec.length?await q("etf_holdings_now",`select=etf_code,stock_code&etf_code=in.(${ec.join(",")})&limit=1000`).catch(()=>[]):[]).forEach(h=>{const g=nm[h.etf_code];if(g&&!D.grp[h.stock_code])D.grp[h.stock_code]=g;});
+  semiInflBuild(D);
   return D;
 }
-function semiVkLabel(v){return v>=40?["극단 공포","down"]:v>=30?["경계","warn"]:v>=20?["보통","dim"]:["안정","up"];}
-function semiRenderA(){
-  const D=S.semi,ds=D.miDates,last=ds.at(-1),box=$("#semiA");
-  if(!ds.length){box.innerHTML='<div class="load">시장 수급 자료가 없습니다</div>';return;}
-  $("#semiAsOf").textContent=`${last} 기준`;
-  const k5=semiSum(D.fK,ds,5),k20=semiSum(D.fK,ds,20),f5=semiSum(D.fF,ds,5),f20=semiSum(D.fF,ds,20),fAll=ds.reduce((s,d)=>s+(D.fF[d]||0),0);
-  const combo=(k,f)=>k>0&&f<0?"현물 매수 + 선물 매도 (헤지성일 수 있음)":k<0&&f<0?"현물·선물 동반 매도 (방향성 매도)":k>0&&f>0?"현물·선물 동반 매수":k<0&&f>0?"현물 매도 + 선물 매수 (숏커버·전환 가능)":"–";
-  const C=(t,big,sub,cls="")=>`<div class="pt-c"><h4>${t}</h4><div style="font-size:18px;font-weight:700" class="${cls}">${big}</div><div class="note" style="margin-top:4px">${sub}</div></div>`;
-  const out=[];
-  const vl=D.vkRows.at(-1);
-  if(vl){const [lb,cl]=semiVkLabel(vl.v),pc=Math.round(D.vkRows.filter(x=>x.v<=vl.v).length/D.vkRows.length*100);
-    out.push(C("VKOSPI (변동성)",`${N(vl.v,1)} <span class="${cl}" style="font-size:13px">${lb}</span>`,`${vl.d} · 2026년 이후 중 하위 ${pc}% 수준`));}
-  out.push(C("외국인 현물 (코스피) 5일",`${pm(k5,0)}억`,`20일 ${pm(k20,0)}억`,sgn(k5)));
-  out.push(C("외국인 선물 (코스피200) 5일",`${pm(f5,0)}억`,`20일 ${pm(f20,0)}억 · 2025-09-01 이후 누적 ${pm(fAll,0)}억`,sgn(f5)));
-  out.push(C("5일 흐름 해석",`<span style="font-size:14px">${combo(k5,f5)}</span>`,"현물·선물 5일 합계 부호로만 나눈 단순 구분"));
-  const fd=D.flDates.at(-1);
-  if(fd){const g=(c,n)=>semiSum(Object.fromEntries(Object.entries(D.fl[c]).map(([d,x])=>[d,x.f])),D.flDates,n);
-    out.push(C(`삼성·하이닉스 외국인 (${fd.slice(5)})`,`<span class="${sgn(g("005930",1))}">${pm(g("005930",1),0)}</span> / <span class="${sgn(g("000660",1))}">${pm(g("000660",1),0)}</span>억`,`5일 ${pm(g("005930",5),0)} / ${pm(g("000660",5),0)}억 (삼성 / 하이닉스)`));
-    const pp=n=>SEMI_BIG.reduce((s,c)=>s+semiSum(Object.fromEntries(Object.entries(D.fl[c]).map(([d,x])=>[d,x.p])),D.flDates,n),0);
-    out.push(C("연기금 (삼성+하이닉스)",`${pm(pp(1),0)}억`,`5일 ${pm(pp(5),0)}억 · 20일 ${pm(pp(20),0)}억`,sgn(pp(1))));}
-  const ko=D.futDates.filter(d=>D.fut.K200[d]);
-  if(ko.length>5){const a=D.fut.K200[ko.at(-1)].oi,b=D.fut.K200[ko.at(-6)].oi;
-    out.push(C("코스피200 선물 미결제약정",`${N(a,0)}`,`5일 전 대비 ${pm(a-b,0)} 계약 (${ko.at(-1)})`,""));}
-  else out.push(C("코스피200 선물 미결제약정","–","KRX 선물 수집 후 표시됩니다"));
-  const t30=new Date(last+"T00:00:00");t30.setDate(t30.getDate()-30);const e30=D.ev.filter(e=>e.date>=t30.toISOString().slice(0,10));
-  out.push(C("사이드카 (최근 30일)",`${e30.length}회`,D.ev.length?`매도 ${e30.filter(e=>e.dir==="sell").length} · 매수 ${e30.filter(e=>e.dir==="buy").length} · 마지막 ${D.ev[0].date}`:"기록 없음"));
-  box.innerHTML=`<div class="pt-grid">${out.join("")}</div>`;
-}
-function semiRenderB(){
-  const D=S.semi;let ds=D.miDates;if(D.bN)ds=ds.slice(-D.bN);
-  let c1=0,c2=0;const a=[],b=[];ds.forEach(d=>{c1+=D.fK[d]||0;c2+=D.fF[d]||0;a.push(c1);b.push(c2);});
-  const lb=ds.map(semiLb),f0=v=>pm(v,0)+"억";
-  lineChart($("#semiB1"),[{n:"외국인 현물",v:a,c:"--s1"},{n:"외국인 선물",v:b,c:"--s3"}],lb,{h:230,w:900,pr:78,zero:true,marks:"today-each",fy:v=>N(v,0),ft:f0,fm:f0});
-  const t=D.miDates.slice(-30);
-  barChart($("#semiB2"),t.map(d=>({n:d.slice(8),full:d,g:[{v:D.fK[d]||0,c:"--s1",n:"현물"},{v:D.fF[d]||0,c:"--s3",n:"선물"}]})),{h:190,w:900,ft:f0,fy:v=>N(v,0)});
-  const od=D.futDates.filter(d=>D.fut.K200[d]);
-  if(od.length>1){const dd=D.bN?od.slice(-D.bN):od;
-    lineChart($("#semiB3"),[{n:"미결제약정",v:dd.map(d=>D.fut.K200[d].oi),c:"--s2"}],dd.map(semiLb),
-      {h:200,w:900,pr:78,marks:true,fy:v=>N(v/1000,0)+"k",fm:v=>N(v,0),ov:{v:dd.map(d=>D.vk[d]==null?null:D.vk[d]),n:"VKOSPI",c:"--warn",ft:v=>N(v,1)}});}
-  else $("#semiB3").innerHTML='<div class="load">KRX 선물 데이터 수집 전입니다 (Actions "반도체 추종 선물" 실행 후 표시)</div>';
-}
-function semiRenderD(){
-  const D=S.semi,ds=D.flDates.slice(-60);if(!ds.length)return;
-  $("#semiDRng").textContent=`${ds[0]}~${ds.at(-1)} · ${ds.length}거래일`;
-  const sym={"005930":"SEC","000660":"HYX"};
-  SEMI_BIG.forEach((c,i)=>{
-    let cum=0;const cu=ds.map(d=>{cum+=(D.fl[c][d]||{}).f||0;return cum;});
-    lineChart($("#semiD"+(i+1)),[{n:"외국인 누적",v:cu,c:"--s1"}],ds.map(semiLb),{h:200,w:560,pr:70,zero:true,fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억",marks:"today-each",bg:{v:ds.map(d=>(D.px[c][d]||{}).c??null),n:"종가"}});
-  });
-  const rows=ds.slice(-10).reverse();
-  $("#semiDT").innerHTML=`<div class="pt-grid">${SEMI_BIG.map(c=>{
-    const fo=D.fut[sym[c]]||{},fd=D.futDates.filter(d=>fo[d]);
-    const tr=rows.map(d=>{const x=D.fl[c][d]||{},p=D.px[c][d]||{},j=fd.indexOf(d),oc=j>0?fo[d].oi-fo[fd[j-1]].oi:null;
-      return `<tr><td class="l">${d.slice(5)}</td><td>${p.c!=null?N(p.c,0):"–"} <span class="${sgn(p.p)}">${p.p!=null?pm(p.p,1)+"%":""}</span></td><td class="${sgn(x.f)}">${pm(x.f,0)}</td><td class="${sgn(x.i)}">${pm(x.i,0)}</td><td class="${sgn(x.p)}">${pm(x.p,0)}</td><td class="${sgn(x.n)}">${pm(x.n,0)}</td><td class="${sgn(oc)}">${oc==null?"–":pm(oc,0)}</td></tr>`;}).join("");
-    return `<div><h4 style="margin:0 0 4px;font-size:13px">${SEMI_NM[c]}</h4><div class="tw"><table><thead><tr><th class="l">날짜</th><th>종가</th><th>외국인</th><th>기관</th><th>연기금</th><th>개인</th><th>선물 OI</th></tr></thead><tbody>${tr}</tbody></table></div></div>`;}).join("")}</div>`;
-}
-function semiRenderE(){
-  const D=S.semi,box=$("#semiE");
-  if(!D.uni.length||!D.ufl){box.innerHTML='<div class="load">반도체 업종 종목이 없습니다</div>';return;}
-  const ds=D.uDates,d5=ds.slice(-5),d20=ds.slice(-20),dl=ds.at(-1);$("#semiERng").textContent=`${D.uni.length}종목 · ${dl}`;
-  const nmOf=Object.fromEntries((S.codes||[]).map(s=>[s.code,s.name]));
-  const info=D.uni.map(c=>{const a=D.ufl[c]||[],by={};a.forEach(x=>by[x.d]=x);
-    const sm=(k,dd)=>dd.reduce((s,d)=>s+((by[d]||{})[k]||0),0);
-    return {c,nm:nmOf[c]||c,mc:D.mcap[c]||0,g:SEMI_BIG.includes(c)?"big":(D.grp[c]||"etc"),f1:sm("f",[dl]),f5:sm("f",d5),f20:sm("f",d20),p5:sm("p",d5)};});
-  const G=[["big","삼성전자·SK하이닉스"],["pre","전공정(장비 등)"],["post","후공정"],["etc","그 외(소재·부품 등)"]];
-  const tr=G.map(([k,t])=>{const a=info.filter(x=>x.g===k);if(!a.length)return "";const s=f=>a.reduce((z,x)=>z+x[f],0),up=a.filter(x=>x.f5>0).length;
-    return `<tr><td class="l">${t}</td><td>${a.length}</td><td class="${sgn(s("f1"))}">${pm(s("f1"),0)}</td><td class="${sgn(s("f5"))}">${pm(s("f5"),0)}</td><td class="${sgn(s("f20"))}">${pm(s("f20"),0)}</td><td class="${sgn(s("p5"))}">${pm(s("p5"),0)}</td><td>${Math.round(up/a.length*100)}%</td></tr>`;}).join("");
-  const rest=info.filter(x=>x.g!=="big"),buy=[...rest].sort((a,b)=>b.f5-a.f5).slice(0,5),sell=[...rest].sort((a,b)=>a.f5-b.f5).slice(0,5);
-  const gl={big:"대형",pre:"전공정",post:"후공정",etc:"기타"};
-  const li=a=>a.map(x=>`<tr><td class="l"><a class="lk" data-code="${x.c}" style="cursor:pointer">${escH(x.nm)}</a> <span class="faint">${gl[x.g]}</span></td><td class="${sgn(x.f5)}">${pm(x.f5,0)}</td><td class="${sgn(x.f20)}">${pm(x.f20,0)}</td></tr>`).join("");
-  box.innerHTML=`<div class="tw"><table><thead><tr><th class="l">그룹</th><th>종목수</th><th>외국인 오늘</th><th>5일</th><th>20일</th><th>연기금 5일</th><th>순매수 종목 비율</th></tr></thead><tbody>${tr}</tbody></table></div>
-    <div class="pt-grid" style="margin-top:10px"><div><h4 style="margin:0 0 4px;font-size:13px">대형 2종목 제외 — 외국인 5일 순매수 TOP5 (억)</h4><div class="tw"><table><thead><tr><th class="l">종목</th><th>5일</th><th>20일</th></tr></thead><tbody>${li(buy)}</tbody></table></div></div>
-    <div><h4 style="margin:0 0 4px;font-size:13px">외국인 5일 순매도 TOP5 (억)</h4><div class="tw"><table><thead><tr><th class="l">종목</th><th>5일</th><th>20일</th></tr></thead><tbody>${li(sell)}</tbody></table></div></div></div>`;
-}
-function semiRenderG(){
-  const D=S.semi;let ds=D.miDates;if(D.gN)ds=ds.slice(-D.gN);
-  const rb=(get)=>{const v=ds.map(get);const b=v.find(x=>x!=null&&x>0);return v.map(x=>x==null||!b?null:x/b*100);};
-  const S5=[["SOXX(미국 반도체)","--s2",d=>(D.gs["US:SOXX"]||{})[d]],["마이크론","--s4",d=>(D.gs["US:MU"]||{})[d]],["KODEX 반도체","--ma3",d=>(D.gs["KR:091160"]||{})[d]],
-    ["삼성전자","--s1",d=>(D.px["005930"][d]||{}).c],["SK하이닉스","--s3",d=>(D.px["000660"][d]||{}).c]];
-  lineChart($("#semiG"),S5.map(([n,c,g])=>({n,c,v:rb(g)})),ds.map(semiLb),{h:240,w:900,pr:100,fy:v=>N(v,0),ft:v=>N(v,0),fm:v=>N(v,0),marks:"today-each"});
-}
-function semiRenderI(){
-  const D=S.semi,ds=D.flDates;if(!ds.length){$("#semiI").innerHTML='<div class="load">자료 없음</div>';return;}
-  $("#semiIRng").textContent=`${ds[0]}~${ds.at(-1)} · 삼성전자+SK하이닉스`;
-  const acc=k=>{let s=0;return ds.map(d=>{s+=SEMI_BIG.reduce((z,c)=>z+((D.fl[c][d]||{})[k]||0),0);return s;});};
-  const F=acc("f"),P=acc("p"),I=acc("n");
-  lineChart($("#semiI"),[{n:"외국인(창)",v:F,c:"--s1"},{n:"연기금(방패)",v:P,c:"--s2"},{n:"개인",v:I,c:"--s3",o:.6}],ds.map(semiLb),{h:230,w:900,pr:100,zero:true,marks:"today-each",fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억"});
-  const f20=SEMI_BIG.reduce((z,c)=>z+semiSum(Object.fromEntries(ds.map(d=>[d,(D.fl[c][d]||{}).f||0])),ds,20),0),
-        p20=SEMI_BIG.reduce((z,c)=>z+semiSum(Object.fromEntries(ds.map(d=>[d,(D.fl[c][d]||{}).p||0])),ds,20),0);
-  $("#semiICover").innerHTML=`<div class="note" style="margin-top:0">최근 20거래일: 외국인 <b class="${sgn(f20)}">${pm(f20,0)}억</b> · 연기금 <b class="${sgn(p20)}">${pm(p20,0)}억</b> — ${f20<0?(p20>0?`방패 커버율 <b>${Math.round(p20/-f20*100)}%</b> (연기금 순매수 ÷ 외국인 순매도)`:"외국인 순매도에 연기금도 매도 — 방어 없음"):"외국인 순매수 구간 (커버율 해당 없음)"}</div>`;
-  semiNpsRender();
-}
-function semiNpsGet(){try{const o=JSON.parse(localStorage.getItem("semi_nps")||"{}");return {w:o.w==null?"":o.w,t:o.t==null?20.8:o.t,b:o.b==null?2:o.b};}catch(e){return {w:"",t:20.8,b:2};}}
-function semiNpsRender(){
-  const o=semiNpsGet();$("#npsW").value=o.w;$("#npsT").value=o.t;$("#npsB").value=o.b;
-  const w=parseFloat(o.w),t=+o.t,b=+o.b,box=$("#semiNpsG");
-  if(isNaN(w)||isNaN(t)){box.innerHTML='<div class="faint" style="font-size:12px">현재 비중을 입력하면 목표 대비 위치를 표시합니다.</div>';return;}
-  const lo=Math.min(w,t-b)-2,hi=Math.max(w,t+b)+2,P=v=>((v-lo)/(hi-lo)*100).toFixed(1)+"%";
-  const dev=w-t,st=w>t+b?["허용폭 초과 — 리밸런싱 매도 압력 요인(한도를 늘려 유예 중이면 방어 여력이 약한 상태)","down"]:w<t-b?["허용폭 미달 — 매수 여력","up"]:["허용 범위 안","dim"];
-  box.innerHTML=`<div style="position:relative;height:24px;background:var(--surface-2);border-radius:8px"><div style="position:absolute;top:0;bottom:0;left:${P(t-b)};width:${(2*b/(hi-lo)*100).toFixed(1)}%;background:color-mix(in srgb,var(--good) 28%,transparent)"></div><div style="position:absolute;top:0;bottom:0;left:${P(t)};width:2px;background:var(--ink-3)"></div><div style="position:absolute;top:-3px;bottom:-3px;left:${P(w)};width:4px;margin-left:-2px;border-radius:4px;background:var(--${w>t+b?"down":"ink"})"></div></div>
-    <div style="font-size:12px;margin-top:6px">현재 <b>${N(w,1)}%</b> · 목표 ${N(t,1)}% 대비 <b class="${sgn(dev)}">${pm(dev,1)}%p</b> · <span class="${st[1]}">${st[0]}</span></div>`;
-}
-function semiRenderJ(){
-  const D=S.semi,box=$("#semiJ"),ev=D.ev;
-  if(!ev.length){box.innerHTML='<div class="load">사이드카 기록이 없습니다 (Actions "반도체 추종 선물" 실행 후 추정일이 채워집니다)</div>';return;}
-  $("#semiJRng").textContent=`${ev.at(-1).date}~${ev[0].date} · ${ev.length}건`;
-  const pd=D.pxDates,px=(c,d)=>(D.px[c][d]||{}).p,nx=(c,d)=>{const i=pd.indexOf(d);return i>=0&&i+1<pd.length?px(c,pd[i+1]):null;};
-  const avg=a=>{a=a.filter(v=>v!=null);return a.length?a.reduce((s,v)=>s+v,0)/a.length:null;};
-  const st=dir=>{const e=ev.filter(x=>x.dir===dir);
-    return `<div class="pt-c"><h4>${dir==="sell"?"매도":"매수"} 사이드카 ${e.length}건 — 다음 거래일</h4>`+SEMI_BIG.map(c=>{const v=e.map(x=>nx(c,x.date)).filter(z=>z!=null),up=v.filter(z=>z>0).length;
-      return `<div style="font-size:13px">${SEMI_NM[c]} 평균 <b class="${sgn(avg(v))}">${avg(v)==null?"–":pm(avg(v),2)+"%"}</b> · 상승 ${up}/${v.length}</div>`;}).join("")+`</div>`;};
-  const tr=ev.map(e=>{const fk=D.fF[e.date];
-    return `<tr><td class="l">${e.date.slice(2)}</td><td class="${e.dir==="sell"?"down":"up"}">${e.dir==="sell"?"매도":"매수"} <span class="faint">${e.src==="manual"?"확정":"추정"}</span></td>`+
-      SEMI_BIG.map(c=>`<td class="${sgn(px(c,e.date))}">${px(c,e.date)==null?"–":pm(px(c,e.date),1)}</td>`).join("")+
-      SEMI_BIG.map(c=>`<td class="${sgn(nx(c,e.date))}">${nx(c,e.date)==null?"–":pm(nx(c,e.date),1)}</td>`).join("")+
-      `<td>${D.vk[e.date]==null?"–":N(D.vk[e.date],1)}</td><td class="${sgn(fk)}">${fk==null?"–":pm(fk,0)}</td></tr>`;}).join("");
-  box.innerHTML=`<div class="pt-grid">${st("sell")}${st("buy")}</div>
-    <div class="tw" style="margin-top:10px;max-height:380px;overflow:auto"><table><thead><tr><th class="l" rowspan="2">날짜</th><th rowspan="2">구분</th><th colspan="2">당일 등락(%)</th><th colspan="2">다음날 등락(%)</th><th rowspan="2">VKOSPI</th><th rowspan="2">외국인 선물(억)</th></tr><tr><th>삼성</th><th>하이닉스</th><th>삼성</th><th>하이닉스</th></tr></thead><tbody>${tr}</tbody></table></div>`;
-}
-function semiRenderAll(){[semiRenderRg,semiRenderInfl,semiRenderT,semiRenderH,semiRenderA,semiRenderB,semiRenderD,semiRenderE,semiRenderG,semiRenderI,semiRenderJ,semiRenderC,semiRenderF,semiRenderK,semiRenderI2].forEach(f=>{try{f();}catch(e){console.error("반도체 추종",f.name,e);}});}
-/* ───────── 반도체 추종 2단계: C 레버리지·인버스 쏠림 · F 거래대금·개인 쏠림 · K 공매도·신용 · I 시장 전체 연기금 ───────── */
-const SEMI_LEV={"122630":["KODEX 레버리지","idx",2],"252670":["KODEX 200선물인버스2X","idx",-2],"114800":["KODEX 인버스","idx",-1],"233740":["KODEX 코스닥150레버리지","kq",2],"251340":["KODEX 코스닥150선물인버스","kq",-1],
-  "0193T0":["SK하이닉스 단일 ×2","one",2],"0197X0":["SK하이닉스 단일 인버스2X","one",-2],"0193W0":["삼성전자 단일 ×2","one",2],"0193L0":["삼성전자 단일 인버스2X","one",-2],"494310":["KODEX 반도체레버리지","semi",2]};
-const SEMI_LG={idx:"코스피200",kq:"코스닥150",one:"삼성·하이닉스 단일종목",semi:"반도체 지수"};
-async function semiLoadX(D){
-  const F=SEMI_FROM,lev=Object.keys(SEMI_LEV).join(","),codes=D.uni.join(",");
-  const d60=new Date((S.date||new Date().toISOString().slice(0,10))+"T00:00:00");d60.setDate(d60.getDate()-90);const dS=d60.toISOString().slice(0,10);
-  const d45=new Date(d60);d45.setDate(d45.getDate()+45);const dF=d45.toISOString().slice(0,10);
-  const [dly,flow,inv,shB,shU,crU,mk]=await Promise.all([
-    semiAll("etf_daily",`select=code,trade_date,close,amount&code=in.(${lev})&trade_date=gte.${F}&order=trade_date.asc,code.asc`).catch(()=>[]),
-    semiAll("etf_flow_daily",`select=d,etf_code,listed,ntas_eok&etf_code=in.(${lev})&d=gte.${dF}&order=d.asc,etf_code.asc`).catch(()=>[]),
-    semiAll("etf_investor_daily",`select=d,etf_code,prsn_amt&etf_code=in.(${lev})&order=d.asc,etf_code.asc`).catch(()=>[]),
-    semiAll("kis_short_daily",`select=trade_date,code,short_amt_ratio,short_amt,short_vol_ratio&code=in.(005930,000660)&order=trade_date.asc,code.asc`).catch(()=>[]),
-    codes?semiAll("kis_short_daily",`select=trade_date,code,close,vol,short_amt,short_amt_ratio&code=in.(${codes})&trade_date=gte.${dS}&order=trade_date.asc,code.asc`).catch(()=>[]):[],
-    codes?semiAll("kis_credit_daily",`select=trade_date,code,loan_amt,loan_rate&code=in.(${codes})&trade_date=gte.${dS}&order=trade_date.asc,code.asc`).catch(()=>[]):[],
-    semiAll("market_investor_detail",`select=trade_date,foreign_net,personal,inst,pension,pe&market=eq.KOSPI&trade_date=gte.${F}&order=trade_date.asc`).catch(()=>[])]);
-  const X={};
-  X.dly={};dly.forEach(r=>{(X.dly[r.code]=X.dly[r.code]||{})[r.trade_date]=+r.amount/EOK;});X.dlyDates=[...new Set(dly.map(r=>r.trade_date))].sort();
-  X.flow={};flow.forEach(r=>{(X.flow[r.etf_code]=X.flow[r.etf_code]||[]).push({d:r.d,n:r.ntas_eok==null?null:+r.ntas_eok});});
-  X.inv={};inv.forEach(r=>{(X.inv[r.etf_code]=X.inv[r.etf_code]||[]).push({d:r.d,p:(+r.prsn_amt||0)/EOK});});X.invDates=[...new Set(inv.map(r=>r.d))].sort();
-  X.shB={"005930":{},"000660":{}};shB.forEach(r=>{X.shB[r.code][r.trade_date]={r:r.short_amt_ratio==null?null:+r.short_amt_ratio,a:(+r.short_amt||0)/EOK};});X.shDates=[...new Set(shB.map(r=>r.trade_date))].sort();
-  X.shU=shU;X.crU=crU;
-  X.mk=mk.map(r=>({d:r.trade_date,f:+r.foreign_net||0,p:+r.pension||0,i:+r.inst||0,n:+r.personal||0,e:+r.pe||0}));
-  return X;
-}
-function semiRenderC(){
-  const X=S.semi.x,box=$("#semiC");if(!X)return;
-  const nm=c=>((S.etfMap||{})[c]||{}).name||SEMI_LEV[c][0],dd=X.dlyDates;
-  if(!dd.length){box.innerHTML='<div class="load">레버리지·인버스 ETF 일봉이 없습니다</div>';return;}
-  const last=dd.at(-1);$("#semiCRng").textContent=last;
-  const rows=Object.keys(SEMI_LEV).filter(c=>X.dly[c]).map(c=>{
-    const m=SEMI_LEV[c],fl=X.flow[c]||[],a=fl.at(-1),b=fl.length>20?fl[fl.length-21]:fl[0];
-    const am=X.dly[c],av=dd.slice(-21,-1).map(d=>am[d]).filter(v=>v!=null),avg=av.length?av.reduce((s,v)=>s+v,0)/av.length:null,t=am[last];
-    const iv=(X.inv[c]||[]).slice(-5).reduce((s,x)=>s+x.p,0);
-    return {c,g:m[1],mult:m[2],nm:nm(c),ntas:a?a.n:null,dn:a&&b&&b.n?(a.n/b.n-1)*100:null,amt:t,x:avg&&t!=null?t/avg:null,p5:(X.inv[c]||[]).length?iv:null};});
-  const tr=Object.keys(SEMI_LG).map(g=>{const a=rows.filter(r=>r.g===g);if(!a.length)return "";
-    return `<tr><td class="l faint" colspan="7" style="font-weight:700">${SEMI_LG[g]}</td></tr>`+a.map(r=>`<tr><td class="l"><a class="lk" data-etf="${r.c}" style="cursor:pointer">${escH(r.nm)}</a></td><td class="${r.mult>0?"up":"down"}">×${r.mult}</td><td>${r.ntas==null?"–":N(r.ntas,0)}</td><td class="${sgn(r.dn)}">${r.dn==null?"–":pm(r.dn,1)+"%"}</td><td>${r.amt==null?"–":N(r.amt,0)}</td><td class="${r.x>1.5?"up":""}">${r.x==null?"–":N(r.x,1)+"배"}</td><td class="${sgn(r.p5)}">${r.p5==null?"–":pm(r.p5,0)}</td></tr>`).join("");}).join("");
-  const sum=(g,sg,k)=>rows.filter(r=>r.g===g&&Math.sign(r.mult)===sg).reduce((s,r)=>s+(r[k]||0),0);
-  const sm=g=>{const l=sum(g,1,"ntas"),i=sum(g,-1,"ntas");return l&&i?`${SEMI_LG[g]} 순자산 레버리지 ${N(l,0)}억 : 인버스 ${N(i,0)}억 (<b>${N(l/i,2)}</b>배)`:"";};
-  box.innerHTML=`<div class="tw"><table><thead><tr><th class="l">ETF</th><th>배수</th><th>순자산(억)</th><th>20일 변화</th><th>거래대금(억)</th><th>20일 평균 대비</th><th>개인 5일(억)</th></tr></thead><tbody>${tr}</tbody></table></div>
-    <div class="note">${["idx","one"].map(sm).filter(Boolean).join("<br>")}</div>`;
-}
-function semiRenderF(){
-  const X=S.semi.x;if(!X||!X.dlyDates.length){$("#semiF1").innerHTML='<div class="load">자료 없음</div>';return;}
-  const dd=X.dlyDates,pick=(g,s)=>Object.keys(SEMI_LEV).filter(c=>SEMI_LEV[c][1]===g&&Math.sign(SEMI_LEV[c][2])===s&&X.dly[c]);
-  const share=(g)=>{const L=pick(g,1),I=pick(g,-1);if(!L.length||!I.length)return null;
-    return dd.map(d=>{const l=L.reduce((z,c)=>z+(X.dly[c][d]||0),0),i=I.reduce((z,c)=>z+(X.dly[c][d]||0),0);return l+i>0?l/(l+i)*100:null;});};
-  const a=share("idx"),b=share("one"),ser=[];if(a)ser.push({n:"코스피200 계열",v:a,c:"--s1"});if(b)ser.push({n:"삼성·하이닉스 단일",v:b,c:"--s3"});
-  if(ser.length)lineChart($("#semiF1"),ser,dd.map(semiLb),{h:210,w:900,pr:100,fy:v=>N(v,0)+"%",ft:v=>N(v,0)+"%",fm:v=>N(v,0)+"%",marks:"today-each"});else $("#semiF1").innerHTML='<div class="load">자료 없음</div>';
-  const idd=X.invDates;if(idd.length>2){
-    const cum=(g,s)=>{const cs=Object.keys(SEMI_LEV).filter(c=>SEMI_LEV[c][1]===g&&Math.sign(SEMI_LEV[c][2])===s);let t=0;return idd.map(d=>{t+=cs.reduce((z,c)=>z+(((X.inv[c]||[]).find(x=>x.d===d)||{}).p||0),0);return t;});};
-    const S2=[{n:"코스피200 레버리지",v:cum("idx",1),c:"--s1"},{n:"코스피200 인버스",v:cum("idx",-1),c:"--ma3"},{n:"단일종목 ×2",v:cum("one",1),c:"--s3"},{n:"단일종목 인버스",v:cum("one",-1),c:"--s4"}];
-    lineChart($("#semiF2"),S2,idd.map(semiLb),{h:210,w:900,pr:110,zero:true,fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억",marks:"today-each"});
-  }else $("#semiF2").innerHTML='<div class="load">개인 순매수 이력이 부족합니다</div>';
-}
-function semiRenderK(){
-  const D=S.semi,X=D.x,box=$("#semiK");if(!X)return;
-  if(!X.shDates.length){box.innerHTML='<div class="load">공매도 수집 전입니다 (Actions "반도체 추종 공매도·신용" 실행 후 표시)</div>';return;}
-  const ds=X.shDates;$("#semiKRng").textContent=`${ds[0]}~${ds.at(-1)}`;
-  lineChart($("#semiK1"),[{n:"삼성전자",v:ds.map(d=>(X.shB["005930"][d]||{}).r??null),c:"--s1"},{n:"SK하이닉스",v:ds.map(d=>(X.shB["000660"][d]||{}).r??null),c:"--s3"}],ds.map(semiLb),{h:200,w:900,pr:90,fy:v=>N(v,1)+"%",ft:v=>N(v,2)+"%",fm:v=>N(v,2)+"%",marks:"today-each"});
-  // 업종 전체(최근 약 90일): 날짜별 공매도 대금 ÷ 거래대금(종가×거래량), 신용 융자잔고 합계
-  const byD={};X.shU.forEach(r=>{const o=byD[r.trade_date]=byD[r.trade_date]||{s:0,t:0};o.s+=+r.short_amt||0;o.t+=(+r.close||0)*(+r.vol||0);});
-  const sd=Object.keys(byD).sort().slice(-60),cr={};X.crU.forEach(r=>{cr[r.trade_date]=(cr[r.trade_date]||0)+(+r.loan_amt||0);});const cd=Object.keys(cr).sort().slice(-60);
-  const ch=[];if(sd.length>2)ch.push(`<div><h4 style="margin:0 0 4px;font-size:13px">반도체 업종 공매도 비중(대금 가중, %)</h4><div class="chart" id="semiK2"></div></div>`);
-  if(cd.length>2)ch.push(`<div><h4 style="margin:0 0 4px;font-size:13px">반도체 업종 신용 융자잔고 합계(억원)</h4><div class="chart" id="semiK3"></div></div>`);
-  // 종목 표: 최근 5일 평균 공매도 비중·신용잔고율
-  const lastD=ds.at(-1),d5=[...new Set(X.shU.map(r=>r.trade_date))].sort().slice(-5),nmOf=Object.fromEntries((S.codes||[]).map(s=>[s.code,s.name])),agg={};
-  X.shU.forEach(r=>{if(d5.includes(r.trade_date)){const o=agg[r.code]=agg[r.code]||{r:[],a:0};if(r.short_amt_ratio!=null)o.r.push(+r.short_amt_ratio);o.a+=(+r.short_amt||0)/EOK;}});
-  const crl={};X.crU.forEach(r=>{crl[r.code]=+r.loan_rate;});
-  const arr=Object.entries(agg).filter(([c,o])=>o.r.length&&o.a>=1).map(([c,o])=>({c,nm:nmOf[c]||c,r:o.r.reduce((s,v)=>s+v,0)/o.r.length,a:o.a,cr:crl[c]})).sort((x,y)=>y.r-x.r).slice(0,10);
-  const tr=arr.map(x=>`<tr><td class="l"><a class="lk" data-code="${x.c}" style="cursor:pointer">${escH(x.nm)}</a></td><td>${N(x.r,1)}%</td><td>${N(x.a,0)}</td><td>${x.cr==null||isNaN(x.cr)?"–":N(x.cr,2)+"%"}</td></tr>`).join("");
-  box.innerHTML=`<div class="pt-grid">${ch.join("")}</div><div style="margin-top:10px"><h4 style="margin:0 0 4px;font-size:13px">최근 5거래일 공매도 비중 상위 10 (공매도 대금 1억 이상)</h4><div class="tw"><table><thead><tr><th class="l">종목</th><th>공매도 비중(5일 평균)</th><th>공매도 대금 5일(억)</th><th>신용잔고율</th></tr></thead><tbody>${tr||'<tr><td colspan="4" class="load">자료 없음</td></tr>'}</tbody></table></div></div>`;
-  if(sd.length>2)lineChart($("#semiK2"),[{n:"공매도 비중",v:sd.map(d=>byD[d].t?byD[d].s/byD[d].t*100:null),c:"--s2"}],sd.map(semiLb),{h:190,w:560,pr:80,fy:v=>N(v,1)+"%",ft:v=>N(v,2)+"%",fm:v=>N(v,2)+"%",marks:true});
-  if(cd.length>2)lineChart($("#semiK3"),[{n:"융자잔고",v:cd.map(d=>cr[d]/1e4),c:"--s4"}],cd.map(semiLb),{h:190,w:560,pr:80,fy:v=>N(v/1000,0)+"천",ft:v=>N(v,0)+"억",fm:v=>N(v,0)+"억",marks:true});
-}
-function semiRenderI2(){
-  const X=S.semi.x,box=$("#semiI2");if(!X||!X.mk.length||!box)return;
-  const m=X.mk;let f=0,p=0,i=0;const F=[],P=[],I=[];m.forEach(r=>{f+=r.f;p+=r.p;i+=r.i;F.push(f);P.push(p);I.push(i);});
-  box.innerHTML=`<h4 style="margin:12px 0 4px;font-size:13px">코스피 시장 전체 — 외국인 vs 연기금 누적 (${m[0].d} ~ ${m.at(-1).d})</h4><div class="chart" id="semiI2c"></div><div id="semiI2t"></div>`;
-  lineChart($("#semiI2c"),[{n:"외국인(창)",v:F,c:"--s1"},{n:"연기금(방패)",v:P,c:"--s2"},{n:"기관 전체",v:I,c:"--ma3",o:.6}],m.map(r=>semiLb(r.d)),{h:230,w:900,pr:100,zero:true,fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억",marks:"today-each"});
-  const f20=m.slice(-20).reduce((s,r)=>s+r.f,0),p20=m.slice(-20).reduce((s,r)=>s+r.p,0),p5=m.slice(-5).reduce((s,r)=>s+r.p,0),f5=m.slice(-5).reduce((s,r)=>s+r.f,0);
-  $("#semiI2t").innerHTML=`<div class="note" style="margin-top:0">최근 5일: 외국인 <b class="${sgn(f5)}">${pm(f5,0)}억</b> · 연기금 <b class="${sgn(p5)}">${pm(p5,0)}억</b> / 최근 20일: 외국인 <b class="${sgn(f20)}">${pm(f20,0)}억</b> · 연기금 <b class="${sgn(p20)}">${pm(p20,0)}억</b> — ${f20<0?(p20>0?`방패 커버율 <b>${Math.round(p20/-f20*100)}%</b>`:"연기금도 순매도 — 방어 없음"):"외국인 순매수 구간"}</div>`;
-}
-async function semiOpenX(){
-  const D=S.semi;if(!D||D.x||D.xBusy)return;D.xBusy=true;
-  try{D.x=await semiLoadX(D);}catch(e){console.error("반도체 추종 2단계",e);D.x=null;}
-  D.xBusy=false;if(D.x)[semiRenderRg,semiRenderInfl,semiRenderT,semiRenderH,semiRenderC,semiRenderF,semiRenderK,semiRenderI2].forEach(f=>{try{f();}catch(e){console.error("반도체 추종",f.name,e);}});
-}
-/* ───────── 반도체 추종 3단계: 국면 판정(A 배너) · H 패턴 달력 ─────────
-   규칙은 2025-09~2026-11 검증(183_semi_regime_study.py) 결과에서 우연이 아닐 가능성이 컸던 조합만 사용. 외국인 선물 이력이 2026-04-27부터라 표본이 작음 → 규칙 확정일 이후 적중률을 따로 집계 */
-const SEMI_RULE_DATE="2026-11-25";
-const SEMI_RG={
-  pull:{n:"되밀림 경고",c:"--warn",dir:-1,m:"ret",t:"오늘 올랐는데 외국인이 선물을 팔았습니다 — 다음날 약세 주의"},
-  back:{n:"귀환",c:"--up",dir:1,m:"ret",t:"외국인 현물·선물 동반 순매수 — 다음날 강세 경향(상승분 대부분이 시가 갭이라 장중 추격보다 종가 쪽 진입이 유리)"},
-  siege:{n:"공세",c:"--down",dir:-1,m:"intra",t:"외국인 현물·선물 동반 순매도 — 다음날 시가 반등 후 장중 밀림 주의"},
-  scs:{n:"매도 사이드카",c:"--s3",dir:1,m:"ret",t:"매도 사이드카 발동일 — 다음날 반등 경향"},
-  scb:{n:"매수 사이드카",c:"--s4",dir:-1,m:"intra",t:"매수 사이드카 발동일 — 다음날 시가 갭 후 장중 밀림 주의"},
-  neu:{n:"중립·엇갈림",c:"--ink-3",dir:0,m:"ret",t:"뚜렷한 신호 없음(현물·선물 방향이 엇갈림)"}};
-function semiRegimeBuild(D){
-  const pd=D.pxDates,avg=a=>{a=a.filter(v=>v!=null&&!isNaN(v));return a.length?a.reduce((s,v)=>s+v,0)/a.length:null;};
-  const ev={};D.ev.forEach(e=>{(ev[e.date]=ev[e.date]||new Set()).add(e.dir);});
-  const mkP=Object.fromEntries(((D.x&&D.x.mk)||[]).map(r=>[r.d,r.p]));
-  const R={by:{},list:[]};
-  pd.forEach((d,i)=>{
-    const big=avg(SEMI_BIG.map(c=>(D.px[c][d]||{}).p)),fK=D.fK[d],fF=D.fF[d];
-    let pen=mkP[d];if(pen==null){const a=SEMI_BIG.map(c=>(D.fl[c][d]||{}).p);pen=a.some(v=>v!=null)?a.reduce((s,v)=>s+(v||0),0):null;}
-    let k="na";
-    if(fK!=null&&fF!=null&&big!=null){k=(big>=1&&big<5&&fF<0)?"pull":(fK>0&&fF>0)?"back":(fK<0&&fF<0)?"siege":"neu";}
-    const nd=pd[i+1];let nr=null,ni=null,ng=null;
-    if(nd){nr=avg(SEMI_BIG.map(c=>(D.px[c][nd]||{}).p));
-      ni=avg(SEMI_BIG.map(c=>{const x=D.px[c][nd];return x&&x.o?(x.c/x.o-1)*100:null;}));
-      ng=avg(SEMI_BIG.map(c=>{const x=D.px[c][nd],y=D.px[c][d];return x&&x.o&&y&&y.c?(x.o/y.c-1)*100:null;}));}
-    R.by[d]={d,k,big,fK,fF,pen,sc:ev[d]||null,nr,ni,ng,strong:k==="siege"&&pen!=null&&pen<0};
-    R.list.push(R.by[d]);});
-  // 통계: 신호별(사이드카는 독립 집계) — 전체 / 규칙 확정일 이후
-  const keys=["pull","back","siege","scs","scb","neu"];R.st={};
-  const has=(r,k)=>k==="scs"?r.sc&&r.sc.has("sell"):k==="scb"?r.sc&&r.sc.has("buy"):r.k===k;
-  keys.forEach(k=>{
-    const a=R.list.filter(r=>has(r,k)&&r.nr!=null),g=SEMI_RG[k],val=r=>g.m==="intra"?r.ni:r.nr,hit=r=>g.dir===0?null:(g.dir>0?val(r)>0:val(r)<0);
-    const live=a.filter(r=>r.d>SEMI_RULE_DATE);
-    R.st[k]={n:a.length,avg:avg(a.map(r=>r.nr)),up:a.length?a.filter(r=>r.nr>0).length/a.length*100:null,hit:g.dir===0||!a.length?null:a.filter(hit).length/a.length*100,
-      ln:live.length,lh:g.dir===0?null:live.filter(hit).length,
-      gap:avg(a.map(r=>r.ng)),intra:avg(a.map(r=>r.ni))};});
-  R.hit=r=>{const g=SEMI_RG[r.k];if(r.nr==null||g.dir===0||r.k==="na")return null;const v=g.m==="intra"?r.ni:r.nr;return v==null?null:(g.dir>0?v>0:v<0);};
-  return R;
-}
-function semiRenderRg(){
-  const D=S.semi,box=$("#semiRg");if(!box)return;
-  const R=D.rg=semiRegimeBuild(D),cand=R.list.filter(r=>r.k!=="na"||r.sc);
-  const last=[...R.list].reverse().find(r=>r.k!=="na");
-  if(!last){box.innerHTML="";return;}
-  const g=SEMI_RG[last.k],s=R.st[last.k],f=(v,d=2)=>v==null?"–":pm(v,d);
-  const scTxt=last.sc?` · <b>${[...last.sc].map(x=>x==="sell"?"매도":"매수").join("·")} 사이드카</b> 발동일 — ${last.sc.has("sell")?SEMI_RG.scs.t:SEMI_RG.scb.t}`:"";
-  const sTxt=s&&s.n?`과거 ${s.n}건: 다음날 평균 <b class="${sgn(s.avg)}">${f(s.avg)}%</b> · 상승 ${N(s.up,0)}%${s.hit!=null?` · 방향 적중 ${N(s.hit,0)}%`:""}${s.ln?` · 규칙 확정 후 ${s.lh}/${s.ln}`:""}`:"";
-  box.innerHTML=`<div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:10px;border-left:5px solid var(${g.c})">
-    <div style="font-size:12px;color:var(--ink-3)">${last.d} 마감 기준 국면 · 삼성·하이닉스 평균 ${f(last.big,1)}%</div>
-    <div style="font-size:18px;font-weight:700;margin:2px 0">${g.n}</div>
-    <div style="font-size:12px">${g.t}${scTxt}</div>
-    ${semiFgnText(D,last)}
-    <div style="font-size:12px;color:var(--ink-3);margin-top:5px">${sTxt}</div></div>`;
-}
-/* 오늘의 국면 카드: 외국인이 주인공(현물·선물·종목별·공매도), 연기금은 맨 아래 참고 한 줄 */
-function semiFgnText(D,last){
-  const dts=(D.miDates||[]).filter(d=>d<=last.d);if(!dts.length)return "";
-  const L=dts.at(-1),sum=(m,n)=>{const a=dts.slice(-n).map(d=>m[d]).filter(v=>v!=null);return a.length?a.reduce((s,v)=>s+v,0):null;};
-  const eok=v=>v==null?"–":`<b class="${sgn(v)}">${pm(v,eokD(v))}억</b>`;
-  const strk=m=>{let k=0,sg=0;for(let i=dts.length-1;i>=0;i--){const v=m[dts[i]];if(v==null||v===0)break;const q=v>0?1:-1;if(!sg)sg=q;if(q!==sg)break;k++;}return {k,sg};};
-  const fK=D.fK[L],fF=D.fF[L],st=strk(D.fK),sf=strk(D.fF);
-  const mix=fK==null?"":fF==null?"":fK<0&&fF<0?"현물·선물 <b>동반 순매도</b> — 되밀림 압력":fK>0&&fF>0?"현물·선물 <b>동반 순매수</b>":fK>0&&fF<0?"현물은 사고 선물은 파는 중 — 헤지성 매매일 수 있음":"현물은 팔고 선물은 사는 중 — 되사기·헤지 가능성";
-  const stTx=st.k>=2?`현물 <b>${st.k}일 연속 ${st.sg>0?"순매수":"순매도"}</b>(누적 ${eok(sum(D.fK,st.k))})`:"";
-  const stk=SEMI_BIG.map(c=>{const m=Object.fromEntries(D.flDates.filter(d=>d<=L).map(d=>[d,(D.fl[c][d]||{}).f]));const ds=D.flDates.filter(d=>d<=L);
-    let k=0,sg=0;for(let i=ds.length-1;i>=0;i--){const v=m[ds[i]];if(v==null||v===0)break;const q=v>0?1:-1;if(!sg)sg=q;if(q!==sg)break;k++;}
-    const a5=ds.slice(-5).reduce((s,d)=>s+(m[d]||0),0);
-    return `${SEMI_NM[c]} <b class="${sgn(m[L])}">${pm(m[L],0)}억</b>(5일 ${pm(a5,0)}${k>=2?` · ${k}일 연속 ${sg>0?"매수":"매도"}`:""})`;}).join(" · ");
-  const X=D.x,shL=SEMI_BIG.map(c=>{const sh=X&&X.shB?X.shB[c]||{}:{},ds=Object.keys(sh).sort().filter(d=>d<=L);if(!ds.length)return "";
-    const d=ds.at(-1),w=ds.slice(-20).map(x=>sh[x].a).filter(v=>v!=null),m=w.length?w.reduce((s,v)=>s+v,0)/w.length:null;
-    return `${SEMI_NM[c]} <b>${N(sh[d].a,0)}억</b>${m!=null?` (20일 평균 ${N(m,0)}억${sh[d].a>m*1.3?" · <b class=\"down\">평소보다 큼</b>":""})`:""}`;}).filter(Boolean);
-  const shD=(()=>{const sh=X&&X.shB?X.shB[SEMI_BIG[0]]||{}:{};const ds=Object.keys(sh).sort().filter(d=>d<=L);return ds.length?svMd(ds.at(-1)):"";})();
-  const pen=last.pen!=null?`연기금(참고) ${eok(last.pen)}${last.strong?" · 같이 순매도":""} · 삼성·하이닉스 5일 ${SEMI_BIG.map(c=>pm(D.flDates.filter(d=>d<=L).slice(-5).reduce((s,d)=>s+((D.fl[c][d]||{}).p||0),0),0)).join(" / ")}억`:"";
-  const ln=(t,x)=>x?`<div style="font-size:12px;line-height:1.6;margin-top:3px"><span style="color:var(--ink-3)">${t}</span> ${x}</div>`:"";
-  return `<div style="margin-top:8px;padding-top:7px;border-top:1px dashed var(--border)"><div style="font-size:12px;font-weight:700;color:var(--ink-2)">외국인은 지금 (${svMd(L)} 마감)</div>
-    ${ln("오늘",`현물 ${eok(fK)} · 선물 ${eok(fF)}${mix?" → "+mix:""}`)}
-    ${ln("흐름",`${stTx?stTx+" · ":""}현물 5일 ${eok(sum(D.fK,5))} · 20일 ${eok(sum(D.fK,20))}${sf.k>=2?` · 선물 <b>${sf.k}일 연속 ${sf.sg>0?"순매수":"순매도"}</b>`:""} · 선물 20일 ${eok(sum(D.fF,20))}`)}
-    ${ln("종목별",stk)}
-    ${ln(`공매도${shD?"("+shD+" 공시)":""}`,shL.join(" · ")||"자료 없음")}
-    ${pen?`<div style="font-size:12px;color:var(--ink-3);margin-top:5px">${pen}</div>`:""}</div>`;
-}
-function semiRenderH(){
-  const D=S.semi,box=$("#semiH");if(!D.rg){box.innerHTML="";return;}
-  const R=D.rg,last=R.list.at(-1).d,[ly,lm]=last.split("-").map(Number);
-  if(D.hM==null)D.hM=0;
-  const ms=[0,1,2].map(o=>{const t=new Date(ly,lm-1-o,1);return {y:t.getFullYear(),m:t.getMonth()+1};});
-  const cur=ms[D.hM],first=new Date(cur.y,cur.m-1,1),dim=new Date(cur.y,cur.m,0).getDate(),off=(first.getDay()+6)%7;
-  const cells=[];for(let i=0;i<off;i++)cells.push('<div></div>');
-  for(let d=1;d<=dim;d++){const ds=`${cur.y}-${String(cur.m).padStart(2,"0")}-${String(d).padStart(2,"0")}`,r=R.by[ds],wd=(off+d-1)%7>=5;
-    if(!r){cells.push(`<div class="hc off"><b>${d}</b></div>`);continue;}
-    const g=SEMI_RG[r.k]||{c:"--ink-3"},h=R.hit(r),mark=h==null?"":h?'<span class="up">○</span>':'<span class="down">✕</span>';
-    cells.push(`<div class="hc" title="${escH((SEMI_RG[r.k]||{n:"선물 자료 없음"}).n)}" style="background:${r.k==="na"?"transparent":`color-mix(in srgb,var(${g.c}) 20%,transparent)`}"><b>${d}</b> <span class="${sgn(r.big)}">${r.big==null?"":pm(r.big,1)}</span> ${mark}<div class="faint">${r.k==="na"?"":g.n.replace("중립·엇갈림","중립")}${r.sc?` <b>SC${r.sc.has("sell")?"↓":"↑"}</b>`:""}</div></div>`);}
-  const tabs=ms.map((x,i)=>`<button data-m="${i}" class="${i===D.hM?"on":""}">${x.y}.${String(x.m).padStart(2,"0")}</button>`).join("");
-  const keys=["pull","back","siege","scs","scb","neu"],f=(v,d=2)=>v==null?"–":pm(v,d);
-  const tr=keys.map(k=>{const s=R.st[k],g=SEMI_RG[k];return `<tr><td class="l"><i style="display:inline-block;width:10px;height:10px;border-radius:4px;background:var(${g.c});margin-right:5px"></i>${g.n}</td><td>${s.n}</td><td class="${sgn(s.avg)}">${f(s.avg)}%</td><td>${s.up==null?"–":N(s.up,0)+"%"}</td><td>${s.hit==null?"–":N(s.hit,0)+"%"}</td><td class="${sgn(s.gap)}">${f(s.gap)}</td><td class="${sgn(s.intra)}">${f(s.intra)}</td><td>${s.ln?`${s.lh}/${s.ln}`:"–"}</td></tr>`;}).join("");
-  box.innerHTML=`<div class="tl-tabs" id="semiHTabs">${tabs}</div>
-    <div class="faint" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px;margin-bottom:2px">${["월","화","수","목","금","토","일"].map(x=>`<span>${x}</span>`).join("")}</div>
-    <div class="semi-cal">${cells.join("")}</div>
-    <div class="tw" style="margin-top:12px"><table><thead><tr><th class="l">신호</th><th>건수</th><th>다음날 평균%</th><th>상승 비율</th><th>방향 적중</th><th>다음날 갭%</th><th>장중%</th><th>규칙 확정 후</th></tr></thead><tbody>${tr}</tbody></table></div>`;
-  $$("#semiHTabs button").forEach(b=>b.onclick=()=>{D.hM=+b.dataset.m;semiRenderH();});
-}
-/* ───────── 반도체 추종 개편 1차: 국면 띠 · ①시장 매크로 · ②등락 히트 · ③일별 자금 타임라인 · ④투자 흐름 · ⑤변곡점 확대 ─────────
-   데이터: 기존 semiLoad(D)의 시장·선물·종목 자료 + 새로 읽는 업종 82종목 daily_price(시총·등락률)·daily_flow(7개 주체) + global_pack(KR) */
 const SV_COL={f:"foreign_net",i:"inst_net",fi:"fin_inv_net",it:"inv_trust_net",p:"pension_net",pe:"pe_net",n:"individual_net"};
 const SV_SUBJ=[["f","외국인"],["i","기관합계"],["fi","금융투자"],["it","투신"],["p","연기금"],["pe","사모"],["n","개인"]];
 const SV_GN={big:"삼성전자·SK하이닉스",pre:"전공정(장비 등)",post:"후공정",etc:"그 외(소재·부품 등)"};
 const SV_TAG={opa:{g:"◆",c:"--warn",n:"현물 매수·선물 매도"},opb:{g:"◆",c:"--s4",n:"현물 매도·선물 매수"},
-  scs:{g:"▼",c:"--down",n:"매도 사이드카"},scb:{g:"▲",c:"--up",n:"매수 사이드카"},
-  oiu:{g:"●",c:"--s3",n:"미결제약정 급증"},oid:{g:"●",c:"--ma3",n:"미결제약정 급감"}};
+  scs:{g:"▼",c:"--down",n:"매도 사이드카"},scb:{g:"▲",c:"--up",n:"매수 사이드카"}};
 const svGl=(tags,html)=>(tags||[]).map(t=>html?`<span style="color:var(${SV_TAG[t].c})">${SV_TAG[t].g}</span>`:SV_TAG[t].g).join("");
 const svF=v=>v==null?"–":(Math.abs(v)>=10?N(v,0):N(v,1));
 const svMd=d=>d.slice(5).replace("-","/");
 const svIso=(base,n)=>{const t=new Date(base+"T00:00:00Z");t.setUTCDate(t.getUTCDate()-n);return t.toISOString().slice(0,10);};
-const svAvg=a=>{a=a.filter(v=>v!=null&&!isNaN(v));return a.length?a.reduce((s,v)=>s+v,0)/a.length:null;};
-
-async function semiLoadPack(){
-  try{
-    if(!S.gm.packs.KR){const r=await q("global_pack","select=as_of,updated_at,payload&tab=eq.KR").catch(()=>[]);if(r.length)S.gm.packs.KR=r[0];}
-    const row=S.gm.packs.KR;if(row)await gmVk(row);return row||null;
-  }catch(e){console.warn("매크로 팩",e);return null;}
-}
 async function semiLoadV(D){
   const codes=D.uni.join(","),base=S.date||new Date().toISOString().slice(0,10);
-  const [px,fl,pack]=await Promise.all([
+  const [px,fl]=await Promise.all([
     codes?semiAll("daily_price",`select=trade_date,code,close,change_pct,market_cap&code=in.(${codes})&trade_date=gte.${svIso(base,48)}&order=trade_date.asc,code.asc`).catch(()=>[]):[],
-    codes?semiAll("daily_flow",`select=trade_date,code,${Object.values(SV_COL).join(",")}&code=in.(${codes})&trade_date=gte.${svIso(base,95)}&order=trade_date.asc,code.asc`).catch(()=>[]):[],
-    semiLoadPack()]);
-  const V={nm:{},px:{},fl:{},cap:{},pack};
+    codes?semiAll("daily_flow",`select=trade_date,code,${Object.values(SV_COL).join(",")}&code=in.(${codes})&trade_date=gte.${svIso(base,95)}&order=trade_date.asc,code.asc`).catch(()=>[]):[]]);
+  const V={nm:{},px:{},fl:{},cap:{}};
   (S.codes||[]).forEach(s=>V.nm[s.code]=s.name);
   V.pDates=[...new Set(px.map(r=>r.trade_date))].sort();
   px.forEach(r=>{(V.px[r.code]=V.px[r.code]||{})[r.trade_date]={c:+r.close,p:r.change_pct==null?null:+r.change_pct};if(r.market_cap!=null)V.cap[r.code]=+r.market_cap;});
@@ -7923,75 +7482,17 @@ async function semiOpenV(){
   if(D.v===undefined){D.vBusy=true;
     try{D.v=await semiLoadV(D);}catch(e){console.error("반도체 추종 개편",e);D.v=null;}
     D.vBusy=false;}
-  semiOpenB();
-  [semiRenderV1,semiRenderV2,semiRenderV3].forEach(f=>{try{f();}catch(e){console.error("반도체 추종",f.name,e);}});
+  [semiRenderV2,semiRenderV3].forEach(f=>{try{f();}catch(e){console.error("반도체 추종",f.name,e);}});
 }
-
-/* ── 변곡점 판정: 현물·선물 반대 매매(◆) · 사이드카(▲▼) · 선물 미결제약정 급증·급감(●) ── */
+/* 타임라인 날짜 아래 표시: 현물·선물 반대 매매(◆, 두 쪽 모두 규모 상위 40%) · 사이드카(▲▼) */
 function semiInflBuild(D){
-  const R=D.rg||semiRegimeBuild(D),pd=D.pxDates,ix=Object.fromEntries(pd.map((d,i)=>[d,i]));
-  const absS=a=>a.map(Math.abs).sort((x,y)=>x-y),pc=(a,q)=>a.length?a[Math.min(a.length-1,Math.floor(a.length*q))]:Infinity;
-  const both=D.miDates.filter(d=>D.fK[d]!=null&&D.fF[d]!=null);
-  const tK=pc(absS(both.map(d=>D.fK[d])),.6),tF=pc(absS(both.map(d=>D.fF[d])),.6);
-  const fd=D.futDates.filter(d=>D.fut.K200[d]),doi={},dpx={};
-  fd.forEach((d,i)=>{if(i){doi[d]=D.fut.K200[d].oi-D.fut.K200[fd[i-1]].oi;dpx[d]=D.fut.K200[d].close-D.fut.K200[fd[i-1]].close;}});
-  const tO=pc(absS(Object.values(doi)),.9),by={},list=[];
-  const add=(d,t)=>{(by[d]=by[d]||[]).push(t);list.push({d,t});};
-  D.miDates.forEach(d=>{const k=D.fK[d],f=D.fF[d];
-    if(k!=null&&f!=null&&k*f<0&&Math.abs(k)>=tK&&Math.abs(f)>=tF)add(d,k>0?"opa":"opb");
-    if(doi[d]!=null&&Math.abs(doi[d])>=tO)add(d,doi[d]>0?"oiu":"oid");});
+  const pc=(m,ds)=>{const a=ds.map(d=>Math.abs(m[d])).sort((x,y)=>x-y);return a.length?a[Math.min(a.length-1,Math.floor(a.length*.6))]:Infinity;};
+  const both=D.miDates.filter(d=>D.fK[d]!=null&&D.fF[d]!=null),tK=pc(D.fK,both),tF=pc(D.fF,both),by={},add=(d,x)=>(by[d]=by[d]||[]).push(x);
+  both.forEach(d=>{const k=D.fK[d],f=D.fF[d];if(k*f<0&&Math.abs(k)>=tK&&Math.abs(f)>=tF)add(d,k>0?"opa":"opb");});
   D.ev.forEach(e=>{if(D.miDates.includes(e.date))add(e.date,e.dir==="sell"?"scs":"scb");});
-  const met=d=>{const r=R.by[d];if(!r)return {};const i=ix[d];let r3=null;
-    if(i!=null&&pd[i+3]){let f=1;for(let k=1;k<=3;k++){const b=(R.by[pd[i+k]]||{}).big;if(b==null){f=null;break;}f*=1+b/100;}r3=f==null?null:(f-1)*100;}
-    return {big:r.big,nr:r.nr,ni:r.ni,ng:r.ng,r3};};
-  const st={};Object.keys(SV_TAG).forEach(t=>{const a=list.filter(x=>x.t===t).map(x=>met(x.d)).filter(m=>m.nr!=null);
-    st[t]={n:a.length,nr:svAvg(a.map(m=>m.nr)),up:a.length?a.filter(m=>m.nr>0).length/a.length*100:null,ng:svAvg(a.map(m=>m.ng)),ni:svAvg(a.map(m=>m.ni)),r3:svAvg(a.map(m=>m.r3)),
-      n3:a.filter(m=>m.r3!=null).length};});
-  return {by,list,doi,dpx,tK,tF,tO,met,st};
+  D.inf={by};
 }
-function semiZoomTo(d){
-  const D=S.semi;if(!D)return;D.zd=d;semiRenderV4();semiRenderV5();semiRenderStrip();
-  const c=$("#svZoomCard");if(c)c.scrollIntoView({behavior:"smooth",block:"start"});
-}
-function semiRenderInfl(){const D=S.semi;D.inf=semiInflBuild(D);semiRenderStrip();semiRenderV4();semiRenderV5();}
-
-/* ── 0. 국면 띠 ── */
-function semiRenderStrip(){
-  const D=S.semi,R=D.rg,box=$("#svStrip");if(!R||!box)return;
-  const L=R.list.slice(-60);if(!L.length){box.innerHTML="";return;}
-  const cells=L.map(r=>{const g=SEMI_RG[r.k]||{c:"--ink-3",n:"선물 자료 없음"},tg=(D.inf&&D.inf.by[r.d])||[];
-    return `<button type="button" data-d="${r.d}" class="${r.k==="na"?"na":""}${D.zd===r.d?" cur":""}" style="--c:var(${g.c})" title="${r.d} ${r.k==="na"?"선물 자료 없음":g.n}${tg.length?" · "+tg.map(t=>SV_TAG[t].n).join(", "):""}"></button>`;}).join("");
-  const gl=L.map(r=>`<span>${r.sc?(r.sc.has("sell")?'<b class="down">▼</b>':'<b class="up">▲</b>'):""}</span>`).join("");
-  const leg=["pull","back","siege","neu"].map(k=>`<span><i style="background:var(${SEMI_RG[k].c})"></i>${SEMI_RG[k].n}</span>`).join("")+`<span><i style="background:var(--surface-2);border:1px solid var(--border)"></i>선물 자료 없음</span><span><b class="down">▼</b> 매도 사이드카 <b class="up">▲</b> 매수 사이드카</span>`;
-  box.innerHTML=`<div class="sv-strip">${cells}</div><div class="sv-strip sv-sg">${gl}</div>
-    <div class="sv-axis"><span>${svMd(L[0].d)}</span><span>${svMd(L.at(-1).d)}</span></div><div class="tl-legend" style="margin-top:6px">${leg}</div>`;
-  box.onclick=e=>{const b=e.target.closest("button[data-d]");if(b)semiZoomTo(b.dataset.d);};
-}
-
-/* ── ① 시장 매크로 ── */
-function semiRenderV1(){
-  const D=S.semi,V=D.v,box=$("#svMac");if(!box)return;
-  const row=V&&V.pack,p0=row&&row.payload?row.payload:null;
-  const p=p0?Object.assign({},p0,{items:Object.assign({},p0.items)}):{tab:"KR",dates:D.miDates,items:{},groups:[],as_of:D.miDates.at(-1)};
-  const dates=p.dates;if(!dates||!dates.length){box.innerHTML='<div class="load">자료 없음</div>';return;}
-  $("#svMacSub").textContent=`기준 ${p.as_of}`;
-  const al=(m,ff)=>{let l=null;return dates.map(d=>{const v=m[d];if(v!=null){l=v;return v;}return ff?l:null;});};
-  const chg=m=>{const k=Object.keys(m).filter(d=>m[d]!=null).sort();return k.length>1&&m[k.at(-2)]?(m[k.at(-1)]/m[k.at(-2)]-1)*100:null;};
-  const cum=(src,dts)=>{let s=0;const m={};dts.forEach(d=>{if(src[d]!=null){s+=src[d];m[d]=s;}});return m;};
-  const it=p.items;
-  it["sv:BIG"]={n:"삼성·SK하이닉스 평균(지수화)",c:(()=>{const m={};let v=100;(D.rg?D.rg.list:[]).forEach(r=>{if(r.big!=null)v*=1+r.big/100;m[r.d]=v;});return al(m,true);})(),m:{d:D.rg&&D.rg.list.length?D.rg.list.at(-1).big:null},d_:"두 종목 등락률의 평균을 이어 붙인 값"};
-  [["US:SOXX","SOXX (미국 반도체 ETF)"],["US:MU","마이크론"],["KR:091160","KODEX 반도체"]].forEach(([s,n])=>{const m=D.gs[s]||{};if(Object.keys(m).length)it["sv:"+s]={n,c:al(m,true),m:{d:chg(m)}};});
-  it["sv:FK"]={n:"외국인 현물 누적 (코스피)",k:"lvl0",c:al(cum(D.fK,D.miDates),true),d_:"2025-09-01부터 누적 · 억원"};
-  it["sv:FF"]={n:"외국인 선물 누적 (코스피200)",k:"lvl0",c:al(cum(D.fF,D.miDates),true),d_:"2026-04-27부터 누적 · 억원"};
-  const oi={};D.futDates.forEach(d=>{if(D.fut.K200[d])oi[d]=D.fut.K200[d].oi;});
-  it["sv:OI"]={n:"코스피200 선물 미결제약정",k:"lvl0",c:al(oi,true),d_:"계약"};
-  const keys=["index:KOSPI","index:VKOSPI","sv:BIG","sv:US:SOXX","sv:US:MU","sv:KR:091160","index:KRW","index:KOSPI_TOP5","index:KQ_SEMI","index:ADR_KOSPI","sv:FK","sv:FF","sv:OI"].filter(k=>it[k]);
-  const sv0={a:S.gm.allN,b:S.gm.big};S.gm.allN=null;S.gm.big=null;
-  let h="";try{const pr=D.macP||"ytd";h=keys.map(k=>gmCard(p,k,it[k],pr)).join("");}finally{S.gm.allN=sv0.a;S.gm.big=sv0.b;}
-  box.innerHTML=`<div class="gm-grid">${h}</div>`;
-}
-
-/* ── ② 반도체 등락 히트: 트리맵 2종 + 종목×날짜 표 ── */
+/* ── 등락 히트 ── */
 function svTmVal(V,c,k){
   const ds=V.pDates.slice(-5).reverse();
   if(k==="cum"){let f=1,n=0;ds.forEach(d=>{const x=(V.px[c]||{})[d];if(x&&x.p!=null){f*=1+x.p/100;n++;}});return n?(f-1)*100:null;}
@@ -8047,8 +7548,7 @@ function svHeatRender(){
   box.onclick=e=>{const a=e.target.closest("a.lk[data-code]");if(a)go("detail",a.dataset.code);};
   $$("#svHeatInc button").forEach(b=>b.classList.toggle("on",(b.dataset.v==="1")===inc));
 }
-
-/* ── ③ 일별 자금 타임라인 ── */
+/* ── 일별 자금 타임라인 ── */
 function semiRenderV3(){
   const D=S.semi,V=D.v,box=$("#svTl");if(!box)return;
   if(!V||!V.fDates.length){box.innerHTML='<div class="load">반도체 업종 수급 자료가 없습니다</div>';return;}
@@ -8076,233 +7576,6 @@ function semiRenderV3(){
   box.innerHTML=`<div class="sv-sc ${st.mode==="stk"?"sv-hv":""}"><table class="sv-t"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
   const sc=box.querySelector(".sv-sc");if(sc)sc.scrollLeft=1e9;
   box.onclick=e=>{const a=e.target.closest("a.lk[data-code]");if(a)go("detail",a.dataset.code);};
-}
-
-/* ── ④ 투자 흐름 차트 ── */
-function semiRenderV4(){
-  const D=S.semi,R=D.rg,I=D.inf,host=$("#svFlow");if(!R||!I||!host)return;
-  const n=D.v4N===0?D.miDates.length:(D.v4N||63),ds=D.miDates.slice(-n);
-  if(ds.length<5){host.innerHTML='<div class="load">자료 없음</div>';return;}
-  $("#svFlowSub").textContent=`${ds[0]}~${ds.at(-1)}`;
-  const W=900,PL=58,PR=16,step=(W-PL-PR)/ds.length,X=i=>PL+(i+.5)*step;
-  const A=[18,178],B=[206,306],C=[334,398],HT=422;
-  let v=100;const px=ds.map((d,i)=>{const b=(R.by[d]||{}).big;if(i>0&&b!=null)v*=1+b/100;return v;});
-  const kc=ds.map(d=>(D.fut.K200[d]||{}).close??null),kb=kc.find(x=>x!=null),kr=kc.map(x=>x==null||!kb?null:x/kb*100);
-  const all=px.concat(kr.filter(x=>x!=null));let mn=Math.min(...all),mx=Math.max(...all);const pad=(mx-mn)*.12||2;mn-=pad;mx+=pad;
-  const YA=y=>A[0]+(mx-y)/(mx-mn)*(A[1]-A[0]);
-  const svg=el("svg",{viewBox:`0 0 ${W} ${HT}`,role:"img"});
-  const T=(x,y,s,o={})=>{const t=el("text",Object.assign({x,y,"font-size":10,fill:css("--ink-3")},o));t.textContent=s;svg.appendChild(t);return t;};
-  // 국면 배경띠
-  ds.forEach((d,i)=>{const r=R.by[d];if(r&&(r.k==="pull"||r.k==="back"||r.k==="siege"))svg.appendChild(el("rect",{x:PL+i*step,y:A[0]-4,width:step,height:C[1]-A[0]+8,fill:css(SEMI_RG[r.k].c),"fill-opacity":.14}));});
-  // 눈금
-  niceTicks(mn,mx,4).forEach(t=>{if(t<mn||t>mx)return;const y=YA(t);svg.appendChild(el("line",{x1:PL,x2:W-PR,y1:y,y2:y,stroke:css(t===100?"--axis":"--grid"),"stroke-width":1}));T(PL-6,y+3.5,N(t,0),{"text-anchor":"end"});});
-  T(PL,A[0]-1,"주가(시작=100)",{"font-size":9.5,"font-weight":700});
-  const path=(arr,Y)=>{let d="",pen=false;arr.forEach((val,i)=>{if(val==null){pen=false;return;}d+=`${pen?"L":"M"}${X(i).toFixed(1)},${Y(val).toFixed(1)}`;pen=true;});return d;};
-  svg.appendChild(el("path",{d:path(kr,YA),fill:"none",stroke:css("--ink-3"),"stroke-width":1.3,opacity:.75}));
-  svg.appendChild(el("path",{d:path(px,YA),fill:"none",stroke:css("--s1"),"stroke-width":2.4,"stroke-linejoin":"round","stroke-linecap":"round"}));
-  const li=ds.length-1;
-  T(X(li)-6,YA(px[li])-8,"삼성·하이닉스",{"text-anchor":"end","font-weight":700,fill:css("--s1"),stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});
-  const lk=kr.map((x,i)=>x==null?-1:i).reduce((a,b)=>Math.max(a,b),-1);
-  if(lk>=0)T(X(lk)-6,YA(kr[lk])+(kr[lk]>px[lk]?-8:15),"코스피200 선물",{"text-anchor":"end",fill:css("--ink-3"),stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});
-  // 변곡점 표시
-  ds.forEach((d,i)=>{const tags=I.by[d];if(!tags)return;
-    tags.forEach((t,k)=>{const y=Math.max(A[0]+8,YA(px[i])-9-k*12);
-      T(X(i),y+4,SV_TAG[t].g,{"text-anchor":"middle","font-size":t==="oiu"||t==="oid"?9:12,"font-weight":700,fill:css(SV_TAG[t].c),stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});});});
-  // B: 외국인 일별 순매수
-  const bv=ds.flatMap(d=>[D.fK[d],D.fF[d]]).filter(x=>x!=null),bm=Math.max(1,...bv.map(Math.abs))*1.1,YB=y=>(B[0]+B[1])/2-y/bm*((B[1]-B[0])/2);
-  svg.appendChild(el("line",{x1:PL,x2:W-PR,y1:YB(0),y2:YB(0),stroke:css("--axis")}));
-  [-bm/1.1,0,bm/1.1].forEach(t=>T(PL-6,YB(t)+3.5,N(t,0),{"text-anchor":"end"}));
-  T(PL,B[0]-3,"외국인 일별 순매수(억) — 주황 현물 · 보라 선물",{"font-size":9.5,"font-weight":700});
-  const bw=Math.max(1,step*.38);
-  ds.forEach((d,i)=>{[[D.fK[d],"--s1",-bw],[D.fF[d],"--s3",0]].forEach(([val,c,off])=>{if(val==null)return;
-    svg.appendChild(el("rect",{x:X(i)+off,y:Math.min(YB(0),YB(val)),width:bw,height:Math.max(.5,Math.abs(YB(val)-YB(0))),fill:css(c)}));});});
-  // C: 선물 미결제약정
-  const oi=ds.map(d=>(D.fut.K200[d]||{}).oi??null),ov=oi.filter(x=>x!=null);
-  if(ov.length>1){let o0=Math.min(...ov),o1=Math.max(...ov);if(o1===o0){o1+=1;o0-=1;}const YC=y=>C[0]+(o1-y)/(o1-o0)*(C[1]-C[0]);
-    T(PL,C[0]-3,"코스피200 선물 미결제약정(계약)",{"font-size":9.5,"font-weight":700});
-    [o0,(o0+o1)/2,o1].forEach(t=>T(PL-6,YC(t)+3.5,N(t/1000,0)+"k",{"text-anchor":"end"}));
-    svg.appendChild(el("path",{d:path(oi,YC),fill:"none",stroke:css("--s2"),"stroke-width":1.8}));
-    ds.forEach((d,i)=>{const t=(I.by[d]||[]).find(x=>x==="oiu"||x==="oid");if(t&&oi[i]!=null)svg.appendChild(el("circle",{cx:X(i),cy:YC(oi[i]),r:3.6,fill:css(SV_TAG[t].c),stroke:css("--surface"),"stroke-width":1.5}));});}
-  // 월 눈금
-  ds.forEach((d,i)=>{if(i===0||d.slice(5,7)!==ds[i-1].slice(5,7))T(PL+i*step,HT-4,+d.slice(5,7)+"월",{"font-size":9});});
-  // 선택일
-  const zi=ds.indexOf(D.zd);if(zi>=0)svg.appendChild(el("line",{x1:X(zi),x2:X(zi),y1:A[0]-4,y2:C[1]+4,stroke:css("--ink"),"stroke-width":1.4,"stroke-dasharray":"4 3"}));
-  // 상호작용
-  const tip=tipFor(host),cross=el("line",{stroke:css("--axis"),"stroke-width":1,opacity:0});svg.appendChild(cross);
-  const hit=el("rect",{x:PL,y:0,width:W-PL-PR,height:HT,fill:"transparent",style:"cursor:pointer"});svg.appendChild(hit);
-  const idxOf=e=>{const r=svg.getBoundingClientRect();return Math.max(0,Math.min(ds.length-1,Math.floor(((e.clientX-r.left)/r.width*W-PL)/step)));};
-  hit.addEventListener("pointermove",e=>{const i=idxOf(e),d=ds[i],r=R.by[d]||{},tg=I.by[d]||[],r0=host.getBoundingClientRect(),sr=svg.getBoundingClientRect();
-    cross.setAttribute("x1",X(i));cross.setAttribute("x2",X(i));cross.setAttribute("y1",A[0]);cross.setAttribute("y2",C[1]);cross.setAttribute("opacity",1);
-    tip.innerHTML=`<b>${d}</b><div class="row"><span>삼성·하이닉스</span><b class="${sgn(r.big)}">${r.big==null?"–":pm(r.big,2)+"%"}</b></div>`
-      +`<div class="row"><span>외국인 현물</span><b>${D.fK[d]==null?"–":pm(D.fK[d],0)+"억"}</b></div><div class="row"><span>외국인 선물</span><b>${D.fF[d]==null?"–":pm(D.fF[d],0)+"억"}</b></div>`
-      +`<div class="row"><span>OI 증감</span><b>${I.doi[d]==null?"–":pm(I.doi[d],0)}</b></div>`
-      +(r.k&&r.k!=="na"?`<div class="row"><span>국면</span><b>${SEMI_RG[r.k].n}</b></div>`:"")+tg.map(t=>`<div style="color:var(${SV_TAG[t].c})">${SV_TAG[t].g} ${SV_TAG[t].n}</div>`).join("");
-    tip.style.opacity=1;tip.style.left=Math.min(sr.width-170,Math.max(0,X(i)/W*sr.width+12))+"px";tip.style.top="4px";});
-  hit.addEventListener("pointerleave",()=>{cross.setAttribute("opacity",0);tip.style.opacity=0;});
-  hit.addEventListener("click",e=>semiZoomTo(ds[idxOf(e)]));
-  host.innerHTML="";host.appendChild(svg);
-  $("#svFlowLeg").innerHTML=`<div class="tl-legend" style="margin-top:6px">`
-    +Object.keys(SV_TAG).map(t=>`<span><b style="color:var(${SV_TAG[t].c})">${SV_TAG[t].g}</b> ${SV_TAG[t].n}</span>`).join("")
-    +["pull","back","siege"].map(k=>`<span><i style="width:12px;height:10px;background:color-mix(in srgb,var(${SEMI_RG[k].c}) 35%,transparent)"></i>${SEMI_RG[k].n}</span>`).join("")+`</div>`;
-}
-
-/* ── ⑤ 변곡점 확대 분석 ── */
-const SV_TXT={
-  opa:"외국인이 현물은 크게 사고 선물은 크게 팔았습니다. 현물 매수에 대한 헤지(선물 매도)일 수 있어 방향 신호는 아니지만, 선물 매도가 다음 날 지수 약세와 같이 나왔는지 아래 숫자로 봅니다.",
-  opb:"외국인이 현물은 크게 팔고 선물은 크게 샀습니다. 기존 선물 매도 포지션의 청산(숏커버)이나 포지션 전환일 수 있습니다.",
-  scs:"코스피200 선물이 급락해 매도 사이드카가 발동된 날입니다. 다음 날 반등이 나왔는지 봅니다.",
-  scb:"코스피200 선물이 급등해 매수 사이드카가 발동된 날입니다. 다음 날 시가 갭 이후 장중 흐름을 봅니다.",
-  oiu:"선물 미결제약정이 평소보다 크게 늘었습니다. 가격이 같이 내렸다면 신규 매도(숏) 쌓임, 올랐다면 신규 매수 유입으로 읽습니다.",
-  oid:"선물 미결제약정이 평소보다 크게 줄었습니다. 가격이 올랐다면 숏커버, 내렸다면 롱 청산으로 읽습니다."};
-function semiRenderV5(){
-  const D=S.semi,R=D.rg,I=D.inf,box=$("#svZoom");if(!R||!I||!box)return;
-  const md=D.miDates,dd=[...new Set(Object.keys(I.by))].sort().reverse();
-  if(!D.zd||md.indexOf(D.zd)<0)D.zd=dd[0]||md.at(-1);
-  const d=D.zd,i=md.indexOf(d),win=md.slice(Math.max(0,i-5),i+6),j0=win.indexOf(d);
-  $("#svZoomSub").textContent=`${d} 앞뒤 5거래일`;
-  const tags=I.by[d]||[],m=I.met(d),pdx=Object.fromEntries(D.pxDates.map((x,k)=>[x,k]));
-  const prevD=x=>{const k=pdx[x];return k>0?D.pxDates[k-1]:null;};
-  const gap=x=>{const p=prevD(x);return p&&R.by[p]?R.by[p].ng:null;},intra=x=>{const p=prevD(x);return p&&R.by[p]?R.by[p].ni:null;};
-  const f2=(v,dg=2)=>v==null?"–":pm(v,dg);
-  const rowsDef=[["삼성·하이닉스 등락(%)",x=>(R.by[x]||{}).big,v=>f2(v,2)],["시가 갭(%)",gap,v=>f2(v,2)],["장중(시가→종가, %)",intra,v=>f2(v,2)],
-    ["외국인 현물(억)",x=>D.fK[x],v=>v==null?"–":pm(v,0)],["외국인 선물(억)",x=>D.fF[x],v=>v==null?"–":pm(v,0)],["선물 OI 증감(계약)",x=>I.doi[x],v=>v==null?"–":pm(v,0)],["연기금(억)",x=>(R.by[x]||{}).pen,v=>v==null?"–":pm(v,0)]];
-  const th=win.map((x,k)=>{const o=k-j0;return `<th class="${o===0?"sv-cur":""}">${o===0?"당일":(o>0?"+"+o:o)}<div class="faint">${svMd(x)}</div><div class="sv-gl">${svGl(I.by[x],true)}</div></th>`;}).join("");
-  const tb=rowsDef.map(([l,f,fm])=>`<tr><td class="l sv-nm">${l}</td>${win.map((x,k)=>{const v=f(x);return `<td class="sv-n ${k===j0?"sv-cur":""} ${sgn(v)}">${fm(v)}</td>`;}).join("")}</tr>`).join("");
-  // 확대 차트: 당일 종가=100
-  let base=100,idx=[];const sr=win.map(x=>(R.by[x]||{}).big);
-  idx[j0]=100;for(let k=j0+1;k<win.length;k++)idx[k]=sr[k]==null?idx[k-1]:idx[k-1]*(1+sr[k]/100);
-  for(let k=j0-1;k>=0;k--)idx[k]=sr[k+1]==null?idx[k+1]:idx[k+1]/(1+sr[k+1]/100);
-  const stats=tags.length?tags.map(t=>{const s=I.st[t];
-    return `<div class="pt-c" style="margin-bottom:8px"><h4 style="color:var(${SV_TAG[t].c})">${SV_TAG[t].g} ${SV_TAG[t].n}</h4><div class="note" style="margin:0 0 6px">${SV_TXT[t]}</div>
-      <div style="font-size:12px">같은 유형 과거 <b>${s.n}건</b>: 다음날 평균 <b class="${sgn(s.nr)}">${f2(s.nr)}%</b> · 상승 ${s.up==null?"–":N(s.up,0)}% · 갭 ${f2(s.ng)}% · 장중 ${f2(s.ni)}% · 3일 누적 ${f2(s.r3)}%</div></div>`;}).join("")
-    :`<div class="note">이 날은 자동 변곡점 목록에 없는 날입니다(숫자만 확대).</div>`;
-  const res=`<div style="font-size:12px;margin-top:4px">이 날 결과: 다음 거래일 <b class="${sgn(m.nr)}">${f2(m.nr)}%</b> (갭 ${f2(m.ng)}% · 장중 ${f2(m.ni)}%) · 3거래일 누적 <b class="${sgn(m.r3)}">${f2(m.r3)}%</b></div>`;
-  // 최근 변곡점 목록
-  const lst=dd.slice(0,10).map(x=>{const mm=I.met(x);
-    return `<tr class="${x===d?"sv-sel":""}" data-d="${x}" style="cursor:pointer"><td class="l">${x.slice(2)}</td><td class="l">${svGl(I.by[x],true)} <span class="faint">${I.by[x].map(t=>SV_TAG[t].n).join(", ")}</span></td><td class="${sgn(D.fK[x])}">${D.fK[x]==null?"–":pm(D.fK[x],0)}</td><td class="${sgn(D.fF[x])}">${D.fF[x]==null?"–":pm(D.fF[x],0)}</td><td class="${sgn(I.doi[x])}">${I.doi[x]==null?"–":pm(I.doi[x],0)}</td><td class="${sgn(mm.big)}">${f2(mm.big,1)}</td><td class="${sgn(mm.nr)}">${f2(mm.nr,1)}</td><td class="${sgn(mm.r3)}">${f2(mm.r3,1)}</td></tr>`;}).join("");
-  box.innerHTML=`<div style="font-size:14px;font-weight:700;margin-bottom:6px">${d} <span style="font-size:13px">${svGl(tags,true)} ${tags.map(t=>SV_TAG[t].n).join(" · ")}</span></div>
-    <div class="pt-grid"><div><h4 style="margin:0 0 4px;font-size:13px">삼성·하이닉스 평균 주가 (당일 종가=100)</h4><div class="chart" id="svZc"></div></div>
-      <div>${stats}${res}</div></div>
-    <div class="sv-sc" style="margin-top:10px"><table class="sv-t"><thead><tr><th class="l sv-nm"></th>${th}</tr></thead><tbody>${tb}</tbody></table></div>
-    <h4 style="margin:14px 0 4px;font-size:13px">최근 변곡점 ${Math.min(10,dd.length)}건 <span class="faint" style="font-weight:400">눌러서 확대</span></h4>
-    <div class="tw"><table class="sv-lt"><thead><tr><th class="l">날짜</th><th class="l">유형</th><th>외국인 현물</th><th>외국인 선물</th><th>OI 증감</th><th>당일%</th><th>다음날%</th><th>3일%</th></tr></thead><tbody>${lst||'<tr><td colspan="8" class="load">변곡점이 없습니다</td></tr>'}</tbody></table></div>
-    <div class="note">변곡점 기준 — ◆ 현물·선물이 서로 반대 방향이고 둘 다 절대값이 최근 이력의 상위 40% 이상 · ● 선물 미결제약정 일일 증감이 상위 10% · ▲▼ 사이드카(확정 또는 KRX 추정). 선물 자료는 2026-04-27부터라 ◆는 그 이후만 잡힙니다. "같은 유형 과거"는 표본이 작아 참고용이고, 당일 등락·3일 누적은 삼성전자·SK하이닉스 평균입니다.</div>`;
-  if(win.length>2)lineChart($("#svZc"),[{n:"삼성·하이닉스",v:idx,c:"--s1"}],win.map(x=>+x.slice(5,7)+"/"+(+x.slice(8,10))),{h:190,w:520,pr:20,marks:false,labelEnds:false,shadeFrom:j0,fy:v=>N(v,1),ft:v=>N(v,2),pts:[{i:j0,v:100,c:"--ink",t:"당일"}]});
-  {const sc=box.querySelector(".sv-sc"),cur=sc&&sc.querySelector("th.sv-cur");if(cur)sc.scrollLeft=Math.max(0,cur.offsetLeft-sc.clientWidth/2+cur.offsetWidth/2);}
-  box.querySelectorAll("tr[data-d]").forEach(r=>r.onclick=()=>{D.zd=r.dataset.d;semiRenderV4();semiRenderV5();semiRenderStrip();});
-}
-
-/* ───────── 반도체 추종 개편 2차: ⑥ 종목별 주체 현황 보드 · ⑦ 종목 펼쳐 보기(매집·이탈 진단) ─────────
-   데이터: smx_state(주도 세력·매집 상태) · v_stock_flow_periods(3·6개월 주체별 순매수) · kiwoom_accounts(통장 8월·10월) · semi_hold_daily(외국인 보유율, 2차 신규 수집) */
-const SV_BS=[["f","외국인","--s1","foreign"],["i","기관합계","--ink-3","inst"],["p","연기금","--s2","pension"],["fi","금융투자","--s3","fin_inv"],["it","투신","--s4","inv_trust"],["pe","사모","--ma3","pe"],["n","개인","--warn","individual"]];
-const SV_STF=[["all","전체",null],["CONT","매집 지속",["CONT"]],["STALL","고점 후 정체",["STALL"]],["LEAVE","이탈 진행·심화",["LEAVE","HEAVY"]],["OUT","순유출",["OUT"]],["NONE","매집 이력 없음",["NONE"]]];
-async function semiLoadB(D){
-  const codes=D.uni.join(",");if(!codes)return null;
-  const cols=["3m","6m"].flatMap(w=>SV_BS.map(b=>`${b[3]}_${w}`)).join(",");
-  const [sm,kw,fp,hd]=await Promise.all([
-    smxLoadMap().catch(()=>({})),kwLoadMap().catch(()=>({})),
-    q("v_stock_flow_periods",`select=code,${cols}&code=in.(${codes})&limit=1000`).catch(()=>[]),
-    semiAll("semi_hold_daily",`select=trade_date,code,frgn_ratio&code=in.(${codes})&trade_date=gte.${svIso(S.date||new Date().toISOString().slice(0,10),200)}&order=trade_date.asc,code.asc`).catch(()=>[])]);
-  const B={fp:{},hold:{},chart:{}};
-  fp.forEach(r=>{const o={};["3m","6m"].forEach(w=>{o[w]={};SV_BS.forEach(b=>{const v=r[`${b[3]}_${w}`];o[w][b[0]]=v==null?null:(+v)/EOK;});});B.fp[r.code]=o;});
-  hd.forEach(r=>{if(r.frgn_ratio!=null)(B.hold[r.code]=B.hold[r.code]||[]).push({d:r.trade_date,r:+r.frgn_ratio});});
-  B.hasHold=Object.keys(B.hold).length>0;
-  return B;
-}
-async function semiOpenB(){
-  const D=S.semi;if(!D||!D.v||D.bBusy)return;
-  if(D.b===undefined){D.bBusy=true;
-    try{D.b=await semiLoadB(D);}catch(e){console.error("반도체 추종 보드",e);D.b=null;}
-    D.bBusy=false;}
-  try{semiRenderB6();}catch(e){console.error("반도체 추종 보드",e);}
-}
-function svSpark(a,w=76,h=22){
-  if(!a||a.length<2)return "";
-  let lo=Math.min(...a.map(x=>x.r)),hi=Math.max(...a.map(x=>x.r));if(hi===lo){hi+=.1;lo-=.1;}
-  const X=i=>1+i/(a.length-1)*(w-2),Y=v=>2+(hi-v)/(hi-lo)*(h-4);
-  const d=a.map((x,i)=>(i?"L":"M")+X(i).toFixed(1)+","+Y(x.r).toFixed(1)).join(""),up=a.at(-1).r>=a[0].r;
-  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block"><path d="${d}" fill="none" stroke="var(${up?"--up":"--down"})" stroke-width="1.4"/><circle cx="${X(a.length-1).toFixed(1)}" cy="${Y(a.at(-1).r).toFixed(1)}" r="2.2" fill="var(${up?"--up":"--down"})"/></svg>`;
-}
-function svSubjBars(o,w,h=30){
-  const vals=SV_BS.map(b=>o?o[b[0]]:null);if(vals.every(v=>v==null))return '<span class="faint">–</span>';
-  const mx=Math.max(1,...vals.map(v=>Math.abs(v||0))),mid=h/2,bw=8,gap=2,W=SV_BS.length*(bw+gap);
-  const bars=SV_BS.map((b,i)=>{const v=vals[i];if(v==null)return "";const ht=Math.max(1,Math.abs(v)/mx*(mid-1));
-    return `<rect x="${i*(bw+gap)+1}" y="${v>=0?mid-ht:mid}" width="${bw}" height="${ht.toFixed(1)}" fill="var(${b[2]})"><title>${b[1]} ${pm(v,0)}억</title></rect>`;}).join("");
-  return `<svg width="${W+2}" height="${h}" viewBox="0 0 ${W+2} ${h}" style="display:block"><line x1="0" x2="${W+2}" y1="${mid}" y2="${mid}" stroke="var(--axis)" stroke-width=".6"/>${bars}</svg>`;
-}
-function semiB6Rows(){
-  const D=S.semi,V=D.v,B=D.b,st=D.b6,w=st.win,wk=w==="63"?"3m":"6m";
-  return V.codes.map(c=>{
-    const sm=((S.smxMap||{})[c]||{})[w]||null,hold=(B&&B.hold[c])||[],px=V.px[c]||{},last=V.pDates.at(-1),kw=(S.kwMap||{})[c]||{};
-    const h20=hold.length>20?hold.at(-1).r-hold.at(-21).r:(hold.length>1?hold.at(-1).r-hold[0].r:null);
-    return {c,nm:V.name(c),g:V.grp(c),cap:V.cap[c]||0,today:(px[last]||{}).p,sm,hold,h20,fp:B&&B.fp[c]?B.fp[c][wk]:null,r6:kw.r6,r8:kw.r8};});
-}
-function semiRenderB6(){
-  const D=S.semi,V=D.v,box=$("#svBd");if(!box)return;
-  if(!V){box.innerHTML='<div class="load">반도체 업종 자료가 없습니다</div>';return;}
-  const st=D.b6=D.b6||{win:"126",sort:"cap",flt:"all",open:null},wk=st.win==="63"?"3m":"6m",B=D.b;
-  $$("#svBdWin button").forEach(b=>b.classList.toggle("on",b.dataset.w===st.win));
-  let rows=semiB6Rows();
-  // 요약: 매집 상태 분포(눌러서 거르기)
-  const cnt={};rows.forEach(r=>{const k=r.sm?r.sm.st:"NONE";cnt[k]=(cnt[k]||0)+1;});
-  const sc=k=>(SV_STF.find(x=>x[0]===k)[2]||[]).reduce((s,x)=>s+(cnt[x]||0),0);
-  const stCol={CONT:"--up",STALL:"--warn",LEAVE:"--down",HEAVY:"--down",OUT:"--down",NONE:"--ink-3"};
-  const seg=["CONT","STALL","LEAVE","HEAVY","OUT","NONE"].filter(k=>cnt[k]).map(k=>`<div title="${SMX_ST[k][0]} ${cnt[k]}종목" style="flex:${cnt[k]};background:color-mix(in srgb,var(${stCol[k]}) ${k==="HEAVY"?85:k==="LEAVE"?55:60}%,var(--surface));height:18px"></div>`).join("");
-  const chips=SV_STF.map(([k,l])=>`<button type="button" data-f="${k}" class="${st.flt===k?"on":""}">${l} ${k==="all"?rows.length:sc(k)}</button>`).join("");
-  $("#svBdSum").innerHTML=`<div style="display:flex;border-radius:8px;overflow:hidden;margin:2px 0 6px">${seg}</div><div class="tl-tabs sv-fl">${chips}</div>`;
-  $$("#svBdSum button").forEach(b=>b.onclick=()=>{st.flt=b.dataset.f;semiRenderB6();});
-  const sel=SV_STF.find(x=>x[0]===st.flt)[2];
-  if(sel)rows=rows.filter(r=>sel.includes(r.sm?r.sm.st:"NONE"));
-  const key={cap:r=>r.cap,today:r=>r.today,hold:r=>r.h20,f:r=>r.fp&&r.fp.f,i:r=>r.fp&&r.fp.i,p:r=>r.fp&&r.fp.p,n:r=>r.fp&&r.fp.n,kw:r=>r.r6==null?null:-r.r6}[st.sort]||(r=>r.cap);
-  rows.sort((a,b)=>{const x=key(a),y=key(b);return (y==null?-1e18:y)-(x==null?-1e18:x);});
-  $("#svBdSub").textContent=`${rows.length}종목 · ${st.win==="63"?"3":"6"}개월 기준${B&&B.hasHold?"":" · 외국인 보유율 수집 전"}`;
-  const hd=`<tr><th class="l sv-nm">종목</th><th>시총</th><th>오늘</th><th>외국인 보유율<div class="faint">최근 6개월</div></th><th>주도 세력</th><th>매집 상태</th><th>주체별 누적<div class="faint">${st.win==="63"?"3":"6"}개월</div></th><th title="키움 보유 계좌수: 최근 ÷ 8월 기준일">통장 8월</th><th>10월</th></tr>`;
-  const gl={big:"대형",pre:"전",post:"후",etc:""};
-  const body=rows.map(r=>{
-    const S0=r.sm&&SMX_ST[r.sm.st],T=r.sm&&r.sm.lead_trend?(LEAD_TR[r.sm.lead_trend]||LEAD_TR.FLAT):null;
-    const hl=r.hold.length?r.hold.at(-1):null;
-    const tip=r.fp?SV_BS.map(b=>`${b[1]} ${r.fp[b[0]]==null?"–":pm(r.fp[b[0]],0)}억`).join(" · "):"";
-    return `<tr data-c="${r.c}" class="sv-r${st.open===r.c?" sv-op":""}" style="cursor:pointer"><td class="l sv-nm"><a class="lk" data-code="${r.c}">${escH(r.nm)}</a>${gl[r.g]?` <span class="faint">${gl[r.g]}</span>`:""}</td>
-      <td>${r.cap?fmtEokJo(r.cap/EOK):"–"}</td><td class="${sgn(r.today)}">${r.today==null?"–":pm(r.today,1)+"%"}</td>
-      <td>${hl?`<div style="display:flex;align-items:center;gap:6px;justify-content:flex-end">${svSpark(r.hold.slice(-125))}<div style="text-align:right;line-height:1.2"><b>${N(hl.r,1)}%</b><div class="${sgn(r.h20)}" style="font-size:10px">${r.h20==null?"":pm(r.h20,2)+"%p"}</div></div></div>`:'<span class="faint">–</span>'}</td>
-      <td>${r.sm&&r.sm.lead_nm?`<b>${escH(r.sm.lead_nm)}</b>${T?` <span class="${T[1]}" style="font-size:11px">${T[0]}</span>`:""}<div class="faint" style="font-size:11px">${r.sm.lead_eok==null?"":pm(+r.sm.lead_eok,0)+"억 매집"}</div>`:'<span class="faint">–</span>'}</td>
-      <td>${S0?`<b class="${S0[1]}">${S0[0]}</b><div class="faint" style="font-size:11px">${r.sm.ratio!=null&&r.sm.st!=="NONE"&&r.sm.st!=="OUT"?"회수 "+N(+r.sm.ratio*100,0)+"%":""}${r.sm.since&&r.sm.st!=="NONE"&&r.sm.st!=="OUT"?" · 고점 후 "+r.sm.since+"일":""}</div>`:'<span class="faint">–</span>'}</td>
-      <td title="${tip}">${svSubjBars(r.fp)}</td>
-      <td class="kwc" style="${kwStyle(r.r6)}">${kwFmt(r.r6)}</td><td class="kwc" style="${kwStyle(r.r8)}">${kwFmt(r.r8)}</td></tr>`
-      +(st.open===r.c?`<tr class="sv-x"><td colspan="9"><div class="svx" id="svx_${r.c}"><div class="load sk"></div></div></td></tr>`:"");}).join("");
-  const leg=SV_BS.map(b=>`<span><i style="width:10px;height:8px;background:var(${b[2]})"></i>${b[1]}</span>`).join("");
-  box.innerHTML=`<div class="tl-legend" style="margin-top:0">${leg}<span>· 막대 위쪽 = 순매수, 아래쪽 = 순매도 (종목마다 가장 큰 값에 맞춤)</span></div>
-    <div class="sv-sc sv-hv" style="max-height:640px"><table class="sv-t sv-bd"><thead>${hd}</thead><tbody>${body||'<tr><td colspan="9" class="load">조건에 맞는 종목이 없습니다</td></tr>'}</tbody></table></div>`;
-  box.querySelector("tbody").onclick=e=>{
-    const a=e.target.closest("a.lk[data-code]");if(a){e.stopPropagation();go("detail",a.dataset.code);return;}
-    const tr=e.target.closest("tr.sv-r");if(!tr)return;
-    st.open=st.open===tr.dataset.c?null:tr.dataset.c;semiRenderB6();
-    if(st.open){const el=$("#svx_"+st.open);if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"});}};
-  if(st.open)svOpenX(st.open);
-}
-async function svOpenX(code){
-  const D=S.semi,B=D.b,host=$("#svx_"+code);if(!host)return;
-  try{
-    if(!B.chart[code])B.chart[code]=await stockChartRows(code);
-    const rows=B.chart[code],h=$("#svx_"+code);if(!h||!rows||rows.length<10||rows[0].foreign_cum==null){if(h)h.innerHTML='<div class="load">수급 이력이 부족합니다</div>';return;}
-    const w=(D.b6.xwin&&D.b6.xwin[code])||D.b6.win;
-    h.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><b>${escH(D.v.name(code))} — 매집·이탈 진단</b><button class="chip" type="button" data-go="${code}">종목상세 열기</button></div>
-      <div class="tl-tabs sv-xw" style="max-width:360px">${[["21","1개월"],["63","3개월"],["126","6개월"],["all","전체"]].map(([v,l])=>`<button data-w="${v}" class="${v===w?"on":""}">${l}</button>`).join("")}</div>
-      <div class="pcs-st" style="margin-bottom:6px"></div>
-      <div class="tw tw-scroll pc-tw" style="margin-bottom:8px"><table class="earn-t pcs-tb"></table></div>
-      <div class="chart pcs-a"></div><div class="pcs-lg legend" style="margin:6px 0 2px"></div><div class="chart pcs-b"></div>
-      <h4 style="margin:12px 0 4px;font-size:13px">외국인 보유율 추이 <span class="faint" style="font-weight:400">회색 = 종가</span></h4><div class="chart" id="svxh_${code}"></div>`;
-    const draw=()=>{const ww=(D.b6.xwin&&D.b6.xwin[code])||D.b6.win;
-      try{smxDraw(rows,ww,{compact:true,kwCode:code,status:h.querySelector(".pcs-st"),table:h.querySelector(".pcs-tb"),a:h.querySelector(".pcs-a"),legend:h.querySelector(".pcs-lg"),b:h.querySelector(".pcs-b")});}
-      catch(e){console.error(e);h.querySelector(".pcs-st").innerHTML='<div class="load">그리기 실패</div>';}};
-    draw();
-    const hb=(B.hold[code]||[]),hh=$("#svxh_"+code);
-    if(hb.length>2){const cm={};rows.forEach(r=>cm[r.trade_date]=+r.close);
-      lineChart(hh,[{n:"외국인 보유율",v:hb.map(x=>x.r),c:"--s1"}],hb.map(x=>x.d.slice(2).replace(/-/g,"/")),{h:170,w:560,pr:50,monthTicks:true,marks:true,fy:v=>N(v,1)+"%",ft:v=>N(v,2)+"%",fm:v=>N(v,2)+"%",bg:{v:hb.map(x=>cm[x.d]??null),n:"종가",ft:v=>N(v,0)}});}
-    else hh.innerHTML='<div class="load">외국인 보유율 수집 전입니다</div>';
-    h.querySelectorAll(".sv-xw button").forEach(b=>b.onclick=ev=>{ev.stopPropagation();(D.b6.xwin=D.b6.xwin||{})[code]=b.dataset.w;h.querySelectorAll(".sv-xw button").forEach(x=>x.classList.toggle("on",x===b));draw();});
-    h.querySelector("button[data-go]").onclick=ev=>{ev.stopPropagation();go("detail",code);};
-  }catch(e){console.error("종목 펼치기",e);const h=$("#svx_"+code);if(h)h.innerHTML='<div class="load">불러오기 실패</div>';}
 }
 /* ───────── 삼성전자·SK하이닉스 일별 수급 — 외국인 흐름(매도 → 공매도 → 되사기) 중심 ─────────
    단계 규칙(하루 단위): 외국인 현물 3일 이상 연속 순매도 구간 = "매도 N" · 그 구간 직후 순매수로 돌아선 날부터 3일 = "되사기 N" · 공매도 금액이 20일 평균+1σ 이상이면 "↑" 표시 */
@@ -8432,27 +7705,18 @@ function semiRenderT(){
 function semiBindV(){
   const tabs=(id,fn)=>$$(`#${id} button`).forEach(b=>b.onclick=()=>{$$(`#${id} button`).forEach(x=>x.classList.toggle("on",x===b));fn(b);});
   tabs("svDayTabs",b=>{if(S.semi){S.semi.tSel=b.dataset.c;semiRenderT();}});
-  tabs("svMacTabs",b=>{if(S.semi){S.semi.macP=b.dataset.p==="ytd"?"ytd":+b.dataset.p;semiRenderV1();}});
   tabs("svHeatInc",b=>{if(S.semi){S.semi.v2inc=+b.dataset.v;svHeatRender();}});
   tabs("svTlMode",b=>{if(S.semi){(S.semi.v3=S.semi.v3||{mode:"sec",inc:1,subj:"f"}).mode=b.dataset.v;semiRenderV3();}});
   tabs("svTlInc",b=>{if(S.semi){(S.semi.v3=S.semi.v3||{mode:"sec",inc:1,subj:"f"}).inc=+b.dataset.v;semiRenderV3();}});
-  tabs("svFlowTabs",b=>{if(S.semi){S.semi.v4N=+b.dataset.n;semiRenderV4();}});
-  tabs("svBdWin",b=>{if(S.semi){(S.semi.b6=S.semi.b6||{win:"126",sort:"cap",flt:"all",open:null}).win=b.dataset.w;semiRenderB6();}});
-  $("#svBdSort").onchange=e=>{if(S.semi){(S.semi.b6=S.semi.b6||{win:"126",sort:"cap",flt:"all",open:null}).sort=e.target.value;semiRenderB6();}};
   let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{const v=$("#v-semi");if(v&&!v.classList.contains("hide")&&S.semi&&S.semi.v)semiRenderV2();},200);});
 }
 async function semiOpen(){
-  if(!S._semiBound){S._semiBound=true;
-    const tabs=(id,key,fn)=>$$(`#${id} button`).forEach(b=>b.onclick=()=>{if(!S.semi)return;S.semi[key]=+b.dataset.n;$$(`#${id} button`).forEach(x=>x.classList.toggle("on",x===b));fn();});
-    tabs("semiBTabs","bN",semiRenderB);tabs("semiGTabs","gN",semiRenderG);
-    $("#npsSave").onclick=()=>{try{localStorage.setItem("semi_nps",JSON.stringify({w:$("#npsW").value,t:$("#npsT").value,b:$("#npsB").value}));}catch(e){}semiNpsRender();};
-    $("#semiE").addEventListener("click",e=>{const a=e.target.closest("a.lk[data-code]");if(a)go("detail",a.dataset.code);});
-    $("#semiK").addEventListener("click",e=>{const a=e.target.closest("a.lk[data-code]");if(a)go("detail",a.dataset.code);});
-    $("#semiC").addEventListener("click",e=>{const a=e.target.closest("a.lk[data-etf]");if(a)go("etf",a.dataset.etf);});
-    semiBindV();}
-  if(S.semi&&Date.now()-S.semiAt<10*60*1000){semiRenderAll();semiOpenX();semiOpenV();return;}
-  try{S.semi=await semiLoad();S.semiAt=Date.now();semiRenderAll();semiOpenX();semiOpenV();}
-  catch(e){console.error("반도체 추종",e);$("#semiA").innerHTML='<div class="load">불러오기 실패</div>';}
+  if(!S._semiBound){S._semiBound=true;semiBindV();}
+  if(!S.semi||Date.now()-S.semiAt>=10*60*1000){
+    try{S.semi=await semiLoad();S.semiAt=Date.now();}
+    catch(e){console.error("반도체 추종",e);$("#svDay").innerHTML='<div class="load">불러오기 실패</div>';return;}}
+  try{semiRenderT();}catch(e){console.error("반도체 추종",e);}
+  semiOpenV();
 }
 function updTlRange(){
   const m=S.tlMeta,sc=$("#tlBody .tl-scroll");if(!m||!sc)return;

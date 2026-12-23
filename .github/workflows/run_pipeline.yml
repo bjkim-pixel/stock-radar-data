@@ -74,7 +74,7 @@ jobs:
   # ── 국내 저녁 수집: KIS 한도 줄(순서대로)과 그 밖(동시에) 두 갈래 ──
   ev_semi_short:
     if: ${{ inputs.category == 'kr_evening' || inputs.category == 'all' }}
-    name: "반도체 공매도·신용(KIS)"
+    name: "시장 투자자·공매도(KIS)"
     uses: ./.github/workflows/semi_short.yml
     secrets: inherit
   ev_dividend:
@@ -108,13 +108,8 @@ jobs:
     secrets: inherit
   ev_semi_fut:
     if: ${{ inputs.category == 'kr_evening' || inputs.category == 'all' }}
-    name: "반도체 추종 선물(KRX)"
+    name: "사이드카 추정(KRX)"
     uses: ./.github/workflows/semi_collect.yml
-    secrets: inherit
-  ev_semi_hold:
-    if: ${{ inputs.category == 'kr_evening' || inputs.category == 'all' }}
-    name: "반도체 외국인 보유율"
-    uses: ./.github/workflows/semi_hold.yml
     secrets: inherit
   ev_earn:
     if: ${{ inputs.category == 'kr_evening' || inputs.category == 'all' }}
@@ -132,7 +127,7 @@ jobs:
     uses: ./.github/workflows/gov_collect.yml
     secrets: inherit
   ev_smx:
-    needs: [ev_semi_short, ev_dividend, ev_est27, ev_warn, ev_semi_fut, ev_semi_hold, ev_earn, ev_dart]
+    needs: [ev_semi_short, ev_dividend, ev_est27, ev_warn, ev_semi_fut, ev_earn, ev_dart]
     if: ${{ !cancelled() && (inputs.category == 'kr_evening' || inputs.category == 'all') }}
     name: "스마트머니 매집·이탈 상태(계산)"
     uses: ./.github/workflows/smx_state.yml

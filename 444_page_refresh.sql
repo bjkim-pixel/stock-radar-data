@@ -26,7 +26,7 @@ begin
     when 'market_events'   then inp := '{"days":"3"}';
     else
       if p_key is null or p_key not in ('post_compute','us_collect','asia_collect','ovs_earnings','earnings_est','kis_est27','dart_collect','gov_collect','dividend_collect',
-        'hourly_collect','semi_collect','semi_hold','semi_short','smx_state','sw_engine','surge_news','market_regime','market_warn','vkospi_daily','mcap_gdp','kiwoom_accounts',
+        'hourly_collect','semi_collect','semi_short','smx_state','sw_engine','surge_news','market_regime','market_warn','vkospi_daily','mcap_gdp','kiwoom_accounts',
         'auto_scorecard','security_summary','daily_summary_trigger') then
         return jsonb_build_object('ok', false, 'msg', '업데이트할 수 없는 작업입니다');
       end if;
