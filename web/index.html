@@ -3453,6 +3453,7 @@ function chartFit(s,w,h,refW){
   const R0=refW||cfRef();if(!(R0>0))return;
   const std=R0/CF_STD_W;   /* 표준 차트에서 글자 1이 화면에 보이는 px */
   s._cfK=k;
+  if(R0<CF_PH_W)return chartFitPh(s,vb,k);
   const L=vb.x,R=vb.x+vb.width;
   s.querySelectorAll("text").forEach(t=>{
     let f0=t.getAttribute("data-fs0");
@@ -3468,14 +3469,47 @@ function chartFit(s,w,h,refW){
     }catch(e){}
   });
 }
+/* 휴대폰(2026-12-23): 표준 차트를 따라가면 글자가 3px 로 줄어 안 읽힘 → 화면에 8~10px 로 보이게 키움.
+   키운 글자가 차트 밖으로 나가면 안쪽으로 밀어 넣고(바탕색 테두리), 서로 겹치면 뒤엣것을 숨김. 너무 많이 숨겨지면 글자를 조금 줄여 다시 맞춤. */
+const CF_PH_W=640;
+function chartFitPh(s,vb,k){
+  const T=[];
+  s.querySelectorAll("text").forEach(t=>{
+    let f0=t.getAttribute("data-fs0");
+    if(f0==null){f0=parseFloat(t.getAttribute("font-size"));t.setAttribute("data-fs0",f0>0?f0:"x");}
+    if(t._cfH){t.style.visibility="";t._cfH=0;}
+    if(t._cfD){t.removeAttribute("dx");t.removeAttribute("dy");t._cfD=0;}
+    f0=+f0;T.push({t,f:f0>0&&f0<=12?Math.min(10,Math.max(8,f0*.9)):0});
+  });
+  const sr=s.getBoundingClientRect(),n=T.length;
+  for(const z of [1,.88,.78]){
+    for(const o of T)if(o.f){o.t.setAttribute("font-size",+(o.f*z/k).toFixed(2));if(o.t._cfD){o.t.removeAttribute("dx");o.t.removeAttribute("dy");o.t._cfD=0;}if(o.t._cfH){o.t.style.visibility="";o.t._cfH=0;}}
+    const A=[];
+    for(const o of T){const b=o.t.getBoundingClientRect();if(!(b.width>0)||getComputedStyle(o.t).visibility==="hidden")continue;
+      const r={o,l:b.left,r:b.right,t:b.top,b:b.bottom,dx:0,dy:0};
+      if(o.f&&!o.t.hasAttribute("transform")){
+        if(r.l<sr.left)r.dx=sr.left-r.l;else if(r.r>sr.right)r.dx=sr.right-r.r;
+        if(r.b>sr.bottom+1)r.dy=sr.bottom+1-r.b;else if(r.t<sr.top-1)r.dy=sr.top-1-r.t;
+        r.l+=r.dx;r.r+=r.dx;r.t+=r.dy;r.b+=r.dy;}
+      r.w=+(o.t.getAttribute("font-weight")||0)>=600||!o.f?0:1;A.push(r);}
+    const keep=[],hide=[];
+    for(const r of A.slice().sort((x,y)=>x.w-y.w)){
+      if(r.o.f&&keep.some(q=>Math.min(q.r,r.r)-Math.max(q.l,r.l)>0&&Math.min(q.b,r.b)-Math.max(q.t,r.t)>Math.min(q.b-q.t,r.b-r.t)*.28))hide.push(r);else keep.push(r);}
+    if(hide.length>n*.15&&z>.78)continue;
+    for(const r of keep)if(r.dx||r.dy){const t=r.o.t;t._cfD=1;if(r.dx)t.setAttribute("dx",(r.dx/k).toFixed(1));if(r.dy)t.setAttribute("dy",(r.dy/k).toFixed(1));
+      t.style.paintOrder="stroke";t.style.stroke="var(--surface)";t.style.strokeWidth=(2.5/k).toFixed(1)+"px";}
+    for(const r of hide){r.o.t.style.visibility="hidden";r.o.t._cfH=1;}
+    return;
+  }
+}
 const cfRO=typeof ResizeObserver==="function"?new ResizeObserver(es=>{for(const e of es){const s=e.target;
   if(!s.isConnected){cfRO.unobserve(s);s._cf=0;continue;}chartFit(s,e.contentRect.width,e.contentRect.height);}}):null;
 function cfAdd(s){if(!cfRO||s._cf||!cfVB(s))return;
   if(!s.querySelector("text"))return;s._cf=1;cfRO.observe(s);}
-if(cfRO&&typeof MutationObserver==="function")new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){
+if(cfRO&&typeof MutationObserver==="function")new MutationObserver(ms=>{const re=new Set();for(const m of ms)for(const n of m.addedNodes){
   if(n.nodeType!==1)continue;const tg=n.tagName;
   if(tg==="svg"){cfAdd(n);continue;}
-  if(n.namespaceURI===SVG&&n.closest){if(tg!=="text"&&!n.getElementsByTagName("text").length)continue;const s=n.closest("svg");if(!s)continue;if(s._cfK){const r=s.getBoundingClientRect();chartFit(s,r.width,r.height);}else cfAdd(s);continue;}
+  if(n.namespaceURI===SVG&&n.closest){if(tg!=="text"&&!n.getElementsByTagName("text").length)continue;const s=n.closest("svg");if(!s)continue;if(s._cfK)re.add(s);else cfAdd(s);continue;}
   if(n.firstElementChild){const l=n.getElementsByTagName("svg");for(let i=0;i<l.length;i++)cfAdd(l[i]);}
 }}).observe(document.documentElement,{childList:true,subtree:true});
 
@@ -6348,6 +6382,9 @@ function profileChart(host,buckets,opt={}){
   const vFmt=opt.fv||null;   // 값 표시 포맷(기본은 억원) — 거래량 매물대용
   host.innerHTML="";
   if(!buckets.length){host.innerHTML='<div class="load">자료 없음</div>';return;}
+  if(typeof innerWidth==="number"&&innerWidth<CF_PH_W&&!opt.compact){   // 휴대폰(2026-12-23): 좌표 폭을 화면에 맞추고 줄 높이 15 확보 — 글자를 키워도 가격대·금액이 겹치지 않게
+    const won=buckets.every(b=>b.lo>=10000)&&!opt.noSum;
+    opt={...opt,w:390,h:24+15*buckets.length,pl:opt.noSum?112:72,pr:opt.noSum?88:78,compact:true,lblFmt:opt.lblFmt||(won?pcProfLbl:null)};}
   const W=opt.w||1180,H=opt.h||480,P={t:16,r:opt.pr??140,b:8,l:opt.pl??84};
   const shown=b=>!opt.hideNeg||b.v>0;
   const max=Math.max(...buckets.filter(shown).map(b=>Math.abs(b.v)),1)*1.06;
