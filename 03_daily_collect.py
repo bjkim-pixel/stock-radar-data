@@ -321,6 +321,8 @@ def fetch_investor(token, code, date_str, retries=2):
         if str(r0.get("stck_bsop_date", "")).strip() == date_str:
             if i + 1 < len(rows):
                 r0["_prev_clpr"] = rows[i + 1].get("stck_clpr")
+                r0["_prev_row"] = rows[i + 1]            # 2026-12-23: 전 거래일 확정값(아래 PREV_FIX_SQL)
+                r0["_prev2_clpr"] = rows[i + 2].get("stck_clpr") if i + 2 < len(rows) else None
             return r0
     return None
 
@@ -329,6 +331,38 @@ def load_stocks():
     with psycopg2.connect(DB_URL) as c, c.cursor() as cur:
         cur.execute("SELECT code FROM stocks WHERE security_type = 'STOCK' ORDER BY code")
         return [r[0] for r in cur.fetchall()]
+
+# ── KIS: 정규장 종가(15:30 단일가) ─────────────────────────────────────────────
+def pick_close(rows, date_str):
+    """KRX(J) 분봉 행에서 정규장 종가: 15:30:00~15:39 의 마지막 체결 봉, 없으면(정규장 마감 무렵 거래 없음) 0."""
+    best = None
+    for x in rows or []:
+        d = str(x.get("stck_bsop_date") or "").strip()
+        t = str(x.get("stck_cntg_hour") or "").strip().zfill(6)
+        if (d and d != date_str) or not ("153000" <= t < "154000") or safe_int(x.get("cntg_vol")) <= 0:
+            continue
+        if best is None or t > best[0]:
+            best = (t, safe_int(x.get("stck_prpr")))
+    return best[1] if best else 0
+
+def fetch_close1530(token, code, date_str):
+    """2026-12-23: 당일 저녁의 일별 응답(stck_clpr)도 시간외 가격이 섞여 있어(12/18·21·22 종목 70~80% 어긋남)
+    오늘 종가는 분봉의 15:30 단일가로 확인한다. 못 구하면 0(→ 일별 응답 값 사용, 다음 거래일 수집 때 확정값으로 고침)."""
+    for attempt in range(2):
+        _rate.acquire()
+        try:
+            r = requests.get(
+                f"{KIS_BASE}/uapi/domestic-stock/v1/quotations/inquire-time-itemchartprice",
+                headers=kis_headers(token, "FHKST03010200"),
+                params={"FID_ETC_CLS_CODE": "", "FID_COND_MRKT_DIV_CODE": "J", "FID_INPUT_ISCD": code,
+                        "FID_INPUT_HOUR_1": "153900", "FID_PW_DATA_INCU_YN": "N"}, timeout=10)
+            d = r.json()
+            if r.status_code == 200 and d.get("rt_cd") == "0":
+                return pick_close(d.get("output2"), date_str)
+        except Exception:
+            pass
+        time.sleep(0.5)
+    return 0
 
 # ── DB: UPSERT ────────────────────────────────────────────────────────────────
 PRICE_SQL = """
@@ -469,6 +503,42 @@ def market_gate(token):
     probe = fetch_trade_dates(token, TARGET_DATE, _KST_NOW.strftime("%Y%m%d"))
     return market_day.decide(TARGET_DATE_ISO, today_iso, probe)
 
+# ── 2026-12-23: 전 거래일 확정값으로 고치기 ──────────────────────────────────
+# 오늘 받은 일별 응답의 '전 거래일' 행은 이미 확정된 공식 값(시간외 가격 안 섞임) → 전날 저장분과 다르면 고친다.
+PREV_FIX = []                        # (code, date, open, high, low, close, volume, amount, change_pct)
+CLOSE_STAT = {"n": 0, "diff": 0}
+
+def prev_fix_row(code, inv):
+    pv = inv.get("_prev_row") or {}
+    d, c = str(pv.get("stck_bsop_date") or "").strip(), safe_int(pv.get("stck_clpr"))
+    o, h, l = (safe_int(pv.get(k)) for k in ("stck_oprc", "stck_hgpr", "stck_lwpr"))
+    v, a, p2 = safe_int(pv.get("acml_vol")), safe_int(pv.get("acml_tr_pbmn")), safe_int(inv.get("_prev2_clpr"))
+    if len(d) != 8 or min(c, o, h, l, v, a) <= 0:
+        return None
+    chg = round((c - p2) / p2 * 100, 4) if p2 > 0 else None
+    return (code, f"{d[:4]}-{d[4:6]}-{d[6:]}", o, h, l, c, v, a, chg)
+
+# 저장분과 12% 넘게 다르면(액면분할·수정주가) 건드리지 않고, 값이 같은 행은 다시 쓰지 않는다.
+PREV_FIX_SQL = """
+UPDATE daily_price p SET open=x.o, high=x.h, low=x.l, close=x.c, volume=x.v, trade_amount=x.a,
+       change_pct=COALESCE(x.g, p.change_pct), is_partial=false, collected_at=now()
+FROM (VALUES %s) AS x(code, d, o, h, l, c, v, a, g)
+WHERE p.code=x.code AND p.trade_date=x.d AND p.close>0 AND abs(x.c::numeric/p.close-1)<=0.12
+  AND (p.close<>x.c OR p.high<>x.h OR p.low<>x.l OR p.open<>x.o OR p.volume<x.v)
+"""
+
+def apply_prev_fix():
+    if not PREV_FIX:
+        return
+    try:
+        with psycopg2.connect(DB_URL) as c, c.cursor() as cur:
+            execute_values(cur, PREV_FIX_SQL, PREV_FIX, page_size=2000,
+                           template="(%s,%s::date,%s::bigint,%s::bigint,%s::bigint,%s::bigint,%s::bigint,%s::bigint,%s::numeric)")
+            print(f"   전 거래일 확정값으로 고침: {cur.rowcount}종목 (확인 {len(PREV_FIX)})")
+            c.commit()
+    except Exception as ex:
+        print(f"  ⚠ 전 거래일 확정값 반영 실패(계속 진행): {ex}")
+
 # ── 종목 1개 수집 (워커 함수) ──────────────────────────────────────────────────
 def collect_stock(token, code):
     """반환: (price_row | None, flow_row | None, program_row | None, status)"""
@@ -501,6 +571,16 @@ def collect_stock(token, code):
         chg = safe_float(pick(pi, "prdy_ctrt"))
         inv_close = safe_int(pick(inv, "stck_clpr")) if inv else 0
         if not PARTIAL and inv_close > 0:
+            if TARGET_DATE_ISO == _KST_NOW.strftime("%Y-%m-%d"):
+                c1530 = fetch_close1530(token, code, TARGET_DATE)
+                hi, lo = safe_int(pick(inv, "stck_hgpr")), safe_int(pick(inv, "stck_lwpr"))
+                if c1530 > 0 and (not hi or not lo or lo <= c1530 <= hi):
+                    CLOSE_STAT["n"] += 1
+                    CLOSE_STAT["diff"] += c1530 != inv_close
+                    inv_close = c1530
+            fx = prev_fix_row(code, inv)
+            if fx:
+                PREV_FIX.append(fx)
             ohlcv = (
                 safe_int(pick(inv, "stck_oprc")),
                 safe_int(pick(inv, "stck_hgpr")),
@@ -677,6 +757,9 @@ def main():
 
     if price_rows or flow_rows or program_rows:
         upsert_batch(price_rows, flow_rows, program_rows)
+    apply_prev_fix()
+    if CLOSE_STAT["n"]:
+        print(f"   오늘 종가: 15:30 단일가 사용 {CLOSE_STAT['n']}종목 (일별 응답과 달랐던 종목 {CLOSE_STAT['diff']})")
 
     duration_ms = int((time.time() - t_start) * 1000)
 

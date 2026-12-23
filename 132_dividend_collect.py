@@ -47,12 +47,18 @@ def is_bd(d):
     if d.weekday()>=5: return False
     if TD and TD_MIN<=d<=TD_MAX: return d in TD
     return d not in HOL
-def ex_date(rd):
-    d=rd-dt.timedelta(days=1)
+def prev_bd(d,same=False):
+    if not same: d-=dt.timedelta(days=1)
     for _ in range(15):
         if is_bd(d): return d
         d-=dt.timedelta(days=1)
     return None
+# 2026-12-23: 기준일이 휴장일(12/31·월말 주말)이면 그 전 영업일이 마지막 결제일 → 배당락일은 그 하루 전, 매수 마감은 이틀 전
+#  예) 기준일 2026-12-31(휴장) → 결제 12/30 · 배당락 12/29 · 매수 마감 12/28 (예전엔 12/30·12/29 로 하루 늦게 안내)
+def ex_date(rd):
+    s=prev_bd(rd,True); return prev_bd(s) if s else None
+def buy_by(rd):
+    e=ex_date(rd); return prev_bd(e) if e else None
 cur.execute("select code from stocks where is_active and security_type='STOCK' order by code")
 codes=[r[0] for r in cur.fetchall()]
 if LIMIT: codes=codes[:LIMIT]
@@ -65,16 +71,16 @@ for i,code in enumerate(kis_http.ahead(codes,fetch),1):
         for r in fetch(code):
             rd=d8(r.get("record_date")); dps=num(r.get("per_sto_divi_amt"))
             if not rd or dps is None or dps<=0 or r.get("sht_cd")!=code: continue
-            rows[(code,rd,r.get("divi_kind") or "")]=(code,rd,r.get("divi_kind") or "",dps,d8(r.get("divi_pay_dt")),r.get("stk_kind"),ex_date(rd),Json(r))
+            rows[(code,rd,r.get("divi_kind") or "")]=(code,rd,r.get("divi_kind") or "",dps,d8(r.get("divi_pay_dt")),r.get("stk_kind"),ex_date(rd),Json(r),buy_by(rd))
             if RAW_SAMPLE is None: RAW_SAMPLE=dict(r)
         if rows:
             withdiv+=1
-            execute_values(cur,"""insert into stock_dividends(code,record_date,divi_kind,dps,pay_date,stk_kind,ex_date,raw) values %s
+            execute_values(cur,"""insert into stock_dividends(code,record_date,divi_kind,dps,pay_date,stk_kind,ex_date,raw,buy_by) values %s
               on conflict(code,record_date,divi_kind) do update set dps=case when stock_dividends.record_date>=current_date-120 then excluded.dps else stock_dividends.dps end,
                 pay_date=case when stock_dividends.record_date>=current_date-120 then excluded.pay_date else stock_dividends.pay_date end,
                 stk_kind=case when stock_dividends.record_date>=current_date-120 then excluded.stk_kind else stock_dividends.stk_kind end,
-                ex_date=excluded.ex_date, raw=excluded.raw, updated_at=now()
-              where stock_dividends.record_date>=current_date-120 or stock_dividends.ex_date is null or stock_dividends.raw is null""",list(rows.values()))
+                ex_date=excluded.ex_date, buy_by=excluded.buy_by, raw=excluded.raw, updated_at=now()
+              where stock_dividends.record_date>=current_date-120 or stock_dividends.ex_date is distinct from excluded.ex_date or stock_dividends.buy_by is distinct from excluded.buy_by or stock_dividends.raw is null""",list(rows.values()))
             nrows+=len(rows)
         ok+=1
     except Exception as e:

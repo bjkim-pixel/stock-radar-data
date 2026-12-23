@@ -2504,6 +2504,7 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
       <select id="dvTax" class="df" style="flex:0 1 110px;max-width:none"><option value="0.154">세금 15.4%</option><option value="0">세전</option></select>
       <label class="faint" style="font-size:12px;white-space:nowrap"><input type="checkbox" id="dvEtf"> ETF 구성종목만</label>
       <label class="faint" style="font-size:12px;white-space:nowrap"><input type="checkbox" id="dvNext"> 예정 기준일만</label></div>
+    <div id="dvSoon"></div>
     <details id="dvCal" style="margin-bottom:8px"><summary style="cursor:pointer;font-weight:650;font-size:13px">배당 달력 <span class="faint" style="font-weight:400">지난 7일~앞으로 45일 · 기준일·배당락일</span></summary><div id="dvCalBody" style="margin-top:6px"></div></details>
     <div class="ldw"><button type="button" class="btn" id="dvGo">불러오기</button></div>
     <div id="dvBody"><div class="load sk"></div></div>
@@ -12011,7 +12012,7 @@ function finTableRows(list,A,fin){
 S.divCache=S.divCache||{};
 async function divRows(code){
   if(!S.divCache[code]){
-    try{S.divCache[code]=await q("stock_dividends",`select=record_date,ex_date,divi_kind,dps,pay_date,face_val,divi_rate,high_divi&code=eq.${code}&order=record_date.desc&limit=60`);}
+    try{S.divCache[code]=await q("stock_dividends",`select=record_date,ex_date,buy_by,divi_kind,dps,pay_date,face_val,divi_rate,high_divi&code=eq.${code}&order=record_date.desc&limit=60`);}
     catch(e){try{S.divCache[code]=await q("stock_dividends",`select=record_date,divi_kind,dps,pay_date&code=eq.${code}&order=record_date.desc&limit=60`);}catch(e2){S.divCache[code]=[];}}   // 신규 컬럼 적용 전 폴백
   }
   return S.divCache[code];
@@ -12043,7 +12044,7 @@ function divDate(d){return d?d.slice(2).replace(/-/g,"."):"–";}
 function divAddMonths(ds,m){const d=new Date(ds+"T00:00:00Z");d.setUTCMonth(d.getUTCMonth()+m);return d.toISOString().slice(0,10);}
 /* 계산: rows=확정 배당(기준일 내림차순), er=stock_earnings 행들, close=현재가, asof=기준일(YYYY-MM-DD) */
 function divModel(rows,er,close,asof){
-  const D=rows.map(r=>({rd:r.record_date,ex:r.ex_date,kind:r.divi_kind,dps:+r.dps,pay:r.pay_date,fv:r.face_val,rate:r.divi_rate,hi:r.high_divi})).filter(r=>r.dps>0);
+  const D=rows.map(r=>({rd:r.record_date,ex:r.ex_date,buy:r.buy_by,kind:r.divi_kind,dps:+r.dps,pay:r.pay_date,fv:r.face_val,rate:r.divi_rate,hi:r.high_divi})).filter(r=>r.dps>0);
   divFlagSpecial(D);
   const past=D.filter(r=>r.rd<=asof),fut=D.filter(r=>r.rd>asof).sort((a,b)=>a.rd<b.rd?-1:1);
   const since=divAddMonths(asof,-12);
@@ -12091,11 +12092,11 @@ function divYearHtml(m){
 }
 function divSchedHtml(m){
   const n=m.next;
-  return `<div class="faint" style="font-size:12px;margin:2px 0 8px">다음 일정: ${n?`기준일 <b>${divDate(n.rd)}</b> · ${N(n.dps,0)}원 · 지급 ${n.pay?divDate(n.pay):"미정"} <span class="tag-d">확정</span>`:"확정된 예정 배당 없음"}${m.exp&&m.exp.rem>0?` · 올해 남은 예상 <b>${N(m.exp.rem,0)}원</b> <span class="tag-d b">E</span>`:""}</div>`;
+  return `<div class="faint" style="font-size:12px;margin:2px 0 8px">다음 일정: ${n?`기준일 <b>${divDate(n.rd)}</b>${n.buy?` · 매수 마감 <b>${divDate(n.buy)}</b>`:""} · ${N(n.dps,0)}원 · 지급 ${n.pay?divDate(n.pay):"미정"} <span class="tag-d">확정</span>`:"확정된 예정 배당 없음"}${m.exp&&m.exp.rem>0?` · 올해 남은 예상 <b>${N(m.exp.rem,0)}원</b> <span class="tag-d b">E</span>`:""}</div>`;
 }
 function divTableHtml(m,n,full){
   const list=[...m.fut.slice().reverse(),...m.past].slice(0,n||8);
-  const rows=list.map(r=>`<tr><td class="l">${divDate(r.rd)}</td>${full?`<td class="l" title="기준일 직전 영업일로 산출한 값(거래소 공식과 하루 다를 수 있음)">${divDate(r.ex)}</td>`:""}<td class="l">${r.kind||"–"}${r.sp?` <span class="tag-d b" title="같은 종류 평소 ${N(r.spBase,0)}원의 ${N(r.dps/r.spBase,1)}배 — 특별배당 추정">특별?</span>`:""}</td><td class="num">${N(r.dps,0)}원</td>${full?`<td class="num">${r.rate!=null&&r.rate!==""?N(+r.rate,1)+"%":"–"}</td><td>${r.hi==="Y"?'<span class="tag-d b">고배당</span>':"–"}</td>`:""}<td>${r.pay?divDate(r.pay):"–"}</td><td>${r.rd>(S.date||new Date().toISOString().slice(0,10))?'<span class="tag-d">예정</span>':"확정"}</td></tr>`);
+  const rows=list.map(r=>`<tr><td class="l">${divDate(r.rd)}</td>${full?`<td class="l" title="마지막 결제일(기준일이 휴장일이면 그 전 영업일)의 하루 전으로 계산한 값">${divDate(r.ex)}</td>`:""}<td class="l">${r.kind||"–"}${r.sp?` <span class="tag-d b" title="같은 종류 평소 ${N(r.spBase,0)}원의 ${N(r.dps/r.spBase,1)}배 — 특별배당 추정">특별?</span>`:""}</td><td class="num">${N(r.dps,0)}원</td>${full?`<td class="num">${r.rate!=null&&r.rate!==""?N(+r.rate,1)+"%":"–"}</td><td>${r.hi==="Y"?'<span class="tag-d b">고배당</span>':"–"}</td>`:""}<td>${r.pay?divDate(r.pay):"–"}</td><td>${r.rd>(S.date||new Date().toISOString().slice(0,10))?'<span class="tag-d">예정</span>':"확정"}</td></tr>`);
   const e=m.exp&&m.exp.rem>0?`<tr style="background:var(--surface-2)"><td class="l">${m.exp.period.slice(0,4)}년 남은 예상</td>${full?"<td>–</td>":""}<td class="l">–</td><td class="num">${N(m.exp.rem,0)}원</td>${full?"<td>–</td><td>–</td>":""}<td>–</td><td><span class="tag-d b">E</span></td></tr>`:"";
   if(!rows.length&&!e)return "";
   return `<div class="tw tw-scroll"><table class="earn-t"><thead><tr><th class="l">기준일</th>${full?'<th class="l">배당락<br><span class="faint" style="font-weight:400">산출</span></th>':""}<th class="l">구분</th><th>주당배당금</th>${full?'<th title="주당배당금 ÷ 액면가(예탁원 제공)">액면<br>배당률</th><th>고배당</th>':""}<th>지급일</th><th>상태</th></tr></thead><tbody>${e}${rows.join("")}</tbody></table></div>`;
@@ -12106,7 +12107,7 @@ function divLoadAll(){
   S._divAllP=(async()=>{
     const divs={};
     for(let off=0;;off+=1000){
-      const part=await q("stock_dividends",`select=code,record_date,ex_date,divi_kind,dps,pay_date,divi_rate,high_divi&order=code.asc,record_date.desc&limit=1000&offset=${off}`);
+      const part=await q("stock_dividends",`select=code,record_date,ex_date,buy_by,divi_kind,dps,pay_date,divi_rate,high_divi&order=code.asc,record_date.desc&limit=1000&offset=${off}`);
       part.forEach(r=>(divs[r.code]=divs[r.code]||[]).push(r));
       if(part.length<1000)break;
     }
@@ -18312,7 +18313,9 @@ async function ovsF13(code){
 }
 /* ══ 배당 투자(국내): 배당수익률 필터 + 기준일 매수 후 손익분기 하락률 + 과거 기준일별 실제 손익 ══ */
 const DV={rows:null,y:4,sort:"y",tax:0.154,q:"",etf:false,nextOnly:false,open:null,first:null,det:{}};
-function dvBizBack(ds,n){const d=new Date(ds+"T00:00:00Z");let k=0;while(k<n){d.setUTCDate(d.getUTCDate()-1);const w=d.getUTCDay();if(w!==0&&w!==6)k++;}return d.toISOString().slice(0,10);}
+/* 기준일에서 n영업일 전. 기준일이 주말·12/31(연말 휴장)·고정 공휴일이면 그 전 영업일(마지막 결제일)부터 센다 — 확정 일정은 DB 의 ex_date·buy_by 를 쓰고, 여기는 예측·폴백용(설·추석은 반영 안 됨) */
+const DV_FIX=new Set(["12-31","01-01","03-01","05-01","05-05","06-06","08-15","10-03","10-09","12-25"]);
+function dvBizBack(ds,n){const d=new Date(ds+"T00:00:00Z"),bd=()=>{const w=d.getUTCDay();return w!==0&&w!==6&&!DV_FIX.has(d.toISOString().slice(5,10));},back=()=>d.setUTCDate(d.getUTCDate()-1);while(!bd())back();for(let k=0;k<n;){back();if(bd())k++;}return d.toISOString().slice(0,10);}
 function dvDays(a,b){return Math.round((new Date(b+"T00:00:00Z")-new Date(a+"T00:00:00Z"))/864e5);}
 function dvMedian(a){if(!a.length)return null;a=a.slice().sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;}
 async function dvPages(view,params,key){const out=[];for(let off=0;off<20000;off+=1000){const p=await q(view,`${params}&limit=1000&offset=${off}`);out.push(...p);if(p.length<1000)break;}return out;}
@@ -18339,7 +18342,7 @@ async function divInvLoad(){
       const lag=dvMedian(m.past.filter(r=>r.pay).map(r=>dvDays(r.rd,r.pay)));
       const ref=m.next||m.last,yrs=new Set(m.D.map(r=>r.rd.slice(0,4))).size;
       rows.push({code,name:nm[code],sector:sm[code]||"",close,m,y:m.yld,lag,ref,isNext:!!m.next,yrs,
-        nextRd:m.next?m.next.rd:null,buyBy:m.next?dvBizBack(m.next.rd,2):null,
+        nextRd:m.next?m.next.rd:null,buyBy:m.next?(m.next.buy||dvBizBack(m.next.rd,2)):null,
         pay:m.next?(m.next.pay||(lag!=null?new Date(new Date(m.next.rd+"T00:00:00Z").getTime()+lag*864e5).toISOString().slice(0,10):null)):null,
         chg:bm[code]>0?(close/bm[code]-1)*100:null,hi:c.pct_from_high!=null?+c.pct_from_high:null,etf:em.has(code)});
     });
@@ -18388,6 +18391,16 @@ function dvCalHtml(L){
   return `<div class="faint" style="font-size:12px;margin-bottom:4px">확정 ${nC}건${nP?` · 예측 ${nP}건(작년 같은 시기 배당 기준, 확정 전)`:""} · 현재 필터(배당률·검색·ETF) 적용</div><div class="tw tw-scroll"><table class="earn-t"><tbody>${rows}</tbody></table></div>`;
 }
 function dvBe(r){const d=r.ref;return d?d.dps*(1-DV.tax)/r.close*100:null;}
+/* 매수 마감 임박(2026-12-23): 필터와 관계없이 앞으로 14일 안에 매수 마감인 확정 배당 */
+function dvSoon(){
+  const h=$("#dvSoon");if(!h)return;
+  const kst=new Date(Date.now()+9*36e5).toISOString().slice(0,10),L=(DV.rows||[]).filter(r=>r.buyBy&&r.buyBy>=kst&&dvDays(kst,r.buyBy)<=14).sort((a,b)=>a.buyBy<b.buyBy?-1:a.buyBy>b.buyBy?1:b.ref.dps/b.close-a.ref.dps/a.close);
+  if(!L.length){h.innerHTML="";return;}
+  const g={};L.forEach(r=>(g[r.buyBy]=g[r.buyBy]||[]).push(r));
+  h.innerHTML=`<div style="border:1px solid var(--border);border-left:4px solid var(--accent,#2f6fed);border-radius:8px;padding:9px 12px;margin:8px 0"><b>매수 마감이 가까운 배당</b>`+Object.entries(g).map(([d,a])=>{const n=dvDays(kst,d);
+    return `<div style="margin-top:6px;line-height:1.7"><b>${divDate(d)}(${"일월화수목금토"[new Date(d+"T00:00:00Z").getUTCDay()]}) 장 마감까지 매수</b> <span class="faint">${n?`${n}일 남음`:"오늘"} · 배당락 ${divDate(a[0].m.next.ex)} · 기준일 ${divDate(a[0].nextRd)}</span><br>${a.map(r=>`<a class="lk nm" data-code="${r.code}">${escH(r.name)}</a> <span class="faint num">${N(r.ref.dps,0)}원 · ${N(r.ref.dps/r.close*100,1)}%</span>`).join(" &nbsp; ")}</div>`;}).join("")+`<div class="faint" style="font-size:11px;margin-top:4px">배당금은 다음 1회분이고 %는 현재가 대비(세전)입니다. 배당락일에는 배당만큼 주가가 내려서 시작하는 것이 보통입니다.</div></div>`;
+  h.querySelectorAll("a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
+}
 function dvRender(){
   const tx=DV.tax;let L=DV.rows.filter(r=>r.y>=DV.y&&(!DV.etf||r.etf)&&(!DV.nextOnly||r.nextRd)&&(!DV.q||r.name.includes(DV.q)||r.code.includes(DV.q)));
   const K={y:(a,b)=>b.y-a.y,be:(a,b)=>dvBe(b)-dvBe(a),next:(a,b)=>(a.nextRd||"9")<(b.nextRd||"9")?-1:1,chg:(a,b)=>(a.chg??1e9)-(b.chg??1e9),hi:(a,b)=>(a.hi??1e9)-(b.hi??1e9),nm:(a,b)=>a.name.localeCompare(b.name,"ko")};
@@ -18401,13 +18414,14 @@ function dvRender(){
     return `<tr class="dvr" data-c="${r.code}" style="cursor:pointer${open?";background:var(--surface-2)":""}"><td class="l">${escH(r.name)}${r.etf?' <span class="tag-d b">ETF</span>':""}<div class="faint" style="font-size:11px">${r.code}${r.sector?" · "+escH(r.sector):""}</div></td>
       <td class="num">${N(r.close,0)}</td><td class="num"><b>${f1(r.y)}%</b>${r.m.spN?`<div class="faint" style="font-size:11px" title="최근 12개월 배당 중 평소의 2배 이상인 건(특별배당 추정)의 초과분을 뺀 배당률">특별? 제외 ${f1(r.m.yldN)}%</div>`:""}</td><td>${r.m.cycle||"–"}</td>
       <td class="num">${r.ref?N(r.ref.dps,0)+"원":"–"}${r.isNext?"":'<div class="faint" style="font-size:11px">직전</div>'}</td>
-      <td class="num"><b>${f1(be)}%</b></td><td>${r.nextRd?`${divDate(r.nextRd)}<div class="faint" style="font-size:11px">매수 ~${divDate(r.buyBy)}</div>`:'<span class="faint">미정</span>'}</td>
+      <td class="num"><b>${f1(be)}%</b></td><td>${r.nextRd?`${divDate(r.nextRd)}<div class="faint" style="font-size:11px">${r.buyBy<new Date(Date.now()+9*36e5).toISOString().slice(0,10)?"매수 마감 지남":"매수 ~"+divDate(r.buyBy)}</div>`:'<span class="faint">미정</span>'}</td>
       <td>${r.pay?divDate(r.pay):"–"}<div class="faint" style="font-size:11px">대기 ${lagM}</div></td>
       <td class="num ${cls(r.chg)}">${r.chg==null?"–":pm(r.chg,1)+"%"}</td><td class="num ${cls(r.hi)}">${r.hi==null?"–":N(r.hi,1)+"%"}</td><td class="num">${r.yrs}년</td><td>${dvGrowthCell(r.m.gr)}</td>${[2023,2024,2025,2026].map(y=>dvYearCell(r.m.D,y)).join("")}</tr>`
       +(open?`<tr><td colspan="16" class="l" id="dvDet" style="background:var(--surface-2)"><div class="load sk"></div></td></tr>`:"");
   }).join("");
+  dvSoon();
   $("#dvBody").innerHTML=L.length?`<div class="tw tw-scroll"><table class="earn-t"><thead><tr><th class="l">종목</th><th>현재가</th><th>배당률<br><span class="faint" style="font-weight:400">12개월</span></th><th>주기</th><th>1회 배당금</th><th>손익분기<br>하락률</th><th>다음 기준일</th><th>지급일</th><th>기간<br>수익률</th><th>고점<br>대비</th><th>배당<br>이력</th><th title="완결된 연도 기준 주당배당금 연속 증가 햇수">증배</th>${[2023,2024,2025,2026].map(y=>`<th>${y}<br><span class="faint" style="font-weight:400">배당·기준일</span></th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`:'<div class="empty">조건에 맞는 종목이 없습니다.</div>';
-  $("#dvNote").innerHTML=`<b>손익분기 하락률</b> = (다음 확정 배당금 ${tx?"× (1−15.4%)":""} ÷ 현재가). 기준일에 산 뒤 <b>지급일까지 주가가 이 % 넘게 떨어지면</b> 배당을 받아도 손실입니다(확정 일정이 없으면 직전 배당금을 가정, “직전” 표시). <b>매수 마감</b>은 기준일 2영업일 전(공휴일 미반영). <b>기간 수익률</b>은 우리 DB 시세 시작일(${DV.first||"–"}) 대비, 고점 대비는 기존 화면과 같은 기준입니다. 배당 이력 연수는 우리 DB에 수집된 기간 기준이라 실제 연속 배당 연수와 다를 수 있습니다.${med!=null?` 참고: ETF 구성종목 배당률 중앙값 ${N(med,1)}%.`:""}`;
+  $("#dvNote").innerHTML=`<b>손익분기 하락률</b> = (다음 확정 배당금 ${tx?"× (1−15.4%)":""} ÷ 현재가). 매수 마감일에 산 뒤 <b>지급일까지 주가가 이 % 넘게 떨어지면</b> 배당을 받아도 손실입니다(확정 일정이 없으면 직전 배당금을 가정, “직전” 표시). <b>매수 마감</b>은 기준일 2영업일 전(공휴일 미반영). <b>기간 수익률</b>은 우리 DB 시세 시작일(${DV.first||"–"}) 대비, 고점 대비는 기존 화면과 같은 기준입니다. 배당 이력 연수는 우리 DB에 수집된 기간 기준이라 실제 연속 배당 연수와 다를 수 있습니다.${med!=null?` 참고: ETF 구성종목 배당률 중앙값 ${N(med,1)}%.`:""}`;
   const cal=$("#dvCal");if(cal&&cal.open)$("#dvCalBody").innerHTML=dvCalHtml(L);
   if(DV.open)dvDetail(DV.open);
 }

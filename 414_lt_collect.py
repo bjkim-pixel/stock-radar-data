@@ -128,10 +128,16 @@ def divs(code):
         except RuntimeError: raise
         except Exception: time.sleep(1)
     raise RuntimeError("배당 조회 실패")
-def prev_bd(d):
-    d -= dt.timedelta(days=1)
-    while d.weekday() >= 5: d -= dt.timedelta(days=1)
+_hol = set()
+for _ln in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".github", "holidays.txt"), encoding="utf-8"):
+    _t = _ln.split("#")[0].strip()
+    if len(_t) == 10: _hol.add(dt.date.fromisoformat(_t))
+def _bd(d): return d.weekday() < 5 and d not in _hol and (d.month, d.day) not in ((12, 31), (1, 1))
+def prev_bd(d, same=False):
+    if not same: d -= dt.timedelta(days=1)
+    while not _bd(d): d -= dt.timedelta(days=1)
     return d
+def ex_date(rd): return prev_bd(prev_bd(rd, True))   # 2026-12-23: 기준일이 휴장일이면 그 전 영업일이 결제일(132 와 같은 규칙)
 if MODE in ("all", "div"):
     nd = 0; big = []; nodiv = []
     for i, (code, name) in enumerate(STK, 1):
@@ -152,7 +158,7 @@ if MODE in ("all", "div"):
                 rd = d8(r.get("record_date")); dps = num(r.get("per_sto_divi_amt"))
                 if not rd or not dps or dps <= 0 or r.get("sht_cd") != code or rd > TODAY: continue
                 k = (code, rd, r.get("divi_kind") or ""); f = factor(rd)
-                rows[k] = (code, rd, k[2], dps, f, prev_bd(rd))
+                rows[k] = (code, rd, k[2], dps, f, ex_date(rd))
             if rows:
                 execute_values(cur, "insert into lt_div(code,record_date,divi_kind,dps,adj_factor,ex_date) values %s on conflict(code,record_date,divi_kind) do update set dps=excluded.dps,adj_factor=excluded.adj_factor,ex_date=excluded.ex_date,updated_at=now()", list(rows.values()))
                 nd += len(rows)
