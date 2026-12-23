@@ -1,6 +1,6 @@
 'use strict';
 /* 오늘의 종목 표 추종(2026-12-21, 사용자 지정): 표에 든 종목을 산다.
-   전략 조건(gate): 정배열(maTrend: 현재가 > 60일선 > 120일선, 이평선은 전일 값) · 당일 상승(tfUpOnly) — 거래대금 신기록(K)만 켬(2026-12-23, 사용자 지정), F 는 조건 없음.
+   전략 조건(gate): 정배열(maTrend: 현재가 > 60일선 > 120일선, 이평선은 전일 값) · 당일 상승(tfUpOnly) · 거래대금 하한(amtMinEok) — 거래대금 신기록(K)만 켬(2026-12-23, 사용자 지정), F 는 조건 없음.
    표(웹 오늘의 종목 TD_TOP_LISTS 와 같은 정의 · 거래대금 큰 순 상위 N):
      nh  : 52주 신고가 — 오늘 가격 ≥ 52주 최고 종가(전일 v_screener high_period)            · 상위 10 (#tdTopBody5)
      a52 : 52주 최고거래대금 — 오늘 거래대금 > 직전 250거래일 최고(120일 이상 있는 종목)       · 상위 15 (#tdTopBody10)
@@ -41,6 +41,8 @@ function picksOf(T, mode) {
 function gate(x, P) {
   const f = v => Math.round(v).toLocaleString('ko-KR');
   if (P && P.tfUpOnly && !(x.chg > 0)) return x.chg == null ? '당일 등락률을 읽지 못함' : `당일 상승 아님(${x.chg > 0 ? '+' : ''}${x.chg.toFixed(1)}%)`;
+  const lo = P && +P.amtMinEok || 0;
+  if (lo > 0 && !(x.amt >= lo * 1e8)) return `거래대금 ${f((x.amt || 0) / 1e8)}억 (하한 ${lo}억)`;
   if (P && P.maTrend) {
     if (!(x.ma60 > 0 && x.ma120 > 0)) return '정배열 확인 불가(60·120일선 자료 없음)';
     if (!(x.price > x.ma60 && x.ma60 > x.ma120)) return `정배열 아님(현재가 ${f(x.price)} · 60일선 ${f(x.ma60)} · 120일선 ${f(x.ma120)})`;

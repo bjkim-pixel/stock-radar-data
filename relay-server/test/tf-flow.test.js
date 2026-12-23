@@ -95,7 +95,8 @@ test('F(52주 신고가 돌파)는 오늘의 종목 52주 신고가 표 추종�
 test('거래대금 신기록(K): 정배열(현재가>60일선>120일선) · 당일 상승만 산다, F 는 조건 없음 (2026-12-23)', async () => {
   const p = id => ST.validate('intraday', { ...ST.defaults('intraday'), ...ST.BUILTIN.find(x => x.id === id).preset }).val, K = p('tfamt-default'), F = p('newhigh-default');
   assert.equal(K.maTrend, true); assert.equal(K.tfUpOnly, true); assert.equal(F.maTrend, false); assert.equal(F.tfUpOnly, false);
-  const x = { price: 100, ma60: 90, ma120: 80, chg: 1 };
+  const x = { price: 100, ma60: 90, ma120: 80, chg: 1, amt: 100e8 };
+  assert.equal(K.amtMinEok, 100); assert.equal(F.amtMinEok, 0); assert.match(TF.gate({ ...x, amt: 99e8 }, K), /거래대금 99억/);
   assert.equal(TF.gate(x, K), null);
   assert.match(TF.gate({ ...x, chg: 0 }, K), /당일 상승 아님/); assert.match(TF.gate({ ...x, chg: -5.5 }, K), /-5\.5%/); assert.match(TF.gate({ ...x, chg: null }, K), /읽지 못함/);
   assert.match(TF.gate({ ...x, ma120: 95 }, K), /정배열 아님/); assert.match(TF.gate({ ...x, price: 85 }, K), /정배열 아님/); assert.match(TF.gate({ ...x, ma120: null }, K), /확인 불가/);
