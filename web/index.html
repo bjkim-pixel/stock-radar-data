@@ -204,6 +204,15 @@ body.nav-open .navopen{display:none}
 .d-b{border-left:3px dotted var(--s2)!important}
 .d-c{border-style:dashed!important;background:
   repeating-linear-gradient(45deg,transparent,transparent 7px,var(--surface-2) 7px,var(--surface-2) 14px),var(--surface)}
+/* 종목상세 요약 줄·수급 표(2026-12-23) */
+.smx-s{font-size:12.5px;line-height:1.4}.smx-s>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 7px;padding:3px 0}.smx-s .k{flex:none;min-width:28px;color:var(--ink-3);font-size:11px}.smx-s .faint{font-size:11.5px}.smx-s .tag-d{font-size:11.5px;padding:1px 7px}
+.smx-s .warn,.ld-t .warn{color:var(--warn-ink)}
+.smx-n th span{font-weight:400;font-size:10px;color:var(--ink-3)}.smx-n td.l i{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:4px}.smx-n td.l em{font-style:normal;font-size:9px;font-weight:700;color:#fff;background:var(--pt,#3f6bc9);border-radius:4px;padding:0 4px;margin-left:3px}
+.smx-n tr.ld td{background:var(--pt-on,rgba(80,120,200,.08))}.smx-n td.ldc{font-weight:700;background:color-mix(in srgb,var(--up) 9%,transparent)}.smx-n tr.tot td{border-top:2px solid var(--border);font-weight:700}.smx-n tr.inf td{color:var(--ink-2);background:var(--surface-2)}
+#dWeight.phin{margin-top:22px}
+.smx-d{font-size:11.5px;line-height:1.55;color:var(--ink-3);margin:4px 0 6px}.smx-d summary{cursor:pointer;color:var(--ink-2)}
+.ld-t{border-collapse:collapse;font-size:12px;width:auto!important;min-width:0!important}.ld-t td{padding:2px 9px 2px 0!important;border:0!important;text-align:left;white-space:nowrap;background:none!important}
+@media(max-width:700px){.smx-n .pc{display:none}.tw-scroll .smx-n th,.tw-scroll .smx-n td{padding:5px 2px}}
 .tag-d{display:inline-flex;align-items:center;font-size:10px;font-weight:650;border-radius:4px;
   padding:1px 6px;letter-spacing:0;white-space:nowrap}
 .tag-d.b{color:var(--s2);border:1px solid var(--s2)}
@@ -3127,14 +3136,13 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
     <div class="note">● 표시는 <span id="dPriceRange">2025-09-01~오늘</span> 구간 <b>최고가 · 최저가 · 오늘 종가</b>입니다. 색 띠는 <b>현재가 위에서 개인 순매수가 가장 많이 쌓인 가격대 1·2위</b>(개인 매물대 차트와 같은 24구간), 큰 점은 <b>외국인+기관 매집 시작(저점)·고점</b> 날짜입니다.</div>
   </div>
 
-  <div class="card" id="dWeightCard"><h3>무게/주식수 <span class="r">외+기관 순매수 ÷ 주식수 · 양수=자금유입</span></h3>
+  <div class="card" id="dWeightCard"><h3>무게/주식수 <span class="r" id="dWtRange"></span></h3>
     <div class="qf seg" id="dWtWin" style="margin:6px 0 4px">
       <button class="fchip" data-v="21" aria-pressed="false">1개월</button>
       <button class="fchip" data-v="63" aria-pressed="false">3개월</button>
       <button class="fchip" data-v="126" aria-pressed="false">6개월</button>
       <button class="fchip" data-v="all" aria-pressed="false">전체</button>
     </div>
-    <div class="faint" id="dWtRange" style="font-size:11px;margin-bottom:4px"></div>
     <div class="chart" id="dWeight"></div>
     <div id="dWtTop"></div>
   </div>
@@ -3213,14 +3221,14 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
       <button class="fchip" data-v="126" aria-pressed="true">6개월</button>
       <button class="fchip" data-v="all" aria-pressed="false">전체</button>
     </div>
-    <div id="dSmxStatus" style="margin-bottom:8px"></div>
-    <div class="tw tw-scroll" style="margin-bottom:10px"><table class="earn-t" id="dSmxTable"></table></div>
-    <div class="faint" style="font-size:12px;margin:4px 0"><b>A. 외+기 누적</b> — 파란 선·점 = 통장수(키움 보유계좌, 주 단위, 자체 축) · ▲ 매집 시작 저점 · ▼ 고점 · 왼쪽 눈금·회색 선 = 종가 · 굵은 가로 점선 = 세력 평단 1·2위(기간 안 무게/주식수 1·2위일의 평균 매수단가)</div>
+    <div id="dSmxStatus" style="margin-bottom:4px"></div>
     <div class="chart" id="dSmxA"></div>
-    <div class="faint" style="font-size:12px;margin:12px 0 4px"><b>B. 주체별 흐름</b> — 위 표와 같은 기간 · 선 = 주체별 누적 순매수(기간 시작 = 0, 억원, 오른쪽 끝 값 = 표의 기간 누적) · 굵은 선 = 외+기 합계 · 점선 = 개인(상대) · 옅은 띠 = 매집 구간 · ▼ 세로 점선 = 외+기 고점 · 점 = 각 주체 자기 고점 · <b>아래 이름을 누르면 그 주체를 끄고 켭니다</b>(큰 주체를 끄면 축이 다시 맞춰져 작은 주체 움직임이 크게 보임)</div>
+    <div class="tw tw-scroll" style="margin:8px 0 4px"><table class="earn-t" id="dSmxTable"></table></div>
+    <details class="smx-d"><summary>보는 법</summary><b>차트</b> 빨간 선 = 외+기 누적, 보라 선 = 개인 누적, 파란 선·점 = 통장수(키움 보유계좌), 캔들 = 주가. ▲ 매집 시작, ▼ 외+기 고점, 가로 점선 = 세력 평단(무게 1·2위일의 평균 매수단가).<br><b>표</b> 매집 = 외+기 누적이 저점에서 고점까지 오른 구간의 순매수. 평단은 일봉으로 추정한 값이고, 누적은 실제 잔고가 아니라 이 기간 순매수 합계입니다.<br><b>상태</b> 최근 5거래일 안에 고점 = 매집 지속, 고점 뒤 매집분의 10% 미만 매도 = 고점 후 정체, 10~50% 매도 = 이탈 진행, 50% 이상 = 이탈 심화. 개미털기 가능성은 거래량이 평소의 85% 미만이고 5일 하락이 6% 이내이며 최고 보유량의 60% 이상이 남은 경우의 추정입니다.</details>
+    <div class="faint" style="font-size:12px;margin:12px 0 4px"><b>B. 주체별 흐름</b> — 이름을 누르면 끄고 켭니다 · 오른쪽 끝 값 = 표의 누적</div>
     <div id="dSmxCLg" class="legend smx-tg" style="margin-bottom:4px"></div>
     <div class="chart" id="dSmxC"></div>
-    <div class="faint" style="font-size:12px;margin:10px 0 4px"><b>매집 구간 vs 고점→오늘</b> — 진한 막대 = 매집 구간(저점→고점) 순매수 · 옅은 막대 = 고점 이후 지금까지 · 오른쪽 = 순매수, 왼쪽 = 순매도 · 괄호 = 회수율(고점 이후 순매도 ÷ 매집 구간 순매수)</div>
+    <div class="faint" style="font-size:12px;margin:10px 0 4px"><b>매집 구간 vs 고점→오늘</b> — 진한 막대 = 매집 · 옅은 막대 = 고점 뒤</div>
     <div class="chart" id="dSmxBars"></div>
   </div>
 
@@ -3525,7 +3533,7 @@ const cfVB=s=>{const a=(s.getAttribute("viewBox")||"").trim().split(/[\s,]+/).ma
 function chartFit(s,w,h,refW){
   const vb=cfVB(s);if(!vb||!(w>0))return;
   if(/^\s*none/.test(s.getAttribute("preserveAspectRatio")||""))return;
-  if(s.closest(".muin,.pxin"))return;   /* 이동평균선 정배열 차트: 화면 실제 px로 그려 글자가 이미 맞음 */
+  if(s.closest(".muin,.pxin,.phin"))return;   /* 이동평균선 정배열 차트: 화면 실제 px로 그려 글자가 이미 맞음 */
   const k=h>0&&vb.height>0?Math.min(w/vb.width,h/vb.height):w/vb.width;if(!(k>0))return;
   const R0=refW||cfRef();if(!(R0>0))return;
   const std=R0/CF_STD_W;   /* 표준 차트에서 글자 1이 화면에 보이는 px */
@@ -6210,7 +6218,8 @@ function volumeBars(host,vals,labels,opt={}){
     svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:y,y2:y,stroke:((opt.baseAxis||opt.bipolarFit)&&v===0)?css("--axis"):css("--grid"),"stroke-width":((opt.baseAxis||opt.bipolarFit)&&v===0)?1.4:1}));
     const t=el("text",{x:P.l-7,y:y+3.5,"text-anchor":"end","font-size":10,fill:css("--ink-3")});
     t.textContent=opt.fy?opt.fy(v):N(v,0);svg.appendChild(t);});
-  (opt.monthTicks?monthTicks(labels):[0,Math.floor(labels.length/2),labels.length-1]).forEach(i=>{
+  let lastTk=-1e9;(opt.monthTicks?monthTicks(labels):[0,Math.floor(labels.length/2),labels.length-1]).forEach(i=>{
+    if(opt.tickGap&&X(i)-lastTk<opt.tickGap)return;lastTk=X(i);
     const t=el("text",{x:X(i),y:H-6,"text-anchor":i===0?"start":i===labels.length-1?"end":"middle",
       "font-size":10,fill:css("--ink-3")});t.textContent=opt.tickFmt?opt.tickFmt(labels[i]):opt.monthTicks?monthLabel(labels[i]):labels[i];svg.appendChild(t);});
   const y0=Y(0),tip=tipFor(host);
@@ -11714,6 +11723,28 @@ function detWtTop(rows,start,end,n=2){
     return {rank:k+1,i,d:r.trade_date,w:w*100,close:+r.close,amt:ta>0?ta:null,vol:vol>0?vol:null,vwap:ok?ta/vol:null,subj};
   });
 }
+/* 수급이 실제로 들어온 마지막 날. 장중에는 오늘 주체별 수급이 아직 없어(마감 뒤 집계) 0으로 보이므로, 마지막 하루가 전부 0이면 그 전날을 기준으로 삼음 */
+function detFlowLast(rows){
+  const L=rows.length-1;if(L<1)return L;
+  return ["foreign_cum","inst_cum","individual_cum"].every(c=>(+rows[L][c]||0)===(+rows[L-1][c]||0))?L-1:L;
+}
+/* 기간 누적의 기준점 = 기간 첫날의 '전날' 누적(첫날 순매수까지 포함). 이력 맨 처음이면 0 */
+const DET_CUM0={foreign_cum:0,inst_cum:0,fin_inv_cum:0,inv_trust_cum:0,pension_cum:0,pe_cum:0,corp_other_cum:0,individual_cum:0,pgtr_cum:0};
+function detBase(all,first){const i=all?all.indexOf(first):-1;return i>0?all[i-1]:i===0?DET_CUM0:first;}
+/* 주도 세력 = 그 기간 순매수 합계가 가장 큰 주체(외국인·금융투자·투신·연기금·사모·기타기관). n=5 는 수급이 있는 최근 5거래일, 그 외는 화면의 기간 버튼과 같은 날짜 구간 */
+const DET_LEAD_NM=["외국인","금융투자","투신","연기금","사모","기타기관"];
+function detLead(rows,n){
+  const F=detFlowLast(rows),i0=n<=5?F-n:Math.max(-1,rows.length-n-1);
+  if(n<=5?i0<0:F-i0<10)return null;
+  const E=1e8,sp=detSpanNet(rows,i0,F),s5=detSpanNet(rows,F-5,F)||{},s20=detSpanNet(rows,F-20,F)||{};
+  const l=DET_LEAD_NM.map(nm=>({nm,v:sp[nm]/E,r5:(s5[nm]||0)/E,r20:(s20[nm]||0)/E})).filter(x=>x.v>=0.5).sort((a,b)=>b.v-a.v);
+  const o={from:rows[i0+1].trade_date,to:rows[F].trade_date,sum:sp["외+기 합계"]/E,top:l[0]||null,sec:l[1]||null};
+  if(!o.top)return o;
+  const x=o.top,T=0.5;
+  if(n<=5){let k=0;for(let i=i0+1;i<=F;i++)if(detDayNet(rows,i)[x.nm]>0)k++;x.days=k;return {...o,lab:`${n}일 중 ${k}일 매수`,cls:k>=3?"up":"warn"};}
+  const [lab,cls]=x.r20>T&&x.r5>T?["매수 추세","up"]:x.r20>T?["매수 둔화","warn"]:x.r20<-T&&x.r5<-T?["매도 추세","down"]:x.r20<-T?["매도 후 재매수","warn"]:x.r5>T?["매수 재개","up"]:x.r5<-T?["매도 전환","down"]:["변동 없음","dim"];
+  return {...o,lab,cls};
+}
 /*DET-CALC-END*/
 /* 종목상세 헤더의 최고·최저(이력 전체)와 무게/주식수 최대일 — 매매 화면 헤더도 같은 계산을 씀 */
 function detailHL(rows){let H=null,Lw=null;rows.forEach(r=>{const h=+r.high>0?+r.high:+r.close,l=+r.low>0?+r.low:+r.close;if(!(h>0)||!(l>0))return;
@@ -11867,7 +11898,7 @@ async function loadDetail(code){
 }
 /* 수급 주체별 누적 미니 차트 9개 — 선택 기간(rp) 시작 = 0으로 다시 계산. renderRangeCharts가 기간이 바뀔 때마다 호출 */
 function renderMinis(rp){
-  const myReqId=S_detailReqId,b=rp[0],last=rp.at(-1);
+  const myReqId=S_detailReqId,b=detBase(S.chart&&S.chart.rows,rp[0]),last=rp.at(-1);
   const lb=rp.map(r=>r.trade_date.slice(2).replace(/-/g,"/"));
   const cum=k=>rp.map(r=>(+r[k]-+b[k])/EOK);
   const cumFg=cum("foreign_cum"), cumInst=cum("inst_cum");
@@ -11886,7 +11917,7 @@ function renderMinis(rp){
   /* 2026-12-10: 프로그램 누적도 다른 주체와 같은 작은 차트로(큰 차트는 숨김) */
   if(b.pgtr_cum!=null&&rp.some(r=>r.pgtr_cum!=null))minis.push(["프로그램",rp.map(r=>r.pgtr_cum!=null?(+r.pgtr_cum-+b.pgtr_cum)/EOK:null),null]);
   minis.forEach(m=>{if(m[2]==null){const a=m[1].filter(v=>v!=null);m[2]=a.length?a.at(-1):0;}});
-  const mr=$("#dMinisRange");if(mr)mr.textContent=`${b.trade_date}~${last.trade_date}`;
+  const mr=$("#dMinisRange");if(mr)mr.textContent=`${rp[0].trade_date}~${last.trade_date}`;
   $("#dMinis").innerHTML=minis.map(([n,,lastV],i)=>
     `<div class="mini"><h4>${n}<span class="${sgn(lastV)}">${pm(lastV,0)}억</span></h4>
       <div class="chart" id="mini_${i}"></div></div>`).join("");
@@ -11981,7 +12012,7 @@ function renderRangeCharts(){
   {const k=`${S.chart.code||""}|${rp[0].trade_date}|${rp.at(-1).trade_date}`;if(S.wtKey!==k){S.wtKey=k;S.wtWin=null;}   // 종목·전체 기간이 바뀌면 무게/주식수 자체 기간 선택은 풀고 위 기간을 따름
   S.rangeRp=rp;}
   renderWeight(rp);
-  const rb=rp[0];
+  const rb=detBase(rows,rp[0]);   // 누적은 모두 기간 첫날 순매수까지 포함(진단 표와 같은 값)
   const rcum=k=>rp.map(r=>(+r[k]-+rb[k])/EOK);
   lineChart($("#dFlow"),[
     {n:"외국인",v:rcum("foreign_cum"),c:"--s1"},
@@ -11989,7 +12020,7 @@ function renderRangeCharts(){
     {n:"개인",v:rcum("individual_cum"),c:"--s3"},
     {n:"기타법인",v:rcum("corp_other_cum"),c:"--s4"}],rlb,
     {h:468,w:1180,pr:96,zero:true,marks:"each",monthTicks:true,fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억"});
-  try{const hb=$("#dSmxB");if(hb&&rp.length>=10&&rp[0].foreign_cum!=null&&!S.chart.etf)smxDrawB(rp,{b:hb,legend:$("#dSmxLegend")},false,{});}catch(e){console.error("B 겹쳐 보기",e);}
+  try{const hb=$("#dSmxB");if(hb&&rp.length>=10&&rp[0].foreign_cum!=null&&!S.chart.etf)smxDrawB(rp,{b:hb,legend:$("#dSmxLegend")},false,{},rb);}catch(e){console.error("B 겹쳐 보기",e);}
   try{renderMinis(rp);}catch(e){console.error("주체별 누적 미니",e);}
   try{renderEarnCard();}catch(e){console.error("earn card",e);}
   try{renderOpgCard();}catch(e){console.error("opg card",e);}
@@ -12016,60 +12047,44 @@ function renderWeight(rp){
   if(S.wtWin){const st=detPeriodStart(rows,S.wtWin);wr=rows.filter(r=>r.trade_date>=st);if(!wr.length)wr=rp;}
   const lb=wr.map(r=>r.trade_date.slice(2).replace(/-/g,"/")),wps=wr.map(r=>r.weight_per_share!=null?+r.weight_per_share*100:null);
   const off=rows.indexOf(wr[0]),flags=detWtTop(rows,wr[0].trade_date,wr.at(-1).trade_date,3).map(x=>{const l1=(x.subj||[]).filter(z=>["외국인","금융투자","투신","연기금","사모","개인"].includes(z.nm)&&z.net>0).sort((p,q)=>q.net-p.net)[0];return {i:x.i-off,t:`${["①","②","③"][x.rank-1]} ${x.rank}위 ${x.d.slice(5).replace("-","/")} · ${x.close!=null?N(x.close,0)+"원":"–"}${l1?" · "+l1.nm:""}`,c:["--up","--warn","--s1"][x.rank-1]};});
-  const fi0=off>0?rows[off-1]:wr[0],fiLine=wr.map(r=>((+r.foreign_cum+ +r.inst_cum)-(+fi0.foreign_cum+ +fi0.inst_cum))/EOK);
-  volumeBars($("#dWeight"),wps,lb,{h:468,w:1180,pr:96,monthTicks:true,marks:true,flags,line:{v:fiLine,c:"--up",n:"외+기 누적",ft:v=>pm(v,0)+"억"},sub:wr.map(r=>+r.close),bg:wr.map(r=>+r.close),fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
+  const fi0=detBase(rows,wr[0]),fiLine=wr.map(r=>((+r.foreign_cum+ +r.inst_cum)-(+fi0.foreign_cum+ +fi0.inst_cum))/EOK);
+  const PH=innerWidth<700;$("#dWeight").classList.toggle("phin",PH);   // 휴대폰: 좁은 판에 그려 글씨를 읽을 수 있게(글자 자동 축소 제외)
+  if(PH)flags.forEach(f=>f.t=f.t.replace(/ · .*?원/,""));
+  volumeBars($("#dWeight"),wps,lb,{...(PH?{h:270,w:470,pr:92,pl:38,tickGap:26}:{h:468,w:1180,pr:96}),monthTicks:true,marks:true,flags,line:{v:fiLine,c:"--up",n:"외+기 누적",ft:v=>pm(v,0)+"억"},sub:wr.map(r=>+r.close),bg:wr.map(r=>+r.close),fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
   const cur=S.wtWin||S.dPeriod||"";
   $$("#dWtWin .fchip").forEach(b=>b.setAttribute("aria-pressed",String(!!cur&&b.dataset.v===cur)));
-  const rg=$("#dWtRange");if(rg)rg.textContent=`${wr[0].trade_date}~${wr.at(-1).trade_date} · ${N(wr.length)}거래일${S.wtWin?"":" (위 기간 입력 구간)"}`;
+  const rg=$("#dWtRange");if(rg)rg.textContent=`${shortDate(wr[0].trade_date)}~${shortDate(wr.at(-1).trade_date)}`;
   try{renderWtTop(rows,wr[0].trade_date,wr.at(-1).trade_date);}catch(e){console.error("무게 1·2위일",e);}
 }
 $("#dWtWin").addEventListener("seg-change",e=>{S.wtWin=e.detail;try{renderWeight(S.rangeRp);}catch(err){console.error(err);}});
-/* 무게/주식수 1~3위일 분석: 그날 거래대금, 주체별 순매수대금·추정 순매수주식수·평균 매수단가 */
+/* 무게/주식수 TOP 3일 분석(2026-12-23 정리): 짧은 요약 2~3줄 + 매집·이탈 진단과 같은 모양의 표 하나.
+   지금 상태 = 그 세력이 TOP 3일 중 처음 산 날부터 지금까지의 순매수 ÷ 그 날들에 산 금액 — 예전에는 마지막 날 이후만 봐서, 8월에 사고 이미 다 판 세력도 "보유 유지"로 나왔음 */
+function detWtLead(rows,top,F){
+  const LEAD=["외국인","금융투자","투신","연기금","사모","개인"];   // 기타기관 제외(bj)
+  return LEAD.concat("외+기 합계").map(nm=>{
+    const b=top.filter(x=>{const z=x.subj.find(s=>s.nm===nm);return z&&z.net>0;});if(!b.length)return null;
+    const e=b.reduce((a,x)=>a+x.subj.find(s=>s.nm===nm).net,0),i0=Math.min(...b.map(x=>x.i)),now=(detSpanNet(rows,i0-1,F)||{})[nm]||0;
+    return {nm,e,now,d:rows[i0].trade_date,st:detLeadState(e,now-e)};}).filter(Boolean).sort((a,b)=>b.e-a.e);
+}
 function renderWtTop(rows,start,end){
   const host=$("#dWtTop");if(!host)return;
   if(S.chart&&S.chart.etf){host.innerHTML="";return;}
-  const top=detWtTop(rows,start,end,3).sort((a,b)=>a.i-b.i);   // 순위(rank)=무게 크기순 그대로, 설명·표는 날짜순
-  if(!top.length){host.innerHTML='<div class="faint" style="font-size:12px;margin-top:8px">이 기간에는 외+기 순매수 우위(무게/주식수 양수)인 날이 없습니다.</div>';return;}
-  const eok=v=>v==null?"–":pm(v/EOK,eokD(v/EOK))+"억",px=v=>v==null?"–":N(v,0)+"원";
-  const L=rows.length-1,cur=+rows[L].close,lastI=top.at(-1).i;
-  const LEAD=["외국인","금융투자","투신","연기금","사모","개인"];   // 2026-12-23: 기타기관 제외(bj)
-  const ST_CLS={add:"up",hold:"",part:"down",most:"down",out:"down",none:"faint"};
-  /* ── 종합: 3일 합계로 주도 세력을 정하고, 마지막 진입일 이후 지금까지 더 샀는지·팔았는지 ── */
-  const ent={},wpx={};
-  top.forEach(x=>x.subj.forEach(z=>{if(!LEAD.includes(z.nm)||!(z.net>0))return;ent[z.nm]=(ent[z.nm]||0)+z.net;if(x.vwap)wpx[z.nm]=(wpx[z.nm]||0)+z.net*x.vwap;}));
-  const after=detSpanNet(rows,lastI,L)||{},rec5=detSpanNet(rows,Math.max(0,L-5),L)||{};
-  const leads=Object.keys(ent).sort((a,b)=>ent[b]-ent[a]).slice(0,3);
-  const fiEnt=top.reduce((a,x)=>a+Math.max(0,(x.subj[0]||{}).net||0),0),fiSt=detLeadState(fiEnt,after["외+기 합계"]||0);
-  let verdict="";
-  if(leads.length){
-    const line=(nm,main)=>{const e=ent[nm],ap=wpx[nm]?wpx[nm]/e:null,st=detLeadState(e,after[nm]||0),r5=rec5[nm]||0;
-      return `<div style="font-size:${main?13:12}px;margin-top:${main?0:4}px">${main?"주도 세력 ":""}<b class="wthl">${nm}</b> — 진입 ${top.length}일 합계 <b class="wthl">${eok(e)}</b> · 마지막 진입일 이후 <span class="${sgn(after[nm]||0)}">${eok(after[nm]||0)}</span> → <b class="${ST_CLS[st.k]}">${st.t}</b> · 최근 5일 <span class="${sgn(r5)}">${eok(r5)}</span></div>`;};
-    verdict=`<div style="margin-top:10px;padding:10px 12px;border:1px solid var(--axis);border-radius:8px;background:color-mix(in srgb,var(--ink) 3%,transparent)">
-      <div class="faint" style="font-size:12px;margin-bottom:4px">종합 판단 · 마지막 진입일 ${top.at(-1).d} 이후 ~ ${rows[L].trade_date}</div>
-      ${leads.map((nm,k)=>line(nm,k===0)).join("")}
-      <div style="font-size:12px;margin-top:6px">외+기 전체 — 진입 합계 ${eok(fiEnt)} · 이후 <span class="${sgn(after["외+기 합계"]||0)}">${eok(after["외+기 합계"]||0)}</span> → <b class="${ST_CLS[fiSt.k]}">${fiSt.t}</b></div></div>`;
-  }else verdict='<div class="faint" style="font-size:12px;margin-top:10px">세 날 모두 6개 주체(외국인·금융투자·투신·연기금·사모·개인) 중 순매수 우위 세력이 없어 주도 세력을 정할 수 없습니다.</div>';
-  /* ── 날짜순 요약: 그날 무게·가격·주도 세력, 그리고 그 세력이 그날 이후 지금까지 더 샀는지·팔았는지 ── */
-  const sum=x=>{
-    const gap=(x.vwap&&cur>0)?`현재가 <span class="${sgn(cur/x.vwap-1)}">${pm((cur/x.vwap-1)*100,1)}%</span>`:"";
-    const fi=x.subj[0],aft=detSpanNet(rows,x.i,L)||{};
-    const ld=x.subj.filter(z=>LEAD.includes(z.nm)&&z.net>0).sort((a,b)=>b.net-a.net),l1=ld[0];
-    let leadTx;
-    if(l1){const a=aft[l1.nm]||0,st=detLeadState(l1.net,a);
-      leadTx=`<div style="font-size:12px;margin-top:3px">주도 세력 <b class="wthl">${l1.nm} ${eok(l1.net)}</b>${l1.pct==null?"":` (거래대금의 ${pm(l1.pct,1)}%)`}${ld[1]?` · 다음 ${ld[1].nm} ${eok(ld[1].net)}`:""}</div>
-        <div style="font-size:12px;margin-top:2px">└ 그날 이후 ${l1.nm} <span class="${sgn(a)}">${eok(a)}</span> → <b class="${ST_CLS[st.k]}">${st.t}</b></div>`;}
-    else leadTx=`<div class="faint" style="font-size:12px;margin-top:3px">그날은 6개 주체(개인 포함) 중 순매수 우위 세력이 없습니다</div>`;
-    return `<div style="margin-top:10px"><div style="font-size:13px"><b class="wthl">${["①","②","③"][x.rank-1]} ${x.rank}위 ${x.d}</b> · 무게 <b class="wthl">${pm(x.w,2)}%</b> · 종가 <b class="wthl">${px(x.close)}</b> · 거래대금 <b class="wthl">${x.amt==null?"–":N(x.amt/EOK,0)+"억"}</b></div>${leadTx}</div>`;
-  };
-  const mdd=d=>`${+d.slice(5,7)}/${+d.slice(8,10)}`,CN=["①","②","③"];
-  const aftAll=top.map(x=>detSpanNet(rows,x.i,L)||{});
-  const leadOf=x=>{const l=x.subj.filter(z=>LEAD.includes(z.nm)&&z.net>0).sort((p,q)=>q.net-p.net)[0];return l?l.nm:null;};
-  const startI=rows.findIndex(r=>r.trade_date>=start),cumAll=top.map(x=>detSpanNet(rows,startI-1,x.i)||{});   // 기간 시작일부터 그날(포함)까지 누적
-  const cell=(s,cum,isLead,vw)=>s?`<td class="num ${sgn(s.net)}"${isLead?' style="font-weight:700;background:color-mix(in srgb,var(--up,#d33) 7%,transparent)"':""}>${isLead?"<div style=\"font-size:10px\">주도</div>":""}${eok(s.net)}<div style="font-size:11px">누적 <span class="${sgn(cum)}">${eok(cum)}</span></div></td>`:'<td class="num faint">–</td>';
-  const rowsT=top[0].subj.filter(s0=>s0.nm!=="기타기관").map((s0,k)=>`<tr${k===0?' style="font-weight:700"':""}><td class="l">${s0.nm}</td>${top.map((x,j)=>cell(x.subj.find(z=>z.nm===s0.nm),cumAll[j][s0.nm]||0,leadOf(x)===s0.nm,x.vwap)).join("")}</tr>`).join("");
-  const tbl=`<div class="tw tw-scroll" style="margin-top:8px"><table class="earn-t smx-t"><thead><tr><th class="l">주체</th>${top.map(x=>`<th title="${x.rank}위 ${x.d}">${CN[x.rank-1]} ${mdd(x.d)}<br><span class="faint" style="font-weight:400">당일 / 기간누적</span></th>`).join("")}</tr></thead><tbody>${rowsT}</tbody></table></div>`;
-  host.innerHTML=`<div class="faint" style="font-size:12px;margin-top:10px"><b>주도 세력 진입 TOP 3일 분석</b> — 선택 기간(${start}~${end}) 안에서 외+기 순매수 무게(무게/주식수)가 <b>가장 큰 3일</b>(①②③ = 크기 순위)을 <b>날짜순</b>으로 보여줍니다. 누가 얼마나 샀고, 그 뒤 지금까지 <b>더 샀는지(매집 지속) · 팔았는지(이탈)</b>를 봅니다.</div>`+verdict+top.map(sum).join("")+tbl
-    +`<div class="note">굵은 칸 = 그날 주도 세력. 큰 숫자 = 그날 순매수대금 · 평균 = 그날 평균단가(거래대금÷거래량) · 누적 = 선택 기간 시작일(${start})부터 그날까지 같은 주체의 누적 순매수. 평균단가는 추정치입니다.</div>`;
+  const top=detWtTop(rows,start,end,3).sort((a,b)=>a.i-b.i);   // 순위(rank)=무게 크기순 그대로, 표는 날짜순
+  if(!top.length){host.innerHTML='<div class="faint" style="font-size:12px;margin-top:8px">이 기간에는 무게가 플러스(주가 상승)인 날이 없습니다.</div>';return;}
+  const F=detFlowLast(rows),cur=+rows.at(-1).close,CN=["①","②","③"],CL={add:"up",hold:"up",part:"warn",most:"down",out:"down",none:"faint"},f=v=>Math.round(v/EOK)===0?"0":pm(v/EOK,0);
+  const all=detWtLead(rows,top,F),fi=all.find(x=>x.nm==="외+기 합계"),ld=all.filter(x=>x.nm!=="외+기 합계").slice(0,2);
+  const WD={add:"추가 매집",hold:"보유 유지",part:"일부 매도",most:"대부분 매도",out:"모두 매도"};
+  const ln=(k,x)=>`<div><span class="k">${k}</span><b>${x.nm==="외+기 합계"?"합계":x.nm}</b><span>산 금액 <b class="up">${f(x.e)}</b> <span class="faint">→ ${+x.d.slice(5,7)}/${+x.d.slice(8,10)}부터 지금까지 <span class="${sgn(x.now)}">${f(x.now)}</span></span></span><b class="${CL[x.st.k]}">${WD[x.st.k]||x.st.t}</b></div>`;
+  const sum=`<div class="smx-s" style="margin-top:8px">${ld.map((x,i)=>ln((i+1)+"위",x)).join("")}${fi?ln("외+기",fi):""}</div>`;
+  const leadOf=x=>{const l=x.subj.filter(z=>DET_LEAD_NM.concat("개인").includes(z.nm)&&z.nm!=="기타기관"&&z.net>0).sort((p,q)=>q.net-p.net)[0];return l?l.nm:null;};
+  const now=detSpanNet(rows,top[0].i-1,F)||{},COL=Object.fromEntries(SMX_SUBJ.map(s=>[s[0],s[1]]));
+  const net=(x,nm)=>(x.subj.find(z=>z.nm===nm)||{}).net||0,td=(v,b,c="")=>`<td class="num ${sgn(Math.round(v/EOK))}${c}"${b?' style="font-weight:700"':""}>${f(v)}</td>`;
+  const row=(nm,cl="")=>`<tr${cl?` class="${cl}"`:""}><td class="l">${COL[nm]?`<i style="background:var(${COL[nm]})"></i>`:""}${nm}</td>${top.map(x=>td(net(x,nm),0,leadOf(x)===nm?" ldc":"")).join("")}${td(top.reduce((a,x)=>a+net(x,nm),0),1)}${td(now[nm]||0,1)}</tr>`;
+  const inf=(k,fn)=>`<tr class="inf"><td class="l">${k}</td>${top.map(x=>`<td class="num">${fn(x)}</td>`).join("")}<td></td><td></td></tr>`;
+  host.innerHTML=sum+`<div class="tw tw-scroll"><table class="earn-t smx-t smx-n"><thead><tr><th class="l">주체<br><span>억원</span></th>${top.map(x=>`<th title="무게 ${x.rank}위 ${x.d}">${CN[x.rank-1]} ${+x.d.slice(5,7)}/${+x.d.slice(8,10)}<br><span>무게 ${N(x.w,0)}%</span></th>`).join("")}<th title="표의 날짜들 순매수 합">합<br><span>${top.length}일</span></th><th title="${top[0].d}부터 ${rows[F].trade_date}까지 순매수 전체">지금까지<br><span>${+top[0].d.slice(5,7)}/${+top[0].d.slice(8,10)}~</span></th></tr></thead><tbody>`
+    +inf("그날 종가",x=>N(x.close,0))+inf("그 뒤 주가",x=>x.close>0&&cur>0?`<span class="${sgn(cur-x.close)}">${pm((cur/x.close-1)*100,1)}%</span>`:"–")
+    +["외국인","금융투자","투신","연기금","사모"].map(n=>row(n)).join("")+row("외+기 합계","tot")+row("기타법인","faint")+row("개인","faint")+`</tbody></table></div>`
+    +`<details class="smx-d"><summary>보는 법</summary>무게 = 등락률 × 거래량 ÷ 상장주식수. 거래가 크게 실리며 오른 날일수록 큽니다. ①②③은 이 기간에 무게가 가장 큰 날 순위이고, 색칠한 칸은 그날 가장 많이 산 세력입니다. 위 요약의 "지금까지"는 그 세력이 이 날들 중 처음 산 날부터 지금까지의 순매수입니다.</details>`;
 }
 $("#dSel").onchange=e=>{S.dRangeTouched=false;loadDetail(e.target.value);};
 // 2026-10-29: 종목상세 업종 필터 — 기본 "업종 전체". 업종을 고르면 종목 선택 목록과 "다음 종목"이 그 업종 안에서만 움직임.
@@ -12963,17 +12978,17 @@ const SMX_SUBJ=[["외국인","--s1",r=>+r.foreign_cum],["금융투자","--s3",r=
   ["기타기관","--ink-3",r=>+r.inst_cum-(+r.fin_inv_cum||0)-(+r.inv_trust_cum||0)-(+r.pension_cum||0)-(+r.pe_cum||0)]];
 function smxArgmax(a,from,to){let k=from;for(let i=from;i<=to;i++)if(a[i]>a[k])k=i;return k;}
 function smxArgmin(a,from,to){let k=from;for(let i=from;i<=to;i++)if(a[i]<a[k])k=i;return k;}
-function smxModel(rows){
-  const n=rows.length,L=n-1,b=rows[0];
+function smxModel(rows,b=rows[0]){   // b = 기간 직전 거래일(detBase) — 안 주면 기간 첫날
+  const n=rows.length,L=detFlowLast(rows);   // L = 수급이 들어온 마지막 날
   const reb=f=>rows.map(r=>(f(r)-f(b))/EOK);
   const combo=reb(r=>+r.foreign_cum+ +r.inst_cum);
   const pk=smxArgmax(combo,0,L),tr=smxArgmin(combo,0,pk);
   const build=combo[pk]-combo[tr],dd=combo[pk]-combo[L];
   const back=k=>combo[L]-combo[Math.max(0,L-k)];
   const r5=back(5),r20=back(20),since=L-pk,ratio=build>0?dd/build:null;
-  const close=rows.map(r=>+r.close),pchg=close[pk]>0?(close[L]/close[pk]-1)*100:null;
+  const close=rows.map(r=>+r.close),pchg=close[pk]>0?(close[n-1]/close[pk]-1)*100:null;
   let st,cls;
-  if(build<=0){if(combo[L]<0){st="기간 내 순유출";cls="down";}else{st="매집 이력 없음";cls="dim";}}
+  if(build<=0){if(combo[L]-combo[0]<0){st="기간 내 순유출";cls="down";}else{st="매집 이력 없음";cls="dim";}}
   else if(since<=5){st="매집 지속";cls="up";}
   else if(ratio<0.1){st="고점 후 정체";cls="warn";}
   else if(ratio<0.5){if(r20<0){st="이탈 진행";cls="down";}else{st="고점 후 정체";cls="warn";}}
@@ -13247,42 +13262,17 @@ async function smxLoadMap(){
   if(!S.smxHas21)document.querySelectorAll('select[id$="dSmxW"] option[value="21"],#fSmxW option[value="21"]').forEach(o=>{o.textContent="1개월 (준비 중)";});
   S.smxMap=m;return m;
 }
-/* 주도 세력(소개부): 6개월·3개월·1개월 전 시점부터 오늘까지 각각 — 그 구간 외+기 매집(저점→고점)에서 순매수가 가장 큰 주체(없으면 구간 전체 순매수)와,
-   그 주체의 최근 5일·20일 순매수 방향(수급 추세). 외+기 어느 주체도 순매수 우위가 없으면 "순매수 우위 없음" */
-const LEAD_WINS=[["126","6개월"],["63","3개월"],["21","1개월"]];
-function leadAt(full,n){
-  const all=full.slice(-Math.min(full.length,n));
-  if(all.length<10)return null;
-  const m=smxModel(all),L=m.L,T=0.5;                      // 억원 미만은 변동 없음
-  const cand=m.subj.filter(x=>!x.flat).map(x=>({...x,score:m.build>0?x.acc:x.v[L]})).sort((a,b)=>b.score-a.score);
-  const top=cand[0];
-  const trd=x=>{
-    if(x.r20>T&&x.r5>T)return["매수 추세","up"];
-    if(x.r20>T)return["매수 둔화","warn"];
-    if(x.r20<-T&&x.r5<-T)return["매도 추세","down"];
-    if(x.r20<-T)return["매도 후 재매수","warn"];
-    if(x.r5>T)return["매수 재개","up"];
-    if(x.r5<-T)return["매도 전환","down"];
-    return["변동 없음","dim"];};
-  const o={from:all[0].trade_date,m};
-  if(!top||top.score<=0)return o;
-  const [lab,cls]=trd(top),sec=cand[1]&&cand[1].score>0?cand[1]:null;
-  return {...o,top,lab,cls,sec};
-}
+/* 주도 세력(소개부): 3개월·1개월·1주일(수급이 있는 최근 5거래일) 동안 순매수 합계가 가장 큰 주체 1·2위 — 아래 매집·이탈 진단 표의 "누적" 열과 같은 값(detLead) */
+const LEAD_WINS=[[63,"3개월"],[21,"1개월"],[5,"1주일"]];
 function renderLead(full,el){
   el=el||$("#dLead");if(!el)return;el.style.display="none";
   if(!full||full.length<10||full[0].foreign_cum==null)return;
-  const rows=LEAD_WINS.map(([n,t])=>({t,r:leadAt(full,+n)})).filter(x=>x.r);
-  if(!rows.length)return;
-  const ln=({t,r})=>{
-    const sd=shortDate(r.from);
-    if(!r.top)return `<div title="${t} 전(${r.from})부터 오늘까지 외+기 순매수 우위 없음"><span class="faint">${t} 전</span> <span class="faint">순매수 우위 없음</span></div>`;
-    const x=r.top,tip=`${t} 전(${r.from})부터 · ${x.nm} ${pm(x.score,0)}억 · 최근 5일 ${pm(x.r5,0)}억 / 20일 ${pm(x.r20,0)}억`;
-    return `<div title="${tip}"><span class="faint">${t} 전</span> <b>${x.nm}</b> <b class="${r.cls}">${r.lab}</b></div>
-      <div class="faint num" style="font-size:12px" title="${tip}">${sd}~ ${pm(x.score,0)}억 · 5일 ${pm(x.r5,0)} · 20일 ${pm(x.r20,0)}${r.sec?` · 2위 ${r.sec.nm}`:""}</div>`;};
-  const m6=rows[0].r.m;   // 외+기 합계 진단은 가장 긴(6개월) 구간 기준 — 아래 매집·이탈 진단 카드와 같은 판정
-  el.innerHTML=rows.map(ln).join("")
-    +`<div class="faint" style="font-size:12px" title="외국인+기관합계 누적 기준(아래 매집·이탈 진단 카드와 동일). 주도 세력 한 주체의 추세와 다를 수 있습니다">외+기 합계(6개월) <b class="${m6.cls}">${m6.st}</b></div>`;
+  const rows=LEAD_WINS.map(([n,t])=>({n,t,r:detLead(full,n)})).filter(x=>x.r);if(!rows.length)return;
+  const f=v=>pm(v,0),d=x=>x.slice(5).replace("-","/");
+  const w=full.slice(-63),m=smxModel(w,detBase(full,w[0]));
+  el.innerHTML=`<div class="faint" style="font-size:11px" title="기간 순매수 합계가 가장 큰 주체. 억원">주도세력 <span>· 억원 · 수급 ${d(rows[0].r.to)}까지</span></div>
+    <table class="ld-t"><tbody>${rows.map(({t,r})=>`<tr title="${r.from}~${r.to}"><td class="faint">${t}</td>${r.top?`<td><b>${r.top.nm}</b></td><td class="num up"><b>${f(r.top.v)}</b></td><td><b class="${r.cls}">${r.lab}</b></td><td class="faint">${r.sec?`2위 ${r.sec.nm} ${f(r.sec.v)}`:""}</td>`:'<td colspan="4" class="faint">순매수한 세력 없음</td>'}</tr>`).join("")}
+    <tr title="외국인+기관합계 누적 기준(최근 3개월)"><td class="faint">외+기</td><td colspan="2" class="num ${sgn(rows[0].r.sum)}"><b>${f(rows[0].r.sum)}</b></td><td colspan="2"><b class="${m.cls}">${m.st}</b> <span class="faint">3개월</span></td></tr></tbody></table>`;
   el.style.display="flex";
 }
 /* 종목상세 상단 거래량 차트 위: 수급 주체별 누적 카드의 무게/주식수 차트(막대 + 외+기 누적 선 + 종가 회색선 + 최고·최저·오늘 + 무게 TOP3)를 그대로 복사해 보여줌(2026-12-03) — renderWeight 와 같은 그리기 */
@@ -13340,7 +13330,7 @@ function combDraw(host,wt,rows,code,win,again,marks,maLines){
   let wr=rows.filter(r=>r.trade_date>=st);if(!wr.length)wr=rows;
   const lb=wr.map(r=>r.trade_date.slice(2).replace(/-/g,"/")),wps=wr.map(r=>r.weight_per_share!=null?+r.weight_per_share*100:null);
   const off=rows.indexOf(wr[0]),flags=detWtTop(rows,wr[0].trade_date,wr.at(-1).trade_date,3).map(x=>{const l1=(x.subj||[]).filter(z=>["외국인","금융투자","투신","연기금","사모","개인"].includes(z.nm)&&z.net>0).sort((p,q)=>q.net-p.net)[0];return {i:x.i-off,t:`${["①","②","③"][x.rank-1]} ${x.rank}위 ${x.d.slice(5).replace("-","/")} · ${x.close!=null?N(x.close,0)+"원":"–"}${l1?" · "+l1.nm:""}`,c:["--up","--warn","--s1"][x.rank-1]};});
-  const fi0=off>0?rows[off-1]:wr[0],fiLine=wr.map(r=>((+r.foreign_cum+ +r.inst_cum)-(+fi0.foreign_cum+ +fi0.inst_cum))/EOK);
+  const fi0=detBase(rows,wr[0]),fiLine=wr.map(r=>((+r.foreign_cum+ +r.inst_cum)-(+fi0.foreign_cum+ +fi0.inst_cum))/EOK);
   /* 2026-12-05: 종가 회색선 → 일봉 캔들. 종목상세 뷰(v_stock_chart)에는 시가가 없어 daily_price에서 시가만 따로 한 번 받아 둠(도착 전에는 종가선) */
   S.opnMap=S.opnMap||{};const om=S.opnMap[code];
   if(!om){S.opnMap[code]={};q("daily_price",`select=trade_date,open&code=eq.${code}&order=trade_date.asc`).then(o=>{const m={};(o||[]).forEach(x=>{if(x.open!=null&&+x.open>0)m[x.trade_date]=+x.open;});S.opnMap[code]=m;if(again&&host.isConnected){try{again();}catch(e){}}try{renderSmx();}catch(e){}}).catch(e=>{console.error("시가",e);});}
@@ -13393,100 +13383,75 @@ function kwAccGet(code){
     if(S.chart&&S.chart.code===code&&r&&r.length){try{renderSmx();}catch(e){}}}).catch(e=>{S.kwAcc[code]={rows:[]};console.error("통장수",e);});
   return null;
 }
-/* 주도 세력 1·2위 한눈에(2026-11-26): 누가 쥐고 있고 · 오늘 더 사는지 파는지 · 보유 물량이 아직 많은지 · 파는 중이면 개미털기(거래량 없이 소폭 매도)인지 실제 이탈인지 */
-function smxLeadBox(m,rows,pvRow,f0,md,D){
-  const L=m.L;if(L<6)return "";
-  const ser=m.subj.filter(z=>!z.flat).map(z=>{const i=m.subj.indexOf(z),f=SMX_SUBJ[i][2],cur=rows.map(r=>(f(r)-f(pvRow))/EOK),peak=Math.max(...cur);return {...z,hold:cur[L],peak,pkI:cur.indexOf(peak)};});
-  const lead=ser.filter(z=>z.hold>0).sort((a,b)=>b.hold-a.hold).slice(0,2);
-  if(!lead.length)return `<div class="note" style="margin:0 0 8px"><b>주도 세력</b> — 이 기간 순매수 누적이 플러스인 주체가 없습니다(외국인·기관이 순매도 우위).</div>`;
-  const vol=rows.map(r=>+r.volume||0),avg=(a,b)=>{const x=vol.slice(Math.max(0,a),b+1).filter(v=>v>0);return x.length?x.reduce((s,v)=>s+v,0)/x.length:null;};
-  const v5=avg(L-4,L),v20=avg(L-24,L-5),vr=v5&&v20?v5/v20*100:null,vt=avg(L,L),vtr=vt&&v20?vt/v20*100:null;
-  const cl=rows.map(r=>+r.close),p5=cl[L-5]>0?(cl[L]/cl[L-5]-1)*100:null;
-  const a5=rows.slice(L-4,L+1).reduce((s,r)=>s+(+r.trade_amount||0),0)/EOK;
-  const card=(z,k)=>{
-    const rem=z.peak>0?z.hold/z.peak*100:null,dn=Math.abs(z.day)>=0.5,pos=z.day>=0.5,neg=z.day<=-0.5;
-    let act,ac;
-    if(pos&&z.r5>0){act="오늘도 매집 중";ac="up";}
-    else if(neg&&z.r5<0){act="오늘도 매도(이탈 중)";ac="down";}
-    else if(pos){act="오늘 매수 · 최근 5일은 순매도";ac="warn";}
-    else if(neg){act="오늘 매도 · 최근 5일은 순매수";ac="warn";}
-    else if(z.r5>0){act="오늘 변동 없음 · 최근 5일 매수 우위";ac="up";}
-    else if(z.r5<0){act="오늘 변동 없음 · 최근 5일 매도 우위";ac="down";}
-    else{act="변동 없음";ac="dim";}
-    const hv=rem==null?"–":rem>=85?"대부분 보유 중":rem>=60?"절반 이상 보유":rem>=35?"절반 가까이 이탈":"대부분 이탈";
-    const selling=z.r5<0;
-    let ant="";
-    if(selling&&vr!=null){
-      const calm=vr<85&&(p5==null||p5>-6)&&(rem==null||rem>=60),real=vr>=110||(rem!=null&&rem<50)||(p5!=null&&p5<=-8);
-      ant=calm?`<div style="margin-top:6px"><b class="warn">개미털기 가능성</b> — 팔고 있지만 최근 5일 거래량이 평소(직전 20일 평균)의 ${N(vr,0)}%로 적고, 주가 낙폭도 작고(${p5==null?"–":pm(p5,1)+"%"}), 보유 물량도 ${N(rem,0)}%가 남아 있습니다.</div>`
-        :real?`<div style="margin-top:6px"><b class="down">실제 이탈 가능성</b> — ${[vr>=110?`거래량이 평소의 ${N(vr,0)}%로 실리며 매도`:"",rem!=null&&rem<50?`보유 물량이 최고점의 ${N(rem,0)}%로 줄었음`:"",p5!=null&&p5<=-8?`주가가 5일간 ${pm(p5,1)}%`:""].filter(Boolean).join(" · ")}.</div>`
-        :`<div style="margin-top:6px"><b>판단 보류</b> — 매도 중이지만 거래량은 평소 수준(${N(vr,0)}%)이고 보유 물량이 ${rem==null?"–":N(rem,0)+"%"} 남아 있습니다.</div>`;
-    }
-    return `<div style="border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-size:12px;line-height:1.5;background:var(--surface-2)">
-      <div style="font-size:13px"><b class="wthl">${k}위 ${z.nm}</b> <span class="tag-d" style="font-size:11px;padding:1px 7px">${act}</span></div>
-      <div class="num" style="margin-top:4px">보유(기간 순매수 누적) <b class="wthl ${sgn(z.hold)}">${f0(z.hold)}억</b> · 최고점 <b class="wthl">${md(D(z.pkI))} ${f0(z.peak)}억</b> 대비 <b class="wthl">${rem==null?"–":N(rem,0)+"%"}</b> → <b class="wthl">${hv}</b></div>
-      <div class="num faint">오늘 <span class="${sgn(z.day)}">${f0(z.day)}</span> · 5일 <span class="${sgn(z.r5)}">${f0(z.r5)}</span> · 20일 <span class="${sgn(z.r20)}">${f0(z.r20)}</span> (억)</div>${ant}</div>`;
-  };
-  const ctx=`거래량: 오늘 ${vtr==null?"–":N(vtr,0)+"%"} · 최근 5일 ${vr==null?"–":N(vr,0)+"%"}(직전 20일 평균 대비) · 5일 주가 ${p5==null?"–":pm(p5,1)+"%"}${a5>0&&lead[0].r5<0?` · 1위 5일 순매도는 거래대금의 ${N(-lead[0].r5/a5*100,1)}%`:""}`;
-  return `<div style="margin:0 0 10px"><div style="font-size:13px;font-weight:700;margin-bottom:6px">주도 세력 1·2위 — 오늘 기준 점검</div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px">${lead.map((z,i)=>card(z,i+1)).join("")}</div>
-    <div class="faint" style="font-size:12px;margin-top:5px">${ctx}. 개미털기는 일봉 수급으로 본 추정(매도 중 + 거래량 평소 85% 미만 + 낙폭 −6% 이내 + 보유 60% 이상)이며 확정이 아닙니다. 보유는 실제 잔고가 아니라 기간 순매수 누적입니다.</div></div>`;
+/* 요약(2026-12-23: 긴 설명 → 세 줄): 외+기 상태 한 줄 + 주도 세력 1·2위 한 줄씩. 파는 중이면 개미털기(거래량 없이 소폭 매도)인지 실제 이탈인지 */
+function smxSum(m,rows,f0,md,D){
+  const L=m.L,e=m.rows.length-1,vol=rows.map(r=>+r.volume||0),cl=m.close;
+  const avg=(a,b)=>{const x=vol.slice(Math.max(0,a),b+1).filter(v=>v>0);return x.length?x.reduce((s,v)=>s+v,0)/x.length:null;};
+  const v5=avg(L-4,L),v20=avg(L-24,L-5),vr=v5&&v20?v5/v20*100:null,p5=cl[L-5]>0?(cl[L]/cl[L-5]-1)*100:null;
+  const st=z=>{
+    const rem=z.peak>0?z.hold/z.peak*100:null;let s,c;
+    if(z.r5>0){if(rem>=60){s="보유 · 매수 중";c="up";}else if(rem>=35){s="일부 팔고 다시 매수";c="warn";}else{s="많이 팔고 다시 매수";c="warn";}}
+    else if(z.r5<0){
+      if(vr!=null&&vr<85&&(p5==null||p5>-6)&&rem>=60){s="매도 중 · 개미털기 가능성";c="warn";}
+      else if((vr!=null&&vr>=110)||rem<50||(p5!=null&&p5<=-8)){s="매도 중 · 이탈 가능성";c="down";}
+      else{s="매도 중 · 지켜볼 구간";c="warn";}}
+    else{s=rem>=60?"보유 · 변동 없음":"변동 없음";c="dim";}
+    return {rem,s,c};};
+  const bg=m.cls==="up"?"--up":m.cls==="down"?"--down":m.cls==="warn"?"--warn":"--ink-3",late=L<e;
+  const l1=m.build<=0?`기간 누적 <b class="${sgn(m.combo[L])}">${f0(m.combo[L])}</b> <span class="faint">· 매집 구간 없음</span>`
+    :`<b class="${sgn(m.combo[L])}">${f0(m.combo[L])}</b> <span class="faint">· 고점 ${md(D(m.pk))} ${f0(m.combo[m.pk])}${m.dd>0?` · 그 뒤 ${f0(-m.dd)}(${N(m.ratio*100,0)}% 회수)`:""}</span>`;
+  const ld=m.subj.filter(z=>z.rkH);
+  return `<div class="smx-s"><div><span class="k">외+기</span><b class="tag-d" style="background:color-mix(in srgb,var(${bg}) 15%,transparent);color:var(${m.cls==="warn"?"--ink":bg})">${m.st}</b><span>${l1}</span></div>`
+    +(ld.length?ld.sort((a,b)=>a.rkH-b.rkH).map(z=>{const x=st(z);return `<div><span class="k">${z.rkH}위</span><b>${z.nm}</b><span><b class="up">${f0(z.hold)}</b> <span class="faint">· 최고의 ${x.rem==null?"–":N(x.rem,0)+"%"} 보유 · 5일 <span class="${sgn(z.r5)}">${f0(z.r5)}</span></span></span><b class="${x.c}">${x.s}</b></div>`;}).join("")
+      :'<div class="faint">이 기간 순매수한 세력이 없습니다(외국인·기관 순매도 우위)</div>')
+    +(late?`<div class="faint">수급은 ${md(D(L))}까지 — 오늘 수급은 장마감 뒤 반영</div>`:"")+`</div>`;
 }
 function smxDraw(all,win,E){
-  const cp=E.compact,CW=cp?{w:700,pr:40,pl:8}:{};
+  const cp=E.compact,PH=!cp&&innerWidth<700;E.a.classList.toggle("phin",PH);const CW=cp?{w:700,pr:40,pl:8}:{};
   const w=win==="all"?all.length:Math.min(all.length,+win);
-  const rows=all.slice(all.length-w),m=smxModel(rows),D=i=>rows[i].trade_date,
+  const rows=all.slice(all.length-w),pv=detBase(all,rows[0]),m=smxModel(rows,pv),D=i=>rows[i].trade_date,
     yr=rows[0].trade_date.slice(0,4)!==rows.at(-1).trade_date.slice(0,4),md=d=>yr?`${d.slice(2,4)}.${+d.slice(5,7)}.${+d.slice(8,10)}`:`${+d.slice(5,7)}/${+d.slice(8,10)}`;
   const f0=v=>pm(v,0),CM=["","①","②","③","④","⑤","⑥"];
-  const badge=`<span class="tag-d" style="font-size:12px;padding:2px 8px;${m.cls==="up"?"background:color-mix(in srgb,var(--up) 15%,transparent);color:var(--up)":m.cls==="down"?"background:color-mix(in srgb,var(--down) 15%,transparent);color:var(--down)":m.cls==="warn"?"background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--ink)":""}">${m.st}</span>`;
-  E.status.innerHTML=m.build<=0?`${badge} <span class="faint" style="font-size:12px">이 기간에는 외+기 누적이 올라간 구간이 없습니다 (기간 시작 대비 ${f0(m.combo[m.L])}억)${m.combo[m.L]<0?" — 고점이 기간 이전일 수 있으니 더 긴 기간에서 확인하세요":""}</span>`:
-    `<div style="font-size:13px">${badge} 외+기 누적 고점 <b class="wthl">${md(D(m.pk))} ${f0(m.combo[m.pk])}억</b> → 오늘 <b class="wthl">${f0(m.combo[m.L])}억</b>
-      <span class="${m.dd>0?"down":"up"}">(${f0(-m.dd)}억${m.ratio!=null&&m.dd>0?`, 매집분의 ${N(m.ratio*100,0)}% 회수`:""})</span></div>
-     <div class="faint" style="font-size:12px;margin-top:2px">매집 구간 <b class="wthl" style="font-weight:650">${md(D(m.tr))}→${md(D(m.pk))} ${f0(m.build)}억</b> · 고점 후 ${m.since}거래일 · 고점 이후 주가 <span class="${sgn(m.pchg)}">${m.pchg==null?"–":pm(m.pchg,1)+"%"}</span> · 최근 5일 <span class="${sgn(m.r5)}">${f0(m.r5)}억</span> / 20일 <span class="${sgn(m.r20)}">${f0(m.r20)}억</span></div>`;
-  /* 주도 세력: 6개 주체(기관합계는 합계라 제외) 중 기간 내 순매수 누적·매집 구간·최근 20일 순매수가 가장 큰 주체 */
-  const lead=(k,pos=true)=>{const a=m.subj.filter(z=>!z.flat&&(!pos||z[k]>0)).sort((x,y)=>y[k]-x[k])[0];return a?`<b class="wthl">${a.nm} ${f0(a[k])}억</b>`:"<span class=\"faint\">없음</span>";};
   /* 기간 누적 순매수: 선택한 기간(1·3·6개월·전체)의 첫날 순매수까지 포함하도록 기간 직전 거래일의 누적을 기준으로 뺌 */
-  const pv=all.length-w-1>=0?all[all.length-w-1]:rows[0],per=f=>(f(rows[m.L])-f(pv))/EOK;
-  m.subj.forEach((z,i)=>{z.hold=per(SMX_SUBJ[i][2]);});
+  const per=f=>(f(rows[m.L])-f(pv))/EOK;
+  m.subj.forEach(z=>{z.hold=z.v[m.L];z.peak=Math.max(...z.v);});
+  m.subj.filter(z=>!z.flat&&z.hold>=0.5).sort((a,b)=>b.hold-a.hold).slice(0,2).forEach((z,k)=>{z.rkH=k+1;});   // 1·2위 = 기간 누적 순매수
   const holdTot=per(r=>+r.foreign_cum+ +r.inst_cum),holdInd=per(r=>+r.individual_cum);
   /* 당일(가장 최근 거래일) 순매수: 주도 세력이 아직 사고 있는지 보는 용도 */
   const dpv=m.L>0?rows[m.L-1]:pv,day=f=>(f(rows[m.L])-f(dpv))/EOK;
   m.subj.forEach((z,i)=>{z.day=day(SMX_SUBJ[i][2]);});
   const dayTot=day(r=>+r.foreign_cum+ +r.inst_cum),dayInd=day(r=>+r.individual_cum);
   const wl=win==="all"?"전체":({21:"1개월",63:"3개월",126:"6개월"})[+win]||`${w}거래일`;
-  E.status.innerHTML+=`<div style="font-size:12px;margin-top:6px;line-height:1.55">주도 세력 · 기간 내 순매수 누적 최다(가장 많은 물량) ${lead("hold")} · 매집 구간 최다 ${lead("acc")} · 최근 20일 최다 매수 ${lead("r20")} · 최근 5일 ${lead("r5")}</div>
-    <div class="faint" style="font-size:12px;margin-top:2px">주도 세력은 외국인·금융투자·투신·연기금·사모·기타기관 중에서 고릅니다. 보유 물량은 실제 잔고가 아니라 이 기간 외+기 수급의 누적 순매수 기준입니다.</div>`;
-  try{if(!cp)E.status.innerHTML=smxLeadBox(m,rows,pv,f0,md,D)+E.status.innerHTML;}catch(e){console.error("주도 세력 점검",e);}
+  E.status.innerHTML=smxSum(m,rows,f0,md,D);
   const recov=x=>x.acc>0&&x.after<0?N(-x.after/x.acc*100,0)+"%":x.after>0?'<span class="up">매수중</span>':"–";
-  const td=v=>`<td class="num ${sgn(v)}">${f0(v)}억</td>`;
-  /* 평단: 매집 구간·당일·선택 기간 각각의 추정 평균 매수단가 (순매수한 날만, 일 평균가 기준) */
-  const b0=all.length-w,KEY={"기타기관":"기타기관","개인 (상대)":"개인","외+기 합계":"외+기 합계"};
-  const avgs=nm=>{const k=KEY[nm]||nm,f=(i0,i1)=>{const v=detAvgBuy(all,i0,i1,k);return `<td class="num">${v==null?"–":N(v,0)}</td>`;};
-    return f(b0+m.tr+1,b0+m.pk)+f(b0+m.L,b0+m.L)+f(b0,b0+m.L);};
-  const row=x=>`<tr><td class="l"><i style="display:inline-block;width:9px;height:9px;border-radius:4px;background:var(${x.c});margin-right:4px"></i>${x.nm}</td>${td(x.acc)}${td(x.day)}<td class="num ${sgn(x.hold)}" style="font-weight:700">${f0(x.hold)}억</td>${td(x.after)}<td>${recov(x)}</td>${avgs(x.nm)}</tr>`;
-  const tot={acc:m.build,after:m.combo[m.L]-m.combo[m.pk],r5:m.r5,r20:m.r20};
-  E.table.classList.add("smx-t");
-  const pH=`<span class="faint" style="font-weight:400">`;
-  E.table.innerHTML=`<thead><tr><th class="l" rowspan="2">주체</th><th rowspan="2" title="매집 시작 저점 → 외+기 고점 사이 순매수 금액(억원)">매집 구간<br>${pH}${md(D(m.tr))}→${md(D(m.pk))}</span></th><th rowspan="2" title="가장 최근 거래일(${md(D(m.L))}) 하루 순매수 금액(억원) — 주도 세력이 아직 사고 있는지 확인용">당일<br>${pH}${md(D(m.L))}</span></th><th rowspan="2" title="${wl} 동안(${md(D(0))}~${md(D(m.L))}, ${rows.length}거래일) 주체별 순매수 금액의 합계(억원). 실제 보유 잔고가 아니라 수급 누적입니다">${wl}<br>누적</th><th rowspan="2">고점→오늘</th><th rowspan="2" title="고점 이후 순매도 ÷ 매집 구간 순매수">회수율</th><th colspan="3" title="주체별 추정 평균 매수단가(원) — 그 기간에 순매수한 날만, 순매수대금을 그날 평균가(거래대금÷거래량)로 환산한 가중평균. 실제 체결가가 아니라 일봉 추정입니다">평단</th></tr><tr><th>매집<br>구간</th><th>당일</th><th>${wl}</th></tr></thead><tbody>`+
-    m.subj.map(row).join("")+
-    `<tr style="border-top:2px solid var(--border);font-weight:700"><td class="l">외+기 합계</td>${td(tot.acc)}${td(dayTot)}${td(holdTot)}${td(tot.after)}<td>${m.ratio==null?"–":m.dd>0?N(m.ratio*100,0)+"%":'<span class="up">매수중</span>'}</td>${avgs("외+기 합계")}</tr>`+
-    `<tr class="faint"><td class="l">${m.indiv.nm}</td>${td(m.indiv.acc)}${td(dayInd)}${td(holdInd)}${td(m.indiv.after)}<td></td>${avgs(m.indiv.nm)}</tr></tbody>`;
-  if(E.sub)E.sub.textContent=`외국인+기관합계 누적 기준 · 억원 · ${md(D(0))}~${md(D(m.L))} · ${rows.length}거래일`;
+  const td=(v,b)=>`<td class="num ${sgn(Math.round(v))}"${b?' style="font-weight:700"':""}>${Math.round(v)===0?"0":f0(v)}</td>`;
+  /* 평단: 선택 기간·매집 구간·당일 각각의 추정 평균 매수단가 (순매수한 날만, 일 평균가 기준) */
+  const b0=all.length-w,KEY={"개인 (상대)":"개인"};
+  const avgs=nm=>{const k=KEY[nm]||nm,f=(i0,i1,c)=>{const v=detAvgBuy(all,i0,i1,k);return `<td class="num${c}">${v==null?"–":N(v,0)}</td>`;};
+    return f(b0,b0+m.L,"")+f(b0+m.tr+1,b0+m.pk," pc")+f(b0+m.L,b0+m.L," pc");};
+  const cells=x=>td(x.acc)+td(x.hold,1)+td(x.after)+`<td class="pc">${x.rec??recov(x)}</td>`+td(x.r5)+td(x.day)+avgs(x.nm);
+  E.table.classList.add("smx-t","smx-n");
+  const h2=(a,b,tip,c="")=>`<th class="${c}" title="${tip}">${a}<br><span>${b}</span></th>`;
+  E.table.innerHTML=`<thead><tr><th class="l">주체<br><span>억원</span></th>${h2("매집",m.build>0?`~${md(D(m.pk))}`:"–",`매집 시작 저점(${md(D(m.tr))}) → 외+기 고점(${md(D(m.pk))}) 사이 순매수`)}${h2("누적",wl,`${D(0)}~${D(m.L)} 순매수 합계. 실제 보유 잔고가 아니라 수급 누적입니다`)}${h2("고점 후","~지금","외+기 고점 다음 날부터 지금까지 순매수")}${h2("회수율","매도÷매집","고점 이후 순매도 ÷ 매집 구간 순매수","pc")}${h2("5일","최근","수급이 있는 최근 5거래일 순매수")}${h2("하루",md(D(m.L)),"수급이 들어온 마지막 날 하루 순매수")}${h2("평단",wl,"그 기간에 순매수한 날만 그날 평균가(거래대금÷거래량)로 가중평균한 추정 매수단가(원)")}${h2("평단","매집 구간","매집 구간의 추정 평균 매수단가(원)","pc")}${h2("평단","하루","마지막 날 추정 평균 매수단가(원)","pc")}</tr></thead><tbody>`+
+    m.subj.map(x=>`<tr${x.rkH?' class="ld"':""}><td class="l"><i style="background:var(${x.c})"></i>${x.nm}${x.rkH?`<em>${x.rkH}</em>`:""}</td>${cells(x)}</tr>`).join("")+
+    `<tr class="tot"><td class="l">외+기 합계</td>${cells({nm:"외+기 합계",acc:m.build,hold:holdTot,after:m.combo[m.L]-m.combo[m.pk],r5:m.r5,day:dayTot,rec:m.ratio==null?"–":m.dd>0?N(m.ratio*100,0)+"%":'<span class="up">매수중</span>'})}</tr>`+
+    `<tr class="faint"><td class="l">개인</td>${cells({...m.indiv,hold:holdInd,day:dayInd,rec:""})}</tr></tbody>`;
+  if(E.sub)E.sub.textContent=`억원 · 수급 ${md(D(0))}~${md(D(m.L))}`;
   const labels=rows.map(r=>r.trade_date.slice(2).replace(/-/g,"/"));
-  const pts=m.build>0?[{i:m.tr,s:0,c:"--up",t:`▲ 매집 시작 ${md(D(m.tr))} ${f0(m.combo[m.tr])}억`,below:true},{i:m.pk,s:0,c:"--up",t:`▼ 고점 ${md(D(m.pk))} ${f0(m.combo[m.pk])}억`}]:[];
+  const pts=m.build>0?[{i:m.tr,s:0,c:"--up",t:PH?`▲ 매집 ${md(D(m.tr))}`:`▲ 매집 시작 ${md(D(m.tr))} ${f0(m.combo[m.tr])}억`,below:true},{i:m.pk,s:0,c:"--up",t:PH?`▼ 고점 ${md(D(m.pk))}`:`▼ 고점 ${md(D(m.pk))} ${f0(m.combo[m.pk])}억`}]:[];
   /* 종가선(회색)에 개인 매물대 상위 2곳 띠 + 외+기 매집 시작·고점일 종가 점 (종목상세 가격 차트와 같은 표시) */
   const bgx={v:m.close,n:"종가",ft:v=>N(v,0)};
   try{
     if(rows.every(r=>r.individual_net!=null)){
-      const cur=m.close[m.L],pb=buildPriceProfile(rows,24,r=>+r.individual_net||0);
-      bgx.bands=pb.filter(b=>b.lo>=cur&&b.v>0).sort((a,b)=>b.v-a.v).slice(0,2).map((b,k)=>({lo:b.lo,hi:b.hi,c:k?"--warn":"--down",label:`개인 매물대 ${k+1}위 ${N(b.lo,0)}~${N(b.hi,0)}원 · ${N(b.v,0)}억`}));}
-    if(m.build>0)bgx.pts=[{i:m.tr,c:"--ink-3",t:`종가 ${N(m.close[m.tr],0)}`},{i:m.pk,c:"--ink-3",t:`종가 ${N(m.close[m.pk],0)}`}];
+      const cur=m.close.at(-1),pb=buildPriceProfile(rows,24,r=>+r.individual_net||0);
+      bgx.bands=pb.filter(b=>b.lo>=cur&&b.v>0).sort((a,b)=>b.v-a.v).slice(0,2).map((b,k)=>({lo:b.lo,hi:b.hi,c:k?"--warn":"--down",label:PH?`개인 매물대 ${k+1}위`:`개인 매물대 ${k+1}위 ${N(b.lo,0)}~${N(b.hi,0)}원 · ${N(b.v,0)}억`}));}
+    if(m.build>0&&!PH)bgx.pts=[{i:m.tr,c:"--ink-3",t:`종가 ${N(m.close[m.tr],0)}`},{i:m.pk,c:"--ink-3",t:`종가 ${N(m.close[m.pk],0)}`}];
     /* 세력 평단 1·2위: 이 기간 무게/주식수 1·2위일에 외+기가 순매수였다면 그날 평균 매수단가(가로선) */
     if(!cp){
-      const cur=m.close[m.L];
+      const cur=m.close.at(-1);
       bgx.lines=detWtTop(all,rows[0].trade_date,rows.at(-1).trade_date,2).filter(x=>x.vwap&&x.subj[0]&&x.subj[0].net>0).map((x,k)=>({
         v:x.vwap,c:k?"--s4":"--s1",below:!!k,
-        label:`세력 평단 ${x.rank}위(${md(x.d)}) ${N(x.vwap,0)}원 · 현재가 ${cur>0?pm((cur/x.vwap-1)*100,1)+"%":"–"}`}));
+        label:PH?`평단 ${N(x.vwap,0)}`:`세력 평단 ${x.rank}위(${md(x.d)}) ${N(x.vwap,0)}원 · 현재가 ${cur>0?pm((cur/x.vwap-1)*100,1)+"%":"–"}`}));
     }
   }catch(e){console.error("외+기 누적 덧그림",e);}
   /* 키움 보유 계좌수(통장수, 주 단위 스냅샷): 스냅샷 날짜 이전의 마지막 거래일에 점을 찍음 */
@@ -13497,8 +13462,8 @@ function smxDraw(all,win,E){
      if(v.some(x=>x!=null)){
        /* 오늘자(마지막 스냅샷) 라벨: 날짜 통장수 값(10월 대비 %) — 10월 기준일은 종목 표와 같은 값(kwBaseOf) */
        const md2=d=>d?`${+d.slice(5,7)}/${+d.slice(8,10)}`:"",last=acc[acc.length-1],b8=kwBaseOf(acc.map(a=>String(a.snap_date).slice(0,10)),10),base=b8?acc.find(a=>String(a.snap_date).slice(0,10)===b8):null;
-       ov={v,d:dd,n:"통장수",c:"--down",ft:x=>N(x,0),
-         lastT:`${md2(String(last.snap_date).slice(0,10))} 통장수 ${N(last.accounts,0)}${base&&base.accounts>0?`(10월 ${N(last.accounts/base.accounts*100,0)}%)`:""}`};}}}
+       ov={v,d:PH?null:dd,n:"통장수",c:"--down",ft:x=>N(x,0),
+         lastT:PH?`통장수 ${N(last.accounts,0)}`:`${md2(String(last.snap_date).slice(0,10))} 통장수 ${N(last.accounts,0)}${base&&base.accounts>0?`(10월 ${N(last.accounts/base.accounts*100,0)}%)`:""}`};}}}
   bgx.axis=true;   /* 2026-12-10: 무게/주식수 차트와 같은 서식(왼쪽 종가 눈금·점선, 오른쪽 끝 값), 파란 음영 없음 */
   /* 종가 → 일봉 캔들(맨 위 레이어). 시가는 daily_price에서 한 번 받아 두고(종목 공용 S.opnMap), 도착하면 다시 그림 */
   try{const code=E.kwCode;if(code){
@@ -13508,8 +13473,8 @@ function smxDraw(all,win,E){
   }}catch(e){console.error("A 캔들",e);}
   let _ia=0;const indA=rows.every(r=>r.individual_net!=null)?rows.map(r=>(_ia+=(+r.individual_net||0)/EOK)):null;   /* 개인 누적(기간 시작=0, 억원) */
   lineChart(E.a,[{n:"외+기 누적",v:m.combo,c:"--up"},...(indA?[{n:"개인 누적",v:indA,c:"--s3"}]:[])],labels,
-    {...CW,ov,...(cp?{h:240,pl:58,pr:100}:{w:1180,h:468,pl:58,pr:110}),zero:true,monthTicks:true,labelEnds:false,pts,ft:v=>pm(v,0)+"억",bg:bgx});
-  if(E.b&&E.legend)smxDrawB(E.bRows&&E.bRows.length>=10?E.bRows:rows,E,cp,CW);
+    {...CW,ov,...(cp?{h:240,pl:58,pr:100}:PH?{w:470,h:285,pl:44,pr:98,tickGap:26}:{w:1180,h:468,pl:58,pr:110}),zero:true,monthTicks:true,labelEnds:false,pts,ft:v=>pm(v,0)+"억",bg:bgx});
+  if(E.b&&E.legend)smxDrawB(E.bRows&&E.bRows.length>=10?E.bRows:rows,E,cp,CW,E.bRows&&E.bRows.length>=10?E.bRows[0]:pv);
   if(E.c&&E.cLg)try{smxDrawC(rows,m,pv,E,md,labels);}catch(e){console.error("B 주체별 흐름",e);}
 }
 /* 2026-12-16 bj: B. 주체별 흐름(종목상세 매집·이탈 진단 카드, A 차트 아래) — 위 표와 같은 기간·같은 값.
@@ -13562,11 +13527,11 @@ function smxBars(host,items,bld){
   host.appendChild(svg);
 }
 /* B. 주체별 누적 겹쳐 보기 — 자기 기간(rows)으로 따로 그림. 종목상세에서는 투자자별 누적 순매수 카드의 기간을 따라감 */
-function smxDrawB(rows,E,cp,CW){
-  const m=smxModel(rows),f0=v=>pm(v,0),CM=["","①","②","③","④","⑤","⑥"],labels=rows.map(r=>r.trade_date.slice(2).replace(/-/g,"/"));
+function smxDrawB(rows,E,cp,CW,pv=rows[0]){
+  const m=smxModel(rows,pv),f0=v=>pm(v,0),CM=["","①","②","③","④","⑤","⑥"],labels=rows.map(r=>r.trade_date.slice(2).replace(/-/g,"/"));
   E.legend.innerHTML=m.subj.map(x=>`<span><i style="background:var(${x.c})"></i>${x.nm} <b class="${sgn(x.v[m.L])}">${f0(x.v[m.L])}</b><span class="faint">(고점 이후 <span class="${sgn(x.after)}">${f0(x.after)}</span>)</span></span>`).join("");
   /* 2026-12-10: 기타법인(자사주 직접 매수·계열사 등) 누적도 함께 — 하이닉스 자사주 수십조가 빠져 있었음. 진단 로직(m.subj)에는 넣지 않고 차트에만 표시 */
-  const _cb=rows[0]&&rows[0].corp_other_cum!=null&&rows.every(r=>r.corp_other_cum!=null)?rows.map(r=>(+r.corp_other_cum-+rows[0].corp_other_cum)/EOK):null;
+  const _cb=rows[0]&&rows[0].corp_other_cum!=null&&rows.every(r=>r.corp_other_cum!=null)?rows.map(r=>(+r.corp_other_cum-+pv.corp_other_cum)/EOK):null;
   if(_cb)E.legend.innerHTML+=`<span><i style="background:var(--ma4)"></i>기타법인(자사주 등) <b class="${sgn(_cb.at(-1))}">${f0(_cb.at(-1))}</b></span>`;
   lineChart(E.b,[...m.subj.map(x=>({n:x.nm,v:x.v,c:x.c})),...(_cb?[{n:"기타법인",v:_cb,c:"--ma4"}]:[])],labels,
     {...CW,...(cp?{h:200}:{w:1180,h:468,pl:58,pr:110}),zero:true,monthTicks:true,ft:v=>pm(v,0)+"억",
