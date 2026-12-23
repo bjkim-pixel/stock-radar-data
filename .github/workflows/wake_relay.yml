@@ -1,0 +1,28 @@
+# 매매 서버(Render kis-relay-server) 장 전 깨우기 (2026-12-23, bj 승인 "1번 진행")
+# Render 무료 플랜은 15분 동안 요청이 없으면 서버를 재웁니다. 셀프 핑은 평일만 돌아서
+# 주말 동안 잠든 서버가 월요일 아침에 스스로 못 깨어납니다(12-21 09:55에야 기동).
+# cron-job.org 호출로는 잠든 서버가 깨지 않아서(503), Supabase 예약(446_relay_wake.sql)이
+# 평일 07:30 KST 에 이 작업을 workflow_dispatch 로 부릅니다. 깃허브 예약(schedule)은 몇 시간씩 늦어 쓰지 않습니다.
+# 이미 깨어 있으면 /health 가 바로 200 → 아무 일도 없음(재시작·Supabase 전송량 없음).
+name: wake_relay
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: /health 호출 (최대 5번)
+        run: |
+          for i in 1 2 3 4 5; do
+            S=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 "https://kis-relay-server.onrender.com/health" || echo 000)
+            echo "시도 $i: HTTP $S"
+            if [ "$S" = "200" ]; then echo "깨어 있음"; exit 0; fi
+            sleep 20
+          done
+          echo "::error::매매 서버가 응답하지 않음"
+          exit 1
