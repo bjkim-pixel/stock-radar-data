@@ -15,8 +15,9 @@ RULES = {
     "nh": ("52주 신고가 돌파", "원본", "cur"), "nh2": ("52주 신고가 돌파", "개선판", ("ma", 10, 0)),
     "ta": ("거래대금 신기록", "원본", "cur"), "ta2": ("거래대금 신기록", "개선판", ("ma", 10, 0)),
     "fl": ("수급 돌파 장중", "원본", "cur"), "fl2": ("수급 돌파 장중", "개선판", ("half", 10, 15))}
-VER = {"fl": 2, "fl2": 2}   # 규칙을 바꾸면 숫자를 올림 → 그 규칙의 기록만 새로 계산(2: 2026-12-23 승인, 프로그램 순매수 조건 + 개선판 매도 변경)
-PAIRS = [("wl", "wl2", "wl-default", "업종 1~5위 안에서 무게 20위까지, 시가총액 제한 없음"),
+LIVE0 = dt.date(2026, 12, 23)   # 이 날 매수분부터 매일 기록(그 전은 소급)
+VER = {"fl": 2, "fl2": 2, "wl": 2}   # 규칙을 바꾸면 숫자를 올림 → 그 규칙의 기록만 새로 계산(2: 2026-12-23 승인, 프로그램 순매수 조건 + 개선판 매도 변경 · wl 2: 시총 3조 상한 해제)
+PAIRS = [("wl", "wl2", "wl-default", "업종 1~5위 안에서 무게 20위까지, 보유 기간 제한 없음"),
          ("nh", "nh2", "newhigh-default", "시장 조건, 업종 1~5위, 무게 20위, 10일선 매도"),
          ("ta", "ta2", "tfamt-default", "시장 조건, 업종 1~5위, 무게 20위, 10일선 매도"),
          ("fl", "fl2", "intraday-default", "시장 조건, 업종 1~5위, +15%에 절반 팔고 나머지는 10일선 매도")]
@@ -53,7 +54,7 @@ class Panel:
         t5 = s.rk <= 5; up = trade & (chg > 0) & (chg < 28); ok = up & (amt >= 5e9); s.wrk = np.where(trade & np.isfinite(wt), wt, -1); s.wrk = (-s.wrk).argsort(axis=1, kind="stable").argsort(axis=1) + 1
         F = D(fl, columns="d code f i".split()); F["d"] = pd.to_datetime(F.d); F = F[F.d.isin(keep) & F.code.isin(s.codes)]; F["f"] = pd.to_numeric(F.f); F["i"] = pd.to_numeric(F.i); f, i = g(F, "f"), g(F, "i")
         G = D(pg, columns=["d", "code"]); G["d"] = pd.to_datetime(G.d); G["x"] = 1.0; G = G[G.d.isin(keep) & G.code.isin(s.codes)]; A = (g(G, "x") > 0) & (f > 0) & (i > 0) & (C > M20) & (M20 > M60) & (amt >= 3e10) & (chg > 1) & (chg < 15) & trade; fc = (f + i) / cap
-        s.sig = {"wl": top(np.where(up & (cap < 3e12), wt, np.nan), 10) & ok & mk, "wl2": top(np.where(up, wt, np.nan), 20) & ok & mk & t5,
+        s.sig = {"wl": top(np.where(up, wt, np.nan), 10) & ok & mk, "wl2": top(np.where(up, wt, np.nan), 20) & ok & mk & t5,
                  "nh": nh, "nh2": nh & mk & ok & t5 & (s.wrk <= 20),
                  "ta": ta & (chg > 0) & (amt >= 1e10) & (C > prev(M60)) & (prev(M60) > prev(M120)), "ta2": ta & mk & ok & t5 & (s.wrk <= 20),
                  "fl": top(np.where(A, fc, np.nan), 5), "fl2": top(np.where(A & mk & t5, fc, np.nan), 5)}
@@ -107,7 +108,7 @@ class Panel:
                 for j in np.where(s.sig[v][t])[0]:
                     c = s.codes[j]
                     if busy.get(c, dt.date(1, 1, 1)) >= d: continue
-                    r = s.row(v, t, j, "live" if since and d > since else "past")
+                    r = s.row(v, t, j, "live" if d >= LIVE0 else "past")
                     if r["status"] == "closed" and r["xd"] > final: r.update(status="open", why=None)
                     busy[c] = r["xd"] if r["status"] == "closed" else dt.date(9999, 1, 1); allr[(v, d, c)] = r; chg.append(r)
         return chg, allr
@@ -162,7 +163,7 @@ def board(s, allr, trips, bought, final):
     t, today = s.T - 1, []
     for j in sorted(np.where(s.sig["wl2"][t])[0], key=lambda j: -s.wt[t, j]):
         c = s.codes[j]; B = bought.get(c) or []
-        miss = None if B else "시가총액 3조 이상이라 당일 주도주 대상 밖" if s.cap[t, j] >= 3e12 else "무게 순위가 당일 주도주 기준(10위) 밖" if not s.sig["wl"][t, j] else "하루 5종목 한도이거나 이미 보유"
+        miss = None if B else "무게 순위가 당일 주도주 기준(10위) 밖" if not s.sig["wl"][t, j] else "하루 5종목 한도이거나 이미 보유"
         today.append(dict(code=c, name=s.names[c], sector=str(s.sec[j]), rk=int(s.rk[t, j]), wrk=int(s.wrk[t, j]), chg=round(float(s.chg[t, j]), 2), cap=int(s.cap[t, j] / 1e8), by=B, miss=miss))
     o = np.argsort(-s.srs[t]); secs = [dict(name=str(s.U[i]), rs=round(float(s.srs[t, i]) * 100, 1)) for i in o[:5]]
     return dict(d=str(s.days[-1]), final=str(final), mk=bool(s.mk[t]), gap=round(float(s.gap[t]), 2), secs=secs, today=today, pairs=pairs, caps=caps, cause=cause, cost=COST, split=str(SPLIT), liveFrom=min((str(r["d"]) for r in allr.values() if r["src"] == "live"), default=None))

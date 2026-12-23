@@ -17,6 +17,8 @@ test('순수 함수: 시장 조건 · 무게 순위 · 매도 판정', () => {
   const qm = new Map([q('A', 5, 1e6), q('B', 10, 1e6), q('C', 29, 9e6), q('D', -3, 9e6), q('E', 6, 9e6), q('F', 9, 9e6)].map(x => [x.code, x]));
   rows[4].market_cap = 5e12;
   assert.deepEqual(WL.rank(rows, qm, { ...WL.DEF, capMaxEok: 30000 }).map(x => x.code), ['B', 'A'], '상한가 근처·하락·시총 상한·우선주 제외, 무게 큰 순');
+  const wl = ST.BUILTIN.find(x => x.id === 'wl-default').preset; assert.equal(wl.capMaxEok, 0, '시총 3조 상한 해제(2026-12-23)');
+  assert.deepEqual(WL.rank(rows, qm, { ...WL.DEF, capMaxEok: wl.capMaxEok }).map(x => x.code).sort(), ['A', 'B', 'E'], '5조 종목도 대상');
   const c = Array.from({ length: 12 }, () => 100);
   assert.equal(WL.exitCheck({ closes: c, price: 101, avg: 100, held: 3 }).sell, false);
   assert.equal(WL.exitCheck({ closes: c, price: 99, avg: 98, held: 3 }).sell, true, '10일선 아래');
