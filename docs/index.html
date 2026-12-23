@@ -3099,22 +3099,6 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
     <div class="note">출처: 금융감독원 DART(접수일 기준). 정정 공시는 원본과 중복되어 제외합니다. 종류별 의미는 오늘의 종목 탭의 "공시 동향"과 같습니다.</div>
   </details>
 
-  <div class="card" id="dSmCard"><h3>스마트머니 국면<span class="r" id="dSmRange"></span></h3>
-    <div id="dSmCtl" style="display:flex;align-items:center;flex-wrap:wrap;gap:2px"></div>
-    <div class="smhead" id="dSmHead"></div>
-    <div class="chart" id="dSmPrice"></div>
-    <div class="legend" style="margin:6px 0 0;flex-wrap:nowrap;white-space:nowrap"><span class="faint">배경</span><span><i class="bx" style="background:color-mix(in srgb,var(--good) 30%,transparent);border:1px solid var(--good)"></i>①매집(보합)</span><span><i class="bx" style="background:color-mix(in srgb,var(--up) 30%,transparent);border:1px solid var(--up)"></i>②매집(상승)</span><span><i class="bx" style="background:color-mix(in srgb,var(--warn) 30%,transparent);border:1px solid var(--warn)"></i>③분산(전가)</span><span><i class="bx" style="background:color-mix(in srgb,var(--down) 30%,transparent);border:1px solid var(--down)"></i>④분산(이탈)</span></div>
-    <div class="legend" style="margin:2px 0 0"><span><i style="background:var(--ink)"></i>종가</span><span><i style="background:var(--s3)"></i>SM 평단(보라 점선)</span></div>
-    <div id="dSmSigLeg"></div>
-    <details class="smlogic"><summary>국면·신호 읽는 법 (B1·S2 등이 무슨 뜻인가)</summary><div id="dSmGuide"></div></details>
-    <div style="margin-top:12px">
-      <div><div class="faint" style="font-size:12px;margin-bottom:4px"><b>매집/분산</b> — 구간 시작 대비 누적 순매수 주식수 ÷ 상장주식수(%) · 두 선이 벌어지면 매집, 좁혀지면 분산 · 회색 = 종가(최고·최저·종가 가격 표시) · 주황 점선 = 2026-08 이후 박스권 상·하단</div><div class="chart" id="dSmFlow"></div>
-        <div class="legend" style="margin:6px 0 0"><span><i style="background:var(--good)"></i>스마트머니(외국인+투신+사모+연기금)</span><span><i style="background:var(--down)"></i>개인</span><span><i style="background:var(--axis)"></i>종가</span><span><i class="bx" style="border:1.5px dashed var(--warn)"></i>박스권(2026-08~) 상·하단</span></div></div>
-    </div>
-    <div class="note">위 기간 입력을 따릅니다. 주체·판정 구간을 바꾸면 이 카드만 다시 계산합니다(종목상세·종목 후보의 국면 필터는 기본값 외국인+투신+사모+연기금·120일 고정).
-      보유·평단은 순매수 금액 ÷ 당일 평균가로 추정한 수량 기준이라 실제 보유와 차이가 있을 수 있습니다.</div>
-  </div>
-
   <div class="card" id="dPriceCard"><h3>가격 · 이동평균<span class="r" id="dRange">전 기간</span></h3>
     <div class="legend">
       <span><i style="background:var(--ink)"></i>종가</span>
@@ -3124,20 +3108,6 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
     <div class="legend" id="dDartMkLg0" style="margin-top:-2px"></div>
     <div class="chart" id="dPrice"></div>
     <div class="note">● 표시는 <span id="dPriceRange">2025-09-01~오늘</span> 구간 <b>최고가 · 최저가 · 오늘 종가</b>입니다. 색 띠는 <b>현재가 위에서 개인 순매수가 가장 많이 쌓인 가격대 1·2위</b>(개인 매물대 차트와 같은 24구간), 큰 점은 <b>외국인+기관 매집 시작(저점)·고점</b> 날짜입니다.</div>
-  </div>
-
-  <div class="card" id="dMaCard"><h3>이평선 정렬<span class="r" id="dMaRange"></span></h3>
-    <div class="qf seg" id="dMaSet" style="margin-bottom:8px">
-      <button class="fchip" data-v="0" aria-pressed="true">전체</button>
-      <button class="fchip" data-v="20">20일 이상</button>
-      <button class="fchip" data-v="60">60일 이상</button>
-      <button class="fchip" data-v="120">120일 이상</button>
-    </div>
-    <div class="smhead" id="dMaHead"></div>
-    <div class="faint" style="font-size:12px;margin:6px 0 4px"><b>정렬 이력</b> — 위 기간 입력 구간의 매 거래일 판정 (<span style="color:var(--up)">■ 정배열</span> · <span style="color:var(--down)">■ 역배열</span> · <span style="color:var(--ink-2)">■ 혼조</span>)</div>
-    <div id="dMaStrip"></div>
-    <div class="note">정배열 = 종가 &gt; 가장 짧은 이평선 &gt; … &gt; 가장 긴 이평선 순서. 역배열 = 반대 순서. 그 외는 혼조.
-      "N일 이상"은 이동평균 기간이 N일 이상인 선(5·10·20·60·120·200일 중)만으로 판정합니다. 이력이 부족한 이평선은 계산되지 않아 목록에서 빠집니다.</div>
   </div>
 
   <div class="card" id="dWeightCard"><h3>무게/주식수 <span class="r">외+기관 순매수 ÷ 주식수 · 양수=자금유입</span></h3>
@@ -11858,7 +11828,7 @@ function renderMinis(rp){
 }
 // ETF 상세: 수급 기반 카드는 숨기고 가격·이평선·거래량 카드만 보여줌
 function setDetailEtfMode(on){
-  const keep=new Set([$("#dPriceCard"),$("#dMaCard"),$("#dSel").closest(".card")]);
+  const keep=new Set([$("#dPriceCard"),$("#dSel").closest(".card")]);
   $$("#v-detail .card,#trdDetail .card").forEach(c=>{
     if(c.parentElement&&c.parentElement.closest(".card"))return;   // 카드 안의 작은 타일은 제외
     if(!keep.has(c))c.style.display=on?"none":"";
@@ -11921,7 +11891,6 @@ function renderRangeCharts(){
   };
   S._drawPrice=drawPrice;S._drawPrice2=drawPrice2;drawPrice();
   if(S.chart.etf){
-    try{renderMaCard();}catch(e){console.error("ma card",e);}
     $("#dEarnCard").style.display="none";$("#dDivCard").style.display="none";$("#dDartCard").style.display="none";$("#dOpgLg").innerHTML="";
     return;
   }
@@ -11948,8 +11917,6 @@ function renderRangeCharts(){
     {h:468,w:1180,pr:96,zero:true,marks:"each",monthTicks:true,fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억"});
   try{const hb=$("#dSmxB");if(hb&&rp.length>=10&&rp[0].foreign_cum!=null&&!S.chart.etf)smxDrawB(rp,{b:hb,legend:$("#dSmxLegend")},false,{});}catch(e){console.error("B 겹쳐 보기",e);}
   try{renderMinis(rp);}catch(e){console.error("주체별 누적 미니",e);}
-  try{renderSmCard();}catch(e){console.error("smart money card",e);}
-  try{renderMaCard();}catch(e){console.error("ma card",e);}
   try{renderEarnCard();}catch(e){console.error("earn card",e);}
   try{renderOpgCard();}catch(e){console.error("opg card",e);}
   try{renderDivCard();}catch(e){console.error("div card",e);}
@@ -12255,13 +12222,9 @@ $("#dStart").onchange=$("#dEnd").onchange=()=>{S.dRangeTouched=true;S.dPeriod=nu
 /* ══ 스마트머니(SM) 매집·분산 — sm_core.py sm_series()와 한 줄씩 같은 계산 ══════════
    (서버가 smart_money_state를 이 로직으로 채우고, 종목상세 카드는 주체·구간을 바꿔 브라우저에서 다시 계산)
    한쪽을 고치면 다른 쪽도 같이 고칠 것. rows: {date,close,high,low,volume,trade_amount,market_cap,sm,ind} 오름차순 */
-// 박스권 표시 시작일 — 이 날짜 이후 종가의 최고·최저를 매집/분산 차트에 점선으로 그림 (2026-10-30 사용자 지정)
-const SM_BOX_FROM="2026-08-01";
 const SM_PH_KR={NEUTRAL:"중립",ACC:"①매집(보합)",MARKUP:"②매집(상승)",DIST:"③분산(전가)",DOWN:"④분산(이탈)"};   // 2026-11-01 개편: 코드는 그대로, 이름만 변경
 const SM_PH_IDX={ACC:1,MARKUP:2,DIST:3,DOWN:4,NEUTRAL:0};
 const SM_SIG_KR={B1:"매집 돌파",B2:"평단 눌림",S1:"분산 개시",S2:"평단 이탈",S3:"보유 소진",S4:"이익 실현"};
-// 1차 백테스트(2026-10-29, 20일 초과수익) 통과 신호 — 목록·점수는 이것만 씀. 나머지는 "참고"(회색) 표시. sm_core.py VALID_BUY/VALID_SELL과 같게 유지
-const SM_SIG_OK=new Set(["B1","S2","S4"]);
 function smThresholds(W){return W>=120?[1.0,0.15]:W>=60?[0.5,0.10]:W>=40?[0.35,0.08]:[0.2,0.05];}   // 2026-12-05: 40·20일 판정 추가 — 지분 변화 기준(%p)·상승률 기준을 구간에 비례해 줄임
 function smSeries(rows,W=120){
   const [dth,rth]=smThresholds(W);
@@ -12447,155 +12410,6 @@ function peRender(){
   fwRender(o);
 }
 
-// 단계 막대 ①②③④ — 현재 칸은 진하게, 지나온 칸은 옅게, 중립이면 모두 빈 칸
-function smStageHtml(phase){
-  const k=SM_PH_IDX[phase]||0;
-  return `<span class="smstage" title="${SM_PH_KR[phase]||""}">`+SM_ORDER.map((p,i)=>
-    `<i class="${i+1===k?"on":i+1<k?"past":""}" style="--c:${SM_PH_C[p]}"></i>`).join("")+`</span>`;
-}
-/* ── 신호(B1·S2…) 설명: 범례·상세 설명·목록 안내가 같은 문구를 쓰도록 한 곳에 ── */
-const SM_SIG_INFO=[
-  ["B1","매집 돌파","▲ 매수","①매집(보합)이 <b>20일 이상</b> 이어진 뒤, 종가가 직전 20일 고가를 <b>돌파</b>하고 그날 SM이 순매수 · 거래량이 20일 평균의 <b>1.5배 이상</b>. 조용히 모으던 물량이 가격으로 드러나는 날이라 즉시 ②매집(상승)으로 전환.","백테스트 20일 초과수익 <b>+2.6%</b> (검증 구간 +5.8%)"],
-  ["S2","평단 이탈","▼ 매도","②매집(상승) 또는 ③분산(전가) 국면에서 종가가 <b>SM 평단 아래로 2일 연속</b> 내려간 시점(둘째 날에 표시). SM이 평균 매입가 밑으로 밀렸다 = 손실 구간 진입.","20일 초과수익 <b>−1.1%</b> (이후 약세)"],
-  ["S4","이익 실현","▼ 매도","SM 평단 <b>+30% 이상</b> 오른 상태에서 거래량이 20일 평균의 <b>2배 이상</b> 터지고 <b>긴 윗꼬리</b>(고가−종가가 그날 변동폭의 절반 이상)에 SM이 순매도한 날. 급등 끝자락의 차익 실현 신호.","20일 초과수익 <b>−2.5%</b> (이후 약세)"],
-  ["B2","평단 눌림","△ 참고","②매집(상승) 중 주가가 SM 평단 <b>위 0~5%</b>까지 눌렸고 최근 5일 SM 순매수 합이 0 이상 · 개인은 순매도. 평단 근처에서 다시 받쳐 주는 자리(5거래일 간격으로 1번).","−2.0% → 효과 없어 <b>참고만</b>"],
-  ["S1","분산 개시","▽ 참고","국면이 ③분산(전가)으로 <b>처음 바뀐 날</b>(3거래일 연속 조건 충족 후). 고점권에서 SM이 개인에게 넘기기 시작했다는 뜻.","+4.5% → 이후에도 더 오르는 경향이라 매도 근거 아님, <b>참고만</b>"],
-  ["S3","보유 소진","▽ 참고","SM 추정 보유가 보유 고점의 <b>절반 이하</b>로 처음 줄어든 날(고점이 상장주식수의 0.5% 이상일 때). 절반 넘게 팔았다는 뜻.","+0.7% → 효과 없어 <b>참고만</b>"]
-];
-const SM_SIG_LEG=`<div class="legend" style="margin:2px 0 0;flex-wrap:wrap;row-gap:2px"><span class="faint">신호</span>`
-  +SM_SIG_INFO.map(([c,n,m])=>{const ok=SM_SIG_OK.has(c),b=c[0]==="B";return `<span style="color:${ok?(b?"var(--up)":"var(--down)"):"var(--ink-3)"};${ok?"":"opacity:.75"}"><b>${m.split(" ")[0]}${c}</b> ${n}</span>`;}).join("")
-  +`</div><div class="note" style="margin:2px 0 0">진한 ▲▼ = 백테스트를 통과한 신호 · 흐린 △▽ = 참고용(효과 미확인) · 신호는 장 마감 후 수급이 확정되므로 <b>다음 날 시가</b> 기준으로 봅니다.</div>`;
-const SM_SIG_TABLE=`<table class="smlogic-t"><tbody>`+SM_SIG_INFO.map(([c,n,m,d,bt])=>{const ok=SM_SIG_OK.has(c),b=c[0]==="B";
-  return `<tr><th><span class="smsig ${ok?(b?"b":"s"):"r"}">${c}</span><div class="faint" style="font-size:11px;margin-top:3px">${m}</div></th><td><b>${n}</b> — ${d}<div class="faint" style="margin-top:2px">${bt}</div></td></tr>`;}).join("")+`</tbody></table>`;
-const SM_READ_GUIDE=`<div class="note" style="margin-top:6px"><b>차트 보는 법</b> — 검은 선 = 종가 · 보라 점선 = <b>SM 평단</b>(스마트머니가 산 평균 단가, 순매수일에만 갱신) · 배경색 = 그날의 <b>국면</b>(초록 ①매집(보합) → 빨강 ②매집(상승) → 주황 ③분산(전가) → 파랑 ④분산(이탈), 색 없음 = 중립) · 화살표 = 아래 <b>신호</b>가 뜬 날.
-  국면은 보통 ①→②→③→④ 순으로 돌고, 국면 이름 옆의 "n일째"는 그 국면에 들어온 뒤 거래일 수입니다.
-  <b>스마트머니(SM)</b> = 외국인 + 투신 + 사모 + 연기금(상세 카드에서 주체를 바꿀 수 있음).</div>`;
-function smSigHtml(sig,ago){
-  if(!sig)return '<span class="faint">–</span>';
-  const b=sig[0]==="B", ok=SM_SIG_OK.has(sig);
-  return `<span class="smsig ${ok?(b?"b":"s"):"r"}" title="${SM_SIG_KR[sig]}${ok?"":" — 참고(백테스트 미통과)"}">${sig}</span> <b style="font-size:11px">${SM_SIG_KR[sig]}</b> <span class="faint" style="font-size:10px">${ago===0?"오늘":ago+"거래일 전"}</span>`;
-}
-// v_stock_chart 행 → smSeries 입력. 투신·사모·연기금·금융투자·기타법인은 누적(_cum)의 차이로 일별 값을 복원
-function smRowsFrom(rows,subj=SM_SUBJ_DEF){
-  const cumK={inv_trust:"inv_trust_cum",pe:"pe_cum",pension:"pension_cum",fin_inv:"fin_inv_cum",corp_other:"corp_other_cum"};
-  return rows.map((r,i)=>{
-    const p=i>0?rows[i-1]:null;
-    const day=k=>k==="foreign"?+(r.foreign_net||0):k==="inst"?+(r.inst_net||0):(+(r[cumK[k]]||0)-(p?+(p[cumK[k]]||0):0));
-    return {date:r.trade_date,trade_date:r.trade_date,close:+r.close,high:+r.high,low:+r.low,volume:+r.volume,
-      trade_amount:+r.trade_amount,market_cap:r.market_cap==null?null:+r.market_cap,
-      sm:subj.reduce((a,k)=>a+day(k),0),ind:+(r.individual_net||0)};
-  });
-}
-// 가격 + SM 평단선(점선) + 국면 배경 띠 + 신호 마커(▲매수 ▼매도)
-function smPriceChart(host,ser,opt={}){
-  host.innerHTML="";
-  if(!ser.length){host.innerHTML='<div class="load">자료 없음</div>';return;}
-  const hw=host.clientWidth||0, W=opt.w||(hw&&hw<700?640:1180),H=opt.h||320,P={t:14,r:70,b:22,l:12};   // 휴대폰 폭에선 좌표계를 줄여 글자·화살표가 작아 보이지 않게
-  const iw=W-P.l-P.r, ih=H-P.t-P.b, n=ser.length;
-  const vals=ser.flatMap(z=>[z.close,z.cost]).filter(v=>v!=null&&v>0);
-  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*0.06||hi*0.02;lo-=pad;hi+=pad;
-  const X=i=>P.l+(n===1?iw/2:i*iw/(n-1)), Y=v=>P.t+ih-(v-lo)/(hi-lo)*ih;
-  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">`;
-  // 국면 띠
-  let a=0;
-  for(let i=1;i<=n;i++){
-    if(i===n||ser[i].phase!==ser[a].phase){
-      const p=ser[a].phase;
-      if(p!=="NEUTRAL"){const x0=a===0?P.l:(X(a-1)+X(a))/2, x1=i===n?P.l+iw:(X(i-1)+X(i))/2;
-        s+=`<rect x="${x0}" y="${P.t}" width="${Math.max(1,x1-x0)}" height="${ih}" fill="${SM_PH_C[p]}" fill-opacity="${p==="DIST"?".18":".10"}"/>`;}
-      a=i;
-    }
-  }
-  for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4,y=Y(v);
-    s+=`<line x1="${P.l}" x2="${P.l+iw}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${P.l+iw+6}" y="${y+4}" font-size="11" fill="var(--ink-3)">${N(v,0)}</text>`;}
-  const lb=ser.map(z=>String(z.date).slice(2).replace(/-/g,"/"));
-  monthTicks(lb).forEach(i=>{s+=`<text x="${X(i)}" y="${H-6}" font-size="10.5" fill="var(--ink-3)" text-anchor="middle">${monthLabel(lb[i])}</text>`;});
-  // 평단선 (보유 0이면 끊김)
-  let d="";ser.forEach((z,i)=>{if(z.cost!=null){d+=(d&&ser[i-1]&&ser[i-1].cost!=null?"L":"M")+X(i).toFixed(1)+" "+Y(z.cost).toFixed(1);}});
-  if(d)s+=`<path d="${d}" fill="none" stroke="var(--s3)" stroke-width="1.6" stroke-dasharray="5 4"/>`;
-  s+=`<path d="${ser.map((z,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(z.close).toFixed(1)).join("")}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
-  ser.forEach((z,i)=>z.signals.forEach(g=>{
-    const b=g[0]==="B", y=b?Y(z.close)+16:Y(z.close)-8, ok=SM_SIG_OK.has(g);
-    s+=`<text x="${X(i)}" y="${y}" font-size="${ok?12:10}" text-anchor="middle" fill="${ok?(b?"var(--up)":"var(--down)"):"var(--ink-3)"}" opacity="${ok?1:.7}">${b?(ok?"▲":"△"):(ok?"▼":"▽")}</text>`
-     +`<text x="${X(i)}" y="${b?y+11:y-12}" font-size="10" font-weight="${ok?700:500}" text-anchor="middle" fill="${ok?(b?"var(--up)":"var(--down)"):"var(--ink-3)"}" opacity="${ok?1:.65}">${g}</text>`;
-  }));
-  const last=ser.at(-1);
-  if(last.cost!=null)s+=`<text x="${P.l+iw+6}" y="${Y(last.cost)+4}" font-size="11" font-weight="650" fill="var(--s3)">평단 ${N(last.cost,0)}</text>`;
-  s+=`<line class="cx" x1="0" x2="0" y1="${P.t}" y2="${P.t+ih}" stroke="var(--axis)" visibility="hidden"/></svg>`;
-  host.insertAdjacentHTML("beforeend",s);
-  const svg=host.querySelector("svg"), tip=tipFor(host), cx=svg.querySelector(".cx");
-  svg.onmousemove=e=>{
-    const rc=svg.getBoundingClientRect(), xv=(e.clientX-rc.left)/rc.width*W;
-    const i=Math.max(0,Math.min(n-1,Math.round((xv-P.l)/iw*(n-1)))), z=ser[i];
-    cx.setAttribute("x1",X(i));cx.setAttribute("x2",X(i));cx.setAttribute("visibility","visible");
-    tip.innerHTML=`<b>${z.date}</b><br>종가 ${N(z.close)}원${z.cost!=null?`<br>SM 평단 ${N(z.cost,0)}원 (${pm(z.gap*100,1)}%)`:""}<br>${SM_PH_KR[z.phase]} ${z.phase_days}일째`
-      +(z.signals.length?`<br>${z.signals.map(g=>`<b>${g}</b> ${SM_SIG_KR[g]}${SM_SIG_OK.has(g)?"":"(참고)"}`).join(", ")}`:"");
-    tip.style.display="block";
-    const hx=(e.clientX-host.getBoundingClientRect().left);
-    tip.style.left=Math.min(hx+12,host.clientWidth-180)+"px";tip.style.top="8px";
-  };
-  svg.onmouseleave=()=>{tip.style.display="none";cx.setAttribute("visibility","hidden");};
-}
-
-/* ══ 종목상세 · 스마트머니 카드 ══ */
-S.smSubj=S.smSubj||[...SM_SUBJ_DEF]; S.smW=S.smW||20;   /* 2026-12-10: 판정 구간 기본 20일 */
-function smCtlInit(){
-  const h=$("#dSmCtl");if(!h||h._init)return;h._init=true;
-  h.innerHTML=`<span class="faint" style="font-size:11px">주체</span>`+SM_SUBJ_ALL.map(([k,l])=>
-    `<label class="smck"><input type="checkbox" data-k="${k}" ${S.smSubj.includes(k)?"checked":""}>${l}</label>`).join("")
-    +`<span class="faint" style="font-size:11px;margin-left:10px">판정 구간</span>`
-    +[120,60,40,20].map(w=>`<label class="smck"><input type="radio" name="smW${DCTX?"K":""}" value="${w}" ${S.smW===w?"checked":""}>${w}일</label>`).join("");
-  const call=DCTX?(fn=>inKospi(fn)):(fn=>fn());   // KOSPI 카드의 컨트롤이면 KOSPI 상태·데이터로 실행
-  h.querySelectorAll("input[type=checkbox]").forEach(c=>c.onchange=()=>call(()=>{
-    S.smSubj=[...h.querySelectorAll("input[type=checkbox]:checked")].map(x=>x.dataset.k);renderSmCard();}));
-  h.querySelectorAll("input[type=radio]").forEach(c=>c.onchange=()=>call(()=>{S.smW=+c.value;renderSmCard();}));
-}
-/* 월별 SM·개인 지분 변화(달력 월 끝 기준, 이번 달은 진행 중) — 판정 구간과 무관하게 달마다의 흐름을 보여 줌 */
-function smMonthHtml(ser,sr){
-  const byM=new Map();ser.forEach(z=>byM.set(String(z.date).slice(0,7),z));
-  const ms=[...byM.keys()].slice(-7),rows=[];
-  /* 2026-12-10: 지분(%p) 대신 그 달의 순매수 금액(억원) — SM이 판 물량을 개인이 얼마나 받았는지 보이게 */
-  const sumM=(m,k)=>sr.reduce((a,r)=>String(r.date).slice(0,7)===m?a+(+r[k]||0):a,0)/EOK;
-  for(let k=1;k<ms.length;k++){const b=byM.get(ms[k]);rows.push({m:ms[k],d:String(b.date),sm:sumM(ms[k],"sm"),ind:sumM(ms[k],"ind"),cur:k===ms.length-1});}
-  if(!rows.length)return "";
-  const mx=Math.max(...rows.flatMap(r=>[Math.abs(r.sm),Math.abs(r.ind)]),0.01);
-  const bar=v=>{const w=Math.abs(v)/mx*50;return `<span style="flex:1;height:10px;position:relative;background:var(--surface-2);border-radius:4px"><i style="position:absolute;top:0;bottom:0;left:${v>=0?50:50-w}%;width:${w}%;background:var(${v>=0?"--up":"--down"});opacity:.8;border-radius:4px"></i></span>`;};
-  const line=(r)=>`<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin:3px 0"><span style="width:92px" class="${r.cur?"":"faint"}">${+r.m.slice(5)}월${r.cur?` <span class="faint" style="font-size:10px">~${r.d.slice(5).replace("-","/")} 진행 중</span>`:""}</span>${bar(r.sm)}<b class="num ${sgn(r.sm)}" style="width:92px;text-align:right">${pm(r.sm,0)}억</b><span class="num faint ${sgn(r.ind)}" style="width:110px;text-align:right">개인 ${pm(r.ind,0)}억</span></div>`;
-  return `<div style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:8px 0;background:var(--surface-2)"><div style="font-size:12px;font-weight:700;margin-bottom:4px">월별 SM 순매수 금액 <span class="faint" style="font-weight:400;font-size:11px">· 달력 월 합계(억원) · 막대 = SM, 오른쪽 = 개인(SM이 판 물량을 개인이 받으면 개인 +)</span></div>${rows.map(line).join("")}</div>`;
-}
-function renderSmCard(){
-  smCtlInit();
-  {const lg=$("#dSmSigLeg"); if(lg&&!lg._ok){lg._ok=1; lg.innerHTML=SM_SIG_LEG; $("#dSmGuide").innerHTML=SM_READ_GUIDE+SM_SIG_TABLE;}}
-  const rows=S.chart&&S.chart.rows;if(!rows||!rows.length)return;
-  const sr=smRowsFrom(rows,S.smSubj.length?S.smSubj:SM_SUBJ_DEF);
-  const ser=smSeries(sr,S.smW);
-  const start=$("#dStart").value||START_D, end=$("#dEnd").value||rows.at(-1).trade_date;
-  let i0=ser.findIndex(z=>z.date>=start); if(i0<0)i0=0;
-  let i1=ser.length-1; while(i1>0&&ser[i1].date>end)i1--;
-  const rs=ser.slice(i0,i1+1), rrows=sr.slice(i0,i1+1);
-  $("#dSmRange").textContent=`${rs[0].date}~${rs.at(-1).date} · ${S.smW}일 판정`;
-  const z=ser.at(-1), prev=ser.at(-2)||z;
-  const findSig=kinds=>{for(let k=ser.length-1;k>=0;k--){const h=ser[k].signals.filter(g=>kinds.includes(g));if(h.length)return [h.at(-1),ser.length-1-k];}return [null,null];};
-  const [bs,ba]=findSig(["B1"]),[ss,sa]=findSig(["S2","S4"]),[rs0,ra]=findSig(["B2","S1","S3"]);
-  const tile=(l,v,sub="")=>`<div class="tile"><div class="lb">${l}</div><div class="vl" style="font-size:16px">${v}</div>${sub?`<div class="sub">${sub}</div>`:""}</div>`;
-  $("#dSmHead").innerHTML=`<div class="tile smbadge" style="--c:${SM_PH_C[z.phase]}"><div>${smStageHtml(z.phase)}</div>
-      <div class="vl" style="font-size:16px;color:${SM_PH_C[z.phase]}">${SM_PH_KR[z.phase]}</div>
-      <div class="sub">${z.phase!==prev.phase?`오늘 ${SM_PH_KR[prev.phase]}→${SM_PH_KR[z.phase]}`:`${z.phase_days}일째`}${z.quiet?" · 조용한 매집":""}</div></div>`
-    +tile(`SM ${S.smW}일 순매수`,`<span class="${sgn(z.amtW)}">${pm(z.amtW/1e8,0)}억</span>`,`20일 ${pm(z.amt20/1e8,0)}억 · 개인 ${S.smW}일 ${pm(z.indAmtW/1e8,0)}억`)
-    +tile("SM 평단 · 괴리",z.cost!=null?`${N(z.cost,0)}원`:"–",z.gap!=null?`<span class="${sgn(z.gap)}">현재가 ${pm(z.gap*100,1)}%</span> · 추정 보유 ${N(z.hold_pct,2)}%`:"보유 추정 0")
-    +tile("개인 이전율 (20일)",z.transfer==null?"–":N(z.transfer*100,0)+"%","SM이 판 물량 중 개인이 받은 비율")
-    +tile("최근 신호",[bs?`${smSigHtml(bs,ba)}`:"",ss?`${smSigHtml(ss,sa)}`:""].filter(Boolean).join("<br>")||"–",
-      (rs0?`참고 ${smSigHtml(rs0,ra)} · `:"")+`20일 중 SM 순매수 ${z.buy20}일`);
-  {let mh=$("#dSmMonth");if(!mh){mh=document.createElement("div");mh.id="dSmMonth";$("#dSmHead").after(mh);}mh.innerHTML=smMonthHtml(ser,sr);}
-  smPriceChart($("#dSmPrice"),rs,{h:360});
-  const lb=rs.map(x=>String(x.date).slice(2).replace(/-/g,"/"));
-  const F0=rs[0].F, I0=rs[0].I;
-  lineChart($("#dSmFlow"),[{n:"스마트머니",v:rs.map(x=>x.F-F0),c:"--good"},{n:"개인",v:rs.map(x=>x.I-I0),c:"--down"}],lb,
-    {h:468,w:1180,pr:110,pl:58,zero:true,labelEnds:false,monthTicks:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,2)+"%",fm:v=>pm(v,2)+"%",
-     bg:{v:rs.map(x=>x.close),n:"종가",ft:v=>N(v)+"원",marks:true,
-         boxFrom:(i=>i<0?null:i)(rs.findIndex(x=>x.date>=SM_BOX_FROM))}});
-}
-
 
 /* ══ 종목상세 거래주체별 일별 순매수 (2026-10-30) ══
    v_stock_chart에는 주체별 "누적"(…_cum)이 있어 하루씩 빼서 일별 값을 만든다. 프로그램은 pgtr_net_amt가 일별 값. */
@@ -12646,7 +12460,6 @@ $("#dDailyN").onchange=e=>{S.dDailyN=+e.target.value;try{renderDailyFlow();}catc
 
 /* ══ 종목상세 이평선 정렬 (2026-10-29) ══ */
 const MA_ALL=[5,10,20,60,120,200];
-S.dMaMin=0;
 function maSeries(rows){
   const cl=rows.map(r=>+r.close),n=cl.length,out={};
   MA_ALL.forEach(p=>{
@@ -12655,24 +12468,6 @@ function maSeries(rows){
     out[p]=v;
   });
   return out;
-}
-function maState(close,vals){            // vals: 짧은→긴 이평선 값 배열
-  const seq=[close,...vals];let up=0,dn=0;
-  for(let k=0;k<seq.length-1;k++){if(seq[k]>seq[k+1])up++;else if(seq[k]<seq[k+1])dn++;}
-  const pairs=seq.length-1;
-  return {st:up===pairs?"up":(dn===pairs?"dn":"mix"),up,dn,pairs};
-}
-/* 정렬 이력 띠 아래 월 눈금: 월이 바뀌는 첫 거래일 위치에 "n월"(1월은 '연.1). 라벨끼리 좁으면 건너뜀 */
-function maMonthAxis(rows,idx){
-  const n=idx.length; if(n<2)return "";
-  const t=[];
-  idx.forEach((ri,k)=>{const d=rows[ri].trade_date,pd=k?rows[idx[k-1]].trade_date:null;
-    if(k===0||d.slice(5,7)!==pd.slice(5,7)){const m=+d.slice(5,7);t.push([k,(m===1||k===0&&false)?`'${d.slice(2,4)}.1`:m+"월"]);}});
-  const minPx=26, W=340, out=[]; let last=-1e9;
-  t.forEach(([k,l])=>{const px=k/(n-1)*W; if(px-last>=minPx){out.push([k,l]);last=px;}});
-  return `<div style="position:relative;height:16px;margin:2px 0 8px;font-size:9px;color:var(--ink-3)">${out.map(([k,l])=>{const pc=k/(n-1)*100;
-    const tr=pc<6?"0":pc>94?"-100%":"-50%";
-    return `<span style="position:absolute;left:${pc.toFixed(1)}%;transform:translateX(${tr});white-space:nowrap"><i style="display:block;width:1px;height:4px;background:var(--grid);margin:0 auto 1px"></i>${l}</span>`;}).join("")}</div>`;
 }
 // ── 실적·예상실적 카드 (stock_earnings: KIS 확정 + 네이버 컨센서스) ──
 S.earnFreq="A";S.earnCache={};
@@ -13809,48 +13604,6 @@ function pcEarnToggle(f){
   $$(".pc-earn").forEach(e=>pcEarnRender(e.dataset.code).catch(()=>{}));
 }
 $$("#dEarnSet button").forEach(b=>b.onclick=()=>{S.earnFreq=b.dataset.v;renderEarnCard().catch(e=>console.error(e));});
-function renderMaCard(){
-  const rows=S.chart&&S.chart.rows;if(!rows||!rows.length)return;
-  const start=$("#dStart").value||START_D,end=$("#dEnd").value||rows.at(-1).trade_date;
-  const ma=maSeries(rows),n=rows.length;
-  const periods=MA_ALL.filter(p=>p>=S.dMaMin);
-  const lastI=n-1;
-  const avail=periods.filter(p=>ma[p][lastI]!=null);
-  $$("#dMaSet button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.v===S.dMaMin)));
-  const stAt=i=>{const ps=periods.filter(p=>ma[p][i]!=null);if(ps.length<2)return null;
-    return maState(+rows[i].close,ps.map(p=>ma[p][i]));};
-  const cur=stAt(lastI);
-  const lab={up:"정배열",dn:"역배열",mix:"혼조"},col={up:"var(--up)",dn:"var(--down)",mix:"var(--ink-2)"};
-  let runDays=0;
-  if(cur){for(let i=lastI;i>=0;i--){const x=stAt(i);if(x&&x.st===cur.st)runDays++;else break;}}
-  let since="";
-  if(cur&&runDays>0)since=rows[lastI-runDays+1].trade_date;
-  // 구간 내 일수 비율
-  const idx=[];rows.forEach((r,i)=>{if(r.trade_date>=start&&r.trade_date<=end)idx.push(i);});
-  const cnt={up:0,dn:0,mix:0};let tot=0;
-  idx.forEach(i=>{const x=stAt(i);if(x){cnt[x.st]++;tot++;}});
-  const pc=k=>tot?N(cnt[k]/tot*100,0)+"%":"–";
-  $("#dMaRange").textContent=avail.length?`기준: ${avail.map(p=>p+"일").join(" · ")}`:"";
-  if(!cur){
-    $("#dMaHead").innerHTML='<div class="faint">이평선 이력이 부족해 판정할 수 없습니다.</div>';
-    $("#dMaStrip").innerHTML="";return;
-  }
-  const tile=(t,v,sub,c)=>`<div class="card" style="margin:0;padding:10px 12px"><div class="faint" style="font-size:12px">${t}</div><div style="font-size:18px;font-weight:700;${c?`color:${c}`:""}">${v}</div><div class="faint" style="font-size:12px">${sub}</div></div>`;
-  $("#dMaHead").innerHTML=
-    tile("현재 상태",lab[cur.st],`${cur.pairs}개 단계 중 정배열 ${cur.up} · 역배열 ${cur.dn}`,col[cur.st])+
-    tile("같은 상태 지속",runDays+"일",`${since} 부터`)+
-    tile("구간 내 정배열",pc("up"),`역배열 ${pc("dn")} · 혼조 ${pc("mix")}`)+
-    tile("판정 이평선",avail.length+"개",avail.map(p=>p+"일").join(" · "));
-  // 정렬 이력 띠
-  const W=1180,H=26,m=idx.length||1,bw=W/m;
-  let rects="";
-  idx.forEach((i,k)=>{const x=stAt(i);if(!x)return;
-    rects+=`<rect x="${(k*bw).toFixed(2)}" y="0" width="${(bw+.4).toFixed(2)}" height="${H}" fill="${col[x.st]}" opacity="${x.st==="mix"?.25:.85}"><title>${rows[i].trade_date} ${lab[x.st]}</title></rect>`;});
-  $("#dMaStrip").innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:${H}px;display:block;border-radius:4px;background:var(--surface)" role="img" aria-label="이평선 정렬 이력">${rects}</svg>
-    ${maMonthAxis(rows,idx)}`;
-}
-$$("#dMaSet button").forEach(b=>b.onclick=()=>{S.dMaMin=+b.dataset.v;try{renderMaCard();}catch(e){console.error(e);}});
-
 /* ══ 접속 기록 창 ══ */
 const ACC={rows:[],days:14};
 const accKst=(t,withSec)=>new Date(t).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false,...(withSec?{second:"2-digit"}:{})});
