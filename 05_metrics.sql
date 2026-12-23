@@ -561,7 +561,35 @@ ON CONFLICT (trade_date, code) DO UPDATE SET
   rs20_pctl           = EXCLUDED.rs20_pctl,
   rs5_pctl            = EXCLUDED.rs5_pctl,
   above_high_supply_eok = EXCLUDED.above_high_supply_eok,
-  computed_at         = now();
+  computed_at         = now()
+-- 2026-12-23: 값이 그대로인 행은 다시 쓰지 않음 — 매번 1년치를 통째로 다시 써서 표가 실제의 두 배로 부풀던 원인
+WHERE (daily_metrics.ma5, daily_metrics.ma10, daily_metrics.ma20, daily_metrics.ma60,
+   daily_metrics.ma120, daily_metrics.above_ma20, daily_metrics.ma_aligned, daily_metrics.amt_avg20,
+   daily_metrics.amt_ratio20, daily_metrics.vol_avg20, daily_metrics.vol_ratio20, daily_metrics.quarter_amt,
+   daily_metrics.high_period, daily_metrics.high_period_date, daily_metrics.pct_from_high, daily_metrics.is_new_high,
+   daily_metrics.near_high, daily_metrics.high_60d, daily_metrics.data_span_days, daily_metrics.high_label,
+   daily_metrics.foreign_cum5, daily_metrics.foreign_cum20, daily_metrics.inst_cum5, daily_metrics.inst_cum20,
+   daily_metrics.smart_cum5, daily_metrics.smart_cum20, daily_metrics.smart_cum5_prev, daily_metrics.smart_cum5_cap_pct,
+   daily_metrics.smart_cum20_cap_pct, daily_metrics.foreign_slope, daily_metrics.inst_slope, daily_metrics.flow_lead,
+   daily_metrics.consec_both_buy, daily_metrics.consec_both_sell, daily_metrics.inst_lead_field, daily_metrics.inst_lead_value,
+   daily_metrics.vol_avg20_prev, daily_metrics.vol_ratio20_prev, daily_metrics.high_all_prev, daily_metrics.is_new_high_all,
+   daily_metrics.nonpersonal_net, daily_metrics.weight_rank, daily_metrics.cap_rank, daily_metrics.pick_score,
+   daily_metrics.rs20_vs_mkt, daily_metrics.rs5_vs_mkt, daily_metrics.rs20_pctl, daily_metrics.rs5_pctl,
+   daily_metrics.above_high_supply_eok)
+  IS DISTINCT FROM
+      (EXCLUDED.ma5, EXCLUDED.ma10, EXCLUDED.ma20, EXCLUDED.ma60,
+   EXCLUDED.ma120, EXCLUDED.above_ma20, EXCLUDED.ma_aligned, EXCLUDED.amt_avg20,
+   EXCLUDED.amt_ratio20, EXCLUDED.vol_avg20, EXCLUDED.vol_ratio20, EXCLUDED.quarter_amt,
+   EXCLUDED.high_period, EXCLUDED.high_period_date, EXCLUDED.pct_from_high, EXCLUDED.is_new_high,
+   EXCLUDED.near_high, EXCLUDED.high_60d, EXCLUDED.data_span_days, EXCLUDED.high_label,
+   EXCLUDED.foreign_cum5, EXCLUDED.foreign_cum20, EXCLUDED.inst_cum5, EXCLUDED.inst_cum20,
+   EXCLUDED.smart_cum5, EXCLUDED.smart_cum20, EXCLUDED.smart_cum5_prev, EXCLUDED.smart_cum5_cap_pct,
+   EXCLUDED.smart_cum20_cap_pct, EXCLUDED.foreign_slope, EXCLUDED.inst_slope, EXCLUDED.flow_lead,
+   EXCLUDED.consec_both_buy, EXCLUDED.consec_both_sell, EXCLUDED.inst_lead_field, EXCLUDED.inst_lead_value,
+   EXCLUDED.vol_avg20_prev, EXCLUDED.vol_ratio20_prev, EXCLUDED.high_all_prev, EXCLUDED.is_new_high_all,
+   EXCLUDED.nonpersonal_net, EXCLUDED.weight_rank, EXCLUDED.cap_rank, EXCLUDED.pick_score,
+   EXCLUDED.rs20_vs_mkt, EXCLUDED.rs5_vs_mkt, EXCLUDED.rs20_pctl, EXCLUDED.rs5_pctl,
+   EXCLUDED.above_high_supply_eok);
 
 
 -- 2026-09-23: 키움 보유계좌수 증감률(accounts_chg_20d_pct) 계산 블록 제거.

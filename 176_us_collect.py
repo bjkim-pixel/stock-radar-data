@@ -160,7 +160,10 @@ def main():
             if vals:
                 execute_values(w, """insert into us_daily(code,trade_date,open,high,low,close,volume,amount,change_pct,listed_shares) values %s
                   on conflict(code,trade_date) do update set open=excluded.open,high=excluded.high,low=excluded.low,close=excluded.close,
-                  volume=excluded.volume,amount=excluded.amount,change_pct=excluded.change_pct,listed_shares=excluded.listed_shares,collected_at=now()""", vals)
+                  volume=excluded.volume,amount=excluded.amount,change_pct=excluded.change_pct,listed_shares=excluded.listed_shares,collected_at=now()
+                  where us_daily.trade_date >= current_date - 5
+                     or (us_daily.open,us_daily.high,us_daily.low,us_daily.close,us_daily.volume,us_daily.amount,us_daily.change_pct,us_daily.listed_shares) is distinct from
+                        (excluded.open,excluded.high,excluded.low,excluded.close,excluded.volume,excluded.amount,excluded.change_pct,excluded.listed_shares)""", vals)   # 2026-12-23: 값이 같은 지난 날짜는 다시 쓰지 않음(표 부풀기 방지)
                 nrows += len(vals)
             d, _ = q_rights(ex, sym)
             rv = [(code, dt(r.get("bass_dt")), "03", num(r.get("alct_frcr_unpr")), r.get("crcy_cd") or o.get("curr"))

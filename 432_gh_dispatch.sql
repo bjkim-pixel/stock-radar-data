@@ -95,6 +95,7 @@ select cron.schedule('ghd_cleanup', '0 19 * * 0',   $$delete from cron.job_run_d
 -- ghd_prep_signal_1(18:50)은 2026-12-20 뺌: 하루 1번(20:50)만, Supabase 전송량 절감
 select cron.schedule('ghd_lt_all',         '30 12 * * 6',   $$select public.gh_dispatch('lt_collect.yml', '{"mode":"all","limit":"0"}')$$);         -- 토 21:30
 select cron.schedule('ghd_kis_safety_net', '30 12 * * 1-5', $$select public.gh_dispatch('kis_safety_net.yml', '{"dry":"false"}')$$);                -- 21:30
+select cron.schedule('ghd_kis_safety_net2','35 13 * * 1-5', $$select public.gh_dispatch('kis_safety_net.yml', '{"dry":"false"}')$$);                -- 22:35 한 번 더(2026-12-23): 1차 재실행도 KIS 에 접속 못 하는 러너에 걸린 경우 대비, 이미 성공한 것은 건너뜀
 select cron.schedule('ghd_market_events_1','0 1 * * 1-5',   $$select public.gh_dispatch('market_events.yml', '{"days":"3"}')$$);                     -- 10:00
 select cron.schedule('ghd_security',       '30 22 * * *',   $$select public.gh_dispatch('security_summary.yml')$$);                                  -- 매일 07:30
 select cron.schedule('ghd_scorecard',      '40 7 * * 5',    $$select public.gh_dispatch('auto_scorecard.yml')$$);                                    -- 금 16:40
