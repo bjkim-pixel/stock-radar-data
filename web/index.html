@@ -2114,7 +2114,10 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
       <button class="fchip" data-v="pe">사모</button>
     </div></div>
     <div class="ldw"><button type="button" class="btn" id="tdFlowGo">불러오기</button></div>
-    <div class="tw scrlike" style="margin-top:10px"><table><thead></thead><tbody id="tdFlowBody"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="flow-subj-sub buy" style="margin-top:10px">순매수 상위 15</div>
+    <div class="tw scrlike" style="margin-top:4px"><table><thead></thead><tbody id="tdFlowBody"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="flow-subj-sub sell" style="margin-top:10px">순매도 상위 15</div>
+    <div class="tw scrlike" style="margin-top:4px"><table><thead></thead><tbody id="tdFlowBodySell"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
     <div class="note">공통매수는 외국인·금융투자·투신·연기금·사모·개인·기타법인 등 서로 독립적인 7개 주체 중 오늘 동시에 순매수 중인 주체 수입니다.</div>
   </div>
 
@@ -9026,6 +9029,7 @@ async function recFrRender(){
   if(recView("tdFr",T,rows,x=>`<b${x.rk==1?' style="color:#f26a00"':""}>${x.rk}위</b> · ${x.trade_date.slice(5)} 발생 · 순매수 <span class="up">+${N(+x.net/EOK,0)}억</span> · 시총대비 ${+x.r.market_cap>0?pm(+x.net/(+x.r.market_cap)*100,2)+"%":"–"}`))return;
   recBody("#tdFrBody",rows,x=>`${recRkTag(x.rk)}<td>${x.trade_date.slice(5)}</td><td class="up">+${N(+x.net/EOK,0)}</td><td class="${sgn(+x.net)}">${+x.r.market_cap>0?pm(+x.net/(+x.r.market_cap)*100,2)+"%":"–"}</td>`,"해당 기간에 순매수 1·2위일이 나온 종목이 없습니다");
 }
+const TD_FLOW_N=15;   // 오늘의 종목 '수급 주체별' 표: 주체마다 순매수·순매도 각 15위
 async function renderTodayFlow(raw0){
   const p1=(S.tdFlowPeriod||"1d")==="1d",my=S._tdFlowGen=(S._tdFlowGen||0)+1;
   const day=p1?await flowDayRows(raw0).catch(()=>({rows:raw0,date:S.date})):{rows:raw0,date:S.date},raw=day.rows;if(my!==S._tdFlowGen)return;
@@ -9034,16 +9038,19 @@ async function renderTodayFlow(raw0){
     const v=flowVal(r,key,S.tdFlowPeriod||"1d");
     const cap=+r.cap1d||+r.market_cap,ratio=cap>0?v/cap*100:null;
     return {...r,v,ratio};
-  }).filter(r=>r.v>0);
+  }).filter(r=>r.v);   // 2026-12-23: 순매수(+)·순매도(−) 둘 다 남겨 각 15위 표로 나눔(bj 요청)
   const plb=(typeof FLOW_PERIOD!=="undefined"&&FLOW_PERIOD[S.tdFlowPeriod||"1d"])||"오늘";
-  const sub=$("#tdFlowSub");if(sub)sub.textContent=`${p1?(day.date!==S.date?flowDayTx(day.date)+"(오늘 수급은 마감 뒤 집계)":"오늘 1일"):plb+" 누적"} 기준 · 시가총액 1천억원 이상`;
-  const sorted=[...rows].sort((a,b)=>S.tdFlowSort==="ratio"?(b.ratio-a.ratio):(b.v-a.v)).slice(0,FLOW_RANK_N);
-  $("#tdFlowBody").innerHTML=sorted.length?sorted.map((r,i)=>`<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${scrNameCell(r,1)}
+  const sub=$("#tdFlowSub");if(sub)sub.textContent=`${p1?(day.date!==S.date?flowDayTx(day.date)+"(오늘 수급은 마감 뒤 집계)":"오늘 1일"):plb+" 누적"} 기준 · 시가총액 1천억원 이상 · 순매수·순매도 각 15위`;
+  const byR=S.tdFlowSort==="ratio",kv=r=>byR?(r.ratio==null?0:r.ratio):r.v;
+  const buy=rows.filter(r=>r.v>0).sort((a,b)=>kv(b)-kv(a)).slice(0,TD_FLOW_N);
+  const sell=rows.filter(r=>r.v<0).sort((a,b)=>kv(a)-kv(b)).slice(0,TD_FLOW_N);   // 가장 많이 판 종목이 1위
+  const html=l=>l.length?l.map((r,i)=>`<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${scrNameCell(r,1)}
       <td class="${sgn(r.v)}">${pm(r.v/EOK,0)}</td>
       <td class="${sgn(r.ratio)}">${r.ratio!=null?pm(r.ratio,2)+"%":"–"}</td>${scrCells(r,SCR_ORD_TODAY)}</tr>`).join("")
     :`<tr><td colspan="30" class="load">해당 없음</td></tr>`;
-  $$("#tdFlowBody a.lk").forEach(a=>a.onclick=()=>{go("detail",a.dataset.code);});
-  makeSortable("tdFlowBody");
+  $("#tdFlowBody").innerHTML=html(buy);$("#tdFlowBodySell").innerHTML=html(sell);
+  $$("#tdFlowBody a.lk,#tdFlowBodySell a.lk").forEach(a=>a.onclick=()=>{go("detail",a.dataset.code);});
+  makeSortable("tdFlowBody");makeSortable("tdFlowBodySell");
 }
 /* ══ 글로벌 시황 (업종동향 맨 위) ═════════════════════════════════════════
    21_collect_global.py가 매일 만드는 global_pack(US/KR) 한 행만 읽어 그립니다.
@@ -10869,7 +10876,7 @@ function scrThead(extra,ord,sec){
   return `<tr class="h1">${r1}</tr><tr class="h2">${r2}</tr>`;
 }
 
-$("#tdFlowBody").closest("table").querySelector("thead").innerHTML=scrThead('<th>순매수(억)</th><th>시총대비</th>',null,1);
+["#tdFlowBody","#tdFlowBodySell"].forEach(id=>{$(id).closest("table").querySelector("thead").innerHTML=scrThead('<th>순매수(억)</th><th>시총대비</th>',null,1);});
 ["#tdTopBody","#tdTopBody2","#tdTopBody3","#tdTopBody4","#tdTopBody5","#tdTopBody6","#tdTopBody7"].forEach(id=>{$(id).closest("table").querySelector("thead").innerHTML=scrThead('<th>순매수(억)</th><th>시총대비</th>',null,1);});
 ["#tdTopBody8","#tdTopBody9","#tdTopBody10","#tdTopBody11"].forEach(id=>{$(id).closest("table").querySelector("thead").innerHTML=scrThead('<th>순매수(억)</th><th>시총대비</th>',null,1);});
 $("#tdTopBody12").closest("table").querySelector("thead").innerHTML=scrThead("<th>기준값</th>",null,1);   // R/S Flip 표만 기준값 머리글 유지
