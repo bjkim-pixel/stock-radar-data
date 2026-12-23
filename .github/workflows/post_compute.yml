@@ -134,7 +134,7 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
-          PX_CACHE_VERIFY_UNTIL: "2026-12-24"   # 첫 증분 회차는 원래 조회와 비교
+          PX_CACHE_VERIFY_UNTIL: "2026-12-23"   # 12-23 세 번 검증 통과(원래 조회와 같음) → 비교 끝(전송량 절감)
         run: |
           pip install -q pandas numpy requests && python -W ignore 426_lead_radar.py
           python 429_lead_board.py   # 주도주 상황판 바탕 자료(1행)
