@@ -89,6 +89,13 @@ test('MFE/MAE 기록: 훑을 때마다 최고·최저 갱신, 팔면 완료 기�
   assert.equal(X.excursionFor(X.fresh(), {}, 'Z', '2026-11-16', 100), null);
   assert.equal(X.update(X.fresh(), [{ code: 'M', qty: 1, avg: 100, last: 100 }], watch, '2026-11-16').store.pos.M, undefined);   // 자동매매 종목만
 });
+test('MFE/MAE 기록: 며칠 보유해도 산 날부터 이어지고(openedAt), 갈라진 예전 기록도 산 날로 되돌림', () => {
+  const at = Date.parse('2026-11-16T15:10:00+09:00'), st = X.fresh(), w = new Set(['A']);
+  X.update(st, [{ code: 'A', qty: 1, avg: 100, last: 105, openedAt: at }], w, '2026-11-18');
+  assert.equal(st.pos.A.since, '2026-11-16');
+  st.pos.A.since = '2026-11-18'; X.update(st, [{ code: 'A', qty: 1, avg: 100, last: 104, openedAt: at }], w, '2026-11-18');
+  assert.equal(X.find(st, 'A', '2026-11-16').hi, 105);
+});
 test('MFE/MAE: 일지 종목 줄에 기록(live)·근사(daily)로 표시', () => {
   const run = { trade_date: '2026-11-16', strategy_id: 'intraday-default', status: 'approved', payload: { strategy: { id: 'intraday-default', version: 1, name: 'x' }, picks: [{ code: 'A', name: '가나' }], approved: ['A'],
     orders: { A: { st: 'filled', orderId: 'oA', filled: 100, avg: 10000 } }, shadow: [] } };

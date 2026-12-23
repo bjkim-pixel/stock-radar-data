@@ -49,6 +49,10 @@ do $$ begin
 end $$;
 """
 
+def hm(t):
+    """DB 시각(UTC) → 한국 시각 HH:MM"""
+    return t.astimezone(datetime.timezone(datetime.timedelta(hours=9))).strftime("%H:%M") if isinstance(t, datetime.datetime) else None
+
 def norm_fail(s):
     """탈락 사유를 조건 이름으로 묶음(숫자 제거): '체결강도 95%' → '체결강도', '거래대금 30억 (하한 50억)' → '거래대금 하한'"""
     s = str(s)
@@ -88,9 +92,19 @@ def main():
     cur.execute("select id, name, params from auto_strategies")
     strat = {r["id"]: r for r in cur.fetchall()}
     cur.execute("select strategy_id, payload from auto_runs where trade_date=%s", (D,))
+    RUNS = cur.fetchall()
+    # 2026-12-23: 기본 전략(당일 주도주·상황판·신기록 등)은 설정을 고친 적이 없으면 auto_strategies 에 줄이 없다 → 실행 기록의 이름·조건으로 채움(빠져서 복기에 안 나오던 문제)
+    cur.execute("select distinct on (strategy_id) strategy_id, strategy_name from auto_journal where strategy_name is not null order by strategy_id, trade_date desc")
+    jname = {r["strategy_id"]: r["strategy_name"] for r in cur.fetchall()}
+    for r in RUNS:
+        p = r["payload"] or {}
+        if r["strategy_id"] not in strat:
+            strat[r["strategy_id"]] = {"id": r["strategy_id"], "name": (p.get("strategy") or {}).get("name") or jname.get(r["strategy_id"]) or r["strategy_id"],
+                                       "params": {**(p.get("params") or {}), "execMode": "paper" if (p.get("engine") or "paper") == "paper" else p.get("engine")}}
+    for sid, nm in jname.items(): strat.setdefault(sid, {"id": sid, "name": nm, "params": {"execMode": "paper"}})
     runs = {}
     runs_all = []   # 2026-12-04: 오늘 산 종목 표는 A·C·D 만이 아니라 가상으로 매수한 모든 전략(E·F 포함)을 대상으로
-    for r in cur.fetchall():
+    for r in RUNS:
         p = r["payload"] or {}; L = p.get("letter") or (strat.get(r["strategy_id"], {}).get("params") or {}).get("letter")
         side = ((strat.get(r["strategy_id"], {}).get("params") or {}).get("execMode") or "paper")
         if r["strategy_id"] in strat and side == "paper": runs_all.append((L or "·", r["strategy_id"], p))
@@ -163,9 +177,9 @@ def main():
         d = diag.get((sid, code))
         if d:
             fl = d.get("fails") or []
-            if d.get("stage") == "pass": return {"k": "pick", "t": "조건 통과(선정 시 순위 밖·회차 차이)", "fails": ["점수 순위 밖"], "at": str(d.get("pass_at") or "")[11:16], "px": f(d.get("pass_px"))}
+            if d.get("stage") == "pass": return {"k": "pick", "t": "조건 통과(선정 시 순위 밖·회차 차이)", "fails": ["점수 순위 밖"], "at": hm(d.get("pass_at")), "px": f(d.get("pass_px"))}
             return {"k": "fail", "t": " · ".join(fl[:3]) or d.get("stage"), "fails": fl, "n": len(fl), "stage": d.get("stage"),
-                    "at": str(d.get("best_at") or "")[11:16], "v": d.get("v")}
+                    "at": hm(d.get("best_at")), "v": d.get("v")}
         rj = next((x for x in p.get("rejected") or [] if x.get("code") == code), None)
         if rj: return {"k": "fail", "t": " · ".join(rj.get("fails") or [])[:120], "fails": rj.get("fails") or []}
         if L == "D": return {"k": "univ", "t": "관찰 대상 아님(최근 기준봉 없음)", "fails": ["기준봉·눌림 조건"]}
@@ -360,7 +374,7 @@ def main():
             vs[L].pop("v", None)
         rows.append({"code": r["code"], "name": r["name"], "chg": round(f(r["chg"]) or 0, 2), "close": f(r["close"]), "open": f(r["open"]), "high": f(r["high"]),
                      "amt": f(r["trade_amount"]), "mc": f(r["market_cap"]), "sector": sec.get(r["code"]), "s": vs, "chk": chk,
-                     "caught": any(v["k"] == "buy" for v in vs.values())})
+                     "caught": r["code"] in allbuy or any(v["k"] == "buy" for v in vs.values()), "by": sorted(set(allbuy.get(r["code"], [])))})
 
     # ⑤ 오늘 산 종목의 조건표(매수 이유) · 오늘 매도 내역 (2026-12-05) — 화면: 전략별로 매수·매도 종목과 조건표
     extra = sorted({b["code"] for b in bought if b["code"] not in codes})
@@ -406,27 +420,24 @@ def main():
     # 오늘 매도: paper_fills(side=sell) — 오늘 산 종목이면 그 전략, 아니면 가장 최근에 그 종목을 산 전략 기록으로 주인을 찾는다
     sold = []
     try:
-        cur.execute("""select f.code, f.price::float price, f.qty, f.realized::float realized, f.reason, to_char(f.ts at time zone 'Asia/Seoul','HH24:MI') hm, o.name
+        cur.execute("""select f.code, f.price::float price, f.qty, f.realized::float realized, f.reason, f.sid, f.ts, to_char(f.ts at time zone 'Asia/Seoul','HH24:MI') hm, o.name
                        from paper_fills f left join paper_orders o on o.id=f.order_id
                        where f.side='sell' and (f.ts at time zone 'Asia/Seoul')::date = %s order by f.ts""", (D,))
         fills = cur.fetchall()
-        own = {}
-        for b in bought: own.setdefault(b["code"], b)
+        # 2026-12-23: 주인 = 체결에 남은 전략 id(sid). 없으면 바로 앞 매수 체결의 sid·주문 출처. 매수가 = 매도가 − 실현손익 ÷ 수량(엔진이 쓴 평균단가와 같음)
+        lets = {sid: L for L, sid, _ in runs_all}
+        today_buy = {(b["sid"], b["code"]) for b in bought}
         for fl in fills:
-            code = fl["code"]; ow = own.get(code); today = bool(ow)
-            if not ow:
-                cur.execute("""select r.strategy_id, r.payload->>'letter' lt, r.payload->'orders'->%s o from auto_runs r
-                               where r.trade_date < %s and r.trade_date >= %s::date - 120 and jsonb_exists(r.payload->'orders', %s) order by r.trade_date desc""", (code, D, D, code))
-                for h in cur.fetchall():
-                    o = h["o"] or {}
-                    if h["strategy_id"] in strat and (o.get("st") in ("filled", "partial") or (f(o.get("filled")) or 0) > 0):
-                        ow = {"letter": h["lt"] or (strat[h["strategy_id"]].get("params") or {}).get("letter") or "·", "sid": h["strategy_id"], "sname": (strat[h["strategy_id"]] or {}).get("name"),
-                              "avg": f(o.get("avg")) or f(o.get("buy"))}; break
-                if ow: own[code] = ow
-            nm = fl.get("name") or (ow or {}).get("name") or code
-            avg = (ow or {}).get("avg")
-            sold.append({"letter": (ow or {}).get("letter") or "·", "sid": (ow or {}).get("sid"), "sname": (ow or {}).get("sname"), "code": code, "name": nm, "qty": fl["qty"], "price": fl["price"],
-                         "avg": avg, "pct": round((fl["price"] / avg - 1) * 100, 2) if avg and fl["price"] else None, "realized": fl["realized"], "reason": fl["reason"], "at": fl["hm"], "today": today})
+            code = fl["code"]; sid = fl["sid"]
+            if not sid:
+                cur.execute("""select coalesce(f.sid, substring(o.origin from '^auto:(.+)$')) sid from paper_fills f left join paper_orders o on o.id=f.order_id
+                               where f.code=%s and f.side='buy' and f.ts<=%s order by f.ts desc limit 1""", (code, fl["ts"]))
+                h = cur.fetchone(); sid = h and h["sid"]
+            st = strat.get(sid) or {}
+            avg = fl["price"] - fl["realized"] / float(fl["qty"]) if fl["price"] and fl["realized"] is not None and fl["qty"] else None
+            sold.append({"letter": lets.get(sid) or (st.get("params") or {}).get("letter") or "·", "sid": sid, "sname": st.get("name") or ("직접 매매" if not sid else sid), "code": code, "name": fl.get("name") or code,
+                         "qty": fl["qty"], "price": fl["price"], "avg": round(avg, 2) if avg else None, "pct": round((fl["price"] / avg - 1) * 100, 2) if avg and avg > 0 else None,
+                         "realized": fl["realized"], "reason": fl["reason"], "at": fl["hm"], "today": (sid, code) in today_buy})
         nm_need = [x["code"] for x in sold if x["name"] == x["code"]]
         if nm_need:
             cur.execute("select code, name from stocks where code = any(%s)", (nm_need,)); nmm = {r["code"]: r["name"] for r in cur.fetchall()}

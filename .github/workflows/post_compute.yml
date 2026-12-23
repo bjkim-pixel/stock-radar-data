@@ -240,3 +240,20 @@ jobs:
       - if: always()
         uses: ./.github/actions/publish-report
         with: { branch: review-report, file: review_report.md }
+      # 2026-12-23: 전략 검증실 — 원본과 개선판을 주문 없이 나란히 기록(lab_trades) → 화면 요약(lab_board)
+      - name: 검증실 가격 저장본
+        if: ${{ !cancelled() }}
+        uses: actions/cache@v4
+        with:
+          path: .px_cache
+          key: pxc-lab-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: pxc-lab-
+      - name: 전략 검증실
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: pip install -q pandas numpy && python -W ignore 448_lab.py
+      - if: ${{ !cancelled() }}
+        uses: ./.github/actions/publish-report
+        with: { branch: lab-report, file: lab_report.md }

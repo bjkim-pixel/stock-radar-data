@@ -31,9 +31,10 @@ async function rig({ mkt = 1, others = [] } = {}) {
   const c = await boot(db, {}), runs = {}, cfg = { main: { on: true, liveOn: true, perStockKrw: 1000000 } }, sent = [];
   const kst = () => { const d = new Date(c.st.clock + 9 * 3600e3); return { date: d.toISOString().slice(0, 10), min: d.getUTCHours() * 60 + d.getUTCMinutes() }; };
   const mkI = (id, letter) => { const b = ST.BUILTIN.find(x => x.id === id), v = ST.validate('intraday', { ...ST.defaults('intraday'), ...b.preset }); assert.ok(v.val, JSON.stringify(v.errs)); return { id, name: b.name, version: 1, enabled: true, params: v.val, letter }; };
+  const offAll = { v: false };
   const C = { id: 'closing-default', version: 1, enabled: false, params: ST.defaults('closing') };
   const Is = [...others.map((id, i) => mkI(id, 'AB'[i])), mkI('wl-default', 'L')]; Is.forEach(I => { I.T = ST.timesOf(I.params, C.params); });
-  const strategies = { pair: async () => ({ I: Is[0], C, T: Is[0].T }), actives: async () => ({ Is, C }), list: async () => [...Is, C], byId: async id => Is.find(I => I.id === id) || null, isMissing: () => false };
+  const strategies = { pair: async () => ({ I: Is[0], C, T: Is[0].T }), actives: async () => ({ Is: offAll.v ? [] : Is, C }), list: async () => [...Is, C], byId: async id => { const I = Is.find(x => x.id === id); return I ? { kind: 'intraday', ...I } : null; }, isMissing: () => false };
   const date0 = kst().date, isWk = d => { const w = new Date(`${d}T00:00:00Z`).getUTCDay(); return w !== 0 && w !== 6; };
   const step = (d, s) => { let x = Date.parse(d + 'T00:00:00Z') + s * DAY; while (!isWk(new Date(x).toISOString().slice(0, 10))) x += s * DAY; return new Date(x).toISOString().slice(0, 10); };
   // 회전율 순서: 111111 > 222222 > 333333 > 444444(거래대금 미달) · 555555 하락
@@ -59,7 +60,7 @@ async function rig({ mkt = 1, others = [] } = {}) {
   });
   const at = (hh, mm, d = date0) => { c.st.clock = Date.parse(`${d}T00:00:00+09:00`) + (hh * 60 + mm) * MIN; };
   const quote = p => { const st = c.st; px.v = p; st.price = p; st.asks = Array.from({ length: 10 }, (_, i) => [p + 10 * (i + 1), 1000]); st.bids = Array.from({ length: 10 }, (_, i) => [p - 10 * i, 1000]); st.low = Math.min(st.low || p, p); st.high = Math.max(st.high || p, p); };
-  return { c, A, runs, sent, at, quote, clos, date0, next: step, pos: async () => ((await c.t.paper.state()).positions || []).filter(p => p.qty > 0) };
+  return { off: () => { offAll.v = true; }, cfg, c, A, runs, sent, at, quote, clos, date0, next: step, pos: async () => ((await c.t.paper.state()).positions || []).filter(p => p.qty > 0) };
 }
 
 test('시장이 20일선 위면 무게 큰 순으로 100만원씩 매수 · 거래대금 미달·하락 제외 → 다음 날 10일선 이탈이면 전량 매도', async () => {
@@ -99,5 +100,21 @@ test('오늘의 종목 추종 전략이 사는 종목은 건너뛰고, 서로의
     assert.deepEqual(Object.keys(by).sort(), ['111111', '222222', '333333'], JSON.stringify(Object.values(g.runs).map(r => [r.strategy_id, r.payload.orders])).slice(0, 1200));
     assert.equal(by['111111'].tag, 'TF'); assert.equal(by['222222'].tag, 'WL'); assert.equal(by['333333'].tag, 'WL');
     assert.ok(!g.runs['wl-default'].payload.picks.some(p => p.code === '111111'));
+  } finally { await g.c.close(); }
+});
+
+test('전략을 꺼도 들고 있는 종목은 10일선 이탈 때 판다 · 새로 사지는 않음 · 보유 기록은 날이 바뀌어도 이어짐', async () => {
+  const g = await rig();
+  try {
+    g.at(15, 10); g.quote(10000); await g.A.tick(); assert.equal((await g.pos()).length, 3);
+    g.off();
+    const d1 = g.next(g.date0, 1), d2 = g.next(d1, 1);
+    g.at(10, 0, d1); g.quote(10300); await g.A.tick();
+    g.at(15, 16, d1); g.quote(10000); g.clos.v = 9900; await g.A.tick(); assert.equal((await g.pos()).length, 3, '10일선 위면 보유');
+    assert.equal(g.runs['wl-default'].payload.picks.length, 3, '새 선정 없음');
+    g.at(15, 16, d2); g.quote(9800); g.clos.v = 9900; await g.A.tick();
+    assert.equal((await g.pos()).length, 0, '꺼져 있어도 매도');
+    g.at(15, 20, d2); await g.A.tick();
+    const E = g.cfg.excursion, all = E.done.concat(Object.values(E.pos)); assert.equal(all.length, 3, JSON.stringify(E)); assert.ok(all.every(x => x.since === g.date0), JSON.stringify(all));
   } finally { await g.c.close(); }
 });

@@ -21,7 +21,10 @@ function update(store, positions, watch, today) {
     if (!watch.has(k) || !(p.qty > 0) || !(p.avg > 0)) continue;
     seen.add(k);
     let r = store.pos[k];
-    if (!r) { r = store.pos[k] = { avg: p.avg, since: today, hi: null, lo: null, n: 0, ...(k !== p.code ? { code: p.code, kind: p.kind } : {}) }; changed = true; }
+    // 2026-12-23: 시작일 = 실제로 산 날(엔진 openedAt). 예전에는 기록을 만든 날이라 날이 바뀔 때마다 새 기록이 되었다
+    const od = p.openedAt > 0 ? new Date(+p.openedAt + 9 * 3600e3).toISOString().slice(0, 10) : null, since = od && od < today ? od : today;
+    if (r && r.since > since) { r.since = since; changed = true; }
+    if (!r) { r = store.pos[k] = { avg: p.avg, since, hi: null, lo: null, n: 0, ...(k !== p.code ? { code: p.code, kind: p.kind } : {}) }; changed = true; }
     if (r.avg !== p.avg) { r.avg = p.avg; changed = true; }
     const cand = [p.last];
     if (r.since < today) { cand.push(p.dayHigh, p.dayLow); }   // 매수한 날은 매수 전 시간대가 섞이므로 당일 고저는 쓰지 않음

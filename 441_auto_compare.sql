@@ -1,6 +1,6 @@
 -- 자동매매 성과 맨 위 '전략 비교표' — 2026-12-22 bj 요청. 보여 주기만 하고 매매에는 쓰지 않음.
 -- 부를 때마다 왕복 거래(auto_trips)를 새로 계산하므로(약 0.2초) 늘 최신. 로그인한 주인만.
--- 손익은 수수료·세금 전. t = 산 날별 코스피 대비 평균의 t값(같은 날 산 종목은 하루 1건).
+-- 손익은 세금·수수료를 뺀 값(2026-12-23, auto_trips.fee). t = 산 날별 코스피 대비 평균의 t값(같은 날 산 종목은 하루 1건).
 create or replace function public.auto_compare(p_kind text default 'paper') returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare r jsonb;
@@ -9,7 +9,7 @@ begin
   if p_kind not in ('paper','dry','live') then raise exception 'bad kind'; end if;
   perform public.refresh_auto_trips();
   with t as (
-    select sid, pct::numeric p, kospi_pct::numeric k, realized::numeric r, status, (open_ts at time zone 'Asia/Seoul')::date od, (close_ts at time zone 'Asia/Seoul')::date cd
+    select sid, (case when status='closed' then pct - coalesce(fee,0) / nullif(buy_amt,0) * 100 end)::numeric p, kospi_pct::numeric k, (realized - coalesce(fee,0))::numeric r, status, (open_ts at time zone 'Asia/Seoul')::date od, (close_ts at time zone 'Asia/Seoul')::date cd
       from auto_trips where kind = p_kind),
   c as (select * from t where status = 'closed'),
   d as (select coalesce(sid,'') s, od, avg(p - k) x from c where k is not null group by 1, 2),

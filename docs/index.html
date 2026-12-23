@@ -417,6 +417,7 @@ select,input[type=date],input[type=number],input[type=text]{width:100%;backgroun
 .qf{display:flex;gap:5px;flex-wrap:wrap}
 /* 2026-09-20: 조건 버튼(fchip) 세로 여백을 줄여 버튼 높이를 낮춤(사용자 요청) — 5px→3px */
 #gmTabSel,#wkNSel{flex-wrap:nowrap!important;gap:4px!important;max-width:100%}
+.lab-p{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:8px 0}.lab-h{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.lab-v{font-size:11px;padding:2px 9px;border-radius:9px;background:var(--surface-3);color:var(--ink-2)}.lab-v.ok{background:var(--accent);color:#fff}.lab-v.no{color:var(--down)}.lab-m{margin:2px 0 8px;line-height:1.7}
 #gmTabSel .fchip,#wkNSel .fchip{padding:3px 8px;font-size:11px;white-space:nowrap;flex:0 0 auto}
 /* 2026-12-15 글로벌시황 '시장 사계' 탭(우라가미 사계 · 코스톨라니 달걀) */
 .ss-now{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
@@ -3271,6 +3272,9 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
   </div>
 </section>
 <section id="v-review" class="hide">
+  <div class="qf seg" id="rvTabs" style="display:inline-flex;margin-top:14px"><button class="fchip" data-v="day" aria-pressed="true">오늘 복기</button><button class="fchip" data-v="lab" aria-pressed="false">전략 검증실</button></div>
+  <div id="labBody" class="hide"><div class="load sk" style="height:80px;margin-top:12px"></div></div>
+  <div id="rvDay">
   <div class="card" style="margin-top:16px"><h3>복기 <span class="r" id="rvStat">장 마감 후(16시·18시) 자동 생성</span></h3>
     <div class="note" style="margin-bottom:8px">오늘 10% 이상 오른 종목(DB 종목 전체)과 자동매매 A·C·D(가상)가 산 종목을 비교하고, 못 잡은 종목은 전략별로 <b>어느 조건에서 걸렸는지</b> 보여줍니다. 탈락 값은 장 마감 값이 아니라 <b>장중 선정 회차에서 통과에 가장 가까웠던 시점</b>의 값입니다(2026-12-01부터 기록).</div>
     <div class="dfrow" style="gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><select id="rvDate" style="width:auto"></select><span class="faint" id="rvMeta" style="font-size:11px"></span></div>
@@ -3293,6 +3297,7 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
   <div class="card" style="margin-top:12px"><h3>DB 밖 상승 종목 <span class="r">최대 10개 · 전략 대상 아님</span></h3>
     <div class="tw"><table><thead><tr><th class="l">종목</th><th>구분</th><th>등락률</th><th>거래대금(억)</th></tr></thead><tbody id="rvOut"></tbody></table></div>
     <div class="note" id="rvOutNote">증권사 상승률 순위 상위 30 중 우리 DB에 없는 종목입니다. 추가할지는 직접 정하세요(자동 등록하지 않음).</div>
+  </div>
   </div>
 </section>
 <section id="v-journal" class="hide">
@@ -13399,7 +13404,31 @@ S.rv=S.rv||{dates:null,cur:null,data:{},open:{},win:"1"};
 const RV_K={buy:["매수","#1a7f37"],pick:["선정·미매수","#b7791f"],fail:["탈락","#c0392b"],univ:["대상 밖","#888"],none:["기록 없음","#aaa"],off:["실행 안 함","#aaa"]};
 function rvChip(v){const k=RV_K[v.k]||RV_K.none,t=v.k==="fail"?(v.fails&&v.fails.length?v.fails[0]+(v.fails.length>1?` 외 ${v.fails.length-1}`:""):v.t):v.t;
   return `<span style="display:inline-block;white-space:nowrap;font-size:11px;padding:1px 7px;border-radius:8px;border:1px solid ${k[1]};color:${k[1]};font-weight:650">${k[0]}</span> <span class="faint" style="font-size:11px">${escH(String(t||"").replace(" (종가 기준 추정)","").slice(0,48))}${v.est?' <span title="장중 진단 기록이 없어 장 마감 값으로 판정" style="font-size:10px;border:1px dashed #999;border-radius:8px;padding:0 4px">종가 추정</span>':""}</span>`;}
-async function rvOpen(){
+/* 전략 검증실(2026-12-23 bj 승인): 복기 안의 두 번째 탭. 자료 = lab_board 1행(448_lab.py 가 저녁마다 계산). 보여 주기만 하고 매매에는 쓰지 않음 */
+async function labOpen(){
+  const L=S.lab=S.lab||{};if(L.p&&Date.now()-L.at<300000)return labRender();
+  try{const r=await q("lab_board","select=payload,updated_at&id=eq.1");if(!r.length)throw 0;L.p=r[0].payload;L.up=r[0].updated_at;L.at=Date.now();labRender();}
+  catch(e){$("#labBody").innerHTML='<div class="card" style="margin-top:12px"><div class="load">검증실 자료를 불러오지 못했습니다. 장 마감 뒤 저녁 계산이 끝나면 만들어집니다.</div></div>';}
+}
+function labRender(){
+  const P=S.lab.p,p=(v,u="%")=>v==null?"–":`<span class="${sgn(v)}">${pm(v,2)}${u}</span>`,md=d=>d?String(d).slice(5).replace("-","/"):"–",lk=x=>`<a class="lk" data-code="${escH(x.code)}">${escH(x.name)}</a>`;
+  const C=(h,r,b)=>`<div class="card" style="margin-top:12px"><h3>${h} <span class="r">${r}</span></h3>${b}</div>`,W=(h,b)=>`<div class="tw"><table><thead><tr>${h.map((x,i)=>`<th${i?"":' class="l"'}>${x}</th>`).join("")}</tr></thead><tbody>${b}</tbody></table></div>`;
+  const note=t=>`<div class="note" style="margin-top:8px">${t}</div>`,cell=z=>z.n?`${p(z.avg)}<div class="dim" style="font-size:10px">${N(z.n)}건 · 승률 ${N(z.wr)}%</div>`:`<span class="dim">–${z.hold?`<div style="font-size:10px">보유 ${N(z.hold)}</div>`:""}</span>`;
+  const today=P.today.length?W(["종목","업종 순위","무게 순위","등락률"],P.today.map(x=>`<tr><td class="l" style="white-space:normal;min-width:150px">${lk(x)}<div class="dim" style="font-size:10px">${escH(x.sector)} · 시총 ${N(x.cap/1e4,1)}조</div><div style="font-size:10.5px">${x.by.length?`<b>샀음: ${x.by.map(escH).join(", ")}</b>`:`<span class="dim">안 삼: ${escH(x.miss||"이유 기록 없음")}</span>`}</div></td><td>${N(x.rk)}위</td><td>${N(x.wrk)}위</td><td class="${sgn(x.chg)}">${pm(x.chg,1)}%</td></tr>`).join("")):`<div class="load">${P.mk?"오늘 조건에 걸린 종목이 없습니다":"시장 평균이 20일선 아래라 쉬는 날입니다"}</div>`;
+  const pairs=P.pairs.map(x=>`<div class="lab-p"><div class="lab-h"><b>${escH(x.name)}</b><span class="lab-v ${x.verdict}">${escH(x.vtext)}</span></div><div class="dim" style="font-size:11px;margin:2px 0 6px">개선판: ${escH(x.desc)}${x.proxy?" · 장중 수급 대신 하루 마감 수급으로 흉내 낸 계산":""}</div>
+    ${W(["거래 1건 평균","25.12~26.6","26.7~기록 전","매일 기록"],["a","b"].map(k=>`<tr><td class="l">${k==="a"?"원본":"<b>개선판</b>"}</td><td>${cell(x[k].p1)}</td><td>${cell(x[k].p2)}</td><td>${cell(x[k].live)}</td></tr>`).join(""))}
+    <details style="margin-top:6px"><summary style="cursor:pointer;font-size:11px" class="dim">개선판 최근 거래 ${N(x.recent.length)}건</summary>${W(["종목","산 날","판 날","수익률","이유"],x.recent.map(r=>`<tr><td class="l">${lk(r)}</td><td>${md(r.d)}</td><td>${r.status==="open"?"보유 중":md(r.xd)}</td><td>${p(r.pct)}</td><td>${escH(r.why||"–")}</td></tr>`).join(""))}</details></div>`).join("");
+  const cause=W(["전략","끝난 거래","평균","시장 평균","주도 업종","10일선 매도였다면","최고 수익 평균"],P.cause.map(c=>`<tr><td class="l" style="white-space:normal;min-width:140px">${escH(c.name)}<div class="dim" style="font-size:10.5px">${escH(c.why)}</div></td><td>${N(c.n)}건</td><td>${p(c.avg)}</td><td>${p(c.mkt)}</td><td>${N(c.lead)}%</td><td>${p(c.alt)}</td><td>${p(c.mfe)}</td></tr>`).join(""));
+  const caps=W(["시가총액","끝난 거래","평균","시장 대비","승률"],P.caps.map(c=>`<tr><td class="l">${escH(c.lab)}</td><td>${N(c.n)}건</td><td>${p(c.avg)}</td><td>${p(c.ex,"%p")}</td><td>${c.wr==null?"–":N(c.wr)+"%"}</td></tr>`).join(""));
+  $("#labBody").innerHTML=C("오늘 제안 규칙에 걸린 주도주",md(P.d),`<div class="lab-m">시장 평균은 20일선보다 <b class="${sgn(P.gap)}">${pm(P.gap,1)}%</b> ${P.mk?"위 · 사는 날":"아래 · 쉬는 날"}<br><span class="dim">강한 업종: ${P.secs.map((s,i)=>`${i+1} ${escH(s.name)}`).join(" · ")}</span></div>${today}${note("추천이 아니라 규칙 계산 결과입니다. 매일 기록에는 하루가 확정된 다음에 들어갑니다.")}`)
+   +C("원본과 개선판","주문 없이 기록만",pairs+note(`같은 종가에 사고 비용 ${N(P.cost,1)}%를 똑같이 뺀 거래 1건 평균입니다. '매일 기록'${P.liveFrom?`은 ${md(P.liveFrom)}부터 하루씩 쌓은 값`:"은 다음 거래일부터 쌓입니다"}. 앞 두 칸은 지금 DB 종목으로 소급한 값이라 실제보다 좋게 나올 수 있습니다. 끝난 거래 30건 · 원본과 시장보다 높음 · 많이 번 3건을 빼도 원본보다 높음을 모두 넘어야 교체 기준을 충족합니다.`))
+   +C("손실이 나온 곳","실제 가상매매 · 세금·수수료 뺀 값",cause+note("주도 업종 = 산 날 20일 강세 1~5위 업종의 비율. '10일선 매도였다면' = 같은 종목을 10일선 이탈 또는 −10%에 팔았을 때이며, 아직 안 끝난 거래는 지금 가격입니다."))
+   +C("개선판 당일 주도주, 시가총액별","2025.12부터",caps);
+  $$("#labBody a.lk").forEach(a=>a.onclick=e=>{e.preventDefault();e.stopPropagation();go("detail",a.dataset.code);});
+}
+function rvTab(t){S.rvTab=t;$$("#rvTabs .fchip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===t?"true":"false"));$("#rvDay").classList.toggle("hide",t!=="day");$("#labBody").classList.toggle("hide",t!=="lab");if(t==="lab")labOpen();else rvDayOpen();}
+function rvOpen(){if(!$("#rvTabs").dataset.b){$("#rvTabs").dataset.b=1;$$("#rvTabs .fchip").forEach(b=>b.addEventListener("click",()=>rvTab(b.dataset.v)));}rvTab(S.rvTab||"day");}
+async function rvDayOpen(){
   const R=S.rv;
   if(!R.dates){
     try{R.dates=await q("review_daily","select=trade_date,created_at,ai_model&order=trade_date.desc&limit=60");}
@@ -16550,7 +16579,7 @@ function auLgNote(r){
 function auLgHtml(){
   const k=auLgKind(),L=TRD.auLg[k];
   if(!L||(!L.busy&&Date.now()-L.at>300000))setTimeout(()=>auLgLoad(k),0);   // 5분 지나면 새로 계산
-  const box=b=>`<div class="card" id="auLg"><h3>전략 비교 <span class="r faint" style="font-size:11px">거래 많은 순 · 수수료·세금 전</span></h3>${b}</div>`;
+  const box=b=>`<div class="card" id="auLg"><h3>전략 비교 <span class="r faint" style="font-size:11px">거래 많은 순 · 세금·수수료 뺀 값</span></h3>${b}</div>`;
   if(!L||(!L.rows&&!L.err))return box('<div class="load">불러오는 중…</div>');
   if(!L.rows)return box(`<div class="faint t12">비교표를 불러오지 못했습니다 (${trdEsc(L.err)}). 아래 전략별 성과는 그대로 볼 수 있습니다.</div>`);
   const R=L.rows.filter(r=>r.n||r.holding);if(!R.length)return box('<div class="faint t12">끝난 거래가 아직 없습니다.</div>');

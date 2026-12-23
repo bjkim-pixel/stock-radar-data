@@ -25,6 +25,9 @@ create table if not exists public.auto_trips (
 alter table public.auto_trips enable row level security;
 create index if not exists auto_trips_close_idx on public.auto_trips (close_ts);
 
+-- 2026-12-23: fee = 세금·수수료 추정(원). 매도 0.20%(증권거래세+농특세, ETF 는 0) + 매수·매도 수수료 각 0.015%. 손익 표시는 realized − fee
+alter table public.auto_trips add column if not exists fee numeric;
+
 create or replace function public.refresh_auto_trips() returns int
 language plpgsql set search_path = public as $$
 declare n int;
@@ -85,27 +88,33 @@ begin
       select * from exc where exc.k = case when x.kind = 'paper' then x.code else x.code || '@' || x.kind end
         and exc.since = x.od and (exc.dto is null or exc.dto >= x.cd - 1) order by exc.dto desc nulls first limit 1
     ) e on true
+  ), y2 as (   -- 2026-12-23: 최고·최저 수익 = 산 날 기록 + 다음 날~청산 전날 일봉 고저 + 매도 체결가(기록이 매일 새로 시작해 첫날 값만 남던 것 보완)
+    select y.*, (y.buy_amt / nullif(y.qty, 0)) bavg, dd.hi d_hi, dd.lo d_lo, ss.hi s_hi, ss.lo s_lo
+    from y
+    left join lateral (select max(p.high) hi, min(nullif(p.low, 0)) lo from daily_price p where p.code = y.code and p.trade_date > y.od and p.trade_date < y.cd + (y.status = 'open')::int) dd on true
+    left join lateral (select max(s3.amount / nullif(s3.qty, 0)) hi, min(s3.amount / nullif(s3.qty, 0)) lo from s3 where s3.kind = y.kind and s3.code = y.code and s3.tn = y.tn and s3.side = 'sell') ss on true
   )
   insert into auto_trips as a (trip_id, kind, code, name, sid, sid_src, ver, open_ts, close_ts, status, qty, buy_amt, sell_amt, realized, pct,
-                               hold_min, exit_reason, n_buys, n_sells, mfe, mae, exc_src, kospi_pct, updated_at)
+                               hold_min, exit_reason, n_buys, n_sells, mfe, mae, exc_src, kospi_pct, fee, updated_at)
   select kind || '|' || code || '|' || first_id, kind, code, name, sid, sid_src, ver, open_ts,
     case when status = 'closed' then last_ts end, status, qty, round(buy_amt), round(sell_amt), round(realized),
     case when status = 'closed' and sell_amt - realized > 0 then round(realized / (sell_amt - realized) * 100, 2) end,
     case when status = 'closed' then round(extract(epoch from last_ts - open_ts) / 60)::int end,
     exit_reason, n_buys, n_sells,
-    case when e_avg > 0 and e_hi > 0 then round((e_hi / e_avg - 1) * 100, 2) end,
-    case when e_avg > 0 and e_lo > 0 then round((e_lo / e_avg - 1) * 100, 2) end,
-    case when e_avg > 0 then 'rec' end,
+    round((nullif(greatest(coalesce(e_hi / nullif(e_avg, 0), 0), coalesce(d_hi / bavg, 0), coalesce(s_hi / bavg, 0)), 0) - 1) * 100, 2),
+    round((nullif(least(coalesce(e_lo / nullif(e_avg, 0), 9), coalesce(d_lo / bavg, 9), coalesce(s_lo / bavg, 9)), 9) - 1) * 100, 2),
+    case when d_hi is not null then 'daily' when e_avg > 0 then 'rec' else 'fill' end,
     case when k0 > 0 and k1 > 0 then round((k1 / k0 - 1) * 100, 2) end,
+    round((buy_amt + sell_amt) * 0.00015 + case when exists (select 1 from etf_master m where m.code = y2.code) or name ~ '^(KODEX|TIGER|ACE|SOL|RISE|PLUS|HANARO) ' then 0 else sell_amt * 0.002 end),
     now()
-  from y
+  from y2
   on conflict (trip_id) do update set
     name = excluded.name, sid = excluded.sid, sid_src = excluded.sid_src, ver = coalesce(excluded.ver, a.ver),
     close_ts = excluded.close_ts, status = excluded.status, qty = excluded.qty, buy_amt = excluded.buy_amt, sell_amt = excluded.sell_amt,
     realized = excluded.realized, pct = excluded.pct, hold_min = excluded.hold_min, exit_reason = excluded.exit_reason,
     n_buys = excluded.n_buys, n_sells = excluded.n_sells,
     mfe = coalesce(excluded.mfe, a.mfe), mae = coalesce(excluded.mae, a.mae), exc_src = coalesce(excluded.exc_src, a.exc_src),
-    kospi_pct = excluded.kospi_pct, updated_at = now();
+    kospi_pct = excluded.kospi_pct, fee = excluded.fee, updated_at = now();
   get diagnostics n = row_count;
   return n;
 end $$;

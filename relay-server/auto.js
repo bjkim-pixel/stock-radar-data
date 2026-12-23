@@ -325,6 +325,15 @@ function createAuto(deps) {
     const I = r && r.kind === 'intraday' ? r : { id: sid, name: sid, version: 1, enabled: false, params: DEFP };
     return { I: { ...I, T: ST.timesOf(I.params, A.C.params) }, C: A.C };
   }
+  /* 2026-12-23: 꺼지거나 보관된 장중 전략 중 아직 보유 종목이 있는 것 — 청산 판정(10일선·보유일·국면 끝)에만 쓴다 */
+  async function offHolders(A) {
+    if (!store.byId) return [];
+    const S = await BR.stateAll(); if (!S || !S.ok) throw new Error('매매 상태를 읽지 못했어요');
+    const on = new Set(A.Is.map(I => I.id)), ids = [...new Set((S.positions || []).filter(p => p.qty > 0).map(p => (p.plan && p.plan.sid) || p.sid).filter(Boolean))].filter(id => !on.has(id) && !isClosingSid(id));
+    const out = [];
+    for (const id of ids) { const r = await store.byId(id); if (r && r.kind === 'intraday' && r.params) { noteMode(r); out.push({ ...r, T: ST.timesOf(r.params, A.C.params) }); } }
+    return out;
+  }
   const pair = async () => { const A = await actives(); const I = A.Is[0] || (await intraOf(DEF_SID)).I; return { I, C: A.C, T: I.T }; };
   const isTradingDay = date => D.isTradingDay(date);
 
@@ -1678,6 +1687,8 @@ function createAuto(deps) {
     if (!state.carry || Date.now() - (state.carryAt || 0) > 60000) { state.carry = await readCarry().catch(() => state.carry); state.carryAt = Date.now(); }
     for (const r of Object.values(state.runs)) { const k = engineOfRun(r); for (const [code, o] of Object.entries((r.payload && r.payload.orders) || {})) if (['intent', 'open', 'modified', 'filled', 'partial_done'].includes(o.st) || o.filled > 0) watch.add(EXC.keyOf(code, k)); }
     Object.values((state.carry && state.carry.items) || {}).filter(i => i.state !== 'done').forEach(i => watch.add(EXC.keyOf(i.code, kindOfCarry(i))));   // 기록 키 = 종목@장부(가상은 종목코드만)
+    // 2026-12-23: 며칠째 들고 있는 종목은 오늘 기록·이월 목록에 없어 '다 팔았다'로 오해해 매일 새로 시작했음 → 전략이 산 보유 종목(sid)은 항상 포함
+    (ps.positions || []).forEach(p => { if (p && p.qty > 0 && (p.sid || (p.plan && p.plan.sid))) watch.add(EXC.keyOf(p.code, p.kind)); });
     await logSellFills(date, ps).catch(() => {});
     const st = await excStore(), nDone = st.done.length;
     const r = EXC.update(st, ps.positions, watch, date);
@@ -2054,22 +2065,23 @@ function createAuto(deps) {
       if (!(await onFor(sideOfSid(I.id)))) continue;
       (out.flat = out.flat || {})[I.id] = await flattenFor(I, date).catch(err);
     }
-    for (const I of A.Is) {   // 눌림목: 매수 후 pbHoldDays 거래일째 15:05 이후 시간 청산 — 선정 창 밖에서도 돈다
+    const exitIs = min >= 15 * 60 + 5 && min < 15 * 60 + 20 ? A.Is.concat(await offHolders(A).catch(e => { state.lastErr = '꺼진 전략의 보유 종목을 읽지 못함: ' + e.message; return []; })) : A.Is;   // 꺼진 전략도 들고 있는 종목은 원래 규칙대로 정리(새로 사지는 않음)
+    for (const I of exitIs) {   // 눌림목: 매수 후 pbHoldDays 거래일째 15:05 이후 시간 청산 — 선정 창 밖에서도 돈다
       if (!((I.params.selector === 'pullback' && +I.params.pbHoldDays > 0) || (I.params.selector === 'overhead' && +I.params.ohHoldDays > 0) || (isCH(I.params.selector) && +(I.params.chHoldDays == null ? CH.DEF.chHoldDays : I.params.chHoldDays) > 0)) || min < 15 * 60 + 5 || min >= 15 * 60 + 20) continue;   // pbHoldDays 0 = 시간 청산 없음
       if (!(await onFor(sideOfSid(I.id)))) continue;
       (out.hold = out.hold || {})[I.id] = await holdExitFor(I, date).catch(err);
     }
-    for (const I of A.Is) {   // 전황: 15:15~15:20 10일선 이탈 종목 전량 매도(매수 당일 제외) — 선정 창 밖에서도 돈다
+    for (const I of exitIs) {   // 전황: 15:15~15:20 10일선 이탈 종목 전량 매도(매수 당일 제외) — 선정 창 밖에서도 돈다
       if (I.params.selector !== 'jh' || min < 15 * 60 + 15 || min >= 15 * 60 + 20) continue;
       if (!(await onFor(sideOfSid(I.id)))) continue;
       (out.jhExit = out.jhExit || {})[I.id] = await jhExitFor(I, date).catch(err);
     }
-    for (const I of A.Is) {   // 당일 주도주: 15:15~15:20 10일선 이탈 · −10% · 20거래일
+    for (const I of exitIs) {   // 당일 주도주: 15:15~15:20 10일선 이탈 · −10% · 20거래일
       if ((I.params.selector !== 'wl' && I.params.selector !== 'lb') || min < 15 * 60 + 15 || min >= 15 * 60 + 20) continue;
       if (!(await onFor(sideOfSid(I.id)))) continue;
       (out.wlExit = out.wlExit || {})[I.id] = await wlExitFor(I, date).catch(err);
     }
-    for (const I of A.Is) {   // 인버스·사이드카 정리: A(하락 국면 끝) · C(보유 거래일) — 15:15~15:20, 선정 창 밖에서도 돈다
+    for (const I of exitIs) {   // 인버스·사이드카 정리: A(하락 국면 끝) · C(보유 거래일) — 15:15~15:20, 선정 창 밖에서도 돈다
       if (I.params.selector !== 'inverse' || I.params.invMode === 'flow' || min < 15 * 60 + 15 || min >= 15 * 60 + 20) continue;
       if (!(await onFor(sideOfSid(I.id)))) continue;
       (out.invExit = out.invExit || {})[I.id] = await invExitFor(I, date).catch(err);
