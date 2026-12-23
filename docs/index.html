@@ -1074,7 +1074,7 @@ a.gm-tl{cursor:pointer;color:var(--ink);font-weight:650;text-decoration:underlin
 .trkm{font-size:11px;color:var(--ink-2);margin-top:3px;display:flex;flex-wrap:wrap;gap:2px 10px}.trkm .lvl{color:var(--ink-3);font-size:10px;margin-right:2px}
 .trkl{font-size:11px;margin-top:2px;line-height:1.5}.trkl .lvl{color:var(--ink-3);font-size:10px;margin-right:2px}.trkl .lvs{margin-right:8px;white-space:nowrap}.trkl .kwc{padding:0 3px;border-radius:4px}
 .trk .trkc{margin-top:4px;min-height:150px}
-.au-ldl{font-size:11px!important;margin-top:3px!important}.ldl{display:block;font-size:10px;line-height:1.35;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin-top:1px}.ldl .lvl{color:var(--ink-3);font-size:9px;margin-right:2px}.ldl .lvs{margin-right:7px}.ldl .kwc{padding:0 3px;border-radius:4px}
+.au-ldl{font-size:11px!important;margin-top:3px!important}.ldl{display:block;font-size:10px;line-height:1.35;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin-top:1px}[data-ldn] .ldk{color:var(--ink-3);font-size:.92em}@media(max-width:700px){.ldl:not(.au-ldl) .lvs:first-child{display:block;margin-right:0}}.ldl .lvl{color:var(--ink-3);font-size:9px;margin-right:2px}.ldl .lvs{margin-right:7px}.ldl .kwc{padding:0 3px;border-radius:4px}
 
 /* 로그인 창 */
 #authBack{position:fixed;inset:0;z-index:9999;background:var(--page);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -2400,7 +2400,7 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
     <div class="qf seg" id="liveK8" style="margin-bottom:8px"><span class="faint" style="font-size:11px;align-self:center;margin-right:4px;min-width:44px">통장 10월</span><button class="fchip" data-v="" aria-pressed="true">전체</button><button class="fchip" data-v="100" aria-pressed="false">100%↓</button><button class="fchip" data-v="90" aria-pressed="false">90%↓</button><button class="fchip" data-v="80" aria-pressed="false">80%↓</button><button class="fchip" data-v="70" aria-pressed="false">70%↓</button></div>
     <div class="note" style="margin-bottom:8px">거래대금(오늘 누적, 억원 이상)을 고르면 그 조건을 넘는 종목만 등락률 순서로 보입니다 — 시총 "전체"는 KIS 등락률 순위 30종목 안에서만 걸러지니 시총 1조 이상과 함께 쓰는 게 정확합니다. 시가총액 기준으로 나눠 오늘 등락률 상위를 봅니다(전체 = 코스피·코스닥 전 종목, 나머지는 시총이 기준 이상인 종목만). 순위 후보는 KIS에서 8초마다 새로 받고, 후보 12종목의 가격은 KIS 실시간 체결가로 바로 갱신해 순위를 다시 매깁니다. 순위 밖으로 밀린 종목은 빠지고 새로 올라온 종목이 들어옵니다. ETF·ETN·스팩·우선주는 뺐습니다. 시총 = 상장주식수 × 현재가.</div>
     <div class="ldw"><span class="faint">이 화면에 있는 동안 8초마다 자동으로 새로 받습니다</span><button type="button" class="btn" id="liveGo">불러오기</button></div>
-    <div class="tw"><table><thead><tr><th>순위</th><th class="l">종목<span class="nmh" title="드래그: 종목명 폭 조절 · 탭: 6자→11자→전체(업종 표시) 순환">↔</span></th><th title="키움증권 회원 보유 계좌수: 최근 ÷ 8월 기준일 (낮을수록 개인 물량 감소)">통장 8월</th><th title="최근 ÷ 10월 기준일">통장 10월</th><th>현재가</th><th title="현재가가 오늘 시가 대비 몇 % 올랐는지">당일시가</th><th title="현재가가 전일 종가 대비 몇 % 올랐는지(등락률)">전일종가</th><th title="현재가 ÷ 당일 최고가. 100%면 지금이 당일 고가, 낮을수록 고점 대비 밀린 것(KIS 당일 고가 기준)">고가比</th><th>시총</th><th title="이 종목을 구성종목(상위 30)에 담은 ETF 수">ETF</th><th>거래대금</th><th title="외국인·기관 잠정(추정) 순매수 = 증권사 집계 수량 × 현재가. 외국인 09:30·기관 10:00부터, 이후 11:20·13:20·14:30 갱신. 시총 1조 이상 구간만 표시">외국인(잠정)</th><th title="외국인·기관 잠정(추정) 순매수 = 증권사 집계 수량 × 현재가. 외국인 09:30·기관 10:00부터, 이후 11:20·13:20·14:30 갱신. 시총 1조 이상 구간만 표시">기관(잠정)</th><th title="KIS 실시간 체결강도(당일 누적). 100 넘으면 매수 체결이 더 많음. 화살표는 약 5분 전 대비. 실시간 구독 종목만 표시(폴링 종목은 –)">체결강도</th><th title="프로그램매매 순매수(당일 누적, KIS 현재가 시세 · 30초 갱신). 수량×현재가로 환산">프로그램</th><th title="거래량 회전율 = 당일 거래량 ÷ 상장주식수 (KIS 현재가 시세)">회전율</th><th title="현재가가 당일 고가면 '당일', 52주 최고가 이상이면 '52주'">신고가</th><th title="1분 내 대량체결 횟수 · 거래대금 급증 배수 · 분당 유동성(직전 5분 평균). 이 화면을 연 뒤 체결로 집계">순간수급</th><th>거래량</th><th title="이 화면에서 TOP 10에 들어온 뒤 지난 시간">진입 후</th><th>변동</th><th title="종목상세의 주도 세력 — 매집 구간(저점→고점)에서 외+기 순매수가 가장 큰 주체(전체 기간)">주도</th><th title="주도 주체의 최근 5일·20일 순매수 방향">추세</th></tr></thead>
+    <div class="tw"><table><thead><tr><th>순위</th><th class="l">종목<span class="nmh" title="드래그: 종목명 폭 조절 · 탭: 6자→11자→전체(업종 표시) 순환">↔</span></th><th title="키움증권 회원 보유 계좌수: 최근 ÷ 8월 기준일 (낮을수록 개인 물량 감소)">통장 8월</th><th title="최근 ÷ 10월 기준일">통장 10월</th><th>현재가</th><th title="현재가가 오늘 시가 대비 몇 % 올랐는지">당일시가</th><th title="현재가가 전일 종가 대비 몇 % 올랐는지(등락률)">전일종가</th><th title="현재가 ÷ 당일 최고가. 100%면 지금이 당일 고가, 낮을수록 고점 대비 밀린 것(KIS 당일 고가 기준)">고가比</th><th>시총</th><th title="이 종목을 구성종목(상위 30)에 담은 ETF 수">ETF</th><th>거래대금</th><th title="외국인·기관 잠정(추정) 순매수 = 증권사 집계 수량 × 현재가. 외국인 09:30·기관 10:00부터, 이후 11:20·13:20·14:30 갱신. 시총 1조 이상 구간만 표시">외국인(잠정)</th><th title="외국인·기관 잠정(추정) 순매수 = 증권사 집계 수량 × 현재가. 외국인 09:30·기관 10:00부터, 이후 11:20·13:20·14:30 갱신. 시총 1조 이상 구간만 표시">기관(잠정)</th><th title="KIS 실시간 체결강도(당일 누적). 100 넘으면 매수 체결이 더 많음. 화살표는 약 5분 전 대비. 실시간 구독 종목만 표시(폴링 종목은 –)">체결강도</th><th title="프로그램매매 순매수(당일 누적, KIS 현재가 시세 · 30초 갱신). 수량×현재가로 환산">프로그램</th><th title="거래량 회전율 = 당일 거래량 ÷ 상장주식수 (KIS 현재가 시세)">회전율</th><th title="현재가가 당일 고가면 '당일', 52주 최고가 이상이면 '52주'">신고가</th><th title="1분 내 대량체결 횟수 · 거래대금 급증 배수 · 분당 유동성(직전 5분 평균). 이 화면을 연 뒤 체결로 집계">순간수급</th><th>거래량</th><th title="이 화면에서 TOP 10에 들어온 뒤 지난 시간">진입 후</th><th>변동</th><th title="최근 1개월(21거래일) 순매수 합계가 가장 큰 주체와 추세 — 종목상세 주도세력과 같은 값">주도 1개월</th><th title="최근 1주일(수급이 있는 5거래일) 순매수 합계가 가장 큰 주체와 5일 중 산 날 수 — 종목상세 주도세력과 같은 값">주도 1주일</th></tr></thead>
       <tbody id="liveBody"><tr><td colspan="20" class="load sk"></td></tr></tbody></table></div>
   </div>
   <div class="card" style="margin-top:12px"><details id="liveLogBox"><summary style="cursor:pointer;list-style:none"><h3 style="margin:0">진입·이탈 기록 <span class="r">이 화면을 연 뒤 · 눌러서 펼치기</span></h3></summary><div id="liveLog" class="note" style="margin-top:8px">아직 변동이 없습니다</div></details></div>
@@ -3806,8 +3806,9 @@ function btnBusy(b,on){if(typeof b==="string")b=$(b);if(!b)return;
    ① 화면을 열면 지금 조건으로 자동 한 번 ② 조건을 바꾸면 바로 반영 ③ [불러오기] = 최신 자료로 다시 받기 ④ 버튼은 표 바로 위 오른쪽 ⑤ 제목 오른쪽에 조회 시각
    v 화면 · run 받아서 그리기 · clear 다시 받기 전에 지울 캐시 · body 표(오류 표시·성공 판정) · keep 다시 들어와도 그대로 둠(run 안 함) · nd 기준일이 필요 없음 · nt 시각 표시 안 함 */
 const ldFlow=()=>{S.flowRaw=null;S.fcrCache=null;S._wgRawP=null;_trRaw=null;};
-const ldMaps=async()=>{const o=[S.smxMap,S.dMaMap,S._kwMapP];S.smxMap=null;S.dMaMap=null;S._kwMapP=null;
-  await Promise.all([smxLoadMap().catch(()=>{S.smxMap=o[0];}),loadDetailMa().catch(()=>{S.dMaMap=o[1];}),kwLoadMap()]);};
+const ldMaps=async()=>{const o=[S.smxMap,S.dMaMap,S._kwMapP],ln=S.ldnMap;S.ldnMap=null;S.smxMap=null;S.dMaMap=null;S._kwMapP=null;
+  await Promise.all([smxLoadMap().catch(()=>{S.smxMap=o[0];}),loadDetailMa().catch(()=>{S.dMaMap=o[1];}),kwLoadMap(),ldnLoadMap().catch(()=>{S.ldnMap=ln;})]);
+  document.querySelectorAll("[data-ld1]").forEach(e=>delete e.dataset.ld1);ldnFill();};
 const ldEh=f=>{const k=S.eh.tab;return k==="srch"?ehSrLoad(f):k==="port"?ehPortLoad(f):k==="lev"?ehLvLoad(f):k==="sec"?ehSecLoad():ehLoad(f);};
 const LD={
   runScr:{v:"scr",body:"#scrBody",keep:1,run:()=>runScreener(),clear:()=>{ldFlow();S.dPhMap=null;}},
@@ -4543,8 +4544,8 @@ function liveRender(){
       ${liveHiCell(x)}
       <td class="num">${x.shares?fmtCap(x.shares*x.price):"–"}</td>${etfNCell(x.code)}<td class="num">${x.amt?N(x.amt/1e8,0)+"억":"–"}</td><td class="num lvflow" data-flow="${x.code}" data-w="f">${L.min?"–":""}</td><td class="num lvflow" data-flow="${x.code}" data-w="o">${L.min?"–":""}</td>${livePowCells(x)}<td class="num">${x.vol?N(x.vol/1e4,0)+"만":"–"}</td><td class="dim">${mins<1?"방금":mins+"분"}</td>
       <td class="${d>0?"up":d<0?"down":"dim"}">${d==null?(Object.keys(oldRank).length?"신규":"–"):d>0?"▲"+d:d<0?"▼"+(-d):"–"}</td>
-      <td data-smx="lead" data-code="${x.code}">–</td><td data-smx="ltr" data-code="${x.code}">–</td></tr>
-      <tr class="lv2"><td colspan="10" class="l"><span class="lvs"><span class="lvl">외+기 합계</span><span data-smx="st" data-code="${x.code}">–</span></span><span class="lvs"><span class="lvl">주도</span><span data-smx="lead" data-code="${x.code}">–</span> <span data-smx="ltr" data-code="${x.code}">–</span></span><span class="lvs"><span class="lvl">매집 8월</span><span class="kwc" data-kw="r6" data-kwc="${x.code}" style="${S.kwMap?kwStyle((S.kwMap[x.code]||{}).r6):""}">${S.kwMap?kwFmt((S.kwMap[x.code]||{}).r6):"–"}</span></span><span class="lvs"><span class="lvl">10월</span><span class="kwc" data-kw="r8" data-kwc="${x.code}" style="${S.kwMap?kwStyle((S.kwMap[x.code]||{}).r8):""}">${S.kwMap?kwFmt((S.kwMap[x.code]||{}).r8):"–"}</span></span></td></tr>`;}).join("");
+      <td data-ldn="${x.code}" data-w="m">–</td><td data-ldn="${x.code}" data-w="w">–</td></tr>
+      <tr class="lv2"><td colspan="10" class="l"><span class="lvs"><span class="lvl">외+기 합계</span><span data-smx="st" data-code="${x.code}">–</span></span><span class="lvs"><span class="lvl">주도</span><span data-ldn="${x.code}">–</span></span><span class="lvs"><span class="lvl">매집 8월</span><span class="kwc" data-kw="r6" data-kwc="${x.code}" style="${S.kwMap?kwStyle((S.kwMap[x.code]||{}).r6):""}">${S.kwMap?kwFmt((S.kwMap[x.code]||{}).r6):"–"}</span></span><span class="lvs"><span class="lvl">10월</span><span class="kwc" data-kw="r8" data-kwc="${x.code}" style="${S.kwMap?kwStyle((S.kwMap[x.code]||{}).r8):""}">${S.kwMap?kwFmt((S.kwMap[x.code]||{}).r8):"–"}</span></span></td></tr>`;}).join("");
   liveFlowPaint();liveFlowFetch();livePowFetch();lmLoadLive();lmLoadDb();
   {const e=$("#ltkCnt");if(e){const on=ltkOn(L)||L.oh,w=arr0.filter(x=>{const c=ltkCalc(x.code);return !c||!c.ready;}).length;e.textContent=on?`조건 충족 ${arr.length}/${arr0.length}${ltkOn(L)&&w?` · 집계 중 ${w}`:""}`:"";}}
   if(!top.length)$("#liveBody").innerHTML=`<tr><td colspan="20" class="load">조건에 맞는 종목이 없습니다${ltkOn(L)?" (순간 수급은 화면을 연 뒤 3~4분 집계가 필요합니다)":""}</td></tr>`;
@@ -4664,14 +4665,14 @@ function trCards(rows,host0,T0,tagFn){   // 종목 추세·주식무게수 종�
   host.innerHTML=rows.length?rows.map((r,i)=>{const c=r.code,chg=+r.change_pct;
     return `<div class="trk" data-code="${c}"><div class="trkh"><span class="faint" style="font-size:11px">${i+1}</span><a class="lk nm" data-code="${c}">${escH(r.name)}</a><span class="faint" style="font-size:11px">${c}</span><span class="px ${sgn(chg)}">${N(+r.close,0)} ${r.change_pct==null?"":pm(chg,1)+"%"}</span></div>
       <div class="trkm"><span><span class="lvl">RS5</span>${r.rs5_pctl==null?"–":"상위 "+trTop(r.rs5_pctl)}</span><span><span class="lvl">RS20</span>${r.rs20_pctl==null?"–":"상위 "+trTop(r.rs20_pctl)}</span><span><span class="lvl">시총</span>${r.market_cap?fmtCap(+r.market_cap):"–"}</span><span><span class="lvl">거래대금</span>${r.trade_amount?N(+r.trade_amount/EOK,0)+"억":"–"}</span></div>
-      <div class="trkl"><span class="lvs"><span class="lvl">외+기 합계</span><span data-smx="st" data-code="${c}">–</span></span><span class="lvs"><span class="lvl">주도</span><span data-smx="lead" data-code="${c}">–</span> <span data-smx="ltr" data-code="${c}">–</span></span><span class="lvs"><span class="lvl">매집 8월</span><span class="kwc" data-kw="r6" data-kwc="${c}" style="${S.kwMap?kwStyle((S.kwMap[c]||{}).r6):""}">${S.kwMap?kwFmt((S.kwMap[c]||{}).r6):"–"}</span></span><span class="lvs"><span class="lvl">10월</span><span class="kwc" data-kw="r8" data-kwc="${c}" style="${S.kwMap?kwStyle((S.kwMap[c]||{}).r8):""}">${S.kwMap?kwFmt((S.kwMap[c]||{}).r8):"–"}</span></span></div>
+      <div class="trkl"><span class="lvs"><span class="lvl">외+기 합계</span><span data-smx="st" data-code="${c}">–</span></span><span class="lvs"><span class="lvl">주도</span><span data-ldn="${c}">–</span></span><span class="lvs"><span class="lvl">매집 8월</span><span class="kwc" data-kw="r6" data-kwc="${c}" style="${S.kwMap?kwStyle((S.kwMap[c]||{}).r6):""}">${S.kwMap?kwFmt((S.kwMap[c]||{}).r6):"–"}</span></span><span class="lvs"><span class="lvl">10월</span><span class="kwc" data-kw="r8" data-kwc="${c}" style="${S.kwMap?kwStyle((S.kwMap[c]||{}).r8):""}">${S.kwMap?kwFmt((S.kwMap[c]||{}).r8):"–"}</span></span></div>
       ${tagFn?tagFn(r,i):""}<div class="chart trkc" data-code="${c}"><div class="load sk"></div></div></div>`;}).join(""):'<div class="load">조건에 맞는 종목이 없습니다</div>';
   host.querySelectorAll("a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
   const io=T.io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);if(T.draw)return T.draw(e.target,e.target.dataset.code);trDrawTo(e.target,e.target.dataset.code,{title:false,full:!!host0,top:!host0,marks:T.marks&&T.marks[e.target.dataset.code],maLines:T.maLines});}),{rootMargin:"400px 0px"});
   host.querySelectorAll(".trkc").forEach(el=>io.observe(el));
 }
 const trW=()=>Math.max(300,Math.min(760,window.innerWidth-28));
-const trLv2=c=>`<tr class="lv2" data-code="${c}"><td colspan="30" class="l"><div style="position:sticky;left:8px;width:${trW()}px"><span class="lvs"><span class="lvl">외+기 합계</span><span data-smx="st" data-code="${c}">–</span></span><span class="lvs"><span class="lvl">주도</span><span data-smx="lead" data-code="${c}">–</span> <span data-smx="ltr" data-code="${c}">–</span></span><span class="lvs"><span class="lvl">매집 8월</span><span class="kwc" data-kw="r6" data-kwc="${c}" style="${S.kwMap?kwStyle((S.kwMap[c]||{}).r6):""}">${S.kwMap?kwFmt((S.kwMap[c]||{}).r6):"–"}</span></span><span class="lvs"><span class="lvl">10월</span><span class="kwc" data-kw="r8" data-kwc="${c}" style="${S.kwMap?kwStyle((S.kwMap[c]||{}).r8):""}">${S.kwMap?kwFmt((S.kwMap[c]||{}).r8):"–"}</span></span></div></td></tr>`;
+const trLv2=c=>`<tr class="lv2" data-code="${c}"><td colspan="30" class="l"><div style="position:sticky;left:8px;width:${trW()}px"><span class="lvs"><span class="lvl">외+기 합계</span><span data-smx="st" data-code="${c}">–</span></span><span class="lvs"><span class="lvl">주도</span><span data-ldn="${c}">–</span></span><span class="lvs"><span class="lvl">매집 8월</span><span class="kwc" data-kw="r6" data-kwc="${c}" style="${S.kwMap?kwStyle((S.kwMap[c]||{}).r6):""}">${S.kwMap?kwFmt((S.kwMap[c]||{}).r6):"–"}</span></span><span class="lvs"><span class="lvl">10월</span><span class="kwc" data-kw="r8" data-kwc="${c}" style="${S.kwMap?kwStyle((S.kwMap[c]||{}).r8):""}">${S.kwMap?kwFmt((S.kwMap[c]||{}).r8):"–"}</span></span></div></td></tr>`;
 function trToggle(code){const T=S.tr;T.open=T.open===code?null:code;trRender();if(T.open){trShow($('#trBody tr.trc'));}}
 /* 펼친 차트가 화면 아래로 넘칠 때 세로로만 이동(표가 넓어 가로로 밀리던 것 방지) */
 function trShow(x){if(!x)return;setTimeout(()=>{const r=x.getBoundingClientRect(),o=r.bottom-(window.innerHeight-70);if(o>0)window.scrollBy({top:Math.min(o,Math.max(0,r.top-120)),behavior:"smooth"});},350);}
@@ -10791,7 +10792,7 @@ function scrCellChunks0(r){return [
       <td class="opt">${N(+r.trade_amount/EOK,0)}</td>
       <td class="grp opt">${r.high_period==null?"–":N(+r.high_period,0)}</td>
       <td class="opt dim">${shortDate(r.high_period_date)}</td>`,
-`      <td class="grp opt" data-smx="peak" data-code="${r.code}">–</td><td class="opt dim" data-smx="date" data-code="${r.code}">–</td><td class="opt" data-smx="dd" data-code="${r.code}">–</td><td class="opt" data-smx="rec" data-code="${r.code}">–</td><td class="opt" data-smx="lead" data-code="${r.code}">–</td><td class="opt" data-smx="ltr" data-code="${r.code}">–</td>`,
+`      <td class="grp opt" data-smx="peak" data-code="${r.code}">–</td><td class="opt dim" data-smx="date" data-code="${r.code}">–</td><td class="opt" data-smx="dd" data-code="${r.code}">–</td><td class="opt" data-smx="rec" data-code="${r.code}">–</td><td class="opt" data-ldn="${r.code}" data-w="m">–</td><td class="opt" data-ldn="${r.code}" data-w="w">–</td>`,
 `      <td class="opt">${r.vol_ratio20_prev==null?"–":N(+r.vol_ratio20_prev,0)+"%"}</td>
       <td class="${sgn(+r.foreign_net)}">${flowAmtRankCell(r.foreign_net,r.foreign_rank,r.foreign_total)}</td>
       <td class="${sgn(+r.inst_net)}">${flowAmtRankCell(r.inst_net,r.inst_rank,r.inst_total)}</td>
@@ -10830,7 +10831,7 @@ const SCR_HD=[
     subs:[["3M","3개월 전(60거래일) 시점"],["1M","1개월 전(20거래일) 시점"],["1W","1주 전(5거래일) 시점"]]},
   ["시총(조)","g1","","grp"],["거래대금(억)","g4"],["회전율 배수","g4","오늘 회전율 ÷ 직전 20일 평균 회전율(배). 상장주식수가 거의 일정해 거래량 ÷ 20일 평균과 같은 값. 아래 작은 숫자는 오늘 회전율(거래대금÷시총). 1배=평소, 2~3배↑=평소보다 주인이 크게 바뀐 날(수급 집중·이슈), 0.5배↓=한산"],
   ["52주 신고가","g2","","grp"],["신고가일","g2"],
-  {top:"외+기 수급 고점",g:"g3",title:"종목후보의 스마트머니 기간 선택(3개월/6개월/전체) 기준 — 외+기 누적 순매수의 고점 금액·날짜, 고점 대비 현재 차이, 고점 이후 회수율(매집분 대비)",subs:[["금액(억)","외+기 누적 고점(기간 첫날=0)"],["고점일"],["현재-고점(억)","오늘 누적 − 고점 누적"],["회수율","고점 이후 순매도 ÷ 매집분"],["주도","같은 기간 매집 구간(저점→고점)에서 순매수가 가장 큰 주체(외국인·금융투자·투신·연기금·사모·기타기관)"],["추세","주도 주체의 최근 5일·20일 순매수 방향: 매수 추세 · 매수 둔화 · 매도 추세 · 매도 후 재매수 …"]]},
+  {top:"외+기 수급 고점",g:"g3",title:"종목후보의 스마트머니 기간 선택(3개월/6개월/전체) 기준 — 외+기 누적 순매수의 고점 금액·날짜, 고점 대비 현재 차이, 고점 이후 회수율(매집분 대비)",subs:[["금액(억)","외+기 누적 고점(기간 첫날=0)"],["고점일"],["현재-고점(억)","오늘 누적 − 고점 누적"],["회수율","고점 이후 순매도 ÷ 매집분"],["주도 1개월","최근 1개월(21거래일) 순매수 합계가 가장 큰 주체와 추세 — 종목상세 주도세력과 같은 값"],["주도 1주일","최근 1주일(수급이 있는 5거래일) 순매수 합계가 가장 큰 주체와 5일 중 산 날 수 — 종목상세 주도세력과 같은 값"]]},
   ["거래량비","g4"],
   {top:"당일 순매수(억)",g:"g5",nogrp:1,subs:[["외국인"],["기관합계"],["금융투자"],["투신"],["연기금"],["사모"],["개인"],["기타법인"],["프로그램","","grp"]]},
   ["ETF","g1","이 종목을 구성종목(상위 30)에 담은 ETF 수 · 우리 DB 등록 ETF 기준"],
@@ -11029,6 +11030,8 @@ const DET_CUM0={foreign_cum:0,inst_cum:0,fin_inv_cum:0,inv_trust_cum:0,pension_c
 function detBase(all,first){const i=all?all.indexOf(first):-1;return i>0?all[i-1]:i===0?DET_CUM0:first;}
 /* 주도 세력 = 그 기간 순매수 합계가 가장 큰 주체(외국인·금융투자·투신·연기금·사모·기타기관). n=5 는 수급이 있는 최근 5거래일, 그 외는 화면의 기간 버튼과 같은 날짜 구간 */
 const DET_LEAD_NM=["외국인","금융투자","투신","연기금","사모","기타기관"];
+/* 주도 주체의 최근 5·20거래일 순매수(억)로 붙이는 추세 이름 — 종목상세와 목록이 같이 씀 */
+function detLeadTr(r5,r20){const T=0.5;return r20>T&&r5>T?["매수 추세","up"]:r20>T?["매수 둔화","warn"]:r20<-T&&r5<-T?["매도 추세","down"]:r20<-T?["매도 후 재매수","warn"]:r5>T?["매수 재개","up"]:r5<-T?["매도 전환","down"]:["변동 없음","dim"];}
 function detLead(rows,n){
   const F=detFlowLast(rows),i0=n<=5?F-n:Math.max(-1,rows.length-n-1);
   if(n<=5?i0<0:F-i0<10)return null;
@@ -11036,9 +11039,9 @@ function detLead(rows,n){
   const l=DET_LEAD_NM.map(nm=>({nm,v:sp[nm]/E,r5:(s5[nm]||0)/E,r20:(s20[nm]||0)/E})).filter(x=>x.v>=0.5).sort((a,b)=>b.v-a.v);
   const o={from:rows[i0+1].trade_date,to:rows[F].trade_date,sum:sp["외+기 합계"]/E,top:l[0]||null,sec:l[1]||null};
   if(!o.top)return o;
-  const x=o.top,T=0.5;
+  const x=o.top;
   if(n<=5){let k=0;for(let i=i0+1;i<=F;i++)if(detDayNet(rows,i)[x.nm]>0)k++;x.days=k;return {...o,lab:`${n}일 중 ${k}일 매수`,cls:k>=3?"up":"warn"};}
-  const [lab,cls]=x.r20>T&&x.r5>T?["매수 추세","up"]:x.r20>T?["매수 둔화","warn"]:x.r20<-T&&x.r5<-T?["매도 추세","down"]:x.r20<-T?["매도 후 재매수","warn"]:x.r5>T?["매수 재개","up"]:x.r5<-T?["매도 전환","down"]:["변동 없음","dim"];
+  const [lab,cls]=detLeadTr(x.r5,x.r20);
   return {...o,lab,cls};
 }
 /*DET-CALC-END*/
@@ -12514,17 +12517,12 @@ function smxFill(){
       if(k==="peak"){t=pm(+x.peak_eok,0);v=x.peak_eok;c=sgn(+x.peak_eok);}
       else if(k==="date"){t=shortDate(x.peak_date);v=+String(x.peak_date).replace(/-/g,"");}
       else if(k==="dd"){t=pm(dd,0);v=dd;c=sgn(dd);}
-      else if(k==="lead"||k==="ltr"){}
       else if(x.ratio!=null){t=N(+x.ratio*100,0)+"%";v=x.ratio;}}
-    if(x&&x.lead_nm&&(td.dataset.smx==="lead"||td.dataset.smx==="ltr")){
-      if(td.dataset.smx==="lead"){t=x.lead_nm;v=+x.lead_eok||0;td.title="매집 구간 순매수 "+pm(+x.lead_eok,0)+"억";}
-      else{const T=LEAD_TR[x.lead_trend]||LEAD_TR.FLAT;t=T[0];c=T[1];v=T[2];}
-    }
     td.textContent=t;td.dataset.sortVal=v;
     td.classList.remove("up","down","dim","warn");if(c)td.classList.add(c);
   });
 }
-/* 종목 표 공통: 종목명 아래 한 줄 — 주도 세력·추세·매집 8월/10월 비율(종목상세·매집 종목과 같은 값). 종목 링크(a.lk.nm[data-code])가 있는 모든 표에 자동으로 붙임 */
+/* 종목 표 공통: 종목명 아래 한 줄 — 주도(1개월·1주일)·매집 8월/10월 비율(종목상세·매집 종목과 같은 값). 종목 링크(a.lk.nm[data-code])가 있는 모든 표에 자동으로 붙임 */
 function ldInject(){
   document.querySelectorAll("table tbody a.lk.nm[data-code]").forEach(a=>{
     const td=a.closest("td");if(!td||td.querySelector(".ldl"))return;
@@ -12534,18 +12532,38 @@ function ldInject(){
     if(tb.dataset.ldx==="0")return;
     const c=a.dataset.code;if(!/^[0-9A-Z]{6}$/.test(c))return;
     const d=document.createElement("div");d.className="ldl";
-    d.innerHTML=`<span class="lvs"><span class="lvl">주도</span><span data-smx="lead" data-code="${c}">–</span> <span data-smx="ltr" data-code="${c}">–</span></span><span class="lvs"><span class="lvl">매집 8월</span><span class="kwc" data-kw="r6" data-kwc="${c}">–</span></span><span class="lvs"><span class="lvl">10월</span><span class="kwc" data-kw="r8" data-kwc="${c}">–</span></span>`;
+    d.innerHTML=`<span class="lvs"><span class="lvl">주도</span><span data-ldn="${c}">–</span></span><span class="lvs"><span class="lvl">매집 8월</span><span class="kwc" data-kw="r6" data-kwc="${c}">–</span></span><span class="lvs"><span class="lvl">10월</span><span class="kwc" data-kw="r8" data-kwc="${c}">–</span></span>`;
     td.appendChild(d);
   });
   if(!S.kwMap&&!S._kwReq){S._kwReq=1;try{kwLoadMap();}catch(e){}}
   else if(S.kwMap)kwFill();
   // 두 지도가 다 로드된 뒤 값이 전혀 없는 종목(ETF·신규 등)은 줄을 숨김
-  if(S.smxMap&&S.kwMap)document.querySelectorAll(".ldl").forEach(d=>{
-    const t=[...d.querySelectorAll("[data-smx],.kwc")].map(x=>x.textContent.trim());
+  if(S.ldnMap&&S.kwMap)document.querySelectorAll(".ldl").forEach(d=>{
+    const t=[...d.querySelectorAll("[data-ldn],.kwc")].map(x=>x.textContent.trim());
     d.style.display=t.every(x=>x==="–"||x==="")?"none":"";});
 }
-{let pend=false;new MutationObserver(()=>{if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;smxFill();perColFill();nxFill();ldInject();tcInject();});}}).observe(document.body,{childList:true,subtree:true});
+{let pend=false;new MutationObserver(()=>{if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;smxFill();ldnFill();perColFill();nxFill();ldInject();tcInject();});}}).observe(document.body,{childList:true,subtree:true});
  document.addEventListener("change",e=>{if(e.target.id==="fSmxW")setTimeout(smxFill,0);});}
+/* 목록의 "주도"(2026-12-23 bj: 1개월·1주일로) — v_lead_now = 종목상세 주도세력(detLead)과 같은 계산(기간 순매수 합계가 가장 큰 주체). 자동매매가 쓰는 smx_state 와는 별개, 표시 전용 */
+async function ldnLoadMap(){
+  if(S.ldnMap)return S.ldnMap;
+  const m={};
+  for(let off=0;off<20000;off+=1000){const p=await q("v_lead_now",`select=*&order=code.asc&limit=1000&offset=${off}`);p.forEach(r=>{m[r.code]=r;});if(p.length<1000)break;}
+  S.ldnMap=m;return m;
+}
+function ldnOne(x,w){
+  if(!x)return null;const nm=x[w+"1_nm"];if(!nm)return {nm:"없음",lab:"",cls:"dim",v:null,t:(w==="m"?"1개월":"1주일")+" 순매수한 외국인·기관 없음"};
+  const v=+x[w+"1_eok"],k=+x.w1_days,[lab,cls]=w==="w"?[k+"일 매수",k>=3?"up":"warn"]:detLeadTr(+x.m1_r5,+x.m1_r20);
+  return {nm,lab,cls,v,t:`${w==="m"?"1개월":"1주일"} 순매수 1위 ${nm} ${pm(v,0)}억 · ${w==="w"?"5일 중 "+lab:lab}`};
+}
+function ldnFill(){
+  const cells=[...document.querySelectorAll("[data-ldn]:not([data-ld1])")];if(!cells.length)return;
+  if(!S.ldnMap){if(!S._ldnP&&!(S._ldnErr&&Date.now()-S._ldnErr<60000))S._ldnP=ldnLoadMap().catch(e=>{S._ldnErr=Date.now();console.error("주도",e);}).then(()=>{S._ldnP=null;if(S.ldnMap)ldnFill();});return;}
+  cells.forEach(e=>{e.dataset.ld1="1";const x=S.ldnMap[e.dataset.ldn],w=e.dataset.w;if(!x)return;
+    if(w){const o=ldnOne(x,w);e.innerHTML=`<b>${o.nm}</b>${o.lab?` <span class="${o.cls}">${o.lab}</span>`:""}`;e.title=o.t;e.dataset.sortVal=o.v==null?"":o.v;return;}
+    const a=ldnOne(x,"m"),b=ldnOne(x,"w");
+    e.innerHTML=[["1개월",a],["1주",b]].map(([t,o])=>`<span class="ldk">${t}</span> ${o.nm}${o.lab?` <span class="${o.cls}">${o.lab}</span>`:""}`).join(" · ");e.title=a.t+"\n"+b.t;});
+}
 async function smxLoadMap(){
   if(S.smxMap)return S.smxMap;
   const m={};
@@ -16104,7 +16122,7 @@ function auFlowHtml(){
       const ex=sells.length?[pos?"now":"ok",`${pos?"일부 ":""}청산 ${rz?won(rz):""}`.trim()]:["idle","청산 –"];
       const p=it.p;
       return `<div class="au-fl"><div class="t"><b>${auNm(it.name,it.code)}</b><span class="faint t11">${trdEsc(it.code)}${p&&p.sector?` · ${trdEsc(p.sector)}`:""}</span>${p?`<span class="r">${N(p.score,1)}점 · 선정가 ${N(p.price)} <span class="${trdCls(p.changePct)}">${auPct(p.changePct)}</span></span>`:""}</div>
-        ${/^[0-9A-Z]{6}$/.test(it.code||"")?`<div class="ldl au-ldl"><span class="lvs"><span class="lvl">주도</span><span data-smx="lead" data-code="${it.code}">–</span> <span data-smx="ltr" data-code="${it.code}">–</span></span><span class="lvs"><span class="lvl">매집 10월</span><span class="kwc" data-kw="r8" data-kwc="${it.code}">–</span></span></div>`:""}
+        ${/^[0-9A-Z]{6}$/.test(it.code||"")?`<div class="ldl au-ldl"><span class="lvs"><span class="lvl">주도</span><span data-ldn="${it.code}">–</span></span><span class="lvs"><span class="lvl">매집 10월</span><span class="kwc" data-kw="r8" data-kwc="${it.code}">–</span></span></div>`:""}
         <div class="au-chips" style="margin-top:4px">${it.old?"":chip("ok","선정")}${chip(...it.ap)}${chip(...it.od)}${chip(...hd)}${chip(...ex)}</div>
         ${auCurHtml(it.code,pos,p)}${auSkipHtml(it,it.D)}${it.p?auQuantHtml(it.p):""}${auCheckHtml(it,it.P||{},g.key+"|"+it.code)}${it.why?`<div class="why"><b>선정 이유</b> ${trdEsc(it.why)}</div>`:it.old?'<div class="why faint">이전에 산 종목이 아직 보유 중이에요 — 손절·익절 감시 중</div>':""}</div>`;
     }).join("");
