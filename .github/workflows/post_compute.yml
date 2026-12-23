@@ -114,6 +114,12 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: python 424_scan_cache.py
+      # 2026-12-23: 신호 화면(매집·사모·정배열·무게수·종가베팅)의 최근 성적 → signal_score
+      - name: 신호 최근 성적
+        continue-on-error: true
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python 454_signal_score.py
       # 2026-12-23: 주도주 레이더가 주가를 통째로 읽지 않고 바뀐 날짜만 읽도록 저장본 보관(두 워크플로가 같은 저장본을 이어 씀)
       - name: 주도주 레이더 가격 저장본
         uses: actions/cache@v4
