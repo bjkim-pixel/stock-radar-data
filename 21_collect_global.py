@@ -23,6 +23,7 @@ STOCK RADAR · 글로벌 시황 수집 + 화면용 묶음 생성
 """
 import os, sys, time, json, math, datetime, re
 import requests, psycopg2, psycopg2.extras
+import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 
 KIS_KEY    = os.environ.get("KIS_APP_KEY", "")
 KIS_SECRET = os.environ.get("KIS_APP_SECRET", "")

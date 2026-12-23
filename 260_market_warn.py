@@ -2,6 +2,7 @@
 """KIS 현재가 조회로 DB 종목의 시장경보(주의·경고·위험)·단기과열·VI·거래정지 상태를 수집 → market_warn 업서트(오늘 기준 1행/종목).
 사용: python 260_market_warn.py [종목수 제한]   (하루 1회 또는 수동 실행)"""
 import os, sys, time, json, datetime as dt, importlib, requests, psycopg2
+import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 from psycopg2.extras import execute_values, Json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import warn_forecast as WF
@@ -14,6 +15,7 @@ HOL = WF.load_holidays(os.path.join(HERE, ".github", "holidays.txt"))
 def num(v):
     try: return float(str(v).replace(",", "").strip())
     except Exception: return None
+@kis_http.memo
 def fetch(code):
     time.sleep(0.12)
     for _ in range(3):
@@ -40,7 +42,8 @@ prev = {r[0]: r[1:] for r in cur.fetchall()}
 cur.execute("select count(*) from market_warn"); first_run = cur.fetchone()[0] == 0
 print(f"대상 {len(stocks)}종목 · 기준일 {snap} · 첫 수집 {first_run}", flush=True)
 out, fails, raw0 = [], [], None
-for i, (code, name) in enumerate(stocks, 1):
+kis_http.require()
+for i, (code, name) in enumerate(kis_http.ahead(stocks, lambda r: fetch(r[0])), 1):
     try:
         o = fetch(code)
         if raw0 is None: raw0 = {k: o.get(k) for k in ("mrkt_warn_cls_code", "short_over_yn", "iscd_stat_cls_code", "invt_caful_yn", "temp_stop_yn", "vi_cls_code", "ovtm_vi_cls_code", "mang_issu_cls_code", "sltr_yn")}

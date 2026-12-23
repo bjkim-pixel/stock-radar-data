@@ -7,6 +7,7 @@ global_pack(tab='WK') 한 행에 최근 N주만 담아 저장합니다. 200주 E
 """
 import os, sys, json, time, datetime
 import requests, psycopg2
+import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 
 # (코드, 이름, Yahoo 티커, 소수자리, 상관 계산 방식: ret=주간 수익률 / diff=주간 변화폭(금리))
 SYMS = [("IXIC", "나스닥 종합", "^IXIC", 0, "ret"), ("KS11", "코스피", "^KS11", 0, "ret"), ("KQ11", "코스닥", "^KQ11", 0, "ret"),

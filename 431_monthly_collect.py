@@ -7,6 +7,7 @@ KIS inquire-daily-itemchartprice(FHKST03010100) 기간=월(M), 수정주가, 202
 환경변수: KIS_APP_KEY, KIS_APP_SECRET, SUPABASE_DB_URL, DRY=true 면 DB에 쓰지 않음(표 만들기도 안 함)
 결과 리포트: monthly_report.md (2025-09 이후 달은 daily_price로 만든 월봉과 비교)"""
 import os, sys, time, datetime as dt, importlib, requests, psycopg2
+import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 from psycopg2.extras import execute_values
 
 MODE = sys.argv[1] if len(sys.argv) > 1 else "test"
@@ -37,6 +38,7 @@ def num(v):
     try: return float(str(v).replace(",", "").strip())
     except Exception: return None
 def hdr(): return {"Content-Type": "application/json; charset=utf-8", "authorization": f"Bearer {tok}", "appkey": KIS_KEY, "appsecret": KIS_SECRET, "tr_id": "FHKST03010100", "custtype": "P"}
+@kis_http.memo
 def monthly(code):
     """2022-01 ~ 오늘. KIS가 한 번에 59개월만 주는 것이 확인돼(12-16 시험) 앞쪽이 비면 한 번 더 받아 합침"""
     rows = monthly1(code, START, TODAY.strftime("%Y%m%d"))
@@ -68,7 +70,8 @@ def monthly1(code, d1, d2):
     raise RuntimeError("월봉 조회 실패")
 
 saved = 0; bad = []; spans = []; allrows = {}
-for i, (code, name) in enumerate(STK, 1):
+kis_http.require()
+for i, (code, name) in enumerate(kis_http.ahead(STK, lambda r: monthly(r[0])), 1):
     try:
         rows = monthly(code)
         if not rows: bad.append(f"{name}({code}) 월봉 없음"); continue

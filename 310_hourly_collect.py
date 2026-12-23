@@ -6,6 +6,7 @@
 환경변수: KIS_TOKEN, KIS_APP_KEY, KIS_APP_SECRET, SUPABASE_DB_URL / 선택: ONLY_HOURS=9,10  DATE=YYYY-MM-DD
 """
 import os, sys, time, datetime, requests, psycopg2
+import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 from psycopg2.extras import execute_values
 
 BASE = "https://openapi.koreainvestment.com:9443"
@@ -57,6 +58,7 @@ def bar(rows, hour):
     if not r: return None
     return (r[0][1] or r[0][4], max(x[2] or x[4] for x in r), min(x[3] or x[4] for x in r), r[-1][4], int(sum(x[5] for x in r)), round(sum(x[5] * x[4] for x in r)))
 
+@kis_http.memo
 def bar_for(code, hour):
     ends = ((hour + 1) * 3600, hour * 3600 + 1800)
     for mk in (["UN"], ["J"] + (["NX"] if hour >= 15 else [])):
@@ -83,6 +85,7 @@ def main():
     only = [int(x) for x in os.environ.get("ONLY_HOURS", "").split(",") if x.strip()]
     due = [h for h in (only or HOURS) if nowsec >= (h + 1) * 3600 + DELAY]
     if not due: log("수집할 시간 없음"); return
+    kis_http.require()
     db = psycopg2.connect(os.environ["SUPABASE_DB_URL"]); cu = db.cursor()
     cu.execute("select code from stocks where security_type='STOCK' and is_active=true order by code"); codes = [r[0] for r in cu.fetchall()]
     pri = set()
@@ -92,7 +95,7 @@ def main():
     for hour in due:
         cu.execute("select code from intraday_hourly where trade_date=%s and hour=%s", (date, hour)); have = {r[0] for r in cu.fetchall()}
         todo = [c for c in codes if c not in have]; buf = []; ok = fail = empty = 0
-        for code in todo:
+        for code in kis_http.ahead(todo, lambda c: bar_for(c, hour), workers=8):
             try: b, src = bar_for(code, hour)
             except Exception as e: b, src = None, None; fail += 1; continue
             if not b: empty += 1; continue

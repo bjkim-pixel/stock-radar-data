@@ -47,6 +47,10 @@ jobs:
     timeout-minutes: 145  # +90 = KIS 차례 최대 기다림(2026-12-15)
     steps:
       - uses: actions/checkout@v4
+      - name: 18시 실행은 장마감 수집(상시1)이 먼저 줄 서도록 1분 양보
+        run: |
+          H=$(TZ=Asia/Seoul date +%H%M)
+          if [ "$H" -ge 1800 ] && [ "$H" -le 1812 ]; then sleep 60; fi
       - name: KIS 차례 기다리기(취소 대신 줄 서기, 최대 90분)
         uses: ./.github/actions/kis-turn
         with: {who: hourly_collect, hold: '60', db-url: '${{ secrets.SUPABASE_DB_URL }}'}

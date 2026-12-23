@@ -4,6 +4,7 @@
 기존 daily_price·stock_dividends 는 건드리지 않습니다. 사용법: python 414_lt_collect.py [all|prices|div] [종목수 제한]
 고정 목록: lt_stock 이 비어 있을 때만 v_screener 최신일 시총 상위 100으로 만들고, REFRESH_LIST=1 일 때만 다시 만듭니다."""
 import os, sys, time, datetime as dt, importlib, requests, psycopg2
+import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 from psycopg2.extras import execute_values
 MODE = sys.argv[1] if len(sys.argv) > 1 else "all"
 LIMIT = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else 0

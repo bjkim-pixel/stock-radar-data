@@ -4,6 +4,7 @@
 - 값 배율: KIS EPS·ROE·증감률은 10배 값으로 내려옴 → 확정 2025 열을 DB 2025 값과 비교해 배율(10 또는 1)을 종목별로 검증. 어긋나면 그 종목은 건너뜀.
 - 네이버 컨센서스(src='naver')가 이미 있는 연도는 덮어쓰지 않음. 사용법: python 139_kis_est27.py [종목수 제한]"""
 import os,sys,time,importlib,requests,psycopg2
+import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 from psycopg2.extras import execute_values
 LIMIT=int(sys.argv[1]) if len(sys.argv)>1 and sys.argv[1].isdigit() else 0
 KEY=os.environ["KIS_APP_KEY"]; SEC=os.environ["KIS_APP_SECRET"]
@@ -18,6 +19,7 @@ def num(v):
     try:
         f=float(str(v).replace(",","").strip()); return f
     except: return None
+@kis_http.memo
 def call(code):
     for _ in range(3):
         time.sleep(0.13)
@@ -28,7 +30,8 @@ def call(code):
         except Exception: time.sleep(1)
     return {}
 rows=[]; stat={"empty":0,"no_est_col":0,"scale_bad":0,"ok":0}; bad=[]; scale_cnt={10:0,1:0,"?":0}
-for i,code in enumerate(codes,1):
+kis_http.require()
+for i,code in enumerate(kis_http.ahead(codes,call),1):
     j=call(code); o1=j.get("output1") or {}; o2=j.get("output2") or []; o3=j.get("output3") or []; o4=j.get("output4") or []
     if not o4 or len(o2)<5 or len(o3)<6: stat["empty"]+=1; continue
     cols=[(x.get("dt") or "").strip() for x in o4]

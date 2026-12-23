@@ -141,12 +141,36 @@ jobs:
           TELEGRAM_CHAT_ID:   ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           HH=$(TZ=Asia/Seoul date +%-H)
-          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && [ "$HH" -lt 12 ]; then echo "아침(미국 마감) 실행 — ETF 수집은 한국 장마감 후에만"; exit 0; fi
+          # 2026-12-23: 새벽 통합 실행(run_pipeline overseas)은 event_name 이 workflow_dispatch 로 보여 이 검사를 빠져나갔음
+          #   → 장 전에 오늘 날짜·거래량 0 인 ETF 행이 생기고 20분을 더 씀. 통합 실행이면 category 입력이 있으므로 그것도 아침이면 건너뜀(묶음만 다시 만듦)
+          if [ "$HH" -lt 12 ] && { [ "${{ github.event_name }}" != "workflow_dispatch" ] || [ -n "${{ github.event.inputs.category }}" ]; }; then
+            echo "아침(미국 마감) 실행 — ETF 수집은 한국 장마감 후에만"; python 109_global_stock_pack.py; exit 0
+          fi
           if [ "${{ github.event.inputs.etf_full }}" = "true" ]; then python 107_etf_collect.py --full; else python 107_etf_collect.py; fi
           python 161_etf_detail_collect.py || echo "⚠ ETF 상세(구성종목·NAV·분배금) 수집 실패 — 일봉 수집 결과에는 영향 없음"
           python 170_etf_investor_collect.py || echo "⚠ ETF 투자자 수급·NAV 수집 실패 — 다른 수집 결과에는 영향 없음"
           python 167_etf_active_alert.py || echo "⚠ 액티브 ETF 변화 알림 실패 — 수집 결과에는 영향 없음"
           python 109_global_stock_pack.py
+      # 삼성전자·SK하이닉스 PBR·MDD 주봉 갱신(DART 자본 + KIS 수정주가) — 주 1회(토요일 KST 실행분) 또는 수동 실행 때만. 실패해도 위 수집에는 영향 없음
+      - name: 삼성전자·SK하이닉스 PBR/MDD 주봉
+        if: steps.gate.outputs.run == 'true' && github.event.inputs.pack_only != 'true'
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          SUPABASE_DB_URL:  ${{ secrets.SUPABASE_DB_URL }}
+          DART_API_KEY:     ${{ secrets.DART_API_KEY }}
+          KIS_APP_KEY:      ${{ secrets.KIS_APP_KEY }}
+          KIS_APP_SECRET:   ${{ secrets.KIS_APP_SECRET }}
+          KIS_ACCESS_TOKEN: ${{ steps.kistoken.outputs.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$(TZ=Asia/Seoul date +%u)" != "6" ] && [ "${{ github.event.inputs.etf_full }}" != "true" ]; then echo "토요일(또는 etf_full) 실행에서만 갱신"; exit 0; fi
+          [ "$(TZ=Asia/Seoul date +%u)" = "6" ] || [ "${{ github.event.inputs.etf_full }}" = "true" ] || { echo "토요일이 아니라 건너뜁니다"; exit 0; }
+          python 351_pbr_build.py && { echo; cat pbr351.md; } >> global_report.md || true
+      # 2026-12-23: 아래 단계는 KIS 를 쓰지 않으므로 차례를 먼저 넘겨 뒤 수집이 기다리지 않게 함(맨 끝 반납은 실패 대비용으로 그대로)
+      - name: KIS 차례 먼저 반납
+        if: always()
+        env: {SUPABASE_DB_URL: '${{ secrets.SUPABASE_DB_URL }}', TURN_WHO: global_collect}
+        run: bash .github/scripts/kis_turn.sh release
       # 주봉 추세(나스닥·QQQ·코스피 EMA 20/50/100/200 + RSI) — 글로벌 시황 '주봉 추세' 탭용. 실패해도 위 수집 결과에는 영향 없음.
       - name: 주봉 추세 (EMA·RSI)
         if: steps.gate.outputs.run == 'true' && github.event.inputs.pack_only != 'true'
@@ -168,21 +192,6 @@ jobs:
           [ "$(TZ=Asia/Seoul date +%-H)" -lt 12 ] || { echo "오후는 post_compute 에서 계산"; exit 0; }
           pip install -q pandas numpy requests && python -W ignore 426_lead_radar.py
           python 427_lead_ai.py
-      # 삼성전자·SK하이닉스 PBR·MDD 주봉 갱신(DART 자본 + KIS 수정주가) — 주 1회(토요일 KST 실행분) 또는 수동 실행 때만. 실패해도 위 수집에는 영향 없음
-      - name: 삼성전자·SK하이닉스 PBR/MDD 주봉
-        if: steps.gate.outputs.run == 'true' && github.event.inputs.pack_only != 'true'
-        continue-on-error: true
-        timeout-minutes: 15
-        env:
-          SUPABASE_DB_URL:  ${{ secrets.SUPABASE_DB_URL }}
-          DART_API_KEY:     ${{ secrets.DART_API_KEY }}
-          KIS_APP_KEY:      ${{ secrets.KIS_APP_KEY }}
-          KIS_APP_SECRET:   ${{ secrets.KIS_APP_SECRET }}
-          KIS_ACCESS_TOKEN: ${{ steps.kistoken.outputs.token }}
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$(TZ=Asia/Seoul date +%u)" != "6" ] && [ "${{ github.event.inputs.etf_full }}" != "true" ]; then echo "토요일(또는 etf_full) 실행에서만 갱신"; exit 0; fi
-          [ "$(TZ=Asia/Seoul date +%u)" = "6" ] || [ "${{ github.event.inputs.etf_full }}" = "true" ] || { echo "토요일이 아니라 건너뜁니다"; exit 0; }
-          python 351_pbr_build.py && { echo; cat pbr351.md; } >> global_report.md || true
       - name: Publish report (branch global-report)
         if: always() && steps.gate.outputs.run == 'true'
         run: |

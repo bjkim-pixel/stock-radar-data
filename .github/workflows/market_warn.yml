@@ -45,7 +45,7 @@ jobs:
           TODAY=$(TZ=Asia/Seoul date +%F); DOW=$(TZ=Asia/Seoul date +%u); HOL="$(bash .github/scripts/holidays.sh)"
           if [ "${{ github.event_name }}" = "schedule" ] && { [ "$DOW" -ge 6 ] || echo " $HOL " | grep -q " $TODAY "; }; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
       - if: steps.day.outputs.skip != 'true'
-        run: python 260_market_warn.py
+        run: KIS_RPS=3 python 260_market_warn.py   # KIS 차례표 밖에서 도므로 다른 수집과 겹쳐도 한도를 안 넘게 천천히
       - name: Publish report
         if: always() && steps.day.outputs.skip != 'true'
         uses: ./.github/actions/publish-report

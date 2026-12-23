@@ -41,11 +41,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
+      DART_CACHE: .dart_cache
       DART_API_KEY: ${{ secrets.DART_API_KEY }}
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       CODES: ${{ github.event.inputs.codes }}
     steps:
       - uses: actions/checkout@v4
+      - name: DART 회사 번호표 캐시(받는 데만 약 4분 — 일주일에 한 번만 새로 받음)
+        id: wk
+        run: echo "w=$(TZ=Asia/Seoul date +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with: {path: .dart_cache, key: 'dart-corp-${{ steps.wk.outputs.w }}'}
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: pip install psycopg2-binary requests

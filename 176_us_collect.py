@@ -4,6 +4,7 @@
 모드: 기본(매일) = 일봉 최근 100건 갱신 + 기본정보 + 배당 / --backfill = 2026-01-01까지 연속 조회
 결과: us_collect_report.md"""
 import os, sys, re, time, json, datetime, importlib, requests, psycopg2
+import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 from psycopg2.extras import execute_values
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 KEY, SECRET = os.environ.get("KIS_APP_KEY", ""), os.environ.get("KIS_APP_SECRET", "")
@@ -16,6 +17,7 @@ PRDT = {"NAS": "512", "NYS": "513", "AMS": "529", "HKS": "501", "TSE": "515", "S
 L = []
 def log(m=""): print(m, flush=True); L.append(str(m))
 TOK = None
+@kis_http.memo
 def kget(path, tr, params, cont=""):
     time.sleep(0.12)
     h = {"Content-Type": "application/json; charset=utf-8", "authorization": f"Bearer {TOK}",
@@ -77,6 +79,12 @@ def daily(ex, sym, full):
         bymd, cont = last, "N"
     return rows
 
+def q_info(ex, sym): return kget("/uapi/overseas-price/v1/quotations/search-info", "CTPF1702R", {"PRDT_TYPE_CD": PRDT[ex], "PDNO": sym})
+def q_rights(ex, sym): return kget("/uapi/overseas-price/v1/quotations/period-rights", "CTRGT011R",
+                        {"RGHT_TYPE_CD": "03", "INQR_DVSN_CD": "02", "INQR_STRT_DT": START,
+                         "INQR_END_DT": datetime.date.today().strftime("%Y1231"), "PDNO": sym, "PRDT_TYPE_CD": PRDT[ex],
+                         "CTX_AREA_NK50": "", "CTX_AREA_FK50": ""})
+
 def main():
     global TOK
     conn = psycopg2.connect(os.environ["SUPABASE_DB_URL"]); conn.autocommit = True; cur = conn.cursor()
@@ -106,7 +114,11 @@ def main():
     log(f"# 해외 종목 수집 {datetime.datetime.utcnow():%Y-%m-%d %H:%M} UTC · {'백필' if BACKFILL else '일일'} · 대상 {len(targets)}개")
     ok, skipped, failed, nrows, nrights = 0, [], [], 0, 0
     infolog = []
-    for code in targets:
+    kis_http.require()
+    def pre(code):   # 아래 루프가 부를 호출을 같은 순서로 미리 받아 둠
+        for e, s in ([(known[code][0], known[code][1])] if code in known else candidates(code)):
+            if detail(e, s): q_info(e, s); daily(e, s, BACKFILL); q_rights(e, s); break
+    for code in kis_http.ahead(targets, pre):
         try:
             cands = [(known[code][0], known[code][1])] if code in known else candidates(code)
             if not cands: skipped.append(code); continue
@@ -117,7 +129,7 @@ def main():
             if not o: failed.append(code); continue
             is_etf = (o.get("etyp_nm") or "") == "ETF" or code in etf
             name_ko = (known.get(code) or (0, 0, None))[2]; name_en = None
-            d, _ = kget("/uapi/overseas-price/v1/quotations/search-info", "CTPF1702R", {"PRDT_TYPE_CD": PRDT[ex], "PDNO": sym})
+            d, _ = q_info(ex, sym)
             i = d.get("output") or {}
             if not name_ko:
                 name_ko, name_en = i.get("prdt_name") or None, i.get("prdt_eng_name") or None
@@ -148,10 +160,7 @@ def main():
                   on conflict(code,trade_date) do update set open=excluded.open,high=excluded.high,low=excluded.low,close=excluded.close,
                   volume=excluded.volume,amount=excluded.amount,change_pct=excluded.change_pct,listed_shares=excluded.listed_shares,collected_at=now()""", vals)
                 nrows += len(vals)
-            d, _ = kget("/uapi/overseas-price/v1/quotations/period-rights", "CTRGT011R",
-                        {"RGHT_TYPE_CD": "03", "INQR_DVSN_CD": "02", "INQR_STRT_DT": START,
-                         "INQR_END_DT": datetime.date.today().strftime("%Y1231"), "PDNO": sym, "PRDT_TYPE_CD": PRDT[ex],
-                         "CTX_AREA_NK50": "", "CTX_AREA_FK50": ""})
+            d, _ = q_rights(ex, sym)
             rv = [(code, dt(r.get("bass_dt")), "03", num(r.get("alct_frcr_unpr")), r.get("crcy_cd") or o.get("curr"))
                   for r in (d.get("output") or []) if isinstance(r, dict) and dt(r.get("bass_dt")) and num(r.get("alct_frcr_unpr"))]
             if rv:

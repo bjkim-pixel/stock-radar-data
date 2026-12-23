@@ -2,6 +2,7 @@
 # KIS 수집 차례표(430_kis_batch_turn.sql) — 2026-12-15
 #   wait    : 줄 서기 → 앞 차례가 끝날 때까지 20초마다 확인 → 차례를 받으면 끝남. 최대 MAX_WAIT분 넘으면 실패(저녁 안전망이 다시 돌림)
 #   release : 차례 반납(잡 마지막 단계, if: always())
+#   순서   : 먼저 온 순서. 단 장마감 수집(daily_collect)은 기다리는 줄 맨 앞으로(2026-12-23) — 계산·AI 브리핑이 모두 이걸 기다림
 # 환경변수: SUPABASE_DB_URL, TURN_WHO(워크플로 이름), TURN_HOLD(분), TURN_MAX_WAIT(분, 기본 90)
 set -uo pipefail
 MODE="${1:-wait}"
@@ -40,7 +41,7 @@ update kis_batch_turn t set started_at=now(), expires_at=now() + make_interval(m
    and not exists (select 1 from kis_batch_turn a where a.started_at is not null and a.released_at is null
                      and a.expires_at > now() and a.seen_at > now() - interval '3 minutes')
    and t.key = (select b.key from kis_batch_turn b where b.started_at is null and b.released_at is null
-                  and b.seen_at > now() - interval '3 minutes' order by b.queued_at, b.key limit 1)
+                  and b.seen_at > now() - interval '3 minutes' order by (b.who='daily_collect') desc, b.queued_at, b.key limit 1)
 returning 'go';
 commit;
 SQL

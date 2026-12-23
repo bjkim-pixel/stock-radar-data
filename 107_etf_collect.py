@@ -4,6 +4,7 @@
   python 107_etf_collect.py --full     # 전 종목 2025-09-01부터 다시 채움
 읽기: KIS 일봉(FHKST03010100)·현재가(FHKST01010100). 쓰기: etf_master/etf_daily 만."""
 import os, sys, json, time, datetime, requests, importlib, psycopg2
+import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 from psycopg2.extras import execute_values
 HERE = os.path.dirname(os.path.abspath(__file__))
 KST = datetime.timezone(datetime.timedelta(hours=9))
@@ -12,6 +13,7 @@ KIS_BASE = "https://openapi.koreainvestment.com:9443"
 BACKFILL_FROM = datetime.date(2025, 9, 1)
 FULL = "--full" in sys.argv
 tok = os.environ.get("KIS_ACCESS_TOKEN", "").strip() or importlib.import_module("72_kis_token").get_token_cached()
+@kis_http.memo
 def kget(path, tr, params):
     time.sleep(0.1)
     for _ in range(3):
@@ -25,6 +27,7 @@ def kget(path, tr, params):
 def fnum(x):
     try: return float(x)
     except Exception: return None
+@kis_http.memo
 def fetch_daily(code, d1, d2):
     out, end = {}, d2
     while end >= d1:
@@ -52,11 +55,15 @@ have = {c: (n, m) for c, n, m in cur.fetchall()}
 today = datetime.datetime.now(KST).date()
 print(f"ETF {len(ETFS)}종목 · 기존 일봉 보유 {len(have)}종목 · 모드 {'전체' if FULL else '증분'}", flush=True)
 ok = fail = newrows = 0
-for i, e in enumerate(ETFS):
-    code = e["code"]
+kis_http.require()
+def since(code):
     n, mx = have.get(code, (0, None))
-    d1 = BACKFILL_FROM if (FULL or n < 100) else (mx - datetime.timedelta(days=15))
-    data = fetch_daily(code, d1, today)
+    return BACKFILL_FROM if (FULL or n < 100) else (mx - datetime.timedelta(days=15))
+def price(code): return kget("/uapi/domestic-stock/v1/quotations/inquire-price", "FHKST01010100", {"FID_COND_MRKT_DIV_CODE": "J", "FID_INPUT_ISCD": code})
+def pre(e): fetch_daily(e["code"], since(e["code"]), today); price(e["code"])
+for i, e in enumerate(kis_http.ahead(ETFS, pre)):
+    code = e["code"]
+    data = fetch_daily(code, since(code), today)
     if data:
         execute_values(cur, "insert into etf_daily (code,trade_date,open,high,low,close,volume,amount) values %s "
                        "on conflict (code,trade_date) do update set open=excluded.open, high=excluded.high, low=excluded.low, "
@@ -65,7 +72,7 @@ for i, e in enumerate(ETFS):
         newrows += len(data); ok += 1
     else:
         fail += 1; print(f"  ⚠ 일봉 없음: {code} {e['name']}", flush=True)
-    p = kget("/uapi/domestic-stock/v1/quotations/inquire-price", "FHKST01010100", {"FID_COND_MRKT_DIV_CODE": "J", "FID_INPUT_ISCD": code}).get("output") or {}
+    p = price(code).get("output") or {}
     mcap = fnum(p.get("hts_avls"))
     cur.execute("insert into etf_master (code,name,field,subfield,tags,country,mgmt,flags,mcap_eok,as_of,watch_grp,watch_sector,watch_ord,updated_at) values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,now()) "
                 "on conflict (code) do update set name=excluded.name, field=excluded.field, subfield=excluded.subfield, tags=excluded.tags, "

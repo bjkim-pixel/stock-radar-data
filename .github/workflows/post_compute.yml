@@ -260,8 +260,13 @@ jobs:
         run: |
           # daily_collect 가 같은 시점에 띄운 global_collect(글로벌 팩)를 AI 가 읽으므로, 진행 중이면 잠깐 기다림. 없으면 즉시 통과.
           for i in $(seq 1 30); do
-            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/global_collect.yml/runs?per_page=5" \
-                 --jq '[.workflow_runs[] | select(.status=="in_progress" or .status=="queued" or .status=="waiting")] | length' 2>/dev/null || echo 0)
+            # 2026-12-23: 브리핑이 읽는 것은 'Collect + pack' 결과뿐 — 뒤의 ETF 수집(수십 분)까지 기다리지 않음
+            n=0
+            for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/global_collect.yml/runs?per_page=5" \
+                 --jq '.workflow_runs[] | select(.status=="in_progress" or .status=="queued" or .status=="waiting") | .id' 2>/dev/null); do
+              d=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" --jq '[.jobs[].steps[]? | select(.name=="Collect + pack" and .status=="completed")] | length' 2>/dev/null || echo 0)
+              [ "${d:-0}" -gt 0 ] || n=$((n+1))
+            done
             [ "${n:-0}" -eq 0 ] && { echo "✅ 글로벌 수집 대기 없음"; break; }
             echo "⏳ global_collect 진행 중 — 30초 후 재확인"; sleep 30
           done

@@ -2,12 +2,14 @@
 """ETF 투자자별 수급(개인·외국인·기관+기관세부) 30거래일 + NAV·괴리율 이력(21일) → etf_investor_daily / etf_flow_daily(nav,dprt).
 KIS: investor-trade-by-stock-daily(FHPTJ04160001, output2) · etfetn nav-comparison-daily-trend(FHPST02440200). 읽기 전용 + 위 두 테이블 쓰기."""
 import os, sys, json, time, datetime, requests, importlib, psycopg2
+import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 from psycopg2.extras import execute_values
 HERE = os.path.dirname(os.path.abspath(__file__))
 KST = datetime.timezone(datetime.timedelta(hours=9))
 KEY = os.environ.get("KIS_APP_KEY", ""); SEC = os.environ.get("KIS_APP_SECRET", "")
 B = "https://openapi.koreainvestment.com:9443"
 tok = os.environ.get("KIS_ACCESS_TOKEN", "").strip() or importlib.import_module("72_kis_token").get_token_cached()
+@kis_http.memo
 def kget(path, tr, params):
     time.sleep(0.12)
     for _ in range(3):
@@ -30,12 +32,17 @@ cur.execute(open(os.path.join(HERE, "170_etf_investor.sql"), encoding="utf-8").r
 cur.execute("select code, name from etf_master order by code"); ETFS = cur.fetchall()
 today = datetime.datetime.now(KST).date(); ok = fail = nrows = nnav = 0
 print(f"ETF {len(ETFS)}종목 수급·NAV 수집", flush=True)
-for i, (code, name) in enumerate(ETFS):
+kis_http.require()
+def q_inv(code, anchor): return kget("/uapi/domestic-stock/v1/quotations/investor-trade-by-stock-daily", "FHPTJ04160001",
+                 {"FID_COND_MRKT_DIV_CODE": "J", "FID_INPUT_ISCD": code, "FID_INPUT_DATE_1": anchor.strftime("%Y%m%d"), "FID_ORG_ADJ_PRC": "0", "FID_ETC_CLS_CODE": "0"})
+def q_nav(code): return kget("/uapi/etfetn/v1/quotations/nav-comparison-daily-trend", "FHPST02440200",
+             {"FID_COND_MRKT_DIV_CODE": "J", "FID_INPUT_ISCD": code, "FID_INPUT_DATE_1": (today - datetime.timedelta(days=40)).strftime("%Y%m%d"), "FID_INPUT_DATE_2": today.strftime("%Y%m%d")})
+def pre(r): q_inv(r[0], today); q_nav(r[0])
+for i, (code, name) in enumerate(kis_http.ahead(ETFS, pre)):
     rows = []
     for anchor in (today, today - datetime.timedelta(days=1), today - datetime.timedelta(days=3)):
         if rows: break
-        j = kget("/uapi/domestic-stock/v1/quotations/investor-trade-by-stock-daily", "FHPTJ04160001",
-                 {"FID_COND_MRKT_DIV_CODE": "J", "FID_INPUT_ISCD": code, "FID_INPUT_DATE_1": anchor.strftime("%Y%m%d"), "FID_ORG_ADJ_PRC": "0", "FID_ETC_CLS_CODE": "0"})
+        j = q_inv(code, anchor)
         for r in (j.get("output2") or []):
             if not r.get("stck_bsop_date"): continue
             M = 1_000_000   # _tr_pbmn = 백만원
@@ -54,8 +61,7 @@ for i, (code, name) in enumerate(ETFS):
         nrows += len(rows); ok += 1
     else:
         fail += 1; print(f"  ⚠ 수급 없음: {code} {name}", flush=True)
-    n = kget("/uapi/etfetn/v1/quotations/nav-comparison-daily-trend", "FHPST02440200",
-             {"FID_COND_MRKT_DIV_CODE": "J", "FID_INPUT_ISCD": code, "FID_INPUT_DATE_1": (today - datetime.timedelta(days=40)).strftime("%Y%m%d"), "FID_INPUT_DATE_2": today.strftime("%Y%m%d")})
+    n = q_nav(code)
     nv = [(dday(r["stck_bsop_date"]), code, fl(r.get("nav")), fl(r.get("dprt"))) for r in (n.get("output") or []) if r.get("stck_bsop_date") and fl(r.get("nav"))]
     if nv:
         execute_values(cur, "insert into etf_flow_daily (d,etf_code,nav,dprt) values %s on conflict (d,etf_code) do update set nav=excluded.nav, dprt=excluded.dprt", nv); nnav += len(nv)

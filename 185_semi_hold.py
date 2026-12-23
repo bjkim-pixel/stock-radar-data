@@ -4,6 +4,7 @@
         python 185_semi_hold.py backfill 20250901   과거 채우기: 네이버 모바일 종목 trend(pageSize=60, bizdate를 거꾸로 밀며)에서 보유율·순매수수량
 여러 번 실행해도 안전(업서트). 점검 결과(2026-11-25): 두 출처의 삼성전자 보유율이 45.90%로 일치."""
 import os,sys,time,datetime as dt,requests,importlib,psycopg2
+import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 from psycopg2.extras import execute_values
 L=[]
 def log(m=""): print(m,flush=True); L.append(str(m))

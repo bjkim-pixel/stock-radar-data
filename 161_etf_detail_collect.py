@@ -4,11 +4,13 @@
 107_etf_collect.py(일봉) 다음에 실행. 기준일(as_of)은 etf_daily 최신 거래일.
 읽기: KIS ETF 현재가(FHPST02400000)·구성종목시세(FHKST121600C0)·예탁원 배당(HHKDB669102C0). 쓰기: 위 4개 테이블만."""
 import os,sys,time,datetime,importlib,requests,psycopg2
+import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 from psycopg2.extras import execute_values
 HERE=os.path.dirname(os.path.abspath(__file__))
 KIS_KEY=os.environ.get("KIS_APP_KEY",""); KIS_SECRET=os.environ.get("KIS_APP_SECRET","")
 B="https://openapi.koreainvestment.com:9443"
 tok=os.environ.get("KIS_ACCESS_TOKEN","").strip() or importlib.import_module("72_kis_token").get_token_cached()
+@kis_http.memo
 def kget(path,tr,params):
     time.sleep(0.1)
     for _ in range(3):
@@ -30,9 +32,16 @@ cur.execute("select code,name,watch_grp,mgmt from etf_master order by code"); ET
 wk0=AS_OF-datetime.timedelta(days=AS_OF.weekday()); wk1=wk0+datetime.timedelta(days=6)
 print(f"ETF {len(ETFS)}개 · 기준일 {AS_OF} (주 {wk0}~{wk1})",flush=True)
 T=datetime.date.today(); nh=nw=nd=nn=nd2=0; empty=[]
-for code,name,wg,mg in ETFS:
-    e=kget("/uapi/etfetn/v1/quotations/inquire-price","FHPST02400000",{"FID_COND_MRKT_DIV_CODE":"J","FID_INPUT_ISCD":code}).get("output") or {}
-    c=kget("/uapi/etfetn/v1/quotations/inquire-component-stock-price","FHKST121600C0",{"FID_COND_MRKT_DIV_CODE":"J","FID_INPUT_ISCD":code,"FID_COND_SCR_DIV_CODE":"11216"})
+kis_http.require()
+def q_price(code): return kget("/uapi/etfetn/v1/quotations/inquire-price","FHPST02400000",{"FID_COND_MRKT_DIV_CODE":"J","FID_INPUT_ISCD":code})
+def q_comp(code): return kget("/uapi/etfetn/v1/quotations/inquire-component-stock-price","FHKST121600C0",{"FID_COND_MRKT_DIV_CODE":"J","FID_INPUT_ISCD":code,"FID_COND_SCR_DIV_CODE":"11216"})
+def q_info(code): return kget("/uapi/domestic-stock/v1/quotations/search-stock-info","CTPF1002R",{"PRDT_TYPE_CD":"300","PDNO":code})
+def q_div(code): return kget("/uapi/domestic-stock/v1/ksdinfo/dividend","HHKDB669102C0",{"CTS":"","GB1":"0","F_DT":(T-datetime.timedelta(days=760)).strftime("%Y%m%d"),"T_DT":(T+datetime.timedelta(days=60)).strftime("%Y%m%d"),"SHT_CD":code,"HIGH_GB":""})
+def pre(r):
+    for q in (q_price,q_comp,q_info,q_div): q(r[0])
+for code,name,wg,mg in kis_http.ahead(ETFS,pre):
+    e=q_price(code).get("output") or {}
+    c=q_comp(code)
     o1=c.get("output1") or {}; o2=[x for x in (c.get("output2") or []) if x.get("stck_shrn_iscd")]
     listed=f(e.get("lstn_stcn")) or f(e.get("etf_crcl_stcn")); cu=f(o1.get("etf_cu_unit_scrt_cnt")) or f(e.get("etf_cu_unit_scrt_cnt"))
     cur.execute("""insert into etf_info(code,as_of,etf_type,div_name,idx_name,mgr,mult,div_cycle,list_date,nav,dprt,ntas_eok,listed,cfg_cnt,cu_unit,updated_at)
@@ -65,11 +74,11 @@ for code,name,wg,mg in ETFS:
                        [(AS_OF,r[0],r[1],r[2],r[3],r[4],r[5],r[6],r[7]) for r in rows[:20]]); nw+=min(20,len(rows))
     # NXT(대체거래소) 거래 가능 여부 → etf_master.nxt_ok (종목명 옆 20/15 표시용; 148_nxt_flag.py 와 같은 KIS 주식기본조회)
     try:
-        sj=kget("/uapi/domestic-stock/v1/quotations/search-stock-info","CTPF1002R",{"PRDT_TYPE_CD":"300","PDNO":code}).get("output") or {}
+        sj=q_info(code).get("output") or {}
         v=sj.get("cptt_trad_tr_psbl_yn")
         if v in ("Y","N"): cur.execute("update etf_master set nxt_ok=%s where code=%s",(v=="Y" and sj.get("nxt_tr_stop_yn")!="Y",code)); nn+=1
     except Exception: pass
-    dv=kget("/uapi/domestic-stock/v1/ksdinfo/dividend","HHKDB669102C0",{"CTS":"","GB1":"0","F_DT":(T-datetime.timedelta(days=760)).strftime("%Y%m%d"),"T_DT":(T+datetime.timedelta(days=60)).strftime("%Y%m%d"),"SHT_CD":code,"HIGH_GB":""})
+    dv=q_div(code)
     drs={}
     for x in (dv.get("output1") or []):
         rd=d8(x.get("record_date"))

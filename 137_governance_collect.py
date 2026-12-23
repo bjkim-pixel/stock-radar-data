@@ -5,6 +5,7 @@
 - 5% 대량보유(majorstock)는 보고자별 최신 1건씩 매번 갱신(지분율 5% 이상만).
 - 이사회 = 등기이사 중 사내이사·기타비상무이사(사외이사/독립이사·감사·미등기 제외). 개인 보유주식 = 최대주주·특수관계인 표에서 이름이 같은 행."""
 import os,sys,io,re,time,zipfile,json,datetime as dt,requests,psycopg2,xml.etree.ElementTree as ET
+import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 KEY=os.environ["DART_API_KEY"].strip(); LIMIT=int(sys.argv[1]) if len(sys.argv)>1 and sys.argv[1].isdigit() else 0
 B="https://opendart.fss.or.kr/api/"; calls=0; T0=time.time()
 def api(ep,**p):
@@ -15,6 +16,7 @@ def api(ep,**p):
             r=requests.get(B+ep,params={"crtfc_key":KEY,**p},timeout=40); calls+=1; return r
         except Exception: time.sleep(1.5)
     raise RuntimeError("DART 요청 실패 "+ep)
+@kis_http.memo
 def js(ep,**p):
     j=api(ep+".json",**p).json()
     if j.get("status")=="020": raise SystemExit("DART 호출 한도 초과(020)")
@@ -57,7 +59,13 @@ if "--fix-small" in sys.argv:   # 소액주주 비율만 다시 채움(저장된
     rep=f"# 소액주주 보정\n- 갱신 {fixed} · API {calls}회\n- gov_summary (행, 소액주식비율 채움, 소액주주비율 채움): {cur.fetchone()}\n\n```\n"+json.dumps(sample,ensure_ascii=False,indent=1)[:3000]+"\n```\n"
     open("gov_report.md","w",encoding="utf-8").write(rep); print(rep); sys.exit(0)
 def isCorp(n): return bool(re.search(r"\(주\)|㈜|주식회사|유한|합자|조합|재단|공사|은행|증권|펀드|투자|홀딩스|Ltd|Inc|Corp|Fund|Capital|LLC|L\.P|파트너스|코퍼레이션",n or "",re.I)) or len(nm_key(n))>=5
-for ci,code in enumerate(codes):
+def pre(code):   # 종목마다 꼭 부르는 두 가지만 미리 받음(임원현황·대량보유)
+    cc=CC.get(code)
+    if not cc: return
+    for yr,rc in CAND:
+        if js("exctvSttus",corp_code=cc,bsns_year=yr,reprt_code=rc): break
+    js("majorstock",corp_code=cc)
+for ci,code in enumerate(kis_http.ahead(codes,pre)):
     if ci%25==0: print(f'{ci}/{len(codes)} {time.time()-T0:.0f}s calls={calls}',flush=True)
     cc=CC.get(code)
     if not cc: n_nocorp+=1; continue

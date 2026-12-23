@@ -4,6 +4,7 @@
 5% 대량보유(D001)는 majorstock, 임원·주요주주(D002)는 elestock, 자사주 취득결정은 tsstkAqDecsn으로 상세를 채우고
 나머지(처분·소각·유증·CB·공개매수·최대주주 변경)는 공시 목록의 보고서명만 저장합니다. 여러 번 실행해도 안전(업서트)."""
 import os,re,io,sys,json,time,zipfile,datetime as dt,collections,requests,psycopg2,xml.etree.ElementTree as ET
+import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 from psycopg2.extras import execute_values,Json
 KEY=os.environ["DART_API_KEY"].strip(); DAYS=int(sys.argv[1]) if len(sys.argv)>1 and sys.argv[1].isdigit() else 4
 ONLY=sys.argv[2].strip().upper() if len(sys.argv)>2 and sys.argv[2].strip() else ""   # "HOLD5" 이면 5% 대량보유만 수집(긴 기간 백필용)

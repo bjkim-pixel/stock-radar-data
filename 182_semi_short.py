@@ -6,6 +6,7 @@
  · 시장 투자자: 코스피·코스닥 각각 기준일을 거꾸로 밀며 호출(한 번에 최대 약 300거래일). 금액 단위는 market_investor_daily(억원)와 비교해 자동 판정
 여러 번 실행해도 안전(업서트)."""
 import os,sys,time,statistics,datetime as dt,requests,importlib,psycopg2
+import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 from psycopg2.extras import execute_values
 L=[]
 def log(m=""): print(m,flush=True); L.append(str(m))

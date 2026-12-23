@@ -7,6 +7,7 @@
 대상: stocks 중 is_active & security_type='STOCK'. 환경변수: KIS_APP_KEY/SECRET(actual), SUPABASE_DB_URL
 """
 import os,sys,time,importlib,requests,psycopg2
+import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 from psycopg2.extras import execute_values
 MODE=sys.argv[1] if len(sys.argv)>1 and sys.argv[1] in("est","actual") else "est"
 LIMIT=int(sys.argv[2]) if len(sys.argv)>2 and sys.argv[2].isdigit() else 0
@@ -36,6 +37,7 @@ def kis(path,tr,code,div):
             return []
         except Exception: time.sleep(1)
     return []
+@kis_http.memo
 def naver(code,per):
     time.sleep(0.15)
     for _ in range(3):
@@ -110,7 +112,9 @@ have=set(r[0] for r in cur.fetchall())
 ok=fail=nrows=est=0; failed=[]; newc=0
 # 덮어쓰기 규칙: est 모드=기존 예상(E) 행만 / actual 모드=예상(E) 행이거나 확정 구간 밖(2026Q3~, 2026 연간~) 행
 COND="(stock_earnings.src is distinct from 'dart') and (stock_earnings.is_est or (stock_earnings.freq='Q' and stock_earnings.period>'%s') or (stock_earnings.freq='A' and stock_earnings.period>'%s'))"%(FROZEN_Q,FROZEN_A)
-for i,code in enumerate(codes,1):
+def pre(code):
+    if MODE=="est": naver(code,"annual"); naver(code,"quarter")
+for i,code in enumerate(kis_http.ahead(codes,pre,workers=3),1):
     try:
         full=(MODE=="actual" and code not in have)
         newc+=full

@@ -4,6 +4,7 @@
 덮어쓰기 규칙: 기준일이 120일 이상 지난 행은 값을 고정(이미 저장된 행은 건드리지 않고, 없는 행만 추가). 최근·예정 행은 갱신.
 dps<=0(아직 미정으로 0원 표기된 예정 행)은 저장하지 않으며, 이미 저장돼 있던 같은 행이 0이 되면 삭제하지 않고 그대로 둡니다."""
 import os,sys,time,datetime as dt,importlib,requests,psycopg2
+import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 from psycopg2.extras import execute_values, Json
 LIMIT=int(sys.argv[1]) if len(sys.argv)>1 and sys.argv[1].isdigit() else 0
 KIS_KEY=os.environ["KIS_APP_KEY"]; KIS_SECRET=os.environ["KIS_APP_SECRET"]
@@ -16,6 +17,7 @@ def d8(s):
 def num(v):
     try: return float(str(v).replace(",","").strip())
     except: return None
+@kis_http.memo
 def fetch(code):
     time.sleep(0.12)
     for _ in range(3):
@@ -56,7 +58,8 @@ codes=[r[0] for r in cur.fetchall()]
 if LIMIT: codes=codes[:LIMIT]
 print("대상",len(codes),"종목",flush=True)
 ok=fail=nrows=0; failed=[]; withdiv=0; RAW_SAMPLE=None
-for i,code in enumerate(codes,1):
+kis_http.require()
+for i,code in enumerate(kis_http.ahead(codes,fetch),1):
     try:
         rows={}
         for r in fetch(code):
