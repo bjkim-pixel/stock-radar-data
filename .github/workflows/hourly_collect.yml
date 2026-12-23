@@ -1,14 +1,10 @@
-name: "[자동] 시간봉 수집 | 평일 14·15·18·20시 5분 | 종목상세 시간대별 가격"
+name: "[자동] 시간봉 | 평일 14:05·15:05·18:05·20:05"
 
 # 평일 14:05 = 9~13시 봉 / 15:05 = 14시 봉 / 18:05 = 15~17시 봉 / 20:05 = 18~19시 봉 (KST).
 # 이미 저장된 봉은 건너뛰므로 지연·재실행에 안전합니다. 릴레이(Render)의 KIS 호출을 쓰지 않습니다.
 # GitHub cron 은 몇~수십 분 늦을 수 있어, 다음 실행이 빠진 시간을 자동으로 이어서 채웁니다.
 on:
-  schedule:
-    - cron: "5 5 * * 1-5"    # 14:05 KST — 9~13시
-    - cron: "5 6 * * 1-5"    # 15:05 KST — 14시
-    - cron: "5 9 * * 1-5"    # 18:05 KST — 15~17시
-    - cron: "5 11 * * 1-5"   # 20:05 KST — 18~19시
+  # 정시 실행: Supabase 예약(432_gh_dispatch.sql) → 놓치면 Render(gh-cron.js)·저녁 안전망. 깃허브 예약은 몇 시간씩 늦어 2026-12-23 뺌
   workflow_dispatch:
     inputs:
       only_hours:
@@ -25,24 +21,7 @@ concurrency:
   group: kis-turn-hourly_collect   # 2026-12-15: 공유 대기열(kis-rest-batch)은 기다리는 실행을 하나만 둬서 서로 취소됨 → 수집마다 따로 두고 KIS 차례는 차례표(kis-turn)로 기다림
   cancel-in-progress: false
 jobs:
-  late-guard:
-    # 2026-12-17: 깃허브 예약이 몇 시간씩 늦게 오면(12월 실측 10~18시간) 장중·날짜 바뀜·정시 실행 있음일 때 건너뜀.
-    #   예약 실행일 때만 돌고, 수동·통합·Supabase 정시 실행(workflow_dispatch)은 이 잡 없이 바로 진행. 판정: .github/scripts/late_guard.py
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions: {contents: read, actions: read}
-    outputs:
-      go: ${{ steps.g.outputs.go }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: .github}
-      - id: g
-        uses: ./.github/actions/late-guard
-        with: {token: '${{ github.token }}'}
   go:
-    needs: late-guard
-    if: ${{ !cancelled() && needs.late-guard.outputs.go != 'false' }}   # 늦은 예약이면 건너뜀(late-guard)
     runs-on: ubuntu-latest
     timeout-minutes: 145  # +90 = KIS 차례 최대 기다림(2026-12-15)
     steps:

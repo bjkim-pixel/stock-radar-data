@@ -21,5 +21,6 @@ test('late-guard 뒤 잡은 건너뛰어지지 않게 조건에 상태 함수를
     const anc = (n, s = new Set()) => { for (const x of (J[n] || { needs: [] }).needs) if (!s.has(x)) { s.add(x); anc(x, s); } return s; };
     for (const n in J) if (anc(n).has('late-guard')) { seen++; assert.match(J[n].cond, /cancelled\(\)|always\(\)/, `${f} 의 ${n} 잡`); }
   }
-  assert.ok(seen > 5, '검사한 잡 ' + seen);
+  // 2026-12-23 late-guard 제거 — 지운 잡을 가리키는 needs 가 남지 않았는지
+  for (const f of fs.readdirSync(DIR).filter(x => x.endsWith('.yml'))) { const J = jobs(fs.readFileSync(path.join(DIR, f), 'utf8')); for (const n in J) for (const x of J[n].needs) assert.ok(J[x], `${f}: ${n} 이 없는 잡 ${x} 를 기다림`); }
 });

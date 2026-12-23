@@ -1,34 +1,15 @@
-name: "[계산] 국면 전환 전략(횡보장 전략 페이지) | 장마감 수집·계산 직후 + 평일 16:25·18:25 KST | 상태·신호·모의 성과"
+name: "[자동] 국면 전환 전략 계산 | 상시1 계산이 끝날 때마다"
 # 수급 신호는 전일까지 값만 쓰므로 16시대 실행 결과가 그대로 확정치입니다(20시 마감 전에 검토 가능).
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '25 7 * * 1-5'    # 16:25 KST
-    - cron: '25 9 * * 1-5'    # 18:25 KST
+  # 정시 실행: Supabase 예약(432_gh_dispatch.sql) → 놓치면 Render(gh-cron.js)·저녁 안전망. 깃허브 예약은 몇 시간씩 늦어 2026-12-23 뺌
 permissions:
   contents: write
 concurrency:
   group: kis-turn-sw_engine   # 2026-12-15: 공유 대기열(kis-rest-batch)은 기다리는 실행을 하나만 둬서 서로 취소됨 → 수집마다 따로 두고 KIS 차례는 차례표(kis-turn)로 기다림
   cancel-in-progress: false
 jobs:
-  late-guard:
-    # 2026-12-17: 깃허브 예약이 몇 시간씩 늦게 오면(12월 실측 10~18시간) 장중·날짜 바뀜·정시 실행 있음일 때 건너뜀.
-    #   예약 실행일 때만 돌고, 수동·통합·Supabase 정시 실행(workflow_dispatch)은 이 잡 없이 바로 진행. 판정: .github/scripts/late_guard.py
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions: {contents: read, actions: read}
-    outputs:
-      go: ${{ steps.g.outputs.go }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: .github}
-      - id: g
-        uses: ./.github/actions/late-guard
-        with: {token: '${{ github.token }}'}
   calc:
-    needs: late-guard
-    if: ${{ !cancelled() && needs.late-guard.outputs.go != 'false' }}   # 늦은 예약이면 건너뜀(late-guard)
     runs-on: ubuntu-latest
     timeout-minutes: 110  # +90 = KIS 차례 최대 기다림(2026-12-15)
     env:

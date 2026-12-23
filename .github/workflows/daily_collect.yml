@@ -1,20 +1,7 @@
-name: "[상시1] ★KIS 장마감 수집·계산 (최우선·핵심) | 평일 16:05·18:05 | 시세·수급·지표·신호·가상매매"
+name: "[상시1] ★장마감 수집·계산 | 평일 16:05·18:05 | 시세·수급 → 계산(2) → 후처리·AI(4) → 요약(5)"
 
 on:
-  schedule:
-    # 2026-11-06: 자동 실행을 하루 2번(16시·18시)으로 정리 — 16:05 KST(07:05 UTC)·18:05 KST(09:05 UTC), 월~금.
-    #  · 16시 실행 = 정규장 마감 직후 확정 데이터 → 계산 → 후처리 → AI 브리핑 1회차
-    #  · 18시 실행 = 같은 날 재확인(KIS 마감 배치 정정 반영) → 다시 계산 → AI 브리핑 2회차
-    # 예전의 17:05·19:05 실행은 대부분 "이미 한 일을 건너뛰는" 실행이라 없앴습니다(upsert라 빼도 결과 동일).
-    # 참고: 16시 이후 반복 실행은 정규장 마감 데이터의 재확인입니다.
-    # ⚠ GitHub 예약 실행은 큐가 밀리면 수십 분~몇 시간 늦게 시작될 수 있습니다(실측: 16시 예약이 밤 11시경 실행).
-    # ✅ 2026-11-16: Render 서버(relay-server/gh-cron.js)가 KST 16:05·18:05에 직접 실행 요청합니다(Render 환경변수 GH_DISPATCH_TOKEN 필요).
-    #   아래 cron-job.org 방식은 그 토큰을 쓰기 싫을 때의 대안입니다.
-    #   정각에 확실히 돌리려면 cron-job.org 작업 2개(월~금 16:05·18:05 KST)로
-    #   POST https://api.github.com/repos/bjkim-pixel/stock-radar-data/actions/workflows/daily_collect.yml/dispatches
-    #   헤더 Authorization: Bearer <이 저장소 전용 fine-grained 토큰(Actions: Read and write)>, Accept: application/vnd.github+json
-    #   본문 {"ref":"main"} 을 호출하게 하세요. (예약과 겹쳐도 upsert라 안전하고, 겹치면 줄을 서서 차례로 실행됩니다.)
-    - cron: "5 7,9 * * 1-5"
+  # 정시 실행: Supabase 예약(432_gh_dispatch.sql) → 놓치면 Render(gh-cron.js)·저녁 안전망. 깃허브 예약은 몇 시간씩 늦어 2026-12-23 뺌
   workflow_dispatch:
     # 수동 실행 (GitHub 웹에서 "Run workflow" 버튼)
     inputs:
@@ -39,24 +26,7 @@ on:
         default: true
 
 jobs:
-  late-guard:
-    # 2026-12-17: 깃허브 예약이 몇 시간씩 늦게 오면(12월 실측 10~18시간) 장중·날짜 바뀜·정시 실행 있음일 때 건너뜀.
-    #   예약 실행일 때만 돌고, 수동·통합·Supabase 정시 실행(workflow_dispatch)은 이 잡 없이 바로 진행. 판정: .github/scripts/late_guard.py
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions: {contents: read, actions: read}
-    outputs:
-      go: ${{ steps.g.outputs.go }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: .github}
-      - id: g
-        uses: ./.github/actions/late-guard
-        with: {token: '${{ github.token }}'}
   collect:
-    needs: late-guard
-    if: ${{ !cancelled() && needs.late-guard.outputs.go != 'false' }}   # 늦은 예약이면 건너뜀(late-guard)
     runs-on: ubuntu-latest
     timeout-minutes: 140     # 수집 ~30분 + 대기 여유  # +90 = KIS 차례 최대 기다림(2026-12-15)
     outputs:
@@ -194,8 +164,7 @@ jobs:
   # 수집이 실패하면 계산은 건너뜁니다. 휴장일이면 수집 잡이 스킵되고 계산 잡도 스스로 휴장일을 감지해 건너뜁니다.
   compute:
     needs: collect
-    # 2026-12-22 수정: !cancelled() 가 없으면 GitHub이 앞의 앞 잡(late-guard — 정시·수동 실행에선 항상 건너뜀)까지 '성공'이어야 한다고 보고
-    #   계산·후처리를 통째로 건너뜀(12/17~12/22 실제로 그랬음). late-guard 뒤에 잇는 잡에는 꼭 !cancelled() 를 붙일 것(test/workflow-chain.test.js 가 검사).
+    # 앞의 앞 잡이 건너뛰어진 실행에서도 돌도록 !cancelled() 를 붙여 둠(12/17~22 계산이 통째로 빠진 사고 → test/workflow-chain.test.js)
     if: ${{ !cancelled() && needs.collect.result == 'success' && github.event.inputs.skip_compute != 'true' }}
     uses: ./.github/workflows/compute.yml
     secrets: inherit

@@ -1,4 +1,4 @@
-name: "[수집] 종목 배당 일정(확정) | 평일 20:20 KST | KIS 예탁원"
+name: "[저녁] 배당 일정(확정, KIS 예탁원)"
 # 기준일 120일 이내·예정 행만 갱신(과거 배당은 고정). KIS 호출이라 다른 KIS 배치와 같은 concurrency 그룹을 씁니다.
 on:
   workflow_call:   # 2026-12-05 통합 실행기(run_pipeline.yml)가 호출 — 기존 예약·수동 실행은 그대로
@@ -7,32 +7,14 @@ on:
       limit:
         description: '테스트용 종목 수 제한(0=전체)'
         default: '0'
-  schedule:
-    - cron: '20 11 * * 1-5'   # 20:20 KST 평일 (예상실적 20:10 작업 뒤)
+  # 정시 실행: Supabase 예약(432_gh_dispatch.sql) → 놓치면 Render(gh-cron.js)·저녁 안전망. 깃허브 예약은 몇 시간씩 늦어 2026-12-23 뺌
 permissions:
   contents: write
 concurrency:
   group: kis-turn-dividend_collect   # 2026-12-15: 공유 대기열(kis-rest-batch)은 기다리는 실행을 하나만 둬서 서로 취소됨 → 수집마다 따로 두고 KIS 차례는 차례표(kis-turn)로 기다림
   cancel-in-progress: false
 jobs:
-  late-guard:
-    # 2026-12-17: 깃허브 예약이 몇 시간씩 늦게 오면(12월 실측 10~18시간) 장중·날짜 바뀜·정시 실행 있음일 때 건너뜀.
-    #   예약 실행일 때만 돌고, 수동·통합·Supabase 정시 실행(workflow_dispatch)은 이 잡 없이 바로 진행. 판정: .github/scripts/late_guard.py
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions: {contents: read, actions: read}
-    outputs:
-      go: ${{ steps.g.outputs.go }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: .github}
-      - id: g
-        uses: ./.github/actions/late-guard
-        with: {token: '${{ github.token }}', also-workflow: run_pipeline.yml, also-title: '통합 kr_evening'}
   collect:
-    needs: late-guard
-    if: ${{ !cancelled() && needs.late-guard.outputs.go != 'false' }}   # 늦은 예약이면 건너뜀(late-guard)
     runs-on: ubuntu-latest
     timeout-minutes: 120  # +90 = KIS 차례 최대 기다림(2026-12-15)
     env:

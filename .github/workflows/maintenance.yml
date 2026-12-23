@@ -6,8 +6,7 @@ name: "[수시] 유지보수 | 토 05:00 자동 vacuum(수동: 용량·점검) |
 #   detail_audit — 종목상세 데이터 점검(읽기 전용) → 브랜치 audit-report
 # 2026-09-23: daily_metrics가 매일 과거 이력을 재계산(UPDATE)하는 구조라 dead tuple이 쌓여 주말(장 없음)에 1회 자동 vacuum.
 on:
-  schedule:
-    - cron: "0 20 * * 5"   # 토요일 05:00 KST = 금요일 20:00 UTC → 입력이 없으므로 vacuum
+  # 정시 실행: Supabase 예약(432_gh_dispatch.sql) → 놓치면 Render(gh-cron.js)·저녁 안전망. 깃허브 예약은 몇 시간씩 늦어 2026-12-23 뺌
   workflow_dispatch:
     inputs:
       task:
@@ -24,24 +23,7 @@ permissions:
   contents: write
 
 jobs:
-  late-guard:
-    # 2026-12-17: 깃허브 예약이 몇 시간씩 늦게 오면(12월 실측 10~18시간) 장중·날짜 바뀜·정시 실행 있음일 때 건너뜀.
-    #   예약 실행일 때만 돌고, 수동·통합·Supabase 정시 실행(workflow_dispatch)은 이 잡 없이 바로 진행. 판정: .github/scripts/late_guard.py
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions: {contents: read, actions: read}
-    outputs:
-      go: ${{ steps.g.outputs.go }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: .github}
-      - id: g
-        uses: ./.github/actions/late-guard
-        with: {token: '${{ github.token }}'}
   run:
-    needs: late-guard
-    if: ${{ !cancelled() && needs.late-guard.outputs.go != 'false' }}   # 늦은 예약이면 건너뜀(late-guard)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

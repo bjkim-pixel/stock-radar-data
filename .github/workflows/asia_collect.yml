@@ -1,33 +1,14 @@
-name: "[상시8] 아시아(홍콩·도쿄·상해·심천) 시총 상위 50 일봉 수집 | 월~금 18:30 | KIS 해외"
+name: "[상시9] 아시아 시총 상위 일봉(홍콩·도쿄·상해·심천) | 00 해외 새벽(화~토 06:40)"
 # 홍콩(16:00 현지=17:00 KST)·도쿄(15:30 KST)·상해·심천(16:00 KST) 마감 뒤. 대상은 us_top_asia(199_asia_top50.py가 분기별로 선별·추가).
 on:
   workflow_call:   # 2026-12-05 통합 실행기(run_pipeline.yml)가 호출 — 기존 예약·수동 실행은 그대로
-  schedule:
-    - cron: "30 9 * * 1-5"    # 월~금 18:30 KST
-    - cron: "30 10 * * 1-5"   # 지연 대비 보조(같은 값 덮어씀)
+  # 정시 실행: Supabase 예약(432_gh_dispatch.sql) → 놓치면 Render(gh-cron.js)·저녁 안전망. 깃허브 예약은 몇 시간씩 늦어 2026-12-23 뺌
   workflow_dispatch:
 concurrency:
   group: kis-turn-asia_collect   # 2026-12-15: 공유 대기열(kis-rest-batch)은 기다리는 실행을 하나만 둬서 서로 취소됨 → 수집마다 따로 두고 KIS 차례는 차례표(kis-turn)로 기다림
   cancel-in-progress: false
 jobs:
-  late-guard:
-    # 2026-12-17: 깃허브 예약이 몇 시간씩 늦게 오면(12월 실측 10~18시간) 장중·날짜 바뀜·정시 실행 있음일 때 건너뜀.
-    #   예약 실행일 때만 돌고, 수동·통합·Supabase 정시 실행(workflow_dispatch)은 이 잡 없이 바로 진행. 판정: .github/scripts/late_guard.py
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions: {contents: read, actions: read}
-    outputs:
-      go: ${{ steps.g.outputs.go }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: .github}
-      - id: g
-        uses: ./.github/actions/late-guard
-        with: {token: '${{ github.token }}', also-workflow: run_pipeline.yml, also-title: '통합 overseas'}
   collect:
-    needs: late-guard
-    if: ${{ !cancelled() && needs.late-guard.outputs.go != 'false' }}   # 늦은 예약이면 건너뜀(late-guard)
     runs-on: ubuntu-latest
     timeout-minutes: 130  # +90 = KIS 차례 최대 기다림(2026-12-15)
     steps:

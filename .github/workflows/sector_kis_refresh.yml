@@ -9,8 +9,7 @@ name: "[수시] 업종 관리 | 수동 | 업종 분류 갱신·CSV·일괄 지�
 #   set_sectors    — 미분류 종목에 업종 일괄 지정(예전 Set Stock Sectors; sector_override 저장, KIS 호출 없음). 사용법:
 #       1) entries를 비워 실행 → '지금 미분류인 종목'과 '쓸 수 있는 업종 이름' 표시  2) entries에 "종목=업종; 종목=업종" + dry_run=true → 검증만  3) 문제없으면 dry_run=false → 저장
 on:
-  schedule:
-    - cron: "0 21 1 * *"   # 매월 2일 06:00 KST — 업종 분류 갱신 + CSV(refresh_export). 수동 실행은 아래 모드 선택 그대로
+  # 정시 실행: Supabase 예약(432_gh_dispatch.sql) → 놓치면 Render(gh-cron.js)·저녁 안전망. 깃허브 예약은 몇 시간씩 늦어 2026-12-23 뺌
   workflow_dispatch:
     inputs:
       mode:
@@ -52,24 +51,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  late-guard:
-    # 2026-12-17: 깃허브 예약이 몇 시간씩 늦게 오면(12월 실측 10~18시간) 장중·날짜 바뀜·정시 실행 있음일 때 건너뜀.
-    #   예약 실행일 때만 돌고, 수동·통합·Supabase 정시 실행(workflow_dispatch)은 이 잡 없이 바로 진행. 판정: .github/scripts/late_guard.py
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions: {contents: read, actions: read}
-    outputs:
-      go: ${{ steps.g.outputs.go }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: .github}
-      - id: g
-        uses: ./.github/actions/late-guard
-        with: {token: '${{ github.token }}'}
   sector:
-    needs: late-guard
-    if: ${{ !cancelled() && needs.late-guard.outputs.go != 'false' }}   # 늦은 예약이면 건너뜀(late-guard)
     runs-on: ubuntu-latest
     timeout-minutes: 120  # +90 = KIS 차례 최대 기다림(2026-12-15)
     env:

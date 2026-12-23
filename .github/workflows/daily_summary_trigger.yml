@@ -1,4 +1,4 @@
-name: "[상시5] 텔레그램 일일요약 (마무리) | 계산 직후 1회(20:40 보조) | 텔레그램 발송"
+name: "[상시5] 텔레그램 일일요약 | 상시1이 이어서 실행"
 
 # 거래일마다 relay-server(Render)의 /trigger-daily-summary 엔드포인트를 호출해서, 사이트의 "오늘의 종목" 탭과
 # 같은 로직으로 계산한 요약(시장 요약·섹터RS 상위·수급 상위 종목·종합스코어 Top10)을 텔레그램으로 보냅니다.
@@ -8,8 +8,7 @@ name: "[상시5] 텔레그램 일일요약 (마무리) | 계산 직후 1회(20:4
 #   예전엔 16:05 수집·계산이 끝나기 전에 보내져 그날 계산이 빠진 요약이 갈 수 있었음.
 #   20:40 KST 예약은 보조 — 그때까지 연결 발송이 한 번도 안 됐을 때만 보냄. 수동 실행(Run workflow)은 언제나 발송.
 on:
-  schedule:
-    - cron: "40 11 * * 1-5"   # 20:40 KST 보조
+  # 정시 실행: Supabase 예약(432_gh_dispatch.sql) → 놓치면 Render(gh-cron.js)·저녁 안전망. 깃허브 예약은 몇 시간씩 늦어 2026-12-23 뺌
   workflow_dispatch:
 
 permissions:
@@ -17,24 +16,7 @@ permissions:
   actions: read
 
 jobs:
-  late-guard:
-    # 2026-12-17: 깃허브 예약이 몇 시간씩 늦게 오면(12월 실측 10~18시간) 장중·날짜 바뀜·정시 실행 있음일 때 건너뜀.
-    #   예약 실행일 때만 돌고, 수동·통합·Supabase 정시 실행(workflow_dispatch)은 이 잡 없이 바로 진행. 판정: .github/scripts/late_guard.py
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions: {contents: read, actions: read}
-    outputs:
-      go: ${{ steps.g.outputs.go }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: .github}
-      - id: g
-        uses: ./.github/actions/late-guard
-        with: {token: '${{ github.token }}'}
   trigger:
-    needs: late-guard
-    if: ${{ !cancelled() && needs.late-guard.outputs.go != 'false' }}   # 늦은 예약이면 건너뜀(late-guard)
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:

@@ -1,6 +1,7 @@
-name: "[수집] 장기 투자 데이터(시총 100종목 분기말 종가·배당) | 평일 21:00 종가 · 토 21:30 전체 | KIS"
+name: "[저녁] 장기 투자 100종목 종가(KIS) | 분기말 종가·배당 전체는 토 21:30"
 # 기존 daily_price·stock_dividends 는 건드리지 않고 lt_* 테이블에만 씁니다. 수정주가라 분할 등이 생기면 매주 다시 받아 과거값을 고칩니다.
 on:
+  workflow_call:   # 00 통합 저녁 묶음이 호출(종가만)
   workflow_dispatch:
     inputs:
       mode:
@@ -15,33 +16,14 @@ on:
       refresh_list:
         description: '1이면 100종목 목록을 최신 시총으로 다시 만듦(기본: 고정 유지)'
         default: ''
-  schedule:
-    - cron: '0 12 * * 1-5'   # 평일 21:00 KST — 최신 종가(현재가)만 갱신
-    - cron: '30 12 * * 6'    # 토 21:30 KST — 분기말 종가·배당 전체(분할 등 수정주가 보정)
+  # 정시 실행: Supabase 예약(432_gh_dispatch.sql) → 놓치면 Render(gh-cron.js)·저녁 안전망. 깃허브 예약은 몇 시간씩 늦어 2026-12-23 뺌
 permissions:
   contents: write
 concurrency:
   group: kis-turn-lt_collect   # 2026-12-15: 공유 대기열(kis-rest-batch)은 기다리는 실행을 하나만 둬서 서로 취소됨 → 수집마다 따로 두고 KIS 차례는 차례표(kis-turn)로 기다림
   cancel-in-progress: false
 jobs:
-  late-guard:
-    # 2026-12-17: 깃허브 예약이 몇 시간씩 늦게 오면(12월 실측 10~18시간) 장중·날짜 바뀜·정시 실행 있음일 때 건너뜀.
-    #   예약 실행일 때만 돌고, 수동·통합·Supabase 정시 실행(workflow_dispatch)은 이 잡 없이 바로 진행. 판정: .github/scripts/late_guard.py
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions: {contents: read, actions: read}
-    outputs:
-      go: ${{ steps.g.outputs.go }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: .github}
-      - id: g
-        uses: ./.github/actions/late-guard
-        with: {token: '${{ github.token }}'}
   collect:
-    needs: late-guard
-    if: ${{ !cancelled() && needs.late-guard.outputs.go != 'false' }}   # 늦은 예약이면 건너뜀(late-guard)
     runs-on: ubuntu-latest
     timeout-minutes: 130  # +90 = KIS 차례 최대 기다림(2026-12-15)
     env:
@@ -57,7 +39,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: pip install psycopg2-binary requests
-      - run: python ${{ github.event.inputs.script || '414_lt_collect.py' }} "${{ github.event.inputs.mode || (github.event.schedule == '30 12 * * 6' && 'all') || 'prices' }}" "${{ github.event.inputs.limit || '0' }}"
+      - run: python ${{ github.event.inputs.script || '414_lt_collect.py' }} "${{ github.event.inputs.mode || 'prices' }}" "${{ github.event.inputs.limit || '0' }}"
       - name: Publish report
         if: always()
         uses: ./.github/actions/publish-report

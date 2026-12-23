@@ -6651,40 +6651,40 @@ const GHA_WF={   /* 파일명: [이름, 언제 도는지, 무엇을 채우는지
   compute:["지표·신호 계산","수집 직후 자동","이동평균·RS·신호"],
   post_compute:["후처리·AI브리핑","16·18시 연쇄","수급비율·업종수급·스마트머니·AI 브리핑·오늘의 종목 스캔"],
   intraday_update:["장중 업데이트","수동 한 번 클릭","장중 잠정 시세·수급·지표"],
-  global_collect:["글로벌시황·ETF 수집","평일 장마감 후 + 06:30","글로벌 지수·테마·ETF"],
-  asia_collect:["아시아 일봉 수집","월~금 18:30","홍콩·도쿄·상해·심천"],
-  us_collect:["미국 종목·ETF 일봉","화~토 06:50","해외(미국) 시세"],
+  global_collect:["글로벌시황·ETF 수집","장마감 계산 뒤 + 화~토 06:40","글로벌 지수·테마·ETF"],
+  asia_collect:["아시아 일봉 수집","화~토 06:40","홍콩·도쿄·상해·심천"],
+  us_collect:["미국 종목·ETF 일봉","화~토 06:40","해외(미국) 시세"],
   ovs_earnings:["해외 종목 실적","매일 08:10","네이버·SEC 재무"],
   ovs_profile:["해외 종목 소개·주주","수동·매월 1일","네이버 소개·주주 구성"],
-  earnings_est:["실적·예상실적","평일 20:10","확정+컨센서스·BPS"],
-  kis_est27:["KIS 추정실적(27E)","평일 20:30","실적표·27E PER"],
+  earnings_est:["실적·예상실적","평일 저녁 19:30","확정+컨센서스·BPS"],
+  kis_est27:["KIS 추정실적(27E)","평일 저녁 19:30","실적표·27E PER"],
   earnings_actual:["확정 실적","실적 시즌","KIS 확정 실적"],
   hourly_collect:["시간봉 수집","평일 14·15·18·20시","종목상세 시간대별 가격"],
-  monthly_collect:["5년 월봉","평일 20:40","종목상세 월봉 차트"],
-  dart_collect:["DART 공시","평일 20:40","5% 대량보유·내부자·자사주"],
+  monthly_collect:["5년 월봉","평일 저녁 19:30","종목상세 월봉 차트"],
+  dart_collect:["DART 공시","평일 저녁 19:30","5% 대량보유·내부자·자사주"],
   dart_bs:["DART 재무상태·현금흐름","분기 공시 후","부채비율·FCF"],
   dart_fin:["DART 재무 확정","분기 공시 후","실적 확정"],
   owner_div:["지분 추이·배당 3년","분기 공시 후","종목상세 주요주주·배당"],
-  gov_collect:["지배구조","평일 21:10","이사회·최대주주·소액주주"],
-  dividend_collect:["배당 일정","평일 20:20","확정 배당"],
-  lt_collect:["장기 투자 데이터","평일 21:00 · 토 21:30","시총 100종목 분기말 종가·배당"],
-  semi_collect:["반도체 추종 선물","평일 19:40","KRX 선물"],
-  semi_hold:["반도체 외국인 보유율","평일 19:55","보유율"],
-  semi_short:["반도체 공매도·신용","평일 19:50","공매도·신용·시장 투자자"],
-  smx_state:["스마트머니 진단 상태","평일 20:50","매집·이탈 진단"],
-  sw_engine:["국면 전환 전략","장마감 직후 + 16:25·18:25","상태·신호"],
+  gov_collect:["지배구조","평일 저녁 19:30","이사회·최대주주·소액주주"],
+  dividend_collect:["배당 일정","평일 저녁 19:30","확정 배당"],
+  lt_collect:["장기 투자 데이터","평일 저녁 19:30 · 토 21:30","시총 100종목 분기말 종가·배당"],
+  semi_collect:["반도체 추종 선물","평일 저녁 19:30","KRX 선물"],
+  semi_hold:["반도체 외국인 보유율","평일 저녁 19:30","보유율"],
+  semi_short:["반도체 공매도·신용","평일 저녁 19:30","공매도·신용·시장 투자자"],
+  smx_state:["스마트머니 진단 상태","평일 저녁 19:30","매집·이탈 진단"],
+  sw_engine:["국면 전환 전략","장마감 계산 직후","상태·신호"],
   f13_collect:["미국 13F 공시","공시철 매일","SEC EDGAR"],
   etf_investor_collect:["ETF 투자자 수급·NAV","수동 (30일 백필)","ETF 수급"],
   kiwoom_accounts:["키움 보유계좌수","수동·엑셀 푸시","매집 종목"],
-  market_events:["시장 이벤트","평일 08:30·10:00·20:50","실적·IR·만기일"],
+  market_events:["시장 이벤트","평일 08:15·10:00·저녁","실적·IR·만기일"],
   liquidity:["돈의 순환(금리·유동성)","화~토 08:20","시장 사계 맨 위"],
-  market_regime:["시장 상태 점수","장전 보완·수동","시황 단계"],
-  market_warn:["시장경보·VI","평일 마감 후","단기과열·VI"],
-  vkospi_daily:["VKOSPI","평일 09:10","변동성 지수"],
+  market_regime:["시장 상태 점수","평일 08:15 + 장마감 계산 뒤","시황 단계"],
+  market_warn:["시장경보·VI","평일 저녁 19:30","단기과열·VI"],
+  vkospi_daily:["VKOSPI","평일 08:15","변동성 지수"],
   auto_scorecard:["자동매매 주간 성적표","금 16:40","전략별 왕복 기록"],
   security_summary:["로그인 기록·보안 요약","매일 07:30","보안 로그"],
   daily_summary_trigger:["텔레그램 일일요약","계산 직후","알림 모음"],
-  run_pipeline:["00 통합 실행","수동","국내 장전·장마감·저녁 / 해외 새벽 묶음 한 번에"]
+  run_pipeline:["00 통합 실행","장전 08:15·저녁 19:30·해외 06:40 자동","국내 장전·장마감·저녁 / 해외 새벽 묶음 한 번에"]
 };
 const GHA_V={   /* 화면 id → 갱신 워크플로(순서 = 먼저 확인할 것) */
   proc:["run_pipeline","daily_collect","post_compute","global_collect"],
@@ -7071,7 +7071,7 @@ function mrDetail(k,p){
   if(k==="breadth")return `${N(p.pct60,1)}% (${N(p.n)}종목 중)`;
   if(k==="updown")return `${N(p.ratio5,1)}%`;
   if(k==="dist")return `코스피 ${p.kospi}일 · 코스닥 ${p.kosdaq}일`;
-  if(k==="flow")return p.pctl==null?"자료 부족":`최근 1년 중 상위 ${N(100-p.pctl,0)}%`;
+  if(k==="flow")return p.pctl==null?"자료 부족":`최근 1년 중 상위 ${N(100-p.pctl,0)}%${p.asof?` · 오늘 수급 전이라 ${p.asof.slice(5).replace("-","/")} 값(잠정)`:""}`;
   return "";
 }
 function mrChart(rows){
@@ -7098,7 +7098,7 @@ async function loadRegime(){
     const rows=(await q("market_regime","select=trade_date,score,stage,parts&order=trade_date.desc&limit=60")).reverse();
     if(!rows.length){box.innerHTML='<div class="load">아직 계산된 점수가 없습니다.</div>';return;}
     const t=rows[rows.length-1],st=MR_ST[t.stage]||[t.stage,"",""],P=t.parts||{},prev=rows.length>1?rows[rows.length-2]:null;
-    $("#mrAsOf").textContent=`${t.trade_date} 종가 기준`;
+    $("#mrAsOf").textContent=(P.flow||{}).asof?`${t.trade_date} 장중 잠정`:`${t.trade_date} 종가 기준`;
     box.innerHTML=`<div class="mr-top"><div class="mr-score ${st[1]}"><b>${N(+t.score,0)}</b><span>${st[0]}</span></div><div class="mr-say">${trdEsc(st[2])}${prev?`<div class="faint" style="font-size:12px;margin-top:2px">전날 ${N(+prev.score,0)}점(${(MR_ST[prev.stage]||[prev.stage])[0]}) → ${+t.score>=+prev.score?"+":""}${N(+t.score-+prev.score,1)}</div>`:""}</div></div>
       <div class="mr-parts">${MR_PART.map(([k,l])=>{const x=P[k]||{},w=x.max?Math.max(0,Math.min(100,x.pts/x.max*100)):0;return `<div><span class="k">${l}</span><span class="au-bar"><i style="width:${w.toFixed(0)}%"></i></span><b>${N(x.pts,1)}<span class="faint">/${N(x.max)}</span></b><span class="d faint">${trdEsc(mrDetail(k,x))}</span></div>`;}).join("")}</div>
       ${mrChart(rows)}

@@ -1,4 +1,4 @@
-name: "[수집] 종목 실적·예상실적(확정+컨센서스, BPS 포함) | 평일 20:10 KST | 네이버"
+name: "[저녁] 실적·예상실적(네이버 컨센서스, BPS)"
 # 네이버 기준 일원화: 확정 고정선(분기 2026Q2·연간 2025) 이후 열만 갱신(예상 E → 네이버가 확정 처리하면 확정으로 전환). 고정선 이전 행은 건드리지 않습니다.
 on:
   workflow_call:   # 2026-12-05 통합 실행기(run_pipeline.yml)가 호출 — 기존 예약·수동 실행은 그대로
@@ -10,32 +10,14 @@ on:
       only:
         description: '점검용: 쉼표로 지정한 종목코드만(비우면 전체)'
         default: ''
-  schedule:
-    - cron: '10 11 * * 1-5'   # 20:10 KST 평일(장 마감 후 다른 수집·계산 액션이 끝난 뒤)
+  # 정시 실행: Supabase 예약(432_gh_dispatch.sql) → 놓치면 Render(gh-cron.js)·저녁 안전망. 깃허브 예약은 몇 시간씩 늦어 2026-12-23 뺌
 permissions:
   contents: write
 concurrency:
   group: earnings-est
   cancel-in-progress: false
 jobs:
-  late-guard:
-    # 2026-12-17: 깃허브 예약이 몇 시간씩 늦게 오면(12월 실측 10~18시간) 장중·날짜 바뀜·정시 실행 있음일 때 건너뜀.
-    #   예약 실행일 때만 돌고, 수동·통합·Supabase 정시 실행(workflow_dispatch)은 이 잡 없이 바로 진행. 판정: .github/scripts/late_guard.py
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions: {contents: read, actions: read}
-    outputs:
-      go: ${{ steps.g.outputs.go }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: .github}
-      - id: g
-        uses: ./.github/actions/late-guard
-        with: {token: '${{ github.token }}', also-workflow: run_pipeline.yml, also-title: '통합 kr_evening'}
   collect:
-    needs: late-guard
-    if: ${{ !cancelled() && needs.late-guard.outputs.go != 'false' }}   # 늦은 예약이면 건너뜀(late-guard)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

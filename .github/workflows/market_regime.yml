@@ -1,4 +1,4 @@
-name: "[상시5] 시장 상태 점수 | 장전 보완·수동 | 168_market_regime"
+name: "[상시6] 시장 상태 점수 | 00 장전 08:15 + 장마감 계산 뒤"
 
 # 자동매매 보강 E1(2026-11-16): 시장 상태 점수(0~100, 공격/보통/보수/방어)를 market_regime 에 저장
 #  · 매일: post_compute.yml(16·18시 계산 직후) 의 regime 잡이 최근 5거래일을 다시 계산
@@ -6,8 +6,7 @@ name: "[상시5] 시장 상태 점수 | 장전 보완·수동 | 168_market_regim
 #  · 수동: mode=backfill 이면 최근 2년을 채우고 단계별 검증 보고서를 market-regime-report 브랜치에 올림
 on:
   workflow_call:   # 2026-12-05 통합 실행기(run_pipeline.yml)가 호출 — 기존 예약·수동 실행은 그대로
-  schedule:
-    - cron: "15 23 * * 0-4"   # 08:15 KST 월~금
+  # 정시 실행: Supabase 예약(432_gh_dispatch.sql) → 놓치면 Render(gh-cron.js)·저녁 안전망. 깃허브 예약은 몇 시간씩 늦어 2026-12-23 뺌
   workflow_dispatch:
     inputs:
       mode:
@@ -18,24 +17,7 @@ on:
 permissions:
   contents: write
 jobs:
-  late-guard:
-    # 2026-12-17: 깃허브 예약이 몇 시간씩 늦게 오면(12월 실측 10~18시간) 장중·날짜 바뀜·정시 실행 있음일 때 건너뜀.
-    #   예약 실행일 때만 돌고, 수동·통합·Supabase 정시 실행(workflow_dispatch)은 이 잡 없이 바로 진행. 판정: .github/scripts/late_guard.py
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions: {contents: read, actions: read}
-    outputs:
-      go: ${{ steps.g.outputs.go }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: .github}
-      - id: g
-        uses: ./.github/actions/late-guard
-        with: {token: '${{ github.token }}', also-workflow: run_pipeline.yml, also-title: '통합 kr_pre', also-lookback: '60'}
   regime:
-    needs: late-guard
-    if: ${{ !cancelled() && needs.late-guard.outputs.go != 'false' }}   # 늦은 예약이면 건너뜀(late-guard)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency: { group: market-regime, cancel-in-progress: false }

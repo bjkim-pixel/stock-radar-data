@@ -1,4 +1,4 @@
-name: "[수집] 시장 시가총액·GDP | 통합 장전 묶음에서 호출 + 수동"
+name: "[장전] 시장 시가총액·GDP"
 on:
   workflow_call:   # 통합 실행기(run_pipeline.yml) 장전 묶음이 호출
   workflow_dispatch:

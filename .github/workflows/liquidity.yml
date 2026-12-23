@@ -1,4 +1,4 @@
-name: "[매일] 돈의 순환(금리·유동성) | 평일 08:20 KST(화~토) | 440_liquidity"
+name: "[자동] 돈의 순환(금리·유동성) | 화~토 08:20"
 # 2026-12-22 bj 승인. 연준·뉴욕 연은·FRED·Yahoo 공개 자료만 씀(KIS 호출 없음 → KIS 대기열과 무관). liq_state에 하루 1행.
 # 정시 실행은 Supabase pg_cron(gh_dispatch)이 맡음 — 깃허브 예약은 몇 시간씩 늦어 쓰지 않음.
 on:

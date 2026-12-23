@@ -1,13 +1,11 @@
-name: "[상시8] 미국 13F 공시 수집 | 공시철 매일·평소 주 1회 | SEC EDGAR"
+name: "[자동] 미국 13F 공시 | 공시철 매일 · 평소 토 07:40"
 # 거장 펀드의 분기 보유종목(13F)을 SEC EDGAR에서 받아 f13_* 테이블에 저장합니다. 새 공시가 없으면 거의 바로 끝납니다.
 #   collect        — 새 공시 수집 + CUSIP→티커 매핑 (기본·예약 실행)
 #   register_dry   — 우리 DB에 없는 보유종목 후보 개수·목록 미리보기(저장 안 함)
 #   register_apply — 후보를 해외종목으로 등록 + KIS 조회·일봉 백필 + 이름 채우기
 #   force          — 이미 저장된 분기도 다시 받기
 on:
-  schedule:
-    - cron: "40 22 1-20 2,5,8,11 *"   # 공시철(2·5·8·11월 1~20일) 매일 07:40 KST
-    - cron: "40 22 * * 5"             # 평소 매주 토 07:40 KST
+  # 정시 실행: Supabase 예약(432_gh_dispatch.sql) → 놓치면 Render(gh-cron.js)·저녁 안전망. 깃허브 예약은 몇 시간씩 늦어 2026-12-23 뺌
   workflow_dispatch:
     inputs:
       step:
@@ -19,24 +17,7 @@ concurrency:
   group: kis-turn-f13_collect   # 2026-12-15: 공유 대기열(kis-rest-batch)은 기다리는 실행을 하나만 둬서 서로 취소됨 → 수집마다 따로 두고 KIS 차례는 차례표(kis-turn)로 기다림
   cancel-in-progress: false
 jobs:
-  late-guard:
-    # 2026-12-17: 깃허브 예약이 몇 시간씩 늦게 오면(12월 실측 10~18시간) 장중·날짜 바뀜·정시 실행 있음일 때 건너뜀.
-    #   예약 실행일 때만 돌고, 수동·통합·Supabase 정시 실행(workflow_dispatch)은 이 잡 없이 바로 진행. 판정: .github/scripts/late_guard.py
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions: {contents: read, actions: read}
-    outputs:
-      go: ${{ steps.g.outputs.go }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: .github}
-      - id: g
-        uses: ./.github/actions/late-guard
-        with: {token: '${{ github.token }}'}
   run:
-    needs: late-guard
-    if: ${{ !cancelled() && needs.late-guard.outputs.go != 'false' }}   # 늦은 예약이면 건너뜀(late-guard)
     runs-on: ubuntu-latest
     timeout-minutes: 240  # +90 = KIS 차례 최대 기다림(2026-12-15)
     env:

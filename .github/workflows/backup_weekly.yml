@@ -4,8 +4,7 @@ name: "[자동] 주간 백업 | 토 10:00 | 거래 기록 등 잠금 보관 90�
 # 저장소가 공개라 파일은 BACKUP_PASSWORD로 잠근 뒤에만 올린다(비밀번호가 없으면 아무것도 올리지 않고 실패).
 # 받기: Actions › 이 작업 › 실행 기록 › Artifacts. 푸는 법은 413_backup.py 맨 위 설명.
 on:
-  schedule:
-    - cron: "0 1 * * 6"    # 토 10:00 KST
+  # 정시 실행: Supabase 예약(432_gh_dispatch.sql) → 놓치면 Render(gh-cron.js)·저녁 안전망. 깃허브 예약은 몇 시간씩 늦어 2026-12-23 뺌
   workflow_dispatch:
     inputs:
       only:
@@ -15,24 +14,7 @@ on:
 permissions:
   contents: read
 jobs:
-  late-guard:
-    # 2026-12-17: 깃허브 예약이 몇 시간씩 늦게 오면(12월 실측 10~18시간) 장중·날짜 바뀜·정시 실행 있음일 때 건너뜀.
-    #   예약 실행일 때만 돌고, 수동·통합·Supabase 정시 실행(workflow_dispatch)은 이 잡 없이 바로 진행. 판정: .github/scripts/late_guard.py
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions: {contents: read, actions: read}
-    outputs:
-      go: ${{ steps.g.outputs.go }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: .github}
-      - id: g
-        uses: ./.github/actions/late-guard
-        with: {token: '${{ github.token }}'}
   backup:
-    needs: late-guard
-    if: ${{ !cancelled() && needs.late-guard.outputs.go != 'false' }}   # 늦은 예약이면 건너뜀(late-guard)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

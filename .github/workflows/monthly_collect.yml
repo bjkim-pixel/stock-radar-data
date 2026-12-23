@@ -1,10 +1,10 @@
-name: "[수집] 종목상세 5년 월봉(KIS 월봉, 2022-01~) | 평일 20:40 KST · 수동 실행 가능"
+name: "[저녁] 종목상세 5년 월봉(KIS)"
 # 431_monthly_collect.py — 2026-12-16 bj 승인(기획안 2번: 월봉 + 있는 만큼 수급). 5종목 시험 뒤 bj "전체 저장"(12-16 20:38 KST).
 # 매 실행마다 거래 중인 보통주 전체의 2022-01~오늘 월봉을 다시 받아 덮어씀 → 이번 달 캔들 갱신 + 분할 등 수정주가 반영.
 # 휴장일에 돌아도 같은 값을 다시 쓰기만 함(약 450회 호출, 2~3분). 매매 서버(Render)와는 상관없음.
 on:
-  schedule:
-    - cron: "40 11 * * 1-5"   # 평일 20:40 KST — 일봉 수집(18:05)·시간봉(20:05) 뒤, 장기 투자(21:00) 앞. KIS 차례표로 줄 섬
+  # 정시 실행: Supabase 예약(432_gh_dispatch.sql) → 놓치면 Render(gh-cron.js)·저녁 안전망. 깃허브 예약은 몇 시간씩 늦어 2026-12-23 뺌
+  workflow_call:   # 00 통합 저녁 묶음이 호출
   workflow_dispatch:
     inputs:
       mode:  {description: "all | test", default: "all"}
@@ -16,31 +16,14 @@ concurrency:
 permissions:
   contents: write
 jobs:
-  late-guard:
-    # 2026-12-17: 깃허브 예약이 몇 시간씩 늦게 오면(12월 실측 10~18시간) 장중·날짜 바뀜·정시 실행 있음일 때 건너뜀.
-    #   예약 실행일 때만 돌고, 수동·통합·Supabase 정시 실행(workflow_dispatch)은 이 잡 없이 바로 진행. 판정: .github/scripts/late_guard.py
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions: {contents: read, actions: read}
-    outputs:
-      go: ${{ steps.g.outputs.go }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: .github}
-      - id: g
-        uses: ./.github/actions/late-guard
-        with: {token: '${{ github.token }}'}
   collect:
-    needs: late-guard
-    if: ${{ !cancelled() && needs.late-guard.outputs.go != 'false' }}   # 늦은 예약이면 건너뜀(late-guard)
     runs-on: ubuntu-latest
     timeout-minutes: 110   # +90 = KIS 차례 최대 기다림
     env:
       KIS_APP_KEY: ${{ secrets.KIS_APP_KEY }}
       KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-      DRY: ${{ github.event_name == 'schedule' && 'false' || inputs.dry }}
+      DRY: ${{ inputs.dry || 'false' }}
     steps:
       - uses: actions/checkout@v4
       - name: KIS 차례 기다리기(최대 90분)
@@ -49,7 +32,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: pip install psycopg2-binary requests
-      - run: python 431_monthly_collect.py "${{ github.event_name == 'schedule' && 'all' || inputs.mode }}" "${{ inputs.codes }}"
+      - run: python 431_monthly_collect.py "${{ inputs.mode || 'all' }}" "${{ inputs.codes }}"
       - name: Publish report
         if: always()
         uses: ./.github/actions/publish-report

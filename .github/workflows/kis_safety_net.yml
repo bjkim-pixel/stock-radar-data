@@ -1,9 +1,8 @@
-name: "[자동] 저녁 안전망 | 평일 21:30 KST | 오늘 성공 못 한 저녁 수집만 다시 요청"
+name: "[자동] 저녁 안전망 | 평일 21:30 | 오늘 성공 못 한 수집만 다시 실행"
 # 2026-12-15 bj 승인(개발): 수집이 취소·실패로 하루 통째로 빠지는 것(예: 배당 일정 12-10~12)을 막는 보조 장치.
 # 다시 요청한 수집도 KIS 차례표(kis-turn)에서 순서대로 기다리므로 다른 수집을 취소하지 않음.
 on:
-  schedule:
-    - cron: "30 12 * * 1-5"   # 21:30 KST
+  # 정시 실행: Supabase 예약(432_gh_dispatch.sql) → 놓치면 Render(gh-cron.js)·저녁 안전망. 깃허브 예약은 몇 시간씩 늦어 2026-12-23 뺌
   workflow_dispatch:
     inputs:
       dry: {description: "다시 실행하지 않고 보고만(true/false)", default: "true"}
@@ -14,24 +13,7 @@ permissions:
   actions: write
   contents: write
 jobs:
-  late-guard:
-    # 2026-12-17: 깃허브 예약이 몇 시간씩 늦게 오면(12월 실측 10~18시간) 장중·날짜 바뀜·정시 실행 있음일 때 건너뜀.
-    #   예약 실행일 때만 돌고, 수동·통합·Supabase 정시 실행(workflow_dispatch)은 이 잡 없이 바로 진행. 판정: .github/scripts/late_guard.py
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions: {contents: read, actions: read}
-    outputs:
-      go: ${{ steps.g.outputs.go }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: .github}
-      - id: g
-        uses: ./.github/actions/late-guard
-        with: {token: '${{ github.token }}'}
   net:
-    needs: late-guard
-    if: ${{ !cancelled() && needs.late-guard.outputs.go != 'false' }}   # 늦은 예약이면 건너뜀(late-guard)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

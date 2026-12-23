@@ -1,14 +1,11 @@
-name: "[상시6] 시장 이벤트(실적·IR·만기일) | 평일 08:30·10:00·20:50 | 169_market_events"
+name: "[상시7] 시장 이벤트(실적·IR·만기일) | 00 장전 08:15 · 10:00 · 00 저녁"
 
 # 자동매매 보강 E2(2026-11-16): 후보 종목의 실적 발표·IR 공시(DART)와 선물·옵션 만기일·지수 정기변경·FOMC 일정을 market_events 에 저장 — 표시용(매수 제외 안 함)
 #  · 평일 08:30 KST(장전) · 10:00(장중 공시) · 20:50(장 마감 뒤 공시 → 다음 날 표시)
 #  · 수동 일정은 market_events_manual.json 을 고치면 다음 실행 때 반영
 on:
   workflow_call:   # 2026-12-05 통합 실행기(run_pipeline.yml)가 호출 — 기존 예약·수동 실행은 그대로
-  schedule:
-    - cron: "30 23 * * 0-4"   # 08:30 KST 월~금
-    - cron: "0 1 * * 1-5"     # 10:00 KST
-    - cron: "50 11 * * 1-5"   # 20:50 KST
+  # 정시 실행: Supabase 예약(432_gh_dispatch.sql) → 놓치면 Render(gh-cron.js)·저녁 안전망. 깃허브 예약은 몇 시간씩 늦어 2026-12-23 뺌
   workflow_dispatch:
     inputs:
       days:
@@ -17,24 +14,7 @@ on:
 permissions:
   contents: write
 jobs:
-  late-guard:
-    # 2026-12-17: 깃허브 예약이 몇 시간씩 늦게 오면(12월 실측 10~18시간) 장중·날짜 바뀜·정시 실행 있음일 때 건너뜀.
-    #   예약 실행일 때만 돌고, 수동·통합·Supabase 정시 실행(workflow_dispatch)은 이 잡 없이 바로 진행. 판정: .github/scripts/late_guard.py
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions: {contents: read, actions: read}
-    outputs:
-      go: ${{ steps.g.outputs.go }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: .github}
-      - id: g
-        uses: ./.github/actions/late-guard
-        with: {token: '${{ github.token }}', also-workflow: run_pipeline.yml, also-title: '통합 kr_pre', also-lookback: '60'}
   events:
-    needs: late-guard
-    if: ${{ !cancelled() && needs.late-guard.outputs.go != 'false' }}   # 늦은 예약이면 건너뜀(late-guard)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency: { group: market-events, cancel-in-progress: false }

@@ -1,31 +1,13 @@
-name: "[보안] 로그인 기록 복사 + 보안 요약 텔레그램 | 매일 07:30(KST)"
+name: "[자동] 로그인 기록·보안 요약 | 매일 07:30"
 # 매일 아침: ① Supabase 로그인 기록을 auth_audit 로 복사 ② relay-server 의 /trigger-security-summary 호출 →
 # 전날 세션·기기·IP·실패·로그인 요약을 텔레그램으로 발송(서버가 슬립 중이면 이 호출이 깨움).
 on:
-  schedule:
-    - cron: "30 22 * * *"   # 07:30 KST
+  # 정시 실행: Supabase 예약(432_gh_dispatch.sql) → 놓치면 Render(gh-cron.js)·저녁 안전망. 깃허브 예약은 몇 시간씩 늦어 2026-12-23 뺌
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  late-guard:
-    # 2026-12-17: 깃허브 예약이 몇 시간씩 늦게 오면(12월 실측 10~18시간) 장중·날짜 바뀜·정시 실행 있음일 때 건너뜀.
-    #   예약 실행일 때만 돌고, 수동·통합·Supabase 정시 실행(workflow_dispatch)은 이 잡 없이 바로 진행. 판정: .github/scripts/late_guard.py
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions: {contents: read, actions: read}
-    outputs:
-      go: ${{ steps.g.outputs.go }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: .github}
-      - id: g
-        uses: ./.github/actions/late-guard
-        with: {token: '${{ github.token }}'}
   summary:
-    needs: late-guard
-    if: ${{ !cancelled() && needs.late-guard.outputs.go != 'false' }}   # 늦은 예약이면 건너뜀(late-guard)
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:

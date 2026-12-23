@@ -105,17 +105,22 @@ def compute(px, flow, dates=None):
             dk, dq = int(mk['KOSPI'].loc[d]['dist25']), int(mk['KOSDAQ'].loc[d]['dist25'])
             dmax = max(dk, dq)
             dp = W['dist'] * clamp01((6 - dmax) / 4)
+            fasof = None
             if fl is not None and d in fl.index and not pd.isna(fl.loc[d]['pctl']):
                 fpct = float(fl.loc[d]['pctl']); fp = W['flow'] * fpct; fs5 = float(fl.loc[d]['s5'])
             else:
                 fpct, fp, fs5 = None, 0.0, None
+                # 2026-12-23: 장중에는 종목별 외국인·기관 수급이 아직 없음 → 0점(최대 15점 손해) 대신 직전 거래일 값을 쓰고 asof 로 '잠정' 표시. 마지막 날만, 7일 안일 때만
+                pv = fl[(fl.index < d) & fl['pctl'].notna()] if fl is not None and d == mk['KOSPI'].index[-1] and d not in fl.index else None
+                if pv is not None and len(pv) and (d - pv.index[-1]).days <= 7:
+                    fpct = float(pv['pctl'].iloc[-1]); fp = W['flow'] * fpct; fs5 = float(pv['s5'].iloc[-1]); fasof = str(pv.index[-1].date())
             score = round(t + bp + up + dp + fp, 1)
             parts = dict(
                 trend=dict(pts=round(t, 1), max=W['trend'], **{k.lower(): v for k, v in t_parts.items()}),
                 breadth=dict(pts=round(bp, 1), max=W['breadth'], pct60=round(float(b['pct60']) * 100, 1), n=int(b['n'])),
                 updown=dict(pts=round(up, 1), max=W['updown'], ratio5=round(float(u) * 100, 1)),
                 dist=dict(pts=round(dp, 1), max=W['dist'], kospi=dk, kosdaq=dq),
-                flow=dict(pts=round(fp, 1), max=W['flow'], pctl=None if fpct is None else round(fpct * 100, 1), sum5=fs5),
+                flow=dict(pts=round(fp, 1), max=W['flow'], pctl=None if fpct is None else round(fpct * 100, 1), sum5=fs5, **({'asof': fasof} if fasof else {})),
                 idx=dict(kospi=round(float(mk['KOSPI'].loc[d]['ret']) * 100, 2), kosdaq=round(float(mk['KOSDAQ'].loc[d]['ret']) * 100, 2)),
             )
             rows.append(dict(trade_date=d.date(), score=score, stage=stage_of(score), parts=parts))

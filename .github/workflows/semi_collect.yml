@@ -1,11 +1,10 @@
-name: "[수집] 반도체 추종 선물(KRX) | 평일 19:40 KST + 수동"
+name: "[저녁] 반도체 추종 선물(KRX)"
 
 # 반도체 추종 페이지(2026-11-25): 코스피200 선물·삼성전자/SK하이닉스 주식선물의 종가·미결제약정(KRX OpenAPI) + 사이드카 추정일
 #  · 수동 실행에서 backfill_from(예: 20250901)을 넣으면 그 날짜부터 오늘까지 채움
 on:
   workflow_call:   # 2026-12-05 통합 실행기(run_pipeline.yml)가 호출 — 기존 예약·수동 실행은 그대로
-  schedule:
-    - cron: "40 10 * * 1-5"
+  # 정시 실행: Supabase 예약(432_gh_dispatch.sql) → 놓치면 Render(gh-cron.js)·저녁 안전망. 깃허브 예약은 몇 시간씩 늦어 2026-12-23 뺌
   workflow_dispatch:
     inputs:
       days: {description: "최근 며칠 소급(기본 5)", default: "5"}
@@ -13,24 +12,7 @@ on:
 permissions:
   contents: write
 jobs:
-  late-guard:
-    # 2026-12-17: 깃허브 예약이 몇 시간씩 늦게 오면(12월 실측 10~18시간) 장중·날짜 바뀜·정시 실행 있음일 때 건너뜀.
-    #   예약 실행일 때만 돌고, 수동·통합·Supabase 정시 실행(workflow_dispatch)은 이 잡 없이 바로 진행. 판정: .github/scripts/late_guard.py
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    permissions: {contents: read, actions: read}
-    outputs:
-      go: ${{ steps.g.outputs.go }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {sparse-checkout: .github}
-      - id: g
-        uses: ./.github/actions/late-guard
-        with: {token: '${{ github.token }}', also-workflow: run_pipeline.yml, also-title: '통합 kr_evening'}
   run:
-    needs: late-guard
-    if: ${{ !cancelled() && needs.late-guard.outputs.go != 'false' }}   # 늦은 예약이면 건너뜀(late-guard)
     runs-on: ubuntu-latest
     timeout-minutes: 40
     concurrency: { group: semi-collect, cancel-in-progress: false }
