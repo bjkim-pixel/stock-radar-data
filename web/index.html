@@ -977,6 +977,7 @@ html.hg-g1 .g-g1,html.hg-g2 .g-g2,html.hg-g3 .g-g3,html.hg-g4 .g-g4,html.hg-g5 .
 .gms-n0{font-size:11px;color:var(--ink-3);padding:8px 2px}
 .gms-bl{font-size:11px;font-weight:700;margin:2px 0 -2px;color:var(--ink-2)}
 .gms .gm-c.big{grid-column:auto}
+.wk-t{margin:14px 0 -4px;font-size:12px;font-weight:700;color:var(--ink-2)}.wk-t small{font-weight:400;color:var(--ink-3);font-size:10px}
 .gm-sec{margin:16px 0 6px;font-size:13px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .gm-sec .r{font-size:10px;font-weight:400;color:var(--ink-3)}
 .gm-th{margin:14px 0 6px;font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline;gap:8px;
@@ -10516,15 +10517,10 @@ function renderWeekly(row){
   $("#gmAsOf").textContent=`주봉 · 기준 ${p.as_of} · 수집 ${row.updated_at?fmtUpdTime(row.updated_at):"–"}`;
   const n=S.gm.wkN||156;
   let h=`<div class="qf seg" id="wkNSel" style="margin:0 0 10px">${[[104,"2년"],[156,"3년"],[260,"5년"],[520,"10년"],[1040,"20년"]].map(([v,l])=>`<button class="fchip" data-v="${v}" aria-pressed="${v===n}">${l}</button>`).join("")}</div>`;
-  h+=wkCorrHtml(["IXIC","KS11","TNX","WTI"].map(c=>p.items.find(x=>x.code===c)).filter(Boolean));   /* 상관관계: 나스닥·코스피·금리·유가 */
-  /* 순서: ① 나스닥 × 각 지표 → ② 코스피 × 각 지표 → ③ 지표 모음(100 기준 로그) 차트 → 종목별 캔들 */
-  {const I=c=>p.items.find(x=>x.code===c);
-   const WKC=[["TNX","#f59e0b"],["KR10","#e53935"],["WTI","#2e7d32"],["GOLD","#c9a227"],["SILVER","#8d99a6"],["COPPER","#b5651d"],["BTC","#f7931a"],["DXY","#1c5cab"],["JPYX","#d81b60"],["KRWX","#ad1457"],["VIX","#6a4fb3"]];
-   [...WKC,["KS11","#7b1fa2"]].forEach(([c,col])=>{if(I("IXIC")&&I(c))h+=wkOverlay(I("IXIC"),I(c),col,n);});
-   [["KQ11","#00897b"],...WKC].forEach(([c,col])=>{if(I("KS11")&&I(c))h+=wkOverlay(I("KS11"),I(c),col,n);});
-   /* 시가총액 ÷ GDP(버핏 지수) 차트는 2026-12-16 "버핏 지수" 탭으로 분리 */
-   h+=wkCombo(p.items,n,[["IXIC","#111"],["KS11","#7b1fa2"],["KQ11","#00897b"],...WKC]);}
-  h+=p.items.map(it=>{
+  /* 2026-12-23: 탭 추가 없이 번호 붙인 영역으로 — 1 미국 주식 · 2 한국 주식 · 3 금리·환율·원자재, 차트는 그대로 위치만 모음 */
+  const I=c=>p.items.find(x=>x.code===c);
+  const WKC=[["TNX","#f59e0b"],["KR10","#e53935"],["WTI","#2e7d32"],["GOLD","#c9a227"],["SILVER","#8d99a6"],["COPPER","#b5651d"],["BTC","#f7931a"],["DXY","#1c5cab"],["JPYX","#d81b60"],["KRWX","#ad1457"],["VIX","#6a4fb3"]];
+  const candle=it=>{
     const x=it.last,e20=it.e20[it.d.length-1],e50=it.e50[it.d.length-1],e100=it.e100[it.d.length-1],e200=it.e200[it.d.length-1];
     const aligned=x.c>e20&&e20>e50&&e50>e100&&e100>e200;
     const st=x.c>e200?(aligned?"정배열 · 200주선 위":"200주선 위"):"200주선 아래";
@@ -10537,7 +10533,19 @@ function renderWeekly(row){
         <div class="tile"><div class="lb">RSI(14)</div><div class="vl">${N(x.rsi,1)}</div><div class="sub">${rs}</div></div>
       </div>${wkSvg(it,n)}
       <div class="note" style="margin-top:4px"><span style="color:#e53935">━</span> EMA20 <span style="color:#f59e0b">━</span> EMA50 <span style="color:#7b1fa2">━</span> EMA100 <span style="color:#555">━</span> EMA200 · 주봉 ${x.weeks}개(${x.first}~) 기준으로 계산${x.weeks<260?" · ⚠ 이력이 짧아 200주선 오차 가능":""}</div>${(it.code==="SEC"||it.code==="HYX")?`<div id="wkpbr-${it.code}" style="margin-top:12px;border-top:1px solid var(--axis);padding-top:8px"><div class="note">PBR·MDD 불러오는 중…</div></div>`:""}</div>`;
-  }).join("");
+  };
+  const cand=cs=>cs.map(I).filter(Boolean).map(candle).join("");
+  const ovl=(base,lst)=>{const out=lst.filter(([c])=>I(base)&&I(c)).map(([c,col])=>wkOverlay(I(base),I(c),col,n));return [out.length,out.join("")];};
+  const US_C=[["IXIC"],["SOX","SOXX","MU"]], KR_C=[["KS11","KQ11"],["SEC","HYX"]];
+  const used=new Set([...US_C,...KR_C].flat());
+  const [nU,oU]=ovl("IXIC",[...WKC,["KS11","#7b1fa2"]]), [nK,oK]=ovl("KS11",[["KQ11","#00897b"],...WKC]);
+  const rest=p.items.filter(x=>!used.has(x.code));
+  const A=[
+    {id:"US",t:"미국 주식",b:[["나스닥 주봉",cand(US_C[0])],["미국 반도체",cand(US_C[1])],[`나스닥과 지표 겹쳐 보기 <small>· ${nU}개 · 금리·유가·달러·코스피 등</small>`,oU]]},
+    {id:"KR",t:"한국 주식",b:[["코스피·코스닥 주봉",cand(KR_C[0])],["한국 반도체 <small>· PBR·MDD 포함</small>",cand(KR_C[1])],[`코스피와 지표 겹쳐 보기 <small>· ${nK}개 · 코스닥·금리·환율 등</small>`,oK]]},
+    {id:"MX",t:"금리·환율·원자재",b:[["나스닥·코스피·금리·유가 상관관계",wkCorrHtml(["IXIC","KS11","TNX","WTI"].map(I).filter(Boolean))],["지표 모음 <small>· 기간 시작 = 100</small>",wkCombo(p.items,n,[["IXIC","#111"],["KS11","#7b1fa2"],["KQ11","#00897b"],...WKC])],["지표별 주봉",rest.map(candle).join("")]]}
+  ];   /* 시가총액 ÷ GDP(버핏 지수) 차트는 2026-12-16 "버핏 지수" 탭으로 분리 */
+  h+=A.map((a,k)=>`<div class="gm-sec" id="wkA_${a.id}" style="margin-top:22px;font-size:15px">${k+1}. ${a.t}</div>`+a.b.filter(([,x])=>x).map(([t,x],m)=>`<div class="wk-t">${k+1}-${m+1} ${t}</div>${x}`).join("")).join("");
   h+=`<div class="note" style="margin-top:8px">${p.note||""} · 이격 = 종가 ÷ EMA − 1. 현재 주는 마감 전 잠정봉입니다.</div>`;
   $("#gmBody").innerHTML=h;
   $$("#wkNSel .fchip").forEach(b=>b.onclick=()=>{S.gm.wkN=+b.dataset.v;renderWeekly(row);});
