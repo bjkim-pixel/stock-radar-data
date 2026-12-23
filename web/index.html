@@ -4587,7 +4587,7 @@ function trLoadRaw(){
     const [rows,rk,per,fcr,etfR]=await Promise.all([q("v_screener",`select=*&trade_date=eq.${d}`),qFlowRank(d),
       q("v_stock_flow_periods","select=code,foreign_1m,inst_1m,foreign_1w,inst_1w").catch(()=>[]),
       loadFlowCapRatio(),
-      q("v_etf_screener",`select=*&trade_date=eq.${d}`).catch(e=>{console.error("종목 추세 ETF",e);return[];})]);   // 2026-11-20 ETF 포함
+      qEtfScr(d).catch(e=>{console.error("종목 추세 ETF",e);return[];})]);   // 2026-11-20 ETF 포함
     const rkB={},perB={};rk.forEach(x=>rkB[x.code]=x);per.forEach(x=>perB[x.code]=x);
     /* 장중(오늘 지표 계산 전)에는 RS가 비어 정렬이 안 되므로 직전 계산일 RS로 채움 */
     let rsB={};
@@ -6767,8 +6767,20 @@ function lazyNear(el,fn,margin){
   io.observe(el);
 }
 /* "시장" 탭 진입 시 1회: 시장 요약 타일 · 시장 수급주체표 · (가까워지면) 글로벌 시황 · KOSPI 카드 */
+/* 시장 화면에서만 쓰는 자료(지수·거래대금·수급 누적·시장 상태·일정) — 2026-12-23: 다른 화면으로 바로 들어올 때는 받지 않고, 시장 화면을 열 때 한 번 */
+function mktStart(){
+  if(S._mktOn)return S._mktOn;
+  loadRegime();loadMktEvents();loadIndex().catch(e=>console.error("지수",e));loadMarketAmount();
+  return S._mktOn=loadMarket().catch(e=>{console.error("시장 누적",e);return null;});
+}
 function procEnter(){
   if(S.procEntered)return;S.procEntered=true;
+  mktStart().then(async last=>{
+    const md=await q("market_daily",`select=regime&trade_date=eq.${S.date}&limit=1`).catch(()=>[]);
+    const rg=(md[0]||{}).regime||"–",kr={RISK_ON:"양호",RISK_OFF:"위험",NEUTRAL:"중립"}[rg]||rg;
+    if(last)$("#mktVerdict").innerHTML=`레짐 <b>${kr}</b> · 거래대금 20일평균 ${+last.total_amount>=+last.amt_ma20?"상회":"하회"}`;
+    $("#fn1").innerHTML=`${kr}<small>레짐</small>`;
+  }).catch(e=>console.error("레짐",e));
   ensureTodayMarket().catch(e=>console.error("시장 요약",e));
   loadFlowTrends().catch(()=>{});
   loadMarketInvestor().catch(e=>{$("#mktInvBody").innerHTML='<tr><td colspan="5" class="load">자료 없음</td></tr>';});
@@ -6883,7 +6895,10 @@ function setPageW(){
   st.setProperty("--cw",sw+"px");   // 2026-11-14: 폰에서 표 때문에 화면이 넓어져도 본문·머리글을 같은 폭(로그아웃 오른쪽 끝)까지 펼침
 }
 window.addEventListener("resize",setPageW);window.addEventListener("load",setPageW);
-setInterval(setPageW,1500);
+/* 2026-12-23 속도 개선: 1.5초마다 무조건 재던 것을(화면 전체 배치를 다시 계산해 무거움) 내용이 바뀌었을 때만 */
+let pwDirty=true;const pwMark=()=>{pwDirty=true;};
+["click","change","toggle"].forEach(t=>document.addEventListener(t,pwMark,true));
+setInterval(()=>{if(pwDirty&&!document.hidden){pwDirty=false;setPageW();}},1500);
 function setStickyOffset(){
   const h=$("header"),hh=h?h.offsetHeight:0;
   document.documentElement.style.setProperty("--stick-top",hh+"px");
@@ -7078,7 +7093,7 @@ async function loadRegime(){
 }
 async function loadIndex(){
   // market_daily의 합성지수(시총가중)를 우선 사용하고, 없으면 표시하지 않습니다.
-  for(const [mk,host] of [["KOSPI","#cKospi"],["KOSDAQ","#cKosdaq"]]){
+  await Promise.all([["KOSPI","#cKospi"],["KOSDAQ","#cKosdaq"]].map(async([mk,host])=>{
     try{
       let raw;
       try{raw=await q("market_daily",
@@ -7088,10 +7103,10 @@ async function loadIndex(){
       // index_close가 아직 미수집(null)인 행은 제외 — null을 그대로 숫자로 캐스팅하면
       // 0으로 꺾여 "최저/오늘 0.0"처럼 잘못된 최저점·오늘값이 잡힙니다.
       const r=raw.filter(x=>x.index_close!=null);
-      if(!r.length){$(host).innerHTML='<div class="load">자료 없음</div>';continue;}
+      if(!r.length){$(host).innerHTML='<div class="load">자료 없음</div>';return;}
       (S.mIdx=S.mIdx||{})[mk]=r;drawMktIdx(mk);
     }catch(e){$(host).innerHTML='<div class="load">자료 없음</div>';}
-  }
+  }));
 }
 
 /* ══ STEP2 섹터 ══ */
@@ -8308,6 +8323,11 @@ async function qFlowRank(date){
     try{const r=await t();if(Array.isArray(r)&&r.length)return r;}catch(e){console.warn("flow rank 조회 재시도",e.message);}
   }
   return [];
+}
+/* ETF 이평선·신고가(2026-12-23 속도 개선): 최신 거래일은 미리 계산한 표(v_etf_screener_now, 5분마다 갱신)에서, 없거나 낡았으면 예전 뷰로 */
+async function qEtfScr(date,sel="*"){
+  try{const c=await q("v_etf_screener_now",`select=${sel}&trade_date=eq.${date}`);if(c&&c.length)return c;}catch(e){console.warn("ETF 저장본",e.message);}
+  return q("v_etf_screener",`select=${sel}&trade_date=eq.${date}&limit=2000`);
 }
 async function loadFlowCapRatio(){
   if(S.fcrCache)return S.fcrCache;
@@ -10739,14 +10759,20 @@ function kwBaseOf(dates,m){if(KW_BASE[m]&&dates.includes(KW_BASE[m]))return KW_B
 async function kwFetchAll(sel){let out=[];for(let o=0;o<10000;o+=1000){const r=await q("v_kiwoom_accounts",`select=${sel}&order=code.asc&limit=1000&offset=${o}`);out=out.concat(r||[]);if(!r||r.length<1000)break;}return out;}
 function kwLoadMap(){
   if(S._kwMapP)return S._kwMapP;
-  S._kwMapP=kwFetchAll("code,snaps").then(rows=>{
+  /* 2026-12-23 속도 개선: 날짜별 계좌수 전체(약 480KB, 3번 조회) 대신 서버에서 나눈 비율만 한 번에(kw_ratio). 기준일 기록이 없으면(null) 예전 방식 */
+  S._kwMapP=q("rpc/kw_ratio",`b1=${KW_BASE[8]}&b2=${KW_BASE[10]}`).catch(()=>null).then(j=>{
+    if(j&&typeof j==="object"&&!Array.isArray(j)&&Object.keys(j).length){const m={};for(const c in j)m[c]={r6:j[c][0],r8:j[c][1]};S.kwMap=m;kwFill();return m;}
+    return kwLoadMapFull();});
+  return S._kwMapP;
+}
+function kwLoadMapFull(){
+  return kwFetchAll("code,snaps").then(rows=>{
     const ds=new Set();rows.forEach(r=>Object.keys(r.snaps||{}).forEach(d=>ds.add(d)));
     const dates=[...ds].sort(),last=dates[dates.length-1],d6=kwBaseOf(dates,8),d8=kwBaseOf(dates,10),m={};
     rows.forEach(r=>{const sn=r.snaps||{},cur=sn[last];if(!cur)return;
       m[r.code]={r6:d6&&sn[d6]?cur/sn[d6]:null,r8:d8&&sn[d8]?cur/sn[d8]:null};});
     S.kwMap=m;kwFill();return m;
   }).catch(e=>{console.error("매집 비율",e);S.kwMap={};kwFill();return {};});
-  return S._kwMapP;
 }
 function kwFmt(v){return v==null?"–":N(v*100,0)+"%";}
 function kwStyle(v){if(v==null)return"";const t=Math.max(0,Math.min(1,(1-v)/0.5));
@@ -10859,7 +10885,7 @@ async function runScreener(){
     q("v_stock_flow_periods","select=code,foreign_1m,inst_1m,foreign_1w,inst_1w").catch(()=>[]),
     q("daily_price",`select=trade_date&trade_date=lt.${date}&order=trade_date.desc&limit=1&offset=19`).catch(()=>[]),
     loadFlowCapRatio(),
-    wantEtf?q("v_etf_screener",`select=*&trade_date=eq.${date}`).catch(e=>{console.error("ETF 조회 실패",e);status("err","ETF 조회 실패 — 108_etf_views.sql 적용 여부 확인");return[];}):Promise.resolve([])]);
+    wantEtf?qEtfScr(date).catch(e=>{console.error("ETF 조회 실패",e);status("err","ETF 조회 실패 — 108_etf_views.sql 적용 여부 확인");return[];}):Promise.resolve([])]);
   const stkSnap=rows;
   // ── 시장평균 20일 수익률 계산 ─────────────────────────────────────────
   (async()=>{
@@ -11432,7 +11458,7 @@ async function loadDetailMa(){
     }catch(e){console.error("이평선 직전 계산일",e);}
   }
   maMarkDate();
-  try{const ep=await q("v_etf_screener",`select=code,close,ma5,ma20,ma60,ma120&trade_date=eq.${S.date}&limit=2000`);   // ETF 이평선 조건용
+  try{const ep=await qEtfScr(S.date,"code,close,ma5,ma20,ma60,ma120");   // ETF 이평선 조건용
     ep.forEach(r=>m[r.code]={close:+r.close,ma5:r.ma5!=null?+r.ma5:null,ma20:r.ma20!=null?+r.ma20:null,ma60:r.ma60!=null?+r.ma60:null,ma120:r.ma120!=null?+r.ma120:null});}catch(e){console.error("ETF 이평선",e);}
   S.dMaMap=m;
 }
@@ -12536,7 +12562,7 @@ function ldInject(){
     const t=[...d.querySelectorAll("[data-ldn],.kwc")].map(x=>x.textContent.trim());
     d.style.display=t.every(x=>x==="–"||x==="")?"none":"";});
 }
-{let pend=false;new MutationObserver(()=>{if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;smxFill();ldnFill();perColFill();nxFill();ldInject();tcInject();});}}).observe(document.body,{childList:true,subtree:true});
+{let pend=false;new MutationObserver(()=>{pwDirty=true;if(!pend){pend=true;requestAnimationFrame(()=>{pend=false;smxFill();ldnFill();perColFill();nxFill();ldInject();tcInject();});}}).observe(document.body,{childList:true,subtree:true});
  document.addEventListener("change",e=>{if(e.target.id==="fSmxW")setTimeout(smxFill,0);});}
 /* 목록의 "주도"(2026-12-23 bj: 1개월·1주일로) — v_lead_now = 종목상세 주도세력(detLead)과 같은 계산(기간 순매수 합계가 가장 큰 주체). 자동매매가 쓰는 smx_state 와는 별개, 표시 전용 */
 async function ldnLoadMap(){
@@ -13362,12 +13388,11 @@ function setupPairCarouselNav(pageCount){
 }
 
 function redraw(skipDetailReload){
-  loadMarketAmount().catch(()=>{});
-  if(S.market.length)loadMarket().catch(()=>{});
-  // 2026-09-19(2차): go()가 detail 뷰 전환 시 이미 loadDetail()을 호출했으면
-  // (detailJustLoaded→skipDetailReload) 같은 종목을 또 조회하지 않는다 — 위
-  // go() 주석 참고.
-  if(S.chart.code&&!skipDetailReload)loadDetail(S.chart.code).catch(()=>{});
+  /* 2026-12-23 속도 개선: 메뉴를 옮길 때마다 안 보이는 시장 차트와 마지막에 본 종목상세까지 다시 불러와 그리던 것을, 지금 보이는 화면만 */
+  const v=S.curTab||"proc";
+  if(v==="proc"&&S._mktOn){loadMarketAmount().catch(()=>{});if(S.market.length)loadMarket().catch(()=>{});}
+  // 2026-09-19(2차): go()가 detail 뷰 전환 시 이미 loadDetail()을 호출했으면(skipDetailReload) 같은 종목을 또 조회하지 않는다 — 위 go() 주석 참고.
+  if(v==="detail"&&S.chart.code&&!skipDetailReload)loadDetail(S.chart.code).catch(()=>{});
 }
 
 /* ══ 2026-10-25 UI 보강: 주소(해시) 연결 · 표 열 묶음 · ⓘ 설명 접기 · 다시 시도 · 내 종목 ══ */
@@ -19219,47 +19244,31 @@ async function boot(){
     const pEtf=q("etf_master","select=*&order=name.asc")
       .then(em=>{S.etfMap={};em.forEach(e=>S.etfMap[e.code]=e);})
       .catch(e=>{S.etfMap={};console.error("etf_master",e);});
-    const pMkt=loadMarket();
-    /* 2026-12-11: 기준일은 가벼운 조회(삼성전자 최신 거래일, 인덱스 1건)로 먼저 정하고 시장 누적(무거운 뷰)은 뒤에서 받음.
-       실패하면 예전처럼 시장 누적의 마지막 날짜를 씀 */
+    /* 2026-12-11: 기준일은 가벼운 조회(삼성전자 최신 거래일, 인덱스 1건)로 먼저 정함. 실패하면 예전처럼 시장 누적의 마지막 날짜를 씀 */
     const pDate=q("daily_price","select=trade_date&code=eq.005930&close=gt.0&order=trade_date.desc&limit=1").then(r=>r&&r[0]?r[0].trade_date:null).catch(()=>null);
-    const pIdx=loadIndex();           // 지수 차트(전체 이력) — 기준일 불필요
-    loadRegime();                     // 시장 상태 점수 카드(자체 오류 처리)
-    loadMktEvents();                  // 시장 일정 카드(없으면 숨김)
-    const pAmt=loadMarketAmount();    // 거래대금 차트(전체 이력) — 기준일 불필요, 자체 오류 처리
+    const deepSector=new URLSearchParams(location.search).get("sector");
+    const onProc=!deepSector&&/^(proc|lb)?$/.test(location.hash.replace(/^#/,"").split("/")[0]);
+    if(onProc)mktStart();   // 첫 화면이 시장이면 종목 목록을 기다리지 않고 바로 시작
     const stk=await pStk;
     S.codes=stk;
     $("#dSel").innerHTML=stk.map(s=>`<option value="${s.code}">${s.name}</option>`).join("");
     loadDetailSectors().catch(e=>console.error("업종 필터",e));
     $("#chipUniv").textContent=stk.length;
     S.date=await pDate;
-    if(!S.date)S.date=(await pMkt).trade_date;
-    pMkt.then(l=>{if(l&&l.trade_date&&l.trade_date!==S.date)console.warn("기준일 불일치",S.date,l.trade_date);}).catch(()=>{});
-    kwLoadMap();   // 종목 표의 매집 8월·10월 열(백그라운드)
+    if(!S.date)S.date=(await loadMarket()).trade_date;
     $("#chipDate").textContent=S.date;
     $("#fDate").value=S.date;
     loadDataStatus().catch(()=>{});
     setInterval(()=>loadDataStatus().catch(()=>{}),5*60*1000); // 5분마다 "기준 시각" 갱신
-    const pRegime=Promise.all([q("market_daily",`select=regime&trade_date=eq.${S.date}&limit=1`),pMkt]).then(([md,last])=>{
-      const rg=md[0]?.regime||"–";
-      const col=rg==="RISK_ON"?"var(--up)":rg==="RISK_OFF"?"var(--down)":"var(--warn)";
-      const kr={RISK_ON:"양호",RISK_OFF:"위험",NEUTRAL:"중립"}[rg]||rg;
-      const _cr=$("#chipRegime"); if(_cr)_cr.innerHTML=`<span class="dot" style="background:${col}"></span>시장 <b>${kr}</b>`;
-      const amtOk=+last.total_amount>=+last.amt_ma20;
-      $("#mktVerdict").innerHTML=`레짐 <b>${kr}</b> · 거래대금 20일평균 ${amtOk?"상회":"하회"}`;
-      $("#fn1").innerHTML=`${kr}<small>레짐</small>`;
-    });
-    const pSec=loadSectors().then(()=>{$("#fn3").innerHTML=`${S.stocks.length}<small>/${stk.length}</small>`;});
-    const pFlow=loadHighPosChip();
-    await Promise.all([pRegime,pIdx,pSec,pFlow,pAmt,pEtf]);
+    await pEtf;
     status("live",`<b>실데이터 연결됨</b> — ${S.date} 기준 · ${stk.length}종목`);
-    // 2026-10-08: 업종 딥링크 — ?sector=업종명 으로 들어오면 종목후보 탭으로
-    // 이동해 그 업종으로 자동 필터링. 업종별 자금흐름 데모(및 추후 수급동향
-    // 페이지)에서 "업종 클릭 시 구성 종목 보기"용으로 이 페이지를 그대로 링크.
-    const deepSector=new URLSearchParams(location.search).get("sector");
-    if(deepSector)goSectorStocks(deepSector);
+    /* 2026-12-23 속도 개선: 예전엔 업종 순위·지수 차트 등을 모두 받은 뒤에야 화면을 열었음 → 종목 목록·기준일만 있으면 바로 열고 나머지는 뒤에서 채움 */
+    // 2026-10-08: 업종 딥링크 — ?sector=업종명 으로 들어오면 종목후보 탭으로 이동해 그 업종으로 자동 필터링.
+    const pSec=loadSectors().then(()=>{$("#fn3").innerHTML=`${S.stocks.length}<small>/${stk.length}</small>`;}).catch(e=>console.error("업종",e));
+    if(deepSector){await pSec;goSectorStocks(deepSector);}
     else if(location.hash)navFromHash();
     if(!deepSector&&(!location.hash||(S.curTab||"proc")==="proc")){procEnter();lbLoad();}   // 첫 화면이 "시장"이면 go()를 거치지 않으므로 여기서 시작
+    setTimeout(()=>{loadHighPosChip().catch(()=>{});kwLoadMap();},1500);   // 머리글 칩·매집 8월/10월(급하지 않은 것)
   }catch(e){
     status("err",`연결 실패: ${e.message}<br><span style="font-size:11px">anon 키가 맞는지, 19_web_views.sql을 적용했는지 확인해주세요.</span>`);
     console.error(e);

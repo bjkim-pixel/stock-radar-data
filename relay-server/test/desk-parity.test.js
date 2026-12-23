@@ -9,8 +9,13 @@ const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', '..', 'web', 'index.html'), 'utf8');
 const docs = fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'index.html'), 'utf8');
 
-test('docs/index.html 은 web/index.html 과 같아야 함(배포본 복사 누락 방지)', () => {
-  assert.equal(docs, html, 'web/index.html 을 고친 뒤 docs/index.html 로 복사하세요');
+test('docs/ 는 web/index.html 로 만든 최신 배포본이어야 함(만들기 누락 방지)', () => {
+  // 2026-12-23: 로딩 속도 때문에 cp 대신 tools/build_web.mjs 로 만든다(스크립트 분리·압축). 원본 해시로 최신 여부 확인
+  const m = /src-sha256:([0-9a-f]{64})/.exec(docs), h = require('crypto').createHash('sha256').update(html).digest('hex');
+  assert.ok(m && m[1] === h, 'web/index.html 을 고친 뒤 저장소 맨 위에서 `node tools/build_web.mjs` 를 돌리세요(cp 하지 마세요)');
+  const v = /app\.js\?v=([0-9a-f]{12})/.exec(docs), D = path.join(__dirname, '..', '..', 'docs');
+  assert.equal(v && v[1], require('crypto').createHash('sha256').update(fs.readFileSync(path.join(D, 'app.js'))).digest('hex').slice(0, 12), 'app.js 가 index.html 과 짝이 맞아야 함');
+  assert.equal(fs.readFileSync(path.join(D, 'sw.js'), 'utf8'), fs.readFileSync(path.join(D, '..', 'web', 'sw.js'), 'utf8'));
 });
 
 test('① 메뉴: 가상매매·실전매매가 같은 화면(주식주문·매도 계획·보유현황·거래내역·자동매매)을 같은 순서로', () => {
