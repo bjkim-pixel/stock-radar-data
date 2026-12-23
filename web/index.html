@@ -12971,6 +12971,7 @@ async function renderEarnCard(){
 /* 짝꿍매매 종목 카드의 "실적 · 예상실적" 칸 — 연간/분기 전환은 모든 카드가 함께 바뀜 */
 async function pcEarnRender(code){
   const el=$("#pcEarn_"+code);if(!el)return;
+  el.dataset.on="1";
   const rows=await earnRows(code);
   if(!rows.length){el.innerHTML='<div class="load">실적 자료 없음</div>';return;}
   const t=earnTable(rows,S.earnFreq,6);
@@ -12980,7 +12981,7 @@ async function pcEarnRender(code){
 function pcEarnToggle(f){
   S.earnFreq=f;
   $$(".pc-earn-set button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===f)));
-  $$(".pc-earn").forEach(e=>pcEarnRender(e.dataset.code).catch(()=>{}));
+  $$(".pc-earn[data-on]").forEach(e=>pcEarnRender(e.dataset.code).catch(()=>{}));
 }
 $$("#dEarnSet button").forEach(b=>b.onclick=()=>{S.earnFreq=b.dataset.v;renderEarnCard().catch(e=>console.error(e));});
 /* ══ 접속 기록 창 ══ */
@@ -13234,7 +13235,18 @@ async function renderPairCards(stocks,rest){
   $("#pairTrack").innerHTML=pages.map(pg=>pairPageSkeleton(pg)).join("")+xHtml;
   setupPairCarouselNav(pages.length+(rest.length?1:0));
   $$("#pairTrack .pair-xsel").forEach(el=>el.onchange=()=>{S.pairXSel[+el.dataset.i]=el.value;pairXRender();});
-  stocks.forEach(s=>pairLoadOne(s));
+  pairLazy(pages);
+}
+/* 2026-12-23 속도: 업종 전체(최대 40종목)를 한꺼번에 받고 그리던 것을, 지금 보는 페이지와 양옆 페이지만 불러온다(넘기면 그때 불러옴) */
+function pairLazy(pages){
+  if(S._pairIO){S._pairIO.disconnect();S._pairIO=null;}
+  if(!("IntersectionObserver" in window)){pages.forEach(pg=>pg.forEach(s=>pairLoadOne(s)));return;}
+  const els=$$("#pairTrack > .pair-page");
+  const io=S._pairIO=new IntersectionObserver(es=>es.forEach(e=>{
+    if(!e.isIntersecting)return;io.unobserve(e.target);
+    (pages[els.indexOf(e.target)]||[]).forEach(s=>pairLoadOne(s));
+  }),{root:$("#pairTrack"),rootMargin:"0px 100% 0px 100%"});
+  els.forEach(el=>io.observe(el));
 }
 async function pairLoadOne(s){
   pcEarnRender(s.code).catch(()=>{const e=$("#pcEarn_"+s.code);if(e)e.innerHTML='<div class="load">불러오기 실패</div>';});
