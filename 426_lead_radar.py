@@ -186,16 +186,42 @@ def payload(K, P, names, sec, g, warn, asia, idx):
     return dict(d=d, us_d=str(g["SPY"].dropna().index[-1]), mkt_ok=bool(K["mkt_ok"].iat[i]), mkt21=num((M.iat[i] / M.iat[i - 21] - 1) * 100), idx=idx, asia=asia, themes=T, sectors=S, st=L)
 
 # ─────────────────────────────── DB ───────────────────────────────
+# 2026-12-23: Supabase 전송량 절감 — 주가·미국 지수는 저장본(px_cache)으로 바뀐 날짜만 받음.
+# 조회문 글자를 날마다 같게 하려고 기간을 "오늘 - N일"로 넉넉히 잡아 받은 뒤, 원래 조건(lo~hi)으로 걸러 원래 조회와 같은 줄을 만듦.
+# 백필(--backfill)이거나 필요한 기간이 창보다 길면 원래 조회 그대로.
+PX_SQL = """select p.code, {d}, p.open, p.close, round(p.trade_amount/1e8,1), round(p.market_cap/1e8),
+        round(f.foreign_net/1e8,1), round(f.inv_trust_net/1e8,1), round(f.pension_net/1e8,1), round(f.pe_net/1e8,1), round(f.individual_net/1e8,1)
+        from daily_price p join stocks s on s.code=p.code and s.security_type='STOCK' left join daily_flow f on f.code=p.code and f.trade_date=p.trade_date
+        where {w} and p.close>0 and extract(isodow from p.trade_date)<6"""
+US_SQL = "select substr(symbol,4), {d}, close from global_series_daily where symbol like 'US:%%' and {w}"
+PX_WIN, US_WIN = 260, 420          # 달력 일수(150거래일 ≈ 225일, 미국 지수는 그보다 130일 앞까지)
+
+def _cache_ok(back, start, win):
+    return back <= 150 and os.environ.get("PX_CACHE", "1") != "0" and start > datetime.date.today() - datetime.timedelta(days=win - 2)
+
+def px_rows(cur, lo, hi, back):
+    if _cache_ok(back, lo, PX_WIN):
+        from px_cache import fetch_rows
+        _, rows = fetch_rows(cur, "lead_radar_px", PX_SQL.format(d="p.trade_date as d", w=f"p.trade_date > current_date - {PX_WIN}"), date_col="d")
+        return [(r[0], r[1].isoformat()) + tuple(r[2:]) for r in rows if lo <= r[1] <= hi]
+    cur.execute(PX_SQL.format(d="p.trade_date::text", w="p.trade_date between %s and %s"), (lo, hi))
+    return cur.fetchall()
+
+def us_rows(cur, lo, back):
+    st = lo - datetime.timedelta(days=130)
+    if _cache_ok(back, st, US_WIN):
+        from px_cache import fetch_rows
+        _, rows = fetch_rows(cur, "lead_radar_us", US_SQL.format(d="trade_date", w=f"trade_date > current_date - {US_WIN}"), sort_key=lambda r: r[1])
+        return [(r[0], r[1].isoformat(), r[2]) for r in rows if r[1] >= st]
+    cur.execute(US_SQL.format(d="trade_date::text", w="trade_date >= %s::date - 130") + " order by 2", (lo,))
+    return cur.fetchall()
+
 def load(cur, back):
     cur.execute("select trade_date from (select trade_date, count(*) n from daily_flow where trade_date > current_date - %s group by 1) x where n >= 300 order by 1 desc limit %s", (back * 2, back))
     days = [r[0] for r in cur.fetchall()]; lo, hi = min(days), max(days)
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
     if hi == now.date() and now.hour * 60 + now.minute < 15 * 60 + 45: hi = sorted(days)[-2]      # 장중 값은 쓰지 않음
-    cur.execute("""select p.code, p.trade_date::text, p.open, p.close, round(p.trade_amount/1e8,1), round(p.market_cap/1e8),
-        round(f.foreign_net/1e8,1), round(f.inv_trust_net/1e8,1), round(f.pension_net/1e8,1), round(f.pe_net/1e8,1), round(f.individual_net/1e8,1)
-        from daily_price p join stocks s on s.code=p.code and s.security_type='STOCK' left join daily_flow f on f.code=p.code and f.trade_date=p.trade_date
-        where p.trade_date between %s and %s and p.close>0 and extract(isodow from p.trade_date)<6""", (lo, hi))
-    D = pd.DataFrame(cur.fetchall(), columns=["code", "d", "o", "c", "amt", "cap", "frn", "itr", "pen", "pe", "ind"])
+    D = pd.DataFrame(px_rows(cur, lo, hi, back), columns=["code", "d", "o", "c", "amt", "cap", "frn", "itr", "pen", "pe", "ind"])
     for k in D.columns[2:]: D[k] = pd.to_numeric(D[k])
     P = {k: D.pivot_table(index="d", columns="code", values=k, dropna=False) for k in D.columns[2:]}
     P = {k: v.reindex(columns=P["c"].columns, index=P["c"].index) for k, v in P.items()}
@@ -207,8 +233,7 @@ def load(cur, back):
         if t.get("name") in MAP:
             for c in t.get("codes") or []: sec[c] = t["name"]
     sec = {c: sec.get(c, "-") for c in P["c"].columns}
-    cur.execute("select substr(symbol,4), trade_date::text, close from global_series_daily where symbol like 'US:%%' and trade_date >= %s::date - 130 order by 2", (lo,))
-    g = pd.DataFrame(cur.fetchall(), columns=["s", "d", "c"]); g.c = g.c.astype(float)
+    g = pd.DataFrame(us_rows(cur, lo, back), columns=["s", "d", "c"]); g.c = g.c.astype(float)
     g = fix_split(g.pivot_table(index="d", columns="s", values="c").sort_index().ffill(limit=5))
     return P, names, sec, g
 

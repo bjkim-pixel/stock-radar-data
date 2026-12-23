@@ -155,6 +155,13 @@ jobs:
         run: |
           python 122_weekly_trend.py --report weekly_report.md || true
           [ -f weekly_report.md ] && { echo; cat weekly_report.md; } >> global_report.md || true
+      # 2026-12-23: 주도주 레이더가 주가를 통째로 읽지 않고 바뀐 날짜만 읽도록 저장본 보관(두 워크플로가 같은 저장본을 이어 씀)
+      - name: 주도주 레이더 가격 저장본
+        uses: actions/cache@v4
+        with:
+          path: .px_cache
+          key: pxc-lead-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: pxc-lead-
       # 2026-12-22: 아침(미국 마감 뒤)에 강한 테마·대기 종목 갱신. 오후에는 post_compute.yml 이 수급 확정 뒤 계산하므로 여기서는 건너뜀
       - name: 글로벌 주도주 레이더(아침)
         if: steps.gate.outputs.run == 'true' && github.event.inputs.pack_only != 'true'
@@ -163,6 +170,7 @@ jobs:
           SUPABASE_DB_URL:  ${{ secrets.SUPABASE_DB_URL }}
           GEMINI_API_KEY:   ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL:     ${{ vars.GEMINI_MODEL }}
+          PX_CACHE_VERIFY_UNTIL: "2026-12-24"   # 첫 증분 회차는 원래 조회와 비교
         run: |
           [ "$(TZ=Asia/Seoul date +%-H)" -lt 12 ] || { echo "오후는 post_compute 에서 계산"; exit 0; }
           pip install -q pandas numpy requests && python -W ignore 426_lead_radar.py

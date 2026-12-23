@@ -31,6 +31,20 @@ def build(P, F, names, sec, days):
                  round(float(amt[s].iloc[-1]) / 1e8, 1) if np.isfinite(amt[s].iloc[-1]) else None]
     return dict(d=str(days[-1]), days=[str(x) for x in days], st=st)
 
+# 2026-12-23: Supabase 전송량 절감 — 저장본(px_cache)으로 바뀐 날짜만 받고 원래 조건(days)으로 거름. 결과 줄은 원래 조회와 같음.
+BD_SQL = """select p.code, p.trade_date, p.close, p.change_pct, p.trade_amount, p.market_cap, f.foreign_net, f.inst_net
+                   from daily_price p join stocks s on s.code=p.code and s.security_type='STOCK'
+                   left join daily_flow f on f.code=p.code and f.trade_date=p.trade_date where {w}"""
+
+def px_rows(cur, days):
+    if os.environ.get("PX_CACHE", "1") != "0":          # days 는 모두 current_date - 130 안(위 조회 조건)
+        from px_cache import fetch_rows
+        keep = set(days)
+        _, rows = fetch_rows(cur, "lead_board_px", BD_SQL.format(w="p.trade_date > current_date - 130"))
+        return [r for r in rows if r[1] in keep]
+    cur.execute(BD_SQL.format(w="p.trade_date = any(%s)"), (days,))
+    return cur.fetchall()
+
 def main():
     import psycopg2
     con = psycopg2.connect(os.environ["SUPABASE_DB_URL"]); cur = con.cursor(); cur.execute("set statement_timeout='120s'")
@@ -40,10 +54,7 @@ def main():
                    group by 1 having count(*) filter (where close > 0) > 300 and not bool_or(coalesce(is_partial,false)) order by 1 desc limit %s""", (N,))
     days = sorted(r[0] for r in cur.fetchall())
     if len(days) < 45: sys.exit(f"거래일이 부족합니다: {len(days)}")
-    cur.execute("""select p.code, p.trade_date, p.close, p.change_pct, p.trade_amount, p.market_cap, f.foreign_net, f.inst_net
-                   from daily_price p join stocks s on s.code=p.code and s.security_type='STOCK'
-                   left join daily_flow f on f.code=p.code and f.trade_date=p.trade_date where p.trade_date = any(%s)""", (days,))
-    D = pd.DataFrame(cur.fetchall(), columns="code d c chg amt cap f i".split())
+    D = pd.DataFrame(px_rows(cur, days), columns="code d c chg amt cap f i".split())
     for k in D.columns[2:]: D[k] = pd.to_numeric(D[k])
     T = {k: D.pivot_table(index="d", columns="code", values=k, dropna=False).reindex(days) for k in D.columns[2:]}
     cur.execute("select s.code, s.name, coalesce(o.sector_override, s.sector_krx) from stocks s left join sector_override o using(code) where s.security_type='STOCK'")
