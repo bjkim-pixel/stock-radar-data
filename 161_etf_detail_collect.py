@@ -4,6 +4,7 @@
 107_etf_collect.py(일봉) 다음에 실행. 기준일(as_of)은 etf_daily 최신 거래일.
 읽기: KIS ETF 현재가(FHPST02400000)·구성종목시세(FHKST121600C0)·예탁원 배당(HHKDB669102C0). 쓰기: 위 4개 테이블만."""
 import os,sys,time,datetime,importlib,requests,psycopg2
+from db_batch import Batch
 import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 from psycopg2.extras import execute_values
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -39,12 +40,13 @@ def q_info(code): return kget("/uapi/domestic-stock/v1/quotations/search-stock-i
 def q_div(code): return kget("/uapi/domestic-stock/v1/ksdinfo/dividend","HHKDB669102C0",{"CTS":"","GB1":"0","F_DT":(T-datetime.timedelta(days=760)).strftime("%Y%m%d"),"T_DT":(T+datetime.timedelta(days=60)).strftime("%Y%m%d"),"SHT_CD":code,"HIGH_GB":""})
 def pre(r):
     for q in (q_price,q_comp,q_info,q_div): q(r[0])
+w=Batch(conn)
 for code,name,wg,mg in kis_http.ahead(ETFS,pre):
     e=q_price(code).get("output") or {}
     c=q_comp(code)
     o1=c.get("output1") or {}; o2=[x for x in (c.get("output2") or []) if x.get("stck_shrn_iscd")]
     listed=f(e.get("lstn_stcn")) or f(e.get("etf_crcl_stcn")); cu=f(o1.get("etf_cu_unit_scrt_cnt")) or f(e.get("etf_cu_unit_scrt_cnt"))
-    cur.execute("""insert into etf_info(code,as_of,etf_type,div_name,idx_name,mgr,mult,div_cycle,list_date,nav,dprt,ntas_eok,listed,cfg_cnt,cu_unit,updated_at)
+    w.execute("""insert into etf_info(code,as_of,etf_type,div_name,idx_name,mgr,mult,div_cycle,list_date,nav,dprt,ntas_eok,listed,cfg_cnt,cu_unit,updated_at)
       values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,now()) on conflict(code) do update set as_of=excluded.as_of,etf_type=excluded.etf_type,div_name=excluded.div_name,
       idx_name=excluded.idx_name,mgr=excluded.mgr,mult=excluded.mult,div_cycle=excluded.div_cycle,list_date=excluded.list_date,nav=excluded.nav,dprt=excluded.dprt,
       ntas_eok=excluded.ntas_eok,listed=excluded.listed,cfg_cnt=excluded.cfg_cnt,cu_unit=excluded.cu_unit,updated_at=now()""",
@@ -58,25 +60,25 @@ for code,name,wg,mg in kis_http.ahead(ETFS,pre):
         rows.append((code,i,x["stck_shrn_iscd"].strip(),(x.get("hts_kor_isnm") or "").strip(),q,sh,round(sh*p) if sh is not None and p else None,f(x.get("etf_cnfg_issu_rlim")),p,f(x.get("prdy_ctrt")),AS_OF))
     if not rows: empty.append(f"{code} {name} (구성 {o1.get('etf_cnfg_issu_cnt')})")
     if rows or c.get("rt_cd")=="0":   # 정상 응답이면 교체(빈 응답=파생형 구성 → 기존 행 삭제)
-        cur.execute("delete from etf_holdings_now where etf_code=%s",(code,))
-        if rows: execute_values(cur,"insert into etf_holdings_now(etf_code,rank,stock_code,stock_name,cu_qty,shares,amount,weight,price,chg_pct,as_of) values %s on conflict do nothing",rows); nh+=len(rows)
+        w.execute("delete from etf_holdings_now where etf_code=%s",(code,))
+        if rows: execute_values(w,"insert into etf_holdings_now(etf_code,rank,stock_code,stock_name,cu_qty,shares,amount,weight,price,chg_pct,as_of) values %s on conflict do nothing",rows); nh+=len(rows)
     # 2026-11-15: 일간 기록 — 액티브 구성종목 상위 30, 전 ETF 상장좌수·순자산(자금 유출입)
     if mg=="액티브" and rows:
-        cur.execute("delete from etf_holdings_daily where d=%s and etf_code=%s",(AS_OF,code))
-        execute_values(cur,"insert into etf_holdings_daily(d,etf_code,rank,stock_code,stock_name,cu_qty,shares,amount,weight) values %s on conflict do nothing",
+        w.execute("delete from etf_holdings_daily where d=%s and etf_code=%s",(AS_OF,code))
+        execute_values(w,"insert into etf_holdings_daily(d,etf_code,rank,stock_code,stock_name,cu_qty,shares,amount,weight) values %s on conflict do nothing",
                        [(AS_OF,r[0],r[1],r[2],r[3],r[4],r[5],r[6],r[7]) for r in rows[:30]]); nd2+=min(30,len(rows))
     if listed:
-        cur.execute("insert into etf_flow_daily(d,etf_code,listed,ntas_eok,nav) values(%s,%s,%s,%s,%s) on conflict(d,etf_code) do update set listed=excluded.listed,ntas_eok=excluded.ntas_eok,nav=excluded.nav",
+        w.execute("insert into etf_flow_daily(d,etf_code,listed,ntas_eok,nav) values(%s,%s,%s,%s,%s) on conflict(d,etf_code) do update set listed=excluded.listed,ntas_eok=excluded.ntas_eok,nav=excluded.nav",
                     (AS_OF,code,int(listed),f(e.get("etf_ntas_ttam")),f(e.get("nav"))))
     if wg and rows:
-        cur.execute("delete from etf_holdings_weekly where etf_code=%s and week_date between %s and %s",(code,wk0,wk1))
-        execute_values(cur,"insert into etf_holdings_weekly(week_date,etf_code,rank,stock_code,stock_name,cu_qty,shares,amount,weight) values %s on conflict do nothing",
+        w.execute("delete from etf_holdings_weekly where etf_code=%s and week_date between %s and %s",(code,wk0,wk1))
+        execute_values(w,"insert into etf_holdings_weekly(week_date,etf_code,rank,stock_code,stock_name,cu_qty,shares,amount,weight) values %s on conflict do nothing",
                        [(AS_OF,r[0],r[1],r[2],r[3],r[4],r[5],r[6],r[7]) for r in rows[:20]]); nw+=min(20,len(rows))
     # NXT(대체거래소) 거래 가능 여부 → etf_master.nxt_ok (종목명 옆 20/15 표시용; 148_nxt_flag.py 와 같은 KIS 주식기본조회)
     try:
         sj=q_info(code).get("output") or {}
         v=sj.get("cptt_trad_tr_psbl_yn")
-        if v in ("Y","N"): cur.execute("update etf_master set nxt_ok=%s where code=%s",(v=="Y" and sj.get("nxt_tr_stop_yn")!="Y",code)); nn+=1
+        if v in ("Y","N"): w.execute("update etf_master set nxt_ok=%s where code=%s",(v=="Y" and sj.get("nxt_tr_stop_yn")!="Y",code)); nn+=1
     except Exception: pass
     dv=q_div(code)
     drs={}
@@ -84,8 +86,9 @@ for code,name,wg,mg in kis_http.ahead(ETFS,pre):
         rd=d8(x.get("record_date"))
         if rd and f(x.get("per_sto_divi_amt")): drs[rd]=(code,rd,f(x.get("per_sto_divi_amt")),f(x.get("divi_rate")),d8(x.get("divi_pay_dt")))
     if drs:
-        execute_values(cur,"insert into etf_dividends(code,record_date,dps,rate,pay_date) values %s on conflict(code,record_date) do update set dps=excluded.dps,rate=excluded.rate,pay_date=excluded.pay_date",list(drs.values())); nd+=len(drs)
-    conn.commit()
+        execute_values(w,"insert into etf_dividends(code,record_date,dps,rate,pay_date) values %s on conflict(code,record_date) do update set dps=excluded.dps,rate=excluded.rate,pay_date=excluded.pay_date",list(drs.values())); nd+=len(drs)
+    w.tick()
+w.flush()
 cur.execute("delete from etf_holdings_daily where d<%s",(AS_OF-datetime.timedelta(days=120),)); cur.execute("delete from etf_flow_daily where d<%s",(AS_OF-datetime.timedelta(days=400),)); conn.commit()
 print(f"일간 구성 기록 {nd2}행")
 print(f"NXT 표시 {nn}/{len(ETFS)}개 확인",flush=True)

@@ -2,6 +2,7 @@
 """ETF 투자자별 수급(개인·외국인·기관+기관세부) 30거래일 + NAV·괴리율 이력(21일) → etf_investor_daily / etf_flow_daily(nav,dprt).
 KIS: investor-trade-by-stock-daily(FHPTJ04160001, output2) · etfetn nav-comparison-daily-trend(FHPST02440200). 읽기 전용 + 위 두 테이블 쓰기."""
 import os, sys, json, time, datetime, requests, importlib, psycopg2
+from db_batch import Batch
 import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 from psycopg2.extras import execute_values
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -38,6 +39,7 @@ def q_inv(code, anchor): return kget("/uapi/domestic-stock/v1/quotations/investo
 def q_nav(code): return kget("/uapi/etfetn/v1/quotations/nav-comparison-daily-trend", "FHPST02440200",
              {"FID_COND_MRKT_DIV_CODE": "J", "FID_INPUT_ISCD": code, "FID_INPUT_DATE_1": (today - datetime.timedelta(days=40)).strftime("%Y%m%d"), "FID_INPUT_DATE_2": today.strftime("%Y%m%d")})
 def pre(r): q_inv(r[0], today); q_nav(r[0])
+w = Batch(conn)
 for i, (code, name) in enumerate(kis_http.ahead(ETFS, pre)):
     rows = []
     for anchor in (today, today - datetime.timedelta(days=1), today - datetime.timedelta(days=3)):
@@ -55,7 +57,7 @@ for i, (code, name) in enumerate(kis_http.ahead(ETFS, pre)):
                          iv(r.get("scrt_ntby_tr_pbmn"), M), iv(r.get("ivtr_ntby_tr_pbmn"), M), iv(r.get("pe_fund_ntby_tr_pbmn"), M),
                          iv(r.get("bank_ntby_tr_pbmn"), M), iv(r.get("insu_ntby_tr_pbmn"), M), iv(r.get("fund_ntby_tr_pbmn"), M)))
     if rows:
-        execute_values(cur, "insert into etf_investor_daily (d,etf_code,prsn_qty,frgn_qty,orgn_qty,prsn_amt,frgn_amt,orgn_amt,scrt_amt,ivtr_amt,pe_amt,bank_amt,insu_amt,fund_amt) values %s "
+        execute_values(w, "insert into etf_investor_daily (d,etf_code,prsn_qty,frgn_qty,orgn_qty,prsn_amt,frgn_amt,orgn_amt,scrt_amt,ivtr_amt,pe_amt,bank_amt,insu_amt,fund_amt) values %s "
             "on conflict (d,etf_code) do update set prsn_qty=excluded.prsn_qty,frgn_qty=excluded.frgn_qty,orgn_qty=excluded.orgn_qty,prsn_amt=excluded.prsn_amt,frgn_amt=excluded.frgn_amt,"
             "orgn_amt=excluded.orgn_amt,scrt_amt=excluded.scrt_amt,ivtr_amt=excluded.ivtr_amt,pe_amt=excluded.pe_amt,bank_amt=excluded.bank_amt,insu_amt=excluded.insu_amt,fund_amt=excluded.fund_amt", rows)
         nrows += len(rows); ok += 1
@@ -64,9 +66,10 @@ for i, (code, name) in enumerate(kis_http.ahead(ETFS, pre)):
     n = q_nav(code)
     nv = [(dday(r["stck_bsop_date"]), code, fl(r.get("nav")), fl(r.get("dprt"))) for r in (n.get("output") or []) if r.get("stck_bsop_date") and fl(r.get("nav"))]
     if nv:
-        execute_values(cur, "insert into etf_flow_daily (d,etf_code,nav,dprt) values %s on conflict (d,etf_code) do update set nav=excluded.nav, dprt=excluded.dprt", nv); nnav += len(nv)
-    conn.commit()
+        execute_values(w, "insert into etf_flow_daily (d,etf_code,nav,dprt) values %s on conflict (d,etf_code) do update set nav=excluded.nav, dprt=excluded.dprt", nv); nnav += len(nv)
+    w.tick()
     if i % 25 == 0: print(f"  ({i}/{len(ETFS)})", flush=True)
+w.flush()
 cur.execute("select count(*),count(distinct etf_code),min(d),max(d) from etf_investor_daily"); print("etf_investor_daily:", cur.fetchone())
 print(f"완료: 수급 성공 {ok} · 실패 {fail} · 수급 {nrows}행 · NAV {nnav}행")
 sys.exit(1 if fail > len(ETFS) // 3 else 0)

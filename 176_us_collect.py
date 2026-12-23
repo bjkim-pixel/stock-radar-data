@@ -4,6 +4,7 @@
 모드: 기본(매일) = 일봉 최근 100건 갱신 + 기본정보 + 배당 / --backfill = 2026-01-01까지 연속 조회
 결과: us_collect_report.md"""
 import os, sys, re, time, json, datetime, importlib, requests, psycopg2
+from db_batch import Batch
 import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 from psycopg2.extras import execute_values
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -118,6 +119,7 @@ def main():
     def pre(code):   # 아래 루프가 부를 호출을 같은 순서로 미리 받아 둠
         for e, s in ([(known[code][0], known[code][1])] if code in known else candidates(code)):
             if detail(e, s): q_info(e, s); daily(e, s, BACKFILL); q_rights(e, s); break
+    w = Batch(conn)
     for code in kis_http.ahead(targets, pre):
         try:
             cands = [(known[code][0], known[code][1])] if code in known else candidates(code)
@@ -141,7 +143,7 @@ def main():
                 log(f"[info] {code} {json.dumps(info, ensure_ascii=False)[:1800]}"); infolog.append(code)
             shares = int(num(o.get("shar")) or 0) or None
             rate = num(o.get("t_rate"))
-            cur.execute("""insert into us_master(code,kis_excd,kis_sym,name_en,name_ko,is_etf,ccy,sector,listed_shares,last,base,
+            w.execute("""insert into us_master(code,kis_excd,kis_sym,name_en,name_ko,is_etf,ccy,sector,listed_shares,last,base,
                 h52p,h52d,l52p,l52d,per,pbr,eps,bps,mkt_cap,krw_rate,info,updated_at)
               values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,now())
               on conflict(code) do update set kis_excd=excluded.kis_excd,kis_sym=excluded.kis_sym,
@@ -156,7 +158,7 @@ def main():
             vals = [(code, dt(x), num(r["open"]), num(r["high"]), num(r["low"]), num(r["clos"]), int(num(r.get("tvol")) or 0),
                      num(r.get("tamt")), num(r.get("rate")), shares) for x, r in rows.items()]
             if vals:
-                execute_values(cur, """insert into us_daily(code,trade_date,open,high,low,close,volume,amount,change_pct,listed_shares) values %s
+                execute_values(w, """insert into us_daily(code,trade_date,open,high,low,close,volume,amount,change_pct,listed_shares) values %s
                   on conflict(code,trade_date) do update set open=excluded.open,high=excluded.high,low=excluded.low,close=excluded.close,
                   volume=excluded.volume,amount=excluded.amount,change_pct=excluded.change_pct,listed_shares=excluded.listed_shares,collected_at=now()""", vals)
                 nrows += len(vals)
@@ -164,12 +166,14 @@ def main():
             rv = [(code, dt(r.get("bass_dt")), "03", num(r.get("alct_frcr_unpr")), r.get("crcy_cd") or o.get("curr"))
                   for r in (d.get("output") or []) if isinstance(r, dict) and dt(r.get("bass_dt")) and num(r.get("alct_frcr_unpr"))]
             if rv:
-                execute_values(cur, """insert into us_rights(code,base_date,rght_type,cash_per_share,ccy) values %s
+                execute_values(w, """insert into us_rights(code,base_date,rght_type,cash_per_share,ccy) values %s
                   on conflict(code,base_date,rght_type) do update set cash_per_share=excluded.cash_per_share,ccy=excluded.ccy""", rv)
                 nrights += len(rv)
-            ok += 1
+            ok += 1; w.tick()
         except Exception as e:
             failed.append(f"{code}({str(e)[:60]})")
+    w.flush()
+    if w.failed: failed.append(f"저장 실패 {w.failed}건")
     log(f"- 성공 {ok} · 일봉 {nrows}행 · 배당 {nrights}건")
     log(f"- 제외(한국·KIS 미지원 거래소) {len(skipped)}: {', '.join(skipped)}")
     log(f"- 실패(KIS에서 못 찾음) {len(failed)}: {', '.join(failed)}")

@@ -4,6 +4,7 @@
   python 107_etf_collect.py --full     # 전 종목 2025-09-01부터 다시 채움
 읽기: KIS 일봉(FHKST03010100)·현재가(FHKST01010100). 쓰기: etf_master/etf_daily 만."""
 import os, sys, json, time, datetime, requests, importlib, psycopg2
+from db_batch import Batch
 import kis_http   # 연결 재사용·초당 제한 공유(2026-12-23)
 from psycopg2.extras import execute_values
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -61,11 +62,12 @@ def since(code):
     return BACKFILL_FROM if (FULL or n < 100) else (mx - datetime.timedelta(days=15))
 def price(code): return kget("/uapi/domestic-stock/v1/quotations/inquire-price", "FHKST01010100", {"FID_COND_MRKT_DIV_CODE": "J", "FID_INPUT_ISCD": code})
 def pre(e): fetch_daily(e["code"], since(e["code"]), today); price(e["code"])
+w = Batch(conn)
 for i, e in enumerate(kis_http.ahead(ETFS, pre)):
     code = e["code"]
     data = fetch_daily(code, since(code), today)
     if data:
-        execute_values(cur, "insert into etf_daily (code,trade_date,open,high,low,close,volume,amount) values %s "
+        execute_values(w, "insert into etf_daily (code,trade_date,open,high,low,close,volume,amount) values %s "
                        "on conflict (code,trade_date) do update set open=excluded.open, high=excluded.high, low=excluded.low, "
                        "close=excluded.close, volume=excluded.volume, amount=excluded.amount",
                        [(code, d, *v) for d, v in data.items()])
@@ -74,13 +76,14 @@ for i, e in enumerate(kis_http.ahead(ETFS, pre)):
         fail += 1; print(f"  ⚠ 일봉 없음: {code} {e['name']}", flush=True)
     p = price(code).get("output") or {}
     mcap = fnum(p.get("hts_avls"))
-    cur.execute("insert into etf_master (code,name,field,subfield,tags,country,mgmt,flags,mcap_eok,as_of,watch_grp,watch_sector,watch_ord,updated_at) values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,now()) "
+    w.execute("insert into etf_master (code,name,field,subfield,tags,country,mgmt,flags,mcap_eok,as_of,watch_grp,watch_sector,watch_ord,updated_at) values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,now()) "
                 "on conflict (code) do update set name=excluded.name, field=excluded.field, subfield=excluded.subfield, tags=excluded.tags, "
                 "country=excluded.country, mgmt=excluded.mgmt, flags=excluded.flags, mcap_eok=coalesce(excluded.mcap_eok, etf_master.mcap_eok), "
                 "as_of=excluded.as_of, watch_grp=excluded.watch_grp, watch_sector=excluded.watch_sector, watch_ord=excluded.watch_ord, updated_at=now()",
                 (code, e["name"], e["field"], e["subfield"], e["tags"], e["country"], e["mgmt"], e["flags"], mcap, today, e.get("watch_grp"), e.get("watch_sector"), e.get("watch_ord")))
-    conn.commit()
+    w.tick()
     if i % 25 == 0: print(f"  ({i}/{len(ETFS)})", flush=True)
+w.flush()
 cur.execute("select count(*), count(distinct code), min(trade_date), max(trade_date) from etf_daily"); print("etf_daily 현황(행/종목/시작/끝):", cur.fetchone())
 cur.execute("select count(*) from etf_master"); print("etf_master:", cur.fetchone()[0])
 cur.execute("select pg_size_pretty(pg_total_relation_size('etf_daily')), pg_size_pretty(pg_database_size(current_database()))"); print("etf_daily 크기 / DB 전체:", cur.fetchone())
