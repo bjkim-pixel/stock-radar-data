@@ -97,6 +97,20 @@ if flow_ok >= 0.8 and len(s) >= 40:
     lst = [dict(c=c, n=META[c][2], s=META[c][3] or "", fo=round(float(v) * 100, 3), cap=round(float(CAP.at[d, c]) / 1e8), a20=round(float(A20.at[d, c]) / 1e8, 1), px=f(C.at[d, c], 0), chg=f(CHG.at[d, c], 2)) for c, v in s.head(40).items()]
     wc.execute("insert into sw_basket(d,payload) values(%s,%s) on conflict(d) do update set payload=excluded.payload, updated_at=now()", (d.date(), Json(dict(list=lst, pool=int(len(s)), flow=round(flow_ok, 2)))))
     wc.execute("delete from sw_basket where d < %s", ((d - pd.Timedelta(days=60)).date(),))
+# ── 짝꿍매매 "아직 안 오른 짝꿍"(2026-12-23): 같은 업종에서 최근 60거래일 등락률 상관이 가장 높은 종목(0.4 이상) ──
+RW = R.iloc[-60:]; use = [c for c in C.columns if bool(LIQ.at[d, c]) and RW[c].notna().sum() >= 40 and META.get(c) and META[c][3]]
+secs = {}
+for c in use: secs.setdefault(META[c][3], []).append(c)
+pmap = {c: ["", 0] for c in use}
+for g in secs.values():
+    if len(g) < 2: continue
+    cr = RW[g].corr(min_periods=40); m = cr.to_numpy(copy=True); np.fill_diagonal(m, np.nan)
+    for i, c in enumerate(g):
+        if np.isnan(m[i]).all(): continue
+        j = int(np.nanargmax(m[i]))
+        if m[i][j] >= 0.4: pmap[c] = [g[j], round(float(m[i][j]), 2)]
+wc.execute("delete from pair_map where d<>%s", (d.date(),))
+wc.execute("insert into pair_map(d,payload) values(%s,%s) on conflict(d) do update set payload=excluded.payload, updated_at=now()", (d.date(), Json(dict(map=pmap))))
 wconn.commit()
 L = ["# 국면 전략 엔진", f"- 기준일 {d:%Y-%m-%d} · sw_daily {'전체 새로' if full else '마지막'} {len(rows)}행 · 고정된 지난 기록 {len(kept)}행",
      f"- 코스피 {KS[d]:,.2f} · 60일선 {ma[60][d]:,.2f} ({'아래' if down[d] else '위'}) · 3일 {ret3[d]*100:+.1f}%",
