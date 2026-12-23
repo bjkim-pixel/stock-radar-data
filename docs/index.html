@@ -1564,6 +1564,13 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 .mx-wn{display:inline-block;font-size:10.5px;font-weight:700;color:#fff;background:var(--up);padding:1px 6px;border-radius:4px;margin-left:6px;vertical-align:2px}
 .mx-dh{display:flex;justify-content:space-between;padding:8px 16px 6px;font-size:12px;font-weight:650;color:var(--ink-3);background:var(--surface-2);border-top:1px solid var(--grid)}
 .mx-dh:first-child{border-top:0}.mx-dh b{font-weight:650}
+.mx-dh{align-items:center;padding:9px 16px 8px;font-size:13px;color:var(--ink-2)}
+.mx-dh .z{display:flex;align-items:baseline;gap:6px}.mx-dh .z small{font-size:11px;font-weight:500;color:var(--ink-3)}
+.mx-dh .z b{font-size:18px;font-weight:750;letter-spacing:-.2px}
+.mx-gh{display:flex;justify-content:space-between;gap:8px;padding:7px 16px 3px;font-size:11.5px;font-weight:650;color:var(--ink-3);border-top:1px solid var(--grid)}
+.mx-gh i{font-style:normal;font-weight:500}.mx-gh b{font-weight:650}
+.mx-gh+.mx-row{border-top:0}
+.mx-r1 .p.mu{color:var(--ink-2);font-weight:600}.mx-r2 b.mu{color:var(--ink-3);font-weight:400}
 .mx-sh+.mx-dh{border-top:1px solid var(--grid)}
 .mx-bar{position:relative;height:4px;background:var(--surface-2);border-radius:2px;margin:11px 0 5px}
 .mx-bar .fill{position:absolute;top:0;height:4px;border-radius:2px}.mx-bar .fill.dn{background:var(--down)}.mx-bar .fill.up{background:color-mix(in srgb,var(--up) 40%,transparent)}
@@ -15866,7 +15873,7 @@ function auFillTx(f){
   if(f.side==="buy")return "매수";
   if(f.reason==="stop")return "손절";
   const m=/^tp(\d)$/.exec(f.reason||"");if(m)return `익절 ${m[1]}단계`;
-  return "매도";
+  return trdExitWhy(f);
 }
 function auStatusHtml(sidF){   // sidF: 없으면 전체, 전략 id 면 그 전략만, "closing" 이면 종가베팅만
   const A=TRD.au;let P=A.positions||[],C=A.carry||[],F=A.trades||[],T=A.dayTot;
@@ -16789,7 +16796,20 @@ function trdMonthChart(M){
 const TRD_ST={pending:"전송 중",unknown:"접수 확인 중",open:"접수",partial:"부분 체결",filled:"체결",cancelled:"취소",rejected:"거부"};
 const TRD_NOTE={not_found:"접수 안 됨(체결조회에 없음)",expired:"장 마감 소멸",stop:"손절로 취소",resync:"수량 재배분",plan_edit:"계획 수정",manual_sell:"수동 매도로 취소",no_plan:"계획 없음",user:"직접 취소"};
 /* 일별·주별·월별 거래내역: 서버가 준 일별 요약(R.daily)을 묶고, 눌러서 그 기간의 체결(R.fills)을 펼침 */
-const trdFillWhy=f=>f.side==="buy"?"매수":f.reason==="stop"?"손절":/^tp\d$/.test(f.reason||"")?`익절 ${f.reason.slice(2)}단계`:"매도";
+/* 2026-12-23 bj: 손절·익절 말고 전략 규칙으로 판 매도(체결 사유가 비어 있음)도 이유를 보여 줌 — 전략 설정(selector)으로 어떤 청산 규칙인지 붙임.
+   서버는 이 매도들을 사유 없이 기록하므로(주문 cid 로만 구분) 화면에서 전략 종류로 맞춤. 전략을 못 찾으면 '전략 매도', 전략 없는 매도는 '직접 매도' */
+function trdExitWhy(f){
+  const sid=f.sid;if(!sid)return "직접 매도";
+  if(auIsCSid(sid))return "종가 전 정리";
+  const S=auStrat(sid),r=auRun(sid),P=(S&&S.params)||(r&&r.strategy&&r.strategy.params)||{},sel=P.selector;
+  if(sel==="wl"||sel==="lb")return "마감 청산(10일선·−10%·20일)";
+  if(sel==="jh")return "10일선 이탈 청산";
+  if(sel==="pullback"||sel==="overhead"||sel==="cuph"||sel==="cuph2")return "보유일 만기 청산";
+  if(sel==="inverse")return P.invMode==="flow"||P.flatOn?"당일 청산":"국면 끝 정리";
+  if(P.flatOn)return "당일 청산";
+  return "전략 매도";
+}
+const trdFillWhy=f=>f.side==="buy"?"매수":f.reason==="stop"?"손절":/^tp\d$/.test(f.reason||"")?`익절 ${f.reason.slice(2)}단계`:trdExitWhy(f);
 function trdWeekKey(day){const d=new Date(day+"T00:00:00Z"),w=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-w);return d.toISOString().slice(0,10);}
 function trdPeriodKey(day,mode){return mode==="week"?trdWeekKey(day):mode==="month"?day.slice(0,7):day;}
 function trdPeriodLabel(k,mode){
@@ -16887,20 +16907,31 @@ function trdPerHtml(R){
   return `<div class="card"><h3>기간별 거래내역 <span class="r" style="display:flex;gap:6px;align-items:center"><span class="faint t11">원</span>${b("day","일별")}${b("week","주별")}${b("month","월별")}</span></h3>${body}<div class="faint t11 mt6">위 기간 선택 안의 거래를 묶어 보여요 · 줄을 누르면 그 기간 체결이 펼쳐져요 · ${uni?"순손익 = 실현손익 − 그 기간 수수료·세금(매수 포함) · 수익률 = 순손익 ÷ 판 주식의 매수원가":"수익률 = 실현손익 ÷ 판 주식의 매수원가"}</div>${note}</div>`;
 }
 /* ── ③ 거래내역: 체결 · 손익 · 전략별 · 미체결 ── */
+/* 2026-12-23 bj: 하루 안을 "매도(손익 확정)" 묶음과 "신규 매수" 묶음으로 나눔.
+   매도 = 실현손익 큰 순(이익 위 · 손실 아래), 매수 = 체결 시각 최신순. 일별 헤더의 그날 실현손익은 크게 */
 function mxFillRows(fl,opt){
   opt=opt||{};const G=trdFlGroup(fl.slice().sort((a,b)=>b.ts-a.ts)),by=new Map();
   for(const f of G){const d=f.day||new Date((f.ts||0)+9*3600e3).toISOString().slice(0,10);if(!by.has(d))by.set(d,[]);by.get(d).push(f);}
   let h="",n=0;const lim=opt.limit||1e9;
+  const row=f=>{
+    const sell=f.side==="sell",cost=sell&&f.realized!=null?f.amount-f.realized:0,pc=cost>0?f.realized/cost*100:null;
+    const why=sell?(opt.why?opt.why(f):trdFillWhy(f)):"";
+    return mxRow({n:`${mxSd(f.side)}${auNm(f.name||f.code,f.code)}`,v:sell&&f.realized!=null?mxW(f.realized):N(Math.round(f.amount)),vc:sell?mxC(f.realized):"mu",
+      l:`${N(f.qty)}주 · ${N(Math.round(f.avg))} · ${auHMs(f.ts)}${why&&why!=="매도"?` · ${trdEsc(why)}`:""}${f.sid?` ${mxSt(f.sid)}`:""}`,r:sell?mxP(pc):"매수금액",rc:sell?mxC(pc):"mu"});
+  };
   for(const [d,L] of by){
     if(n>=lim)break;
-    const dz=L.filter(f=>f.side==="sell"&&f.realized!=null).reduce((a,f)=>a+f.realized,0),hasS=L.some(f=>f.side==="sell");
-    if(!opt.noDay)h+=`<div class="mx-dh"><span>${mxDay(d)}</span>${hasS?`<b class="${mxC(dz)}">${mxW(dz)}</b>`:""}</div>`;
-    for(const f of L){
-      if(n++>=lim)break;
-      const sell=f.side==="sell",cost=sell&&f.realized!=null?f.amount-f.realized:0,pc=cost>0?f.realized/cost*100:null;
-      const why=sell?(opt.why?opt.why(f):trdFillWhy(f)):"";
-      h+=mxRow({n:`${mxSd(f.side)}${auNm(f.name||f.code,f.code)}`,v:sell&&f.realized!=null?mxW(f.realized):N(Math.round(f.amount)),vc:sell?mxC(f.realized):"",
-        l:`${N(f.qty)}주 · ${N(Math.round(f.avg))} · ${auHMs(f.ts)}${why&&why!=="매도"?` · ${trdEsc(why)}`:""}${f.sid?` ${mxSt(f.sid)}`:""}`,r:sell?mxP(pc):"",rc:mxC(pc)});
+    const S=L.filter(f=>f.side==="sell").sort((a,b)=>(b.realized??-1e15)-(a.realized??-1e15)||b.ts-a.ts),B=L.filter(f=>f.side==="buy");
+    const dz=S.reduce((a,f)=>a+(f.realized||0),0);
+    if(!opt.noDay)h+=`<div class="mx-dh"><span>${mxDay(d)}</span>${S.length?`<span class="z"><small>실현손익</small><b class="${mxC(dz)}">${mxW(dz)}</b></span>`:'<span class="z"><small>신규 매수만</small></span>'}</div>`;
+    if(S.length&&n<lim){
+      const w=S.filter(f=>(f.realized||0)>0).length,l=S.filter(f=>(f.realized||0)<0).length;
+      h+=`<div class="mx-gh"><span>매도 · 손익 확정 ${N(S.length)}건</span><i>${w?`<b class="up">이익 ${N(w)}</b>`:""}${w&&l?" · ":""}${l?`<b class="down">손실 ${N(l)}</b>`:""}</i></div>`;
+      for(const f of S){if(n++>=lim)break;h+=row(f);}
+    }
+    if(B.length&&n<lim){
+      h+=`<div class="mx-gh"><span>신규 매수 ${N(B.length)}건</span><i>${trdFmtAmt(B.reduce((a,f)=>a+(f.amount||0),0))}원 · 손익 없음</i></div>`;
+      for(const f of B){if(n++>=lim)break;h+=row(f);}
     }
   }
   return {h,n:G.length};
