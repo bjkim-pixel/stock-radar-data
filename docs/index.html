@@ -4790,15 +4790,16 @@ async function trDrawFull(host,code,fo={}){
     if(!rows.length){host.innerHTML='<div class="load">차트 자료 없음</div>';return;}
     const isEtf=!!(S.etfMap&&S.etfMap[code]);
     let win="126";
-    host.innerHTML=`<div class="cmbsec"><div class="qf seg cmbwin" style="margin:2px 0 4px"><button class="fchip" data-v="21">1개월</button><button class="fchip" data-v="63">3개월</button><button class="fchip" data-v="126" aria-pressed="true">6개월</button><button class="fchip" data-v="all">전체</button></div>
-      <div class="faint cmbrng" style="font-size:12px"></div>${fo.maLines?`<div class="legend" style="margin:2px 0 0">${MA_LN3.map(([n,c])=>`<span><i style="background:var(${c})"></i>${n}일선</span>`).join("")}<span><i style="background:var(--up)"></i>외+기 누적</span><span><i style="background:var(--s3)"></i>개인 누적</span></div>`:""}<div class="chart cmba"></div>
+    host.innerHTML=`<div class="cmbsec"><div class="qf seg cmbwin" style="margin:2px 0 4px"><button class="fchip" data-v="21">1개월</button><button class="fchip" data-v="63">3개월</button><button class="fchip" data-v="126" aria-pressed="true">6개월</button><button class="fchip" data-v="all">전체</button><button class="fchip" data-v="m60" title="5년 월봉(2022-01~, 월봉 있는 일반 종목만) · 누를 때만 불러옴">5년</button></div>
+      <div class="faint cmbrng" style="font-size:12px"></div>${fo.maLines?`<div class="legend" style="margin:2px 0 0">${MA_LN3.map(([n,c])=>`<span class="cmbma"><i style="background:var(${c})"></i>${n}일선</span>`).join("")}<span><i style="background:var(--up)"></i>외+기 누적</span><span><i style="background:var(--s3)"></i>개인 누적</span></div>`:""}<div class="chart cmba"></div>
       <div class="faint" style="font-size:12px;margin:8px 0 0"><b>무게/주식수</b> (등락률 × 거래량 ÷ 상장주식수)</div><div class="chart cmbw"></div></div>
       ${(isEtf||fo.noHour)?"":'<div class="hrbox" style="margin-top:14px;border-top:1px solid var(--border);padding-top:10px"></div>'}`;
     const sec=host.querySelector(".cmbsec");
     const draw=()=>{const r=combDraw(host.querySelector(".cmba"),host.querySelector(".cmbw"),rows,code,win,draw,fo.marks,fo.maLines);
       if(!r){sec.style.display="none";return;}
       host.querySelectorAll(".cmbwin .fchip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===win)));
-      host.querySelector(".cmbrng").textContent=`${r.first}~${r.last} · ${N(r.n)}거래일`;};
+      host.querySelectorAll(".cmbma").forEach(x=>x.style.display=r.mon?"none":"");   /* 5년 월봉엔 일 이평선이 없음 */
+      host.querySelector(".cmbrng").textContent=r.mon?(r.n?`5년 월봉 ${r.first}~${r.last} · ${N(r.n)}개월${r.n<60?"(상장 뒤 자료만)":""}${r.flowFrom?` · 수급 ${r.flowFrom}~`:""}`:""):`${r.first}~${r.last} · ${N(r.n)}거래일`;};
     host.querySelector(".cmbwin").onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;e.stopPropagation();win=b.dataset.v;draw();};
     draw();
     const hb=host.querySelector(".hrbox");if(hb)hourlyInto(hb,code).catch(e=>console.error("시간봉 카드",e));
@@ -13331,7 +13332,7 @@ function monLevels(cd,lb){
 function combMonthly(host,wt,rows,code,again){
   S.monMap=S.monMap||{};const mm=S.monMap[code];
   if(mm===undefined){S.monMap[code]=null;q("stock_monthly",`select=ym,open,high,low,close,volume&code=eq.${code}&order=ym.asc`).then(o=>{S.monMap[code]=o||[];if(again&&host.isConnected){try{again();}catch(e){}}}).catch(e=>{console.error("월봉",e);S.monMap[code]=[];if(again&&host.isConnected){try{again();}catch(e2){}}});}
-  if(!mm){host.innerHTML='<div class="load">'+(mm===null?"불러오는 중…":"자료 없음")+'</div>';if(wt)wt.innerHTML="";return {first:"",last:"",n:0,mon:true};}
+  if(!mm){host.innerHTML='<div class="load">'+(mm===null?"불러오는 중…":"5년 월봉 자료 없음 (일반 종목만 표시)")+'</div>';if(wt)wt.innerHTML="";return {first:"",last:"",n:0,mon:true};}
   /* 월봉 수집(20:40)이 하루 늦거나 빠진 날에도 이번 달 캔들이 현재가와 맞도록, 일봉으로 마지막 달(들)을 덮어씀 */
   const mm2=mm.map(m=>({...m}));
   {const dr=(rows||[]).filter(r=>r.close!=null&&+r.close>0),lastYm=mm2.length?mm2[mm2.length-1].ym.slice(0,7):"";
