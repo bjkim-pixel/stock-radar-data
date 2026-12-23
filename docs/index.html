@@ -3004,6 +3004,14 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
 <!-- ═══════════ 종목 상세 ═══════════ -->
 <section id="v-detail" class="hide">
   <div style="margin:12px 0 4px"><button class="btn ghost" id="dBackTop">← 이전 화면으로</button></div>
+  <!-- 국면 필터: 종목상세에서는 뺌(2026-12-23). 실시간·종목 추세·정배열의 추가 조건이 이 목록을 복사해 쓰므로 숨겨 둠 -->
+  <div class="hide">
+      <select id="dPh" class="df" title="스마트머니 국면(매일 계산, 120일 판정)으로 종목 목록 좁히기">
+        <option value="">국면</option>
+        <optgroup label="큰 구분"><option value="ACC,MARKUP">매집 전체</option><option value="DIST,DOWN">분산 전체</option></optgroup>
+        <optgroup label="세부"><option value="ACC">①매집(보합)</option><option value="MARKUP">②매집(상승)</option><option value="DIST">③분산(전가)</option><option value="DOWN">④분산(이탈)</option><option value="NEUTRAL">중립</option></optgroup>
+      </select>
+  </div>
   <div class="card dfcard">
     <div class="dfrow">
       <select id="dSec" class="df" title="업종으로 종목 목록 좁히기"><option value="">업종</option></select>
@@ -3013,11 +3021,6 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
           <option value="p20">종가 &gt; 20일선</option><option value="p60">종가 &gt; 60일선</option><option value="p120">종가 &gt; 120일선</option></optgroup>
         <optgroup label="정배열">
           <option value="a5">정배열 전체 (종가&gt;5&gt;20&gt;60&gt;120)</option><option value="a20">정배열 20일 이상 (종가&gt;20&gt;60&gt;120)</option><option value="a60">정배열 60일 이상 (종가&gt;60&gt;120)</option></optgroup>
-      </select>
-      <select id="dPh" class="df" title="스마트머니 국면(매일 계산, 120일 판정)으로 종목 목록 좁히기">
-        <option value="">국면</option>
-        <optgroup label="큰 구분"><option value="ACC,MARKUP">매집 전체</option><option value="DIST,DOWN">분산 전체</option></optgroup>
-        <optgroup label="세부"><option value="ACC">①매집(보합)</option><option value="MARKUP">②매집(상승)</option><option value="DIST">③분산(전가)</option><option value="DOWN">④분산(이탈)</option><option value="NEUTRAL">중립</option></optgroup>
       </select>
       <select id="dSel" class="df" title="종목명 (코드는 아래 종목 정보에 표시)"></select>
     </div>
