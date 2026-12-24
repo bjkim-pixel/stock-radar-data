@@ -7312,14 +7312,14 @@ async function toggleFsmSector(tr){
   if(wasOpen)return;
   const [date,mkt,sec]=key.split("|");
   const ph=document.createElement("tr");ph.className="fsm-st";ph.dataset.parent=key;
-  ph.innerHTML='<td colspan="5" class="load sk"></td>';tr.after(ph);
+  ph.innerHTML='<td colspan="4" class="load sk"></td>';tr.after(ph);
   try{
     const [stk,fl]=await Promise.all([
       q("v_sector_stocks",`select=code,name,change_pct,trade_amount&trade_date=eq.${date}&market=eq.${mkt}&sector=eq.${encodeURIComponent(sec)}&order=change_pct.desc.nullslast`),
-      q("daily_flow",`select=code,foreign_net,inst_net,corp_other_net,individual_net&trade_date=eq.${date}`)
+      q("daily_flow",`select=code,foreign_net,inst_net,individual_net&trade_date=eq.${date}`)
     ]);
     const fm={};fl.forEach(f=>fm[f.code]=f);
-    const KEYS=["foreign_net","inst_net","corp_other_net","individual_net"];
+    const KEYS=["foreign_net","inst_net","individual_net"];
     const nets=c=>KEYS.map(k=>+((fm[c]||{})[k])||0);
     const cellsOf=v=>{const mx=Math.max(...v);return v.map(x=>`<td class="${sgn(x)}${x===mx&&mx>0?" hl":""}">${pm(x/EOK,0)}</td>`).join("");};
     const SHOW=10, top=stk.slice(0,SHOW), rest=stk.slice(SHOW);
@@ -7329,12 +7329,12 @@ async function toggleFsmSector(tr){
       const sum=KEYS.map((_,i)=>rest.reduce((a,r)=>a+nets(r.code)[i],0));
       html+=`<tr class="fsm-st" data-parent="${key}"><td class="sec"><span class="a2" style="margin:0">외 ${rest.length}종목 합계</span></td>${cellsOf(sum)}</tr>`;
     }
-    if(!stk.length)html='<tr class="fsm-st" data-parent="'+key+'"><td colspan="5" class="load">구성 종목 없음</td></tr>';
+    if(!stk.length)html='<tr class="fsm-st" data-parent="'+key+'"><td colspan="4" class="load">구성 종목 없음</td></tr>';
     ph.insertAdjacentHTML("afterend",html);ph.remove();
     [...tb.querySelectorAll("tr.fsm-st")].filter(x=>x.dataset.parent===key).forEach(x=>{
       x.querySelectorAll("a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
     });
-  }catch(e){ph.innerHTML='<td colspan="5" class="load">불러오기 실패</td>';}
+  }catch(e){ph.innerHTML='<td colspan="4" class="load">불러오기 실패</td>';}
 }
 /* ── 자금 이동 타임라인 (수급동향 최상단) ─────────────────────────────────
    최근 5거래일 × 거래대금 상위 10개 업종 × 주체(외국인/기관합계) 순매수. 시장 탭(전체/코스피/코스닥).
@@ -7846,7 +7846,7 @@ async function tlOpenDetail(chartId,r,c){
   $("#"+chartId).after(panel);
   try{
     S._tlFlow=S._tlFlow||{};
-    const flowP=S._tlFlow[date]||(S._tlFlow[date]=q("daily_flow",`select=code,foreign_net,inst_net,corp_other_net,individual_net&trade_date=eq.${date}`));
+    const flowP=S._tlFlow[date]||(S._tlFlow[date]=q("daily_flow",`select=code,foreign_net,inst_net,individual_net&trade_date=eq.${date}`));
     const mq=mk==="all"?"&market=in.(KOSPI,KOSDAQ)":`&market=eq.${mk}`;
     const sortKey=chartId==="tlForeign"?"foreign_net":chartId==="tlInst"?"inst_net":"foreign_net";
     const [stk,fl]=await Promise.all([
@@ -7855,7 +7855,7 @@ async function tlOpenDetail(chartId,r,c){
     ]);
     if(!panel.isConnected)return;
     const fm={};fl.forEach(f=>fm[f.code]=f);
-    const KEYS=["foreign_net","inst_net","corp_other_net","individual_net"];
+    const KEYS=["foreign_net","inst_net","individual_net"];
     // 그 차트 주체(외국인/기관합계) 순매수 내림차순, 같으면 등락률 내림차순
     // 칸이 순매수(+)면 순매수 큰 순, 순매도(−)면 순매도 큰 순(오름차순)으로 — 많이 판 종목이 위에 보이게
     const cellSum=stk.reduce((t,x)=>t+(+((fm[x.code]||{})[sortKey])||0),0), asc=cellSum<0;
@@ -7873,9 +7873,9 @@ async function tlOpenDetail(chartId,r,c){
       const rs=KEYS.map((_,i)=>rest.reduce((a,x)=>a+nets(x.code)[i],0));
       body+=`<tr class="fsm-st"><td class="sec"><span class="a2" style="margin:0">외 ${rest.length}종목 합계</span></td>${cells(rs)}</tr>`;
     }
-    if(!stk.length)body='<tr class="fsm-st"><td colspan="5" class="load">구성 종목 없음</td></tr>';
+    if(!stk.length)body='<tr class="fsm-st"><td colspan="4" class="load">구성 종목 없음</td></tr>';
     panel.innerHTML=`<div class="fsm-dh"><span class="dt">${date.slice(5).replace("-","/")}(${WD[dt.getDay()]}) ${sec}<small>${mkLb} · ${sortKey==="foreign_net"?"외국인":"기관합계"} ${asc?"순매도 큰 순":"순매수 큰 순"}</small></span><a data-close="1">닫기 ✕</a></div>
-      <table><thead><tr><th>종목</th><th>외국인</th><th>기관합계</th><th>기타기관</th><th>개인</th></tr>
+      <table><thead><tr><th>종목</th><th>외국인</th><th>기관합계</th><th>개인</th></tr>
       <tr class="fsm-tot"><td class="sec">업종 합계<span class="a2">${stk.length}종목</span></td>${cells(tot)}</tr></thead><tbody>${body}</tbody></table>`;
     panel.querySelectorAll("a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
     panel.querySelector("a[data-close]").onclick=()=>{panel.remove();$$("#tlBody .tl-cell.sel").forEach(x=>x.classList.remove("sel"));};
@@ -8156,7 +8156,7 @@ async function loadFlowSectorMap(){
       .sort().reverse().slice(0,5);
     if(!dates.length){host.innerHTML='<div class="load">자료 없음</div>';return;}
     const mAmt={};mk.forEach(m=>{(mAmt[m.trade_date]||(mAmt[m.trade_date]={}))[m.market]=+m.index_amount;});
-    const SUBJ=[["foreign_net","외국인"],["inst_net","기관합계"],["corp_other_net","기타기관"],["individual_net","개인"]];
+    const SUBJ=[["foreign_net","외국인"],["inst_net","기관합계"],["individual_net","개인"]];   // 2026-12-23: 기타기관 열 삭제(값은 기타법인이었음, bj)
     const WD=["일","월","화","수","목","금","토"];
     const fAmt=v=>v==null||isNaN(v)?"–":N(v/EOK,0);
     const mBlock=(date,mkt,label)=>{
