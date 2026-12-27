@@ -16,6 +16,7 @@ GitHub Actions에서 매 거래일 16:05 KST(07:05 UTC)에 자동 실행됩니�
 """
 import os, sys, time, datetime, json, threading
 import requests, psycopg2
+import kis_http   # 연결 재사용·초당 제한 공유 + 연속 연결 실패(ConnectTimeout) 조기 중단 → kis_retry.yml(2026-12-24)
 from psycopg2.extras import execute_values
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
