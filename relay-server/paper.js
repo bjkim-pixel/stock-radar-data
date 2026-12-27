@@ -68,6 +68,11 @@ function createPaper(deps) {
   const snapDone = new Set(), cids = new Map(), warned = new Map(), reopen = new Set(), srcOf = new Map();   // reopen: 전날 소멸한 익절 주문을 다시 거는 종목(내역에 '장 시작 재접수'로 표시)
   const dirty = { orders: new Map(), fills: new Map(), pos: new Map() };
   const hb = { day: '', open: false, close: false, lastTick: 0, restartPending: false, sweptAt: 0, closedDay: '' };   // sweptAt: 이 프로세스가 감시를 한 바퀴 마친 시각(재시작 복구용) · closedDay: 휴장으로 확인된 날
+  /* 2026-12-25: 한 주기에서 종목 점검에 쓰는 시간 예산(ms, 0 = 끔). 시세 조회가 느려 한 바퀴가 60초를 넘으면 /health/engine 이
+     살아 있는 루프를 '멈춤'으로 보고했다(12-24 09:56, 98초). 종목 하나를 마칠 때마다 진행 시각(hb.lastTick)을 갱신하고,
+     예산을 넘기면 남은 종목은 다음 주기로 넘긴다(시작 위치를 기억해 모든 종목을 차례로 점검 — 굶는 종목 없음) */
+  const TICK_BUDGET_MS = deps.tickBudgetMs == null ? 30000 : (deps.tickBudgetMs > 0 ? deps.tickBudgetMs : 0);
+  let sweepPos = 0;   // 다음 주기에 먼저 점검할 종목 위치
   let loaded = false, missing = false, ticking = false, lastPurge = '', persistAlerted = false;
 
   /* ── 시간 ── */
@@ -662,12 +667,25 @@ function createPaper(deps) {
       if (!hb.open) { hb.open = true; if (planned.length) notify(`${LBL} 자동 매도 감시 시작 — 보유 ${planned.length}종목`); }
       const codes = new Set([...heldCodes()]);
       for (const o of orders.values()) if (isOpen(o)) codes.add(o.code);
-      /* 2026-12-23 Render 대역폭 절약: 15:30 이후(NXT 애프터마켓)는 afterSweepMs(기본 0 = 끔) 간격으로만 전 종목 점검. 손절·익절선에 닿는 틱은 kick 으로 바로 점검 */
+      /* 2026-12-23 Render 대역폭 절약: 15:30 이후(NXT 애프터마켓)는 afterSweepMs(기본 0 = 끔) 간격으로만 전 종목 점검. 손절·익절선에 닿는 틱은 kick 으로 바로 점검
+         (한 바퀴를 여러 주기로 나눠 도는 중에는 쉬지 않고 이어서 돈다 — 한 바퀴를 마쳤을 때만 lastSweep 기록) */
       if (AFTER_SWEEP_MS > 0 && t.min >= T.KRX_CLOSE && hb.sweptAt && now() - (hb.lastSweep || 0) < AFTER_SWEEP_MS) return;
-      hb.lastSweep = now();
-      for (const code of codes) { if (kicking.has(code)) continue; await checkCode(code, t); }   // 틱으로 깨운 점검이 도는 종목은 이번 주기에서 건너뜀
-      if (!hb.sweptAt) hb.sweptAt = now();   // 재시작 뒤 첫 한 바퀴(손절 점검)를 마쳤다 → 이제야 자동매매가 새 주문을 낼 수 있다
-      if (hb.restartPending) { hb.restartPending = false; notify(`relay 재시작 — ${LBL} 보유 ${planned.length}종목 손절 점검을 먼저 마치고 자동 매도 감시를 다시 시작했습니다`); }
+      const list = [...codes], sweep0 = now();
+      let fullPass = !list.length;   // 이 주기에 모든 종목을 한 바퀴 다 돌았나(시작 위치에서 한 바퀴 돌아 제자리로 오면 true)
+      const startPos = sweepPos;
+      for (let i = 0; i < list.length; i++) {
+        const idx = (startPos + i) % list.length, code = list[idx];
+        if (!kicking.has(code)) await checkCode(code, t);   // 틱으로 깨운 점검이 도는 종목은 이번 주기에서 건너뜀
+        sweepPos = idx + 1; const wrapped = sweepPos >= list.length; if (wrapped) sweepPos = 0;
+        hb.lastTick = now();   // 종목 하나를 마칠 때마다 진행 시각 갱신 — 오래 걸리는 한 바퀴를 '멈춤'으로 오해하지 않게
+        if (wrapped) fullPass = true;
+        if (i < list.length - 1 && TICK_BUDGET_MS > 0 && now() - sweep0 >= TICK_BUDGET_MS) break;   // 시간 예산 초과 → 나머지는 다음 주기에 이어서
+      }
+      if (fullPass) {
+        hb.lastSweep = now();
+        if (!hb.sweptAt) hb.sweptAt = now();   // 재시작 뒤 첫 한 바퀴(손절 점검)를 마쳤다 → 이제야 자동매매가 새 주문을 낼 수 있다
+        if (hb.restartPending) { hb.restartPending = false; notify(`relay 재시작 — ${LBL} 보유 ${planned.length}종목 손절 점검을 먼저 마치고 자동 매도 감시를 다시 시작했습니다`); }
+      }
     } catch (e) { console.warn('[paper] 루프 오류:', e.message); }
     finally { ticking = false; }
   }
@@ -678,7 +696,7 @@ function createPaper(deps) {
   /* 외부 감시(/health/engine)용: 감시 루프가 마지막으로 돈 시각 등 */
   function health() { const t = kst(); return { enabled: !!deps.enabled(), lastTick: hb.lastTick || 0, running: !!timer, inSession: inSession(t), closedToday: hb.closedDay === t.day, missing: !!missing, swept: !deps.enabled() || !inSession(t) || hb.closedDay === t.day || hb.sweptAt > 0 || (!!missing && !positions.size) }; }
   /* 주문 권한을 새로 얻었을 때(배포로 인스턴스가 바뀜): 그 사이 다른 인스턴스가 바꾼 기록을 다시 읽도록 */
-  function reload() { loaded = false; hb.sweptAt = 0; ledger = null; }
+  function reload() { loaded = false; hb.sweptAt = 0; ledger = null; sweepPos = 0; }
 
   return { health, reload, setPreHold: fn => { preHold = typeof fn === 'function' ? fn : null; }, place, cancel, modify, editPlan, state, report, tick, start, stop, init, watchLines, kick, heldCodes: () => { const s = heldCodes(); for (const o of orders.values()) if (isOpen(o)) s.add(o.code); return s; }, _orders: orders, _positions: positions, _dirty: dirty };
 }

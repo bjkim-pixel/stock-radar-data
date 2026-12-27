@@ -585,6 +585,7 @@ function createTrade(deps = {}) {
       checkLimits: x => checkLimits(cfg.limits, x), limits: cfg.limits.VIRTUAL, enabled: () => cfg.enabled, authority: hasAuthority,
       fees: { buy: numEnv(env.PAPER_FEE_BUY_PCT, 0), sell: numEnv(env.PAPER_FEE_SELL_PCT, 0) }, ...extOpts,
       afterSweepMs: numEnv(env.PAPER_AFTER_SWEEP_MS, 60000),   // 2026-12-23: 15:30 이후 가상 전 종목 점검은 1분에 한 번(대역폭 절약). 0 이면 루프마다
+      tickBudgetMs: numEnv(env.PAPER_TICK_BUDGET_MS, 30000),   // 2026-12-25: 한 주기 종목 점검 시간 예산 — 넘기면 나머지 종목은 다음 주기로(시세가 느려도 '감시 멈춤' 오보 없음). 0 이면 끔
       manualFillAlert: env.PAPER_FILL_ALERT !== '0',   // 직접 낸 가상 지정가 체결 텔레그램 알림(4-3) — 끄려면 PAPER_FILL_ALERT=0
       capital: numEnv(env.PAPER_CAPITAL, 30000000),   // 가상 원금(2026-12-13): 예수금·총자산·계좌 수익률 표시용 — 주문 한도로 쓰지 않음(0 이면 끔)
     })
@@ -610,6 +611,7 @@ function createTrade(deps = {}) {
       now, sbGet: deps.sbGet, sbWrite: deps.sbWrite, getQuote, guard, alert, isOpenDay, table: 'dry', label: '드라이런', snaps: false, limitMode: 'REAL',
       checkLimits: x => checkLimits(cfg.limits, x), limits: cfg.limits.REAL, enabled: () => cfg.enabled, authority: hasAuthority,
       fees: { buy: numEnv(env.LIVE_FEE_BUY_PCT, 0.015), sell: numEnv(env.LIVE_FEE_SELL_PCT, 0.215) }, ...extOpts,
+      tickBudgetMs: numEnv(env.PAPER_TICK_BUDGET_MS, 30000),   // 가상과 같은 한 주기 시간 예산
     })
     : null;
   if (dry && !deps.skipLoop) dry.start();
