@@ -5,7 +5,10 @@
  ② KIS·DART 초당 호출 제한을 스레드 전체가 함께 지킴. KIS 한도(앱키당 초당 20건)는 릴레이 서버(최대 5건/초)와 나눠 쓰므로
     평일 08:00~15:40 KST 는 8건/초, 그 밖은 10건/초. KIS_RPS 환경변수로 바꿀 수 있음.
  ③ KIS '초당 거래건수 초과'(EGW00201)는 1초 쉬고 다시 시도(최대 3번).
- ④ KIS 에 아예 접속이 안 되는 러너면(12/22 저녁 130분 헛돈 원인) 10번 연속 실패 뒤엔 바로 실패시켜 시간을 아끼고, 끝날 때 종료코드 3으로 알림.
+ ④ KIS 에 아예 접속이 안 되는 러너면(12/22 저녁 130분 헛돈 원인, 12/24 73분 헛돈 원인): ConnectTimeout·ConnectionError(연결 자체 불가)가 연속 K회(기본 5,
+    KIS_CONNECT_ABORT_AFTER 로 조정)면 남은 종목을 기다리지 않고 바로 중단하고 종료코드 3으로 알림 → 10분 뒤 kis_retry.yml 이 새 러너에서 실패한 작업만 다시 돌림.
+    ReadTimeout·HTTP 응답(4xx·5xx·업무 오류·데이터 없음 포함)은 연결 실패로 세지 않으며, 응답을 받으면 연속 횟수를 0으로 되돌림.
+    그 밖의 실패가 10번 연속이면(DOWN_AFTER) 이후 호출은 바로 실패 처리(1분마다 다시 확인)하고, 끝날 때 종료코드 3으로 알림.
  ⑤ ahead()+memo: 다음 종목들을 몇 개 스레드로 미리 받아 두고, 원래 순서대로 처리하는 루프는 그대로 둠(DB 저장은 한 스레드).
 """
 import atexit, collections, datetime, functools, os, sys, threading, time
@@ -17,6 +20,7 @@ from requests.adapters import HTTPAdapter
 
 KIS = "openapi.koreainvestment.com"; DART = "opendart.fss.or.kr"
 DOWN_AFTER, PROBE_SEC = 10, 60
+CONNECT_ABORT_AFTER = 5   # 연속 '연결 자체 불가'(ConnectTimeout·ConnectionError) 실패가 이 횟수에 닿으면 바로 중단 — KIS_CONNECT_ABORT_AFTER 환경변수로 조정
 _orig_get = requests.get
 _ses = requests.Session()
 _ses.cookies.set_policy(DefaultCookiePolicy(allowed_domains=[]))
@@ -40,8 +44,31 @@ class _Rate:
         if d > 0: time.sleep(d)
 _rate = {KIS: _Rate(kis_rps), DART: _Rate(8.0)}
 
-_st = {"fail": 0, "probe": 0.0, "calls": 0}; _stl = threading.Lock()
+_st = {"fail": 0, "conn_fail": 0, "aborting": False, "probe": 0.0, "calls": 0}; _stl = threading.Lock()
 def kis_down(): return _st["fail"] >= DOWN_AFTER
+
+def connect_abort_after():
+    """연속 연결 실패 임계치 — 기본 5, KIS_CONNECT_ABORT_AFTER 환경변수로 조정"""
+    try: return max(1, int(os.environ.get("KIS_CONNECT_ABORT_AFTER") or CONNECT_ABORT_AFTER))
+    except ValueError: return CONNECT_ABORT_AFTER
+
+def _die(code):
+    sys.stdout.flush(); sys.stderr.flush(); os._exit(code)
+
+def _connect_failed(ex):
+    """연결 자체가 안 되는 실패(ConnectTimeout·ConnectionError)만 연속 횟수에 더한다 — ReadTimeout 은 연결이 된 것이라 세지 않음.
+    연속 K회에 닿으면 이 러너에서는 KIS 에 접속할 수 없다고 보고 조기 중단한다(이미 적재한 배치는 그대로 남기고 종료코드 3 → kis_retry.yml 이 10분 뒤 새 러너에서 재시도)."""
+    if not isinstance(ex, requests.exceptions.ConnectionError): return   # ConnectTimeout 은 ConnectionError 하위 클래스, ReadTimeout 은 아님
+    k = connect_abort_after()
+    with _stl:
+        _st["conn_fail"] += 1
+        n = _st["conn_fail"]
+        fire = n >= k and not _st["aborting"]
+        if fire: _st["aborting"] = True   # 여러 스레드가 동시에 닿아도 한 번만 알림·요청
+    if not fire: return
+    print(f"::error::KIS 연결 실패 {n}회 연속({type(ex).__name__}) — 이 러너에서 KIS 에 접속할 수 없어 남은 종목은 기다리지 않고 조기 중단합니다(종료코드 3)", flush=True)
+    ask_retry()   # 10분 뒤 새 러너에서 실패한 작업만 다시 실행(kis_retry.yml)
+    _die(3)
 
 def _corp_cache(url, kw):
     """DART corpCode.xml(회사 번호표)은 받는 데만 약 4분 — DART_CACHE 폴더가 지정돼 있으면 한 번 받은 파일을 다시 씀"""
@@ -76,13 +103,14 @@ def get(url, params=None, **kw):
     for a in range(4):
         rate.wait()
         try: r = _ses.get(url, **kw)
-        except requests.exceptions.RequestException:
+        except requests.exceptions.RequestException as ex:
+            _connect_failed(ex)
             with _stl:
                 _st["fail"] += 1
                 if _st["fail"] == DOWN_AFTER:
                     _st["probe"] = time.monotonic() + PROBE_SEC; print(f"::warning::KIS 접속이 {DOWN_AFTER}번 연속 실패 — 이후 호출은 바로 실패 처리(1분마다 다시 확인)", flush=True)
             raise
-        with _stl: _st["fail"] = 0; _st["calls"] += 1
+        with _stl: _st["fail"] = 0; _st["conn_fail"] = 0; _st["calls"] += 1   # 응답을 받았으면 연결은 살아 있음 → 연속 연결 실패 0
         if a < 3 and (b"EGW00201" in r.content[:400] or r.status_code == 429): time.sleep(1.0); continue
         return r
 
