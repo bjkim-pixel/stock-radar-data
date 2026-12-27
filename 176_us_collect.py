@@ -43,6 +43,30 @@ def dt(s):
     s = str(s or "")
     return f"{s[:4]}-{s[4:6]}-{s[6:8]}" if re.fullmatch(r"\d{8}", s) and s != "00000000" else None
 
+US_EXCDS = ("NAS", "NYS", "AMS")
+def _si(info):
+    """us_master.info(jsonb) → KIS 상품기본정보(si) dict. 문자열로 와도 dict 로."""
+    if isinstance(info, str):
+        try: info = json.loads(info)
+        except Exception: info = {}
+    si = info.get("si") if isinstance(info, dict) else None
+    return si if isinstance(si, dict) else {}
+
+def is_active_us(excd, info):
+    """누적 수집 대상으로 남길 미국 종목인지. 값이 없으면 정상으로 본다.
+    제외: 상장폐지(lstg_abol_item_yn='Y') · 정지사유가 상장폐지(예정)'05' 또는 종목코드·거래소변경'06'(KIS 문서 CTPF1702R).
+    ovrs_stck_tr_stop_dvsn_cd(01 정상 / 02 거래정지 ALL / 06 매수정지)는 02·06이어도 실제로 거래 중인 종목이 있어 거르지 않는다
+    (2026-12-27 실측: IBIT·BSOL·ETHA·GLNK = 02/사유 03 기타, IEP·UAN = 06/07 PTP종목, 모두 시세 있음 → 수집은 계속해야 한다)."""
+    if excd not in US_EXCDS: return False
+    si = _si(info)
+    if str(si.get("lstg_abol_item_yn") or "N").upper() == "Y": return False
+    if str(si.get("ovrs_stck_stop_rson_cd") or "") in ("05", "06"): return False
+    return True
+
+def is_placeholder_row(r):
+    """KIS가 거래정지·상장폐지 종목에 채워 주는 빈 일봉 행(거래량 0·등락률 0)인지 (예: MKTX 12-19~24)."""
+    return (num(r.get("tvol")) or 0) == 0 and (num(r.get("rate")) or 0) == 0
+
 def candidates(code):
     """표시 티커 → KIS (거래소, 심볼) 후보. 한국·미지원 거래소는 빈 목록."""
     c = code.strip()
@@ -74,7 +98,7 @@ def daily(ex, sym, full):
         o2 = [r for r in (d.get("output2") or []) if r.get("xymd")]
         if not o2: break
         for r in o2:
-            if r["xymd"] >= START and num(r.get("clos")): rows[r["xymd"]] = r
+            if r["xymd"] >= START and num(r.get("clos")) and not is_placeholder_row(r): rows[r["xymd"]] = r
         last = o2[-1]["xymd"]
         if not full or last <= START or nxt not in ("M", "F"): break
         bymd, cont = last, "N"
@@ -109,9 +133,20 @@ def main():
         asia = [c for c, e in allx if e not in ("NAS", "NYS", "AMS")]; usx = [c for c, e in allx if e in ("NAS", "NYS", "AMS")]
     except Exception:
         asia = []; usx = []
-    targets = asia if ASIA_ONLY else (usx if US_EXTRA else targets + [c for c in usx if c not in targets])   # 아시아 종목은 월~금 장마감 뒤 별도 일정(asia_collect.yml, --asia-only)
+    cur.execute("select code,kis_excd,kis_sym,name_ko,info from us_master"); mrows = cur.fetchall()
+    known = {r[0]: r[1:4] for r in mrows}
+    if ASIA_ONLY:
+        targets = asia
+    elif US_EXTRA:
+        targets = usx
+    else:
+        targets = targets + [c for c in usx if c not in targets]   # 아시아 종목은 월~금 장마감 뒤 별도 일정(asia_collect.yml, --asia-only)
+        # 2026-12-27 누적 수집: ETF 보유 상위 5위 밖으로 밀려나면 대상에서 빠져 12-17~12-23에 멈춘 US 22종목(+앞서 같은 방식으로 빠진 22종목).
+        # 상장폐지·상장폐지(예정)·코드변경 종목만 뺀 us_master 의 미국 종목 전체를 대상에 누적해 한 번 잡힌 종목은 계속 갱신한다.
+        cum = [c for c, ex, _s, _n, info in mrows if is_active_us(ex, info) and c not in targets]
+        if cum: log(f"- 누적 US 대상 {len(cum)}개 추가 (us_master, 상장폐지·상장폐지예정 제외)")
+        targets += cum
     if os.environ.get("US_ONLY"): targets = [c for c in targets if c in os.environ["US_ONLY"].split(",")]   # US_ONLY=SCHD,VYM 처럼 지정한 종목만
-    cur.execute("select code,kis_excd,kis_sym,name_ko from us_master"); known = {r[0]: r[1:] for r in cur.fetchall()}
     log(f"# 해외 종목 수집 {datetime.datetime.utcnow():%Y-%m-%d %H:%M} UTC · {'백필' if BACKFILL else '일일'} · 대상 {len(targets)}개")
     ok, skipped, failed, nrows, nrights = 0, [], [], 0, 0
     infolog = []
@@ -183,6 +218,15 @@ def main():
     cur.execute("select count(*), min(trade_date), max(trade_date) from us_daily"); log(f"- us_daily: {cur.fetchone()}")
     cur.execute("select count(*) filter (where is_etf), count(*) filter (where not is_etf) from us_master"); log(f"- us_master ETF/일반: {cur.fetchone()}")
     cur.execute("select pg_size_pretty(pg_database_size(current_database()))"); log(f"- DB 용량: {cur.fetchone()[0]}")
+    if not ASIA_ONLY and not US_EXTRA:   # 누락 경고: US 시장 최신일보다 뒤처진 미국 종목(상장폐지·상장폐지예정 제외)
+        try:
+            active = [c for c, ex, _s, _n, info in mrows if is_active_us(ex, info)]
+            cur.execute("select code, max(trade_date) from us_daily where code = any(%s) group by code", (active,))
+            last = dict(cur.fetchall()); mx = max(last.values()) if last else None
+            stale = sorted(c for c in active if mx and (last.get(c) is None or last[c] < mx))
+            if mx: log(f"- US 최신일 {mx}: 뒤처진 종목 {len(stale)}/{len(active)}" + (f" — {', '.join(stale[:15])}{' …' if len(stale) > 15 else ''}" if stale else ""))
+        except Exception as ex:
+            conn.rollback(); log(f"- ⚠ 누락 점검 실패: {str(ex)[:80]}")
     open("us_collect_report.md", "w", encoding="utf-8").write("\n".join(L))
     if ok == 0: sys.exit(1)
 if __name__ == "__main__": main()

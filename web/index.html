@@ -18075,7 +18075,7 @@ async function ldrOpen(key){
   }
   draw();
   if(us){
-    try{const h=(await q("etf_holdings",`select=rank,stock_code,stock_name,weight,change_pct&etf_symbol=eq.${encodeURIComponent("US:"+t.t)}&order=rank.asc`)).filter(r=>!/Government Oblig|Money Market|Treasury/i.test(r.stock_name||""));
+    try{const h=(await q("etf_holdings",`select=rank,stock_code,stock_name,weight,change_pct&etf_symbol=eq.${encodeURIComponent("US:"+t.t)}&order=rank.asc`)).filter(r=>!/Government Oblig|Money Market|Treasury/i.test(r.stock_name||"")).slice(0,5);
       const nm=h.length?await q("us_master",`select=code,name_ko&code=in.(${encodeURIComponent(h.map(r=>`"${r.stock_code}"`).join(","))})`).catch(()=>[]):[],K=new Map(nm.map(r=>[r.code,r.name_ko]));
       hold=h.map(r=>({...r,ok:K.has(r.stock_code),nm:K.get(r.stock_code)||r.stock_name||r.stock_code}));
     }catch(e){console.error("ETF 보유종목",e);hold=[];}
