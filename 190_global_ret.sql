@@ -4,6 +4,9 @@
 --   p* = 하루 전 기준 같은 값(순위 변화 표시용). 거래대금은 원화 환산(해외는 us_master.krw_rate, 엔화 100엔당이면 /100)
 --   거래량 0인 행(장 시작 전 미리 채운 행·거래정지일)은 계산에서 뺍니다.
 --   security_invoker: 원 테이블의 읽기 권한(로그인 주인 잠금)을 그대로 따릅니다. 여러 번 실행해도 안전.
+-- 2026-12-27: 455_global_ret_fix.sql 보정을 이 파일에도 반영(기준일과 같은 날 시세만, ETF 한정·단어 경계 레버리지 판정).
+--   ※ 449_view_fast.sql 이후 운영 DB 의 실제 뷰는 v_global_ret_live 이고 v_global_ret 은 저장본(vc_global_ret) 껍데기다.
+--      운영 DB에는 455_global_ret_fix.sql 을 실행할 것 — 이 파일을 다시 돌리면 껍데기가 덮인다.
 create or replace view public.v_global_ret with (security_invoker = true) as
 -- 2026-12-22: 조회 8.6초(제한 초과) → 한국 업종을 행마다 붙이던 것을 집계 뒤 1번만 붙이고 조회 기간을 130→105일로 줄임 (65거래일 필요)
 -- 2026-12-11: 한국 주식(daily_price)과 ETF(etf_daily)의 최신일이 다르면(장중 주식 수집 누락 등) 서로 다른 날의 "오늘"이 한 표에 섞임
@@ -33,9 +36,9 @@ kr as (
          case when m.is_etf then 'ETF' else 'STOCK' end, d.code, coalesce(m.name_ko, m.name_en, d.code),
          case when m.is_etf then null else coalesce(m.sector_std, m.sector) end,
          case when (m.info->'si'->>'etp_chas_erng_rt_dbnb') ~ '^-?[0-9.]+$' and (m.info->'si'->>'etp_chas_erng_rt_dbnb')::numeric < 0 then 'I'
-              when coalesce(m.name_en, '') ~* '(BEAR|INVERSE|SHORT)' then 'I'
+              when m.is_etf and coalesce(m.name_en, '') ~* '\m(BEAR|INVERSE|SHORT|ULTRASHORT)\M' then 'I'
               when (m.info->'si'->>'etp_chas_erng_rt_dbnb') ~ '^-?[0-9.]+$' and (m.info->'si'->>'etp_chas_erng_rt_dbnb')::numeric > 1 then 'L'
-              when m.info->'si'->>'sgle_item_lvrg_etp_yn' = 'Y' or coalesce(m.name_en, '') ~* '(BULL|ULTRA|2X|3X)' then 'L' end,
+              when m.is_etf and (m.info->'si'->>'sgle_item_lvrg_etp_yn' = 'Y' or coalesce(m.name_en, '') ~* '\m(BULL|ULTRA|ULTRAPRO|2X|3X)\M') then 'L' end,
          m.ccy, d.trade_date, d.close::numeric,
          d.amount * case when m.ccy = 'JPY' and m.krw_rate > 50 then m.krw_rate / 100 else m.krw_rate end
   from public.us_daily d join public.us_master m on m.code = d.code
@@ -62,6 +65,6 @@ select g.mkt, g.kind, g.code, g.name,
 from g join mx on mx.mkt = g.mkt
   left join public.stocks st on g.mkt = 'KR' and g.kind <> 'ETF' and st.code = g.code
   left join public.v_stock_sector vs on g.mkt = 'KR' and g.kind <> 'ETF' and vs.code = g.code
-where g.last_date >= mx.d - 7;   -- 거래정지·상장폐지 등으로 일주일 넘게 시세가 없는 종목 제외
+where g.last_date = mx.d;   -- 2026-12-27: 기준일과 같은 날 시세가 있는 종목만 (묵은 시세·거래정지·상장폐지 제외)
 grant select on public.v_global_ret to anon, authenticated;
 notify pgrst, 'reload schema';
