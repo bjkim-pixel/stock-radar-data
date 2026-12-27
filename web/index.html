@@ -8854,7 +8854,7 @@ function wgInit(){
     const ps=b.dataset.v==="ps";$("#tdWgCard").classList.toggle("hide",ps);$("#wsCard").classList.toggle("hide",ps);$("#tdPsCard").classList.toggle("hide",!ps);$("#snWg").classList.toggle("hide",ps||!S._snWgOn);if(ps)ldOpen1("tdPsGo");});
   [["tdWgPer","per"],["tdWgMin","min"],["tdWgRk","rk"],["tdWgSig","sig"],["tdWgMa","ma"],["tdWgView","view"]].forEach(([id,k])=>$("#"+id).querySelectorAll(".fchip").forEach(b=>b.onclick=()=>{
     $$("#"+id+" .fchip").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));S.wg[k]=b.dataset.v;ldRun("tdWgGo");}));
-  $("#tdWgBody").closest("table").querySelector("thead").innerHTML=scrThead('<th class="g-g1" title="상장주식수 × 오늘 종가">시총(조)</th><th title="종가와 5·20·60·120일 이동평균선의 순서, 아래 작은 글씨는 20·60·120일선보다 몇 % 위(+)·아래(−)인지">이평선</th><th>신호</th><th>발생일</th><th>첫 신호 후</th><th>핵심 값</th><th>그날 등락</th><th title="오늘 종가">종가</th><th title="신호일 거래대금">거래대금(억)</th><th title="오늘 거래대금">오늘 거래대금(억)</th><th>시가→종가</th><th>전일종가→시가</th><th>구분</th><th title="신호일 하루 외국인 순매수">외국인(억)</th><th title="신호일 하루 기관 순매수">기관(억)</th><th title="신호일 하루 개인 순매수">개인(억)</th><th title="신호일 종가 → 5거래일 뒤 종가">5일 뒤</th><th title="신호일 종가 → 10거래일 뒤 종가">10일 뒤</th><th title="오늘 등락률">등락률</th>',SCR_ORD_WG,1);
+  $("#tdWgBody").closest("table").querySelector("thead").innerHTML=scrThead('<th class="g-g1" title="상장주식수 × 오늘 종가">시총(조)</th><th>신호</th><th>발생일</th><th>첫 신호 후</th><th>핵심 값</th><th>그날 등락</th><th title="오늘 종가">종가</th><th title="신호일 거래대금">거래대금(억)</th><th title="오늘 거래대금">오늘 거래대금(억)</th><th title="종가와 5·20·60·120일 이동평균선의 순서, 아래 작은 글씨는 20·60·120일선보다 몇 % 위(+)·아래(−)인지">이평선</th><th>시가→종가</th><th>전일종가→시가</th><th>구분</th><th title="신호일 하루 외국인 순매수">외국인(억)</th><th title="신호일 하루 기관 순매수">기관(억)</th><th title="신호일 하루 개인 순매수">개인(억)</th><th title="신호일 종가 → 5거래일 뒤 종가">5일 뒤</th><th title="신호일 종가 → 10거래일 뒤 종가">10일 뒤</th><th title="오늘 등락률">등락률</th>',SCR_ORD_WG,1);
   S._wgRawP=loadFlowRawData().then(raw=>{const by={};raw.forEach(r=>by[r.code]=r);return S._wgRaw=by;});
   S._wgRawP.catch(e=>{console.error("무게수·종가베팅 종합",e);S._wgRawP=null;});
 }
@@ -8927,11 +8927,10 @@ async function wgBuild(T,w,g,my){
     x.ev.forEach((e,i)=>{
       const first=i===0;
       h+=`<tr${first?' style="border-top:2px solid var(--line-2,#bbb)"':""}><td class="l rank">${first?gi+1:""}</td>${scrSecCell(x.r)}${scrNameCell(x.r,1)}${t12[0]||nd}
-        <td class="l wgma">${first?maNow(x.code,1):""}</td>
         <td class="l" style="white-space:nowrap"><b${e.rk==1?' style="color:#f26a00"':""}>${e.lb}</b></td><td>${e.d.slice(5)}</td>
         <td>${first?"첫 신호":"+"+dd(x.ev[0].d,e.d)+"일"}</td><td class="up">${e.val}</td>
         <td class="${sgn(e.chg)}">${e.chg==null||isNaN(e.chg)?"–":pm(e.chg,1)+"%"}</td>
-        ${t11[0]||nd}<td>${e.amt==null?"–":N(e.amt,0)}</td>${t12[1]||nd}<td class="${e.oc==null?"":sgn(e.oc)}">${e.oc==null||isNaN(e.oc)?"–":pm(e.oc,1)+"%"}</td>
+        ${t11[0]||nd}<td>${e.amt==null?"–":N(e.amt,0)}</td>${t12[1]||nd}<td class="l wgma">${first?maNow(x.code,1):""}</td><td class="${e.oc==null?"":sgn(e.oc)}">${e.oc==null||isNaN(e.oc)?"–":pm(e.oc,1)+"%"}</td>
         <td>${e.t==="G"?px(e.pc)+"→"+px(e.op):"–"}</td><td class="l" style="white-space:nowrap">${first?`<b>${kind(x)}</b>`:""}</td>${["foreign_net","inst_net","individual_net"].map(k=>{const v=wgEok(e.net&&e.net[k]);return `<td class="${v==null?"dim":sgn(v)}">${v==null?"–":pm(v,0)}</td>`;}).join("")}${[e.r5,e.r10].map(v=>`<td class="${v==null?"dim":sgn(v)}">${v==null?"–":pm(v,1)+"%"}</td>`).join("")}${t11[1]||nd}${scrCells(x.r,SCR_ORD_WG)}</tr>`;
     });
   });
