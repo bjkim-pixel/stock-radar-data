@@ -56,7 +56,7 @@ def main():
             it["cap"] = round(float(m[4])) if m[4] else None
             px = G.GL_PROXY.get(c)
             if px and H.get(px):
-                it["h"] = H[px]; it["hn"] = f"{px} 구성 상위 5 (같은 시장 대리)"
+                it["h"] = H[px][:G.HOLD_UI]; it["hn"] = f"{px} 구성 상위 5 (같은 시장 대리)"   # etf_holdings 에는 15개 저장, 화면은 5개
             cap += it["cap"] or 0
             items["etf:" + c] = it; keys.append("etf:" + c)
         if keys:

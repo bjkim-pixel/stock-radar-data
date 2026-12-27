@@ -72,6 +72,10 @@ US_THEME = [
 GL_PROXY = {"426020": "SPY", "426030": "QQQ", "283580": "ASHR", "414780": "KSTR", "195930": "FEZ",
             "453810": "INDY", "241180": "EWJ", "101280": "EWJ", "256440": "EIDO", "245710": "VNM",
             "195980": "EEM", "0060H0": "ACWI"}
+# 2026-12-27: etf_holdings(US)에는 상위 HOLD_N개를 저장한다(5·6위 경계에서 종목이 수집 밖으로 밀리는 일을 줄임).
+#   화면(global_pack 의 h)과 ETF 보유종목 표는 예전처럼 상위 HOLD_UI개(5)만 보여 준다.
+HOLD_N = 15
+HOLD_UI = 5
 # 미국 ETF 보유종목 한글 종목명 (없으면 영문명을 줄여 표시)
 US_KO = {
     "WMB": "윌리엄스 컴퍼니스", "PSX": "필립스 66", "MLM": "마틴 마리에타",
@@ -398,10 +402,10 @@ def holdings_stockanalysis(t, diag=False):
             i = html.find("<tbody")
             log(f"    스니펫: {re.sub(chr(10), ' ', html[i:i+300] if i >= 0 else html[:300])}")
     rows.sort(key=lambda x: -x[2])
-    return rows[:5] or None
+    return rows[:HOLD_N] or None
 
 def collect_us_holdings(conn):
-    """미국 섹터·테마 ETF 상위 5개 보유종목 + 전일 등락률 → etf_holdings(US:티커). Yahoo topHoldings(crumb 필요)."""
+    """미국 섹터·테마 ETF 상위 15개 보유종목(화면 표시는 상위 5개) + 상위 5개 전일 등락률 → etf_holdings(US:티커). Yahoo topHoldings(crumb 필요)."""
     etfs = []
     for lst in (US_SECTOR, US_THEME):
         for t, _ in lst:
@@ -442,7 +446,7 @@ def collect_us_holdings(conn):
                     if re.fullmatch(r"[A-Za-z0-9.\-]{1,12}", sym) and w:
                         rows.append((sym, (h.get("holdingName") or "").strip(), float(w) * 100))
                 rows.sort(key=lambda x: -x[2])
-                got = rows[:5]; break
+                got = rows[:HOLD_N]; break
             except Exception as ex:
                 got = f"예외 {str(ex)[:50]}"
         if not (isinstance(got, list) and got):
@@ -457,7 +461,7 @@ def collect_us_holdings(conn):
         time.sleep(0.15)
     # 보유종목 전일 등락률 (마지막 확정 봉 2개)
     chg = {}
-    for sym in sorted({h[0] for v in found.values() for h in v}):
+    for sym in sorted({h[0] for v in found.values() for h in v[:HOLD_UI]}):   # 등락률은 화면에 보이는 상위 5개만
         data, _ = fetch_yahoo(sym, False)
         if data and len(data) >= 2:
             ks = sorted(data)
@@ -1011,7 +1015,7 @@ def build_us(S, H):
                 if grp_id in ("sector", "theme", "index") and not t.startswith("RATIO:"):
                     it["h"] = [{"c": x["c"], "n": x["c"], "f": x["n"], "k": US_KO.get(x["c"]) or short_en(x["n"]),
                                 "x": exch_label(x["c"], x.get("x")), "w": x["w"], "ch": x["ch"]}
-                               for x in H.get("US:" + t, [])]
+                               for x in H.get("US:" + t, [])[:HOLD_UI]]
                 items[f"{grp_id}:{t}"] = it
                 keys.append(f"{grp_id}:{t}")
         groups.append({"id": grp_id, "title": title, "period": period, "keys": keys})
