@@ -5977,17 +5977,35 @@ function lineChart(host,series,labels,opt={}){
       const Yo=v=>P.t+4+(omax-v)/(omax-omin)*(H-P.t-P.b-8),oc=css(opt.ov.c||"--down");
       if(op.length>1)svg.appendChild(el("path",{d:op.map((o,k)=>`${k?"L":"M"}${X(o.i).toFixed(1)},${Yo(o.v).toFixed(1)}`).join(""),fill:"none",stroke:oc,"stroke-width":1.8,"stroke-linecap":"round","stroke-linejoin":"round"}));
       op.forEach(o=>svg.appendChild(el("circle",{cx:X(o.i),cy:Yo(o.v),r:2.6,fill:oc,stroke:css("--surface"),"stroke-width":1})));
-      const lo=op.at(-1),t=el("text",{x:Math.min(W-P.r-4,X(lo.i)+6),y:Yo(lo.v)-8,"text-anchor":X(lo.i)>W-P.r-90?"end":"start","font-size":9.5,"font-weight":700,fill:oc,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});
-      t.textContent=opt.ov.lastT||`${opt.ov.n||""} ${opt.ov.ft?opt.ov.ft(lo.v):N(lo.v,0)}`;svg.appendChild(t);
-      /* 통장수 최고·최저 점에 날짜와 값 표시(마지막 점이 최고·최저면 따로 그리지 않고 오늘 라벨에 붙임) */
-      if(op.length>1&&opt.ov.d){
-        const mx=op.reduce((a,b)=>b.v>a.v?b:a),mn=op.reduce((a,b)=>b.v<a.v?b:a),ft=opt.ov.ft||(x=>N(x,0)),fd=d=>d?`${+d.slice(5,7)}/${+d.slice(8,10)}`:"";
-        [[mx,"최고",-1],[mn,"최저",1]].forEach(([o,tag,dir])=>{
-          if(mx.v===mn.v)return;
-          if(o.i===lo.i){t.textContent+=` · ${tag}`;return;}
-          const tx=el("text",{x:X(o.i)+(X(o.i)>W-P.r-110?-7:7),y:Yo(o.v)+(dir<0?4:12),"text-anchor":X(o.i)>W-P.r-110?"end":"start","font-size":9.5,"font-weight":700,fill:oc,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});
-          tx.textContent=`${tag} ${fd(opt.ov.d[o.i])} · ${ft(o.v)}`;svg.appendChild(tx);
-          svg.appendChild(el("circle",{cx:X(o.i),cy:Yo(o.v),r:4.2,fill:"none",stroke:oc,"stroke-width":1.6}));});
+      const lo=op.at(-1),ft=opt.ov.ft||(x=>N(x,0)),fd=d=>d?`${+d.slice(5,7)}/${+d.slice(8,10)}`:"",
+        mx=op.reduce((a,b)=>b.v>a.v?b:a),mn=op.reduce((a,b)=>b.v<a.v?b:a),hasMM=op.length>1&&!!opt.ov.d&&mx.v!==mn.v;
+      const OW=s=>[...s].reduce((a,ch)=>a+(/[\uac00-\ud7a3]/.test(ch)?9.7:5.6),0);   /* 라벨 폭 어림(9.5px 굵은 글씨) */
+      const ovTxt=(x,y,anc,str)=>{const t=el("text",{x,y,"text-anchor":anc,"font-size":9.5,"font-weight":700,fill:oc,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});t.textContent=str;svg.appendChild(t);return t;};
+      /* 오른쪽 끝 값 라벨(마지막 점이 최고·최저면 그 표시를 함께 붙임). 왼쪽으로 넘치면 왼쪽 정렬로 바꿔 SVG 밖으로 잘리지 않게 함 */
+      let lt=opt.ov.lastT||`${opt.ov.n||""} ${ft(lo.v)}`;
+      if(hasMM){if(mx.i===lo.i)lt+=" · 최고";else if(mn.i===lo.i)lt+=" · 최저";}
+      const lw=OW(lt),la=X(lo.i)>W-P.r-90||X(lo.i)+6+lw>W-P.r-2?"end":"start",
+        lx=la==="end"?Math.min(W-P.r-4,X(lo.i)+6):Math.min(X(lo.i)+6,W-P.r-2-lw),
+        ly=Math.max(P.t+10,Math.min(H-P.b-6,Yo(lo.v)-8));
+      ovTxt(lx,ly,la,lt);
+      const lbox={x0:la==="end"?lx-lw:lx,x1:la==="end"?lx:lx+lw,y0:ly-9,y1:ly+2};
+      /* 통장수 최고·최저 점에 날짜와 값 표시 — 보이는 구간(op) 안에서 계산, 최고점은 자기 범위 맨 위라 아래로·최저점은 맨 아래라 위로, 좌우 경계는 정렬을 바꿔 잘림 방지 */
+      if(hasMM){
+        [[mx,"최고"],[mn,"최저"]].forEach(([o,tag])=>{
+          if(o.i===lo.i)return;   /* 마지막 점이면 오른쪽 끝 라벨에 붙여 표시 */
+          const str=`${tag} ${fd(opt.ov.d[o.i])} · ${ft(o.v)}`,tw=OW(str),py=Yo(o.v);
+          let anc="start",tx=X(o.i)+8;
+          if(tx+tw>W-P.r-2){if(X(o.i)-8-tw>=P.l+2){anc="end";tx=X(o.i)-8;}else tx=Math.max(P.l+2,W-P.r-2-tw);}
+          let ty=Math.max(P.t+10,Math.min(H-P.b-6,py+(tag==="최고"?13:-6)));
+          const box=()=>{const x0=anc==="end"?tx-tw:tx;return {x0,x1:x0+tw,y0:ty-9,y1:ty+2};},
+            hits=b=>!(b.x1<lbox.x0-1||b.x0>lbox.x1+1||b.y1<lbox.y0-1||b.y0>lbox.y1+1);
+          let b=box();
+          if(hits(b)){const alt=py+(tag==="최고"?-6:13);if(alt>=P.t+10&&alt<=H-P.b-6){ty=alt;b=box();}}   /* 오른쪽 끝 라벨과 겹치면 점 반대쪽으로 */
+          if(hits(b)){   /* 그래도 겹치면 오른쪽 끝 라벨 옆(왼쪽 → 오른쪽)으로 비킴 */
+            if(lbox.x0-6-tw>=P.l+2){anc="end";tx=lbox.x0-6;}
+            else if(lbox.x1+6+tw<=W-P.r-2){anc="start";tx=lbox.x1+6;}}
+          ovTxt(tx,ty,anc,str);
+          svg.appendChild(el("circle",{cx:X(o.i),cy:py,r:4.2,fill:"none",stroke:oc,"stroke-width":1.6}));});
       }
     }
   }
@@ -12937,8 +12955,9 @@ function smxDraw(all,win,E){
      if(v.some(x=>x!=null)){
        /* 오늘자(마지막 스냅샷) 라벨: 날짜 통장수 값(10월 대비 %) — 10월 기준일은 종목 표와 같은 값(kwBaseOf) */
        const md2=d=>d?`${+d.slice(5,7)}/${+d.slice(8,10)}`:"",last=acc[acc.length-1],b8=kwBaseOf(acc.map(a=>String(a.snap_date).slice(0,10)),10),base=b8?acc.find(a=>String(a.snap_date).slice(0,10)===b8):null;
-       ov={v,d:PH?null:dd,n:"통장수",c:"--down",ft:x=>N(x,0),
-         lastT:PH?`통장수 ${N(last.accounts,0)}`:`${md2(String(last.snap_date).slice(0,10))} 통장수 ${N(last.accounts,0)}${base&&base.accounts>0?`(10월 ${N(last.accounts/base.accounts*100,0)}%)`:""}`};}}}
+       /* 2026-12-28: 모바일(PH)에서도 날짜·최고/최저 표시가 나오도록 d·lastT 모두 같은 형식으로 넘김 */
+       ov={v,d:dd,n:"통장수",c:"--down",ft:x=>N(x,0),
+         lastT:`${md2(String(last.snap_date).slice(0,10))} 통장수 ${N(last.accounts,0)}${base&&base.accounts>0?`(10월 ${N(last.accounts/base.accounts*100,0)}%)`:""}`};}}}
   bgx.axis=true;   /* 2026-12-10: 무게/주식수 차트와 같은 서식(왼쪽 종가 눈금·점선, 오른쪽 끝 값), 파란 음영 없음 */
   /* 종가 → 일봉 캔들(맨 위 레이어). 시가는 공용 로더 opnLoad가 한 번만 받아 두고, 도착하면 이 차트도 다시 그림 */
   try{const code=E.kwCode;if(code){
