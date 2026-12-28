@@ -5855,7 +5855,7 @@ function lineChart(host,series,labels,opt={}){
   if(opt.zero)min=Math.min(min,0);
   const X=i=>P.l+i*(W-P.l-P.r)/Math.max(1,labels.length-1);
   const Y=v=>P.t+(max-v)/(max-min)*(H-P.t-P.b);
-  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"});let candleLater=null;
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"});let candleLater=null;const endLabs=[];
   niceTicks(min,max,4).forEach(v=>{if(v<min||v>max)return;const y=Y(v);
     if(opt.bg&&opt.bg.axis){   /* 가격축 서식(무게/주식수 차트와 같게): 왼쪽 눈금은 종가(원)이라 외+기 누적은 0선만 옅은 점선으로 */
       if(v===0)svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:y,y2:y,stroke:css(series[0].c||"--up"),"stroke-width":1,"stroke-dasharray":"4 4",opacity:.45}));
@@ -5914,7 +5914,7 @@ function lineChart(host,series,labels,opt={}){
         const lp=opt.bg.v.map((v,i)=>({v,i})).filter(o=>o.v!=null&&!isNaN(o.v)).at(-1);
         let y1=lp?Yb(lp.v)+3.5:null;const placed=y1!=null?[y1]:[];
         const sl=series.map(s0=>{const sv=s0.v.map((v,i)=>({v,i})).filter(o=>o.v!=null&&!isNaN(o.v)).at(-1);if(!sv)return null;let y=Y(sv.v)+3.5;for(let k=0;k<6&&placed.some(p=>Math.abs(p-y)<13);k++){const q=placed.find(p=>Math.abs(p-y)<13);y=q+(y>=q?13:-13);}placed.push(y);return {s0,sv,y};}).filter(Boolean);
-        const lab=(y,str,c)=>{const t=el("text",{x:W-P.r+6,y,"text-anchor":"start","font-size":10.5,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});t.textContent=str;svg.appendChild(t);};
+        const lab=(y,str,c)=>{const t=el("text",{x:W-P.r+6,y,"text-anchor":"start","font-size":10.5,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});t.textContent=str;svg.appendChild(t);endLabs.push(t);};
         if(lp)lab(y1,`${opt.bg.n||"종가"} ${opt.bg.ft?opt.bg.ft(lp.v):N(lp.v,0)}`,css("--ink-2"));
         sl.forEach(o=>lab(o.y,`${o.s0.n} ${opt.ft?opt.ft(o.sv.v):N(o.sv.v,0)}`,css(o.s0.c||"--up")));
       }
@@ -6162,6 +6162,8 @@ function lineChart(host,series,labels,opt={}){
       refT.setAttribute("stroke",css("--surface"));refT.setAttribute("stroke-width",3);refT.setAttribute("paint-order","stroke");
     }
   }
+  /* 2026-12-28: 오른쪽 끝 값 라벨(종가·외+기 누적 등)이 차트 오른쪽 경계를 넘으면 오른쪽 맞춤(끝을 W-2로)으로 바꿔 잘리지 않게 함 */
+  endLabs.forEach(t=>{const b=t.getBBox();if(b.width>0&&b.x+b.width>W-2){t.setAttribute("text-anchor","end");t.setAttribute("x",W-2);}});
   /* 큰 종목의 가격 눈금처럼 왼쪽 여백을 살짝 넘는 글자는 최소한 오른쪽으로 밀어 잘림 방지 */
   svg.querySelectorAll("text[text-anchor='end']").forEach(t=>{if(t===refT)return;const b=t.getBBox();if(b.width>0&&b.x<0.5)t.setAttribute("x",(+t.getAttribute("x"))+(1-b.x));});
 }
