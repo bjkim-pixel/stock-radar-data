@@ -358,6 +358,9 @@ html:not(.wide) #tdWgCard{width:auto;min-width:0}
 /* 2026-12-27 bj: 무게수·종가베팅 종합 — 종목명 열을 왼쪽에 고정(오른쪽 열만 좌우 스크롤). # · 업종은 스크롤되며 지나감 */
 #tdWgWrap tbody td:nth-child(3),#tdWgWrap thead tr.h1 th:nth-child(3){position:sticky;left:0;z-index:2;background:var(--surface,#fff);box-shadow:2px 0 3px -2px rgba(0,0,0,.25)}
 #tdWgWrap thead tr.h1 th:nth-child(3){z-index:5;background:var(--surface-2,#f4f4f4)}
+/* 2026-12-28 bj: 오늘의 종목 — '열 보기'를 없애고 종목명 열을 왼쪽에 고정(오른쪽 열만 좌우 스크롤, #·업종은 뒤로 지나감) */
+#v-today .scrlike tbody td:nth-child(3),#v-today .scrlike thead tr.h1 th:nth-child(3){position:sticky;left:0;z-index:2;background:var(--surface,#fff);box-shadow:1px 0 0 0 var(--border),2px 0 5px -1px rgba(0,0,0,.22)}
+#v-today .scrlike thead tr.h1 th:nth-child(3){z-index:5;background:var(--surface-2,#f4f4f4)}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{position:sticky;top:var(--stick-top,0px);z-index:2;background:var(--surface-2);color:var(--ink-3);font-size:11px;
   font-weight:650;padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--axis)}
@@ -842,7 +845,9 @@ section[id^="v-"]>.card:first-child{margin-top:8px!important}
 .gbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 8px;font-size:11px;color:var(--ink-3)}
 .gbar button{padding:3px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-3);font-size:11px;cursor:pointer}
 .gbar button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
-html.hg-g1 .g-g1,html.hg-g2 .g-g2,html.hg-g3 .g-g3,html.hg-g4 .g-g4,html.hg-g5 .g-g5{display:none}
+html.hg-g1 .g-g1:not(#v-today *),html.hg-g2 .g-g2:not(#v-today *),html.hg-g3 .g-g3:not(#v-today *),html.hg-g4 .g-g4:not(#v-today *),html.hg-g5 .g-g5:not(#v-today *){display:none}
+/* 오늘의 종목은 '열 보기'가 없으므로 저장된 sr_hg 값과 무관하게 모든 열을 표시 */
+#v-today .g-g1,#v-today .g-g2,#v-today .g-g3,#v-today .g-g4,#v-today .g-g5{display:revert}
 .fav{cursor:pointer;color:var(--ink-3);margin-right:4px;user-select:none;font-size:1.05em}
 .fav.on{color:#e0a800}
 .fav.big{font-size:22px;margin-right:8px;vertical-align:-2px}
@@ -19363,6 +19368,7 @@ function tagScrTable(t){
 (function initScrGroups(){
   const hosts=$$(".scrlike,#scrWrap");
   hosts.forEach(h=>{
+    if(h.closest("#v-today"))return;   // 2026-12-28 bj: 오늘의 종목은 '열 보기'를 두지 않음(모든 열 항상 표시)
     const bar=document.createElement("div");bar.className="gbar";
     bar.innerHTML='<span>열 보기</span>'+SCR_GROUPS.map(([g,n])=>`<button type="button" data-g="${g}" aria-pressed="true">${n}</button>`).join("");
     bar.querySelectorAll("button").forEach(b=>b.onclick=()=>{
