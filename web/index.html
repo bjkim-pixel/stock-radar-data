@@ -6140,14 +6140,30 @@ function lineChart(host,series,labels,opt={}){
   hit.addEventListener("pointerleave",()=>{cross.setAttribute("opacity",0);
     dots.forEach(d=>d.setAttribute("opacity",0));tip.style.opacity=0;});
   // opt.refLine: 기준선(전고점 등) — 점선으로 표시
+  let refT=null,refRy=null;
   if(opt.refLine!=null){const ry=Y(opt.refLine);
     if(ry>=P.t&&ry<=H-P.b){
       svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:ry,y2:ry,
         stroke:css("--up"),strokeDasharray:"4 3","stroke-width":1.2,opacity:.8}));
-      const rt=el("text",{x:P.l-7,y:ry-3,"text-anchor":"end","font-size":9.5,"font-weight":600,fill:css("--up")});
-      rt.textContent=opt.refLabel||(opt.ft?opt.ft(opt.refLine):N(opt.refLine,0));svg.appendChild(rt);}}
+      refT=el("text",{x:P.l-7,y:ry-3,"text-anchor":"end","font-size":9.5,"font-weight":600,fill:css("--up")});
+      refT.textContent=opt.refLabel||(opt.ft?opt.ft(opt.refLine):N(opt.refLine,0));svg.appendChild(refT);refRy=ry;}}
   if(candleLater)candleLater();
   host.appendChild(svg);
+  /* 2026-12-28: 기준선 라벨(전고점 등)이 차트 왼쪽 경계 밖으로 잘리면 왼쪽 여백 안으로 최소한만 밀고,
+     다른 글자(최고·최저·오늘 라벨·눈금 등)와 겹치면 선 아래 → 차트 안 왼쪽 위 → 차트 안 왼쪽 아래 순으로 비켜 놓는다 */
+  if(refT){
+    const box=t=>t.getBBox(),hit=()=>{const c=box(refT);return [...svg.querySelectorAll("text")].some(o=>{if(o===refT)return false;const d=box(o);return !(d.x+d.width<c.x-2||d.x>c.x+c.width+2||d.y+d.height<c.y||d.y>c.y+c.height);});};
+    const put=(x,y,anc)=>{refT.setAttribute("x",x);refT.setAttribute("y",y);refT.setAttribute("text-anchor",anc);};
+    const b=box(refT);
+    if(b.width>0&&b.x<1){
+      const xr=+refT.getAttribute("x")+(1-b.x);   /* 왼쪽 정렬 그대로 오른쪽으로 최소 이동 */
+      put(xr,refRy-3,"end");
+      if(hit()){put(xr,refRy+13,"end");if(hit()){put(P.l+4,refRy-3,"start");if(hit())put(P.l+4,refRy+13,"start");}}
+      refT.setAttribute("stroke",css("--surface"));refT.setAttribute("stroke-width",3);refT.setAttribute("paint-order","stroke");
+    }
+  }
+  /* 큰 종목의 가격 눈금처럼 왼쪽 여백을 살짝 넘는 글자는 최소한 오른쪽으로 밀어 잘림 방지 */
+  svg.querySelectorAll("text[text-anchor='end']").forEach(t=>{if(t===refT)return;const b=t.getBBox();if(b.width>0&&b.x<0.5)t.setAttribute("x",(+t.getAttribute("x"))+(1-b.x));});
 }
 
 function barChart(host,items,opt={}){
@@ -6337,6 +6353,7 @@ function volumeBars(host,vals,labels,opt={}){
     }
   }
   // opt.line={v,c,n,ft}: 막대와 같은 칸에 겹치는 보조 선(예: 외+기 누적) — 자기 범위로 맞추고 오른쪽 끝에 값 표시
+  const endLabs=[];
   if(opt.line){
     /* opt.line2(개인 누적 등)가 있으면 두 선이 한 범위를 공유(크기를 비교할 수 있게) */
     const LS=[opt.line,opt.line2].filter(Boolean),allv=LS.flatMap(L=>L.v.filter(v=>v!=null&&!isNaN(v)));
@@ -6353,7 +6370,7 @@ function volumeBars(host,vals,labels,opt={}){
         let li=lv.length-1;while(li>0&&(lv[li]==null||isNaN(lv[li])))li--;
         let ty=Yl(lv[li])+3.5;if(prevY!=null&&Math.abs(ty-prevY)<13)ty=prevY+(ty>=prevY?13:-13);prevY=ty;
         const t=el("text",{x:W-P.r+4,y:ty,"text-anchor":"start","font-size":10,"font-weight":700,fill:lc,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});
-        t.textContent=(L.n||"")+" "+(L.ft?L.ft(lv[li]):N(lv[li],0));svg.appendChild(t);
+        t.textContent=(L.n||"")+" "+(L.ft?L.ft(lv[li]):N(lv[li],0));svg.appendChild(t);endLabs.push(t);
       });
     }
   }
@@ -6401,8 +6418,12 @@ function volumeBars(host,vals,labels,opt={}){
     svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:ry,y2:ry,
       stroke:css("--ink-3"),strokeDasharray:"4 3","stroke-width":1,opacity:.7}));
     const rt=el("text",{x:W-P.r+4,y:ry+3.5,"font-size":9,fill:css("--ink-3")});
-   rt.textContent=opt.refLabel||"";svg.appendChild(rt);}
+   rt.textContent=opt.refLabel||"";svg.appendChild(rt);endLabs.push(rt);}
   host.appendChild(svg);
+  /* 2026-12-28: 오른쪽 끝 값 라벨(외+기 누적·개인 누적 등)이 차트 오른쪽 경계를 넘으면 오른쪽 맞춤(끝을 W-2로)으로 바꿔 잘리지 않게 함 */
+  endLabs.forEach(t=>{const b=t.getBBox();if(b.width>0&&b.x+b.width>W-2){t.setAttribute("text-anchor","end");t.setAttribute("x",W-2);}});
+  /* 큰 종목의 가격 눈금처럼 왼쪽 여백을 살짝 넘는 글자는 최소한 오른쪽으로 밀어 잘림 방지 */
+  svg.querySelectorAll("text[text-anchor='end']").forEach(t=>{const b=t.getBBox();if(b.width>0&&b.x<0.5)t.setAttribute("x",(+t.getAttribute("x"))+(1-b.x));});
 }
 /* 매물대(개인/외국인+기관 공용) — 가격대(종가 구간)별 순매수 거래대금을 가로 막대로 표시.
    buckets: [{label, v, cur}] 배열, 배열 순서가 위→아래 렌더 순서(높은 가격대가 위).
