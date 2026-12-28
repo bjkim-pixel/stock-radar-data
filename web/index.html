@@ -1549,6 +1549,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 @media(max-width:560px){.mx-g{grid-template-columns:1fr auto}}
 .mx-sec{background:var(--surface);border:1px solid var(--grid);border-radius:12px;margin:0 0 10px;overflow:hidden;font-variant-numeric:tabular-nums}
 .mx-sh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 16px 8px;font-size:13px;font-weight:650;color:var(--ink-2)}
+.mx-sh>span{white-space:nowrap;flex-shrink:0}
 .mx-sh i{font-style:normal;font-weight:400;font-size:12px;color:var(--ink-3);display:flex;gap:2px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .mx-so{border:0;background:none;font:inherit;font-size:12px;color:var(--ink-3);padding:3px 6px;border-radius:6px;cursor:pointer}.mx-so.on{background:var(--surface-2);color:var(--ink);font-weight:650}
 .mx-row{padding:11px 16px;border-top:1px solid var(--grid)}
@@ -15447,6 +15448,12 @@ function mxPanel(p,cp){
     +(sopen?`<div class="trd-sell"><input data-hq="${p.code}" inputmode="numeric" placeholder="수량 ${p.avail??p.qty}" value="${q.qty||""}"><input data-hp="${p.code}" inputmode="numeric" placeholder="비우면 시장가" value="${q.price||""}"><button type="button" class="btn${armed?"":" ghost"}" data-sell="${p.code}">${armed?"한 번 더 누르면 매도":"매도 확인"}</button></div>`:"");
   return `<div class="mx-x">${editing?"":`<div class="mx-xt">${t("plan","매도 계획")}${t("hist","매수·매도 이력")}</div>`}${head}<div class="mx-xb">${body}</div>${bt}</div>`;
 }
+/* 보유 종목 '전략' 정렬: 화면에 붙는 전략 뱃지 이름 기준 가나다순(전략 없는 종목은 맨 뒤), 같은 전략 안은 수익률 내림차순 */
+const trdStKey=p=>{const n=p.sid?(auName(p.sid)||p.strategy||p.sid):(p.strategy||"");return n?String(n):"";};
+function trdSortBySt(list,px){
+  const pc=p=>{const c=px(p.code);return c?c/p.avg-1:-1e9;};
+  return list.slice().sort((a,b)=>{const ka=trdStKey(a),kb=trdStKey(b);if(!ka!==!kb)return ka?-1:1;return (ka?ka.localeCompare(kb,"ko"):0)||(pc(b)-pc(a));});
+}
 /* ── ① 보유 ── */
 function mxHoldHtml(P,px){
   let tBuy=0,tEval=0;for(const p of P.positions){const cp=px(p.code);tBuy+=p.avg*p.qty;tEval+=(cp||p.avg)*p.qty;}
@@ -15468,8 +15475,8 @@ function mxHoldHtml(P,px){
   }
   const hs=TRD.hsort||"base",wt=p=>tot>0?((px(p.code)||p.avg)*p.qty)/tot*100:null;
   const sk={pc:p=>{const c=px(p.code);return c?c/p.avg-1:-1e9;},pl:p=>{const c=px(p.code);return c?(c-p.avg)*p.qty:-1e15;},wt:p=>wt(p)||0}[hs];
-  const L=sk?P.positions.slice().sort((a,b)=>sk(b)-sk(a)):P.positions;
-  const sorts=P.positions.length>1?[["base","기본"],["pc","수익률"],["pl","손익"],["wt","비중"]].map(([k,t])=>`<button type="button" class="mx-so${hs===k?" on":""}" data-hsort="${k}">${t}</button>`).join(""):"";
+  const L=hs==="st"?trdSortBySt(P.positions,px):sk?P.positions.slice().sort((a,b)=>sk(b)-sk(a)):P.positions;
+  const sorts=P.positions.length>1?[["base","기본"],["pc","수익률"],["pl","손익"],["wt","비중"],["st","전략"]].map(([k,t])=>`<button type="button" class="mx-so${hs===k?" on":""}" data-hsort="${k}">${t}</button>`).join(""):"";
   const rows=L.map(p=>{
     const cp=px(p.code),pl=cp?(cp-p.avg)*p.qty:null,pc=cp?(cp/p.avg-1)*100:null,open=TRD.hopen===p.code||!!TRD.pe[p.code]||TRD.sopen===p.code,w=wt(p);
     const pcls=cp&&p.prev?mxC(cp-p.prev):mxC(pl);
@@ -15543,8 +15550,8 @@ function trdRenderHold(){
   const plus=trdDeskCfg().acctPlus,bx=trdDeskCfg().acctBox,rl=bx&&!plus&&trdDeskCfg().realOnly,rc=rl?trdRealCash(P):null,acct=plus?trdAcctHtml(P,px):rl?trdAcctRealHtml(P,px,tBuy,tEval,rc):"",tot=plus&&P.account?P.account.cash+tEval:rc!=null?rc+tEval:tEval;
   const wt=p=>tot>0?((px(p.code)||p.avg)*p.qty)/tot*100:null;
   const uni=trdDeskCfg().uni,hpl=trdHplan(),hs=bx?(TRD.hsort||"base"):"base",sk={sg:p=>{const c=px(p.code);return p.stop>0&&c?p.stop/c-1:1e9;},pc:p=>{const c=px(p.code);return c?c/p.avg-1:-1e9;},pl:p=>{const c=px(p.code);return c?(c-p.avg)*p.qty:-1e15;},wt:p=>wt(p)||0}[hs];
-  const plist=sk?P.positions.slice().sort((a,b)=>sk(b)-sk(a)):P.positions;
-  const sortBar=bx&&(P.positions.length>1||uni&&P.positions.length)?`<div class="trd-sell trd-hsort" style="margin:0 0 6px;gap:4px;flex-wrap:wrap"><span class="faint t11">정렬</span>${[["base","기본"],["pc","수익률"],["pl","평가손익"],["wt","비중"]].concat(uni?[["sg","손절 가까운 순"]]:[]).map(([k,t])=>`<button type="button" class="chip${hs===k?" on":""}" data-hsort="${k}">${t}</button>`).join("")}${uni?`<span class="sp" style="flex:1"></span><button type="button" class="chip${hpl?" on":""}" data-hplan="1">계획 모두 펼치기</button>`:""}</div>`:"";
+  const plist=hs==="st"?trdSortBySt(P.positions,px):sk?P.positions.slice().sort((a,b)=>sk(b)-sk(a)):P.positions;
+  const sortBar=bx&&(P.positions.length>1||uni&&P.positions.length)?`<div class="trd-sell trd-hsort" style="margin:0 0 6px;gap:4px;flex-wrap:wrap"><span class="faint t11">정렬</span>${[["base","기본"],["pc","수익률"],["pl","평가손익"],["wt","비중"],["st","전략"]].concat(uni?[["sg","손절 가까운 순"]]:[]).map(([k,t])=>`<button type="button" class="chip${hs===k?" on":""}" data-hsort="${k}">${t}</button>`).join("")}${uni?`<span class="sp" style="flex:1"></span><button type="button" class="chip${hpl?" on":""}" data-hplan="1">계획 모두 펼치기</button>`:""}</div>`:"";
   const sum=P.positions.length?`<div class="trd-hs"><span>매입금액</span><b>${N(Math.round(tBuy))}</b><span>평가손익</span><b class="${uc(tPl)}">${trdSgn(Math.round(tPl))}</b>
     <span>평가금액</span><b>${N(Math.round(tEval))}</b><span>수익률(%)</span><b class="${uc(tPl)}">${tPc>0?"+":""}${N(tPc,2)}</b>
     </div>`:"";
