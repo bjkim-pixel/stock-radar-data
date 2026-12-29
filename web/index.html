@@ -361,6 +361,17 @@ html:not(.wide) #tdWgCard{width:auto;min-width:0}
 /* 2026-12-28 bj: 오늘의 종목 — '열 보기'를 없애고 종목명 열을 왼쪽에 고정(오른쪽 열만 좌우 스크롤, #·업종은 뒤로 지나감) */
 #v-today .scrlike tbody td:nth-child(3),#v-today .scrlike thead tr.h1 th:nth-child(3){position:sticky;left:0;z-index:2;background:var(--surface,#fff);box-shadow:1px 0 0 0 var(--border),2px 0 5px -1px rgba(0,0,0,.22)}
 #v-today .scrlike thead tr.h1 th:nth-child(3){z-index:5;background:var(--surface-2,#f4f4f4)}
+/* 2026-12-29 bj: 오늘의 종목(#v-today) 표 세로 간격 축소 — 가독성은 유지하고 한 화면에 더 많은 종목이 들어오게.
+   #v-today 안에서만 적용(다른 화면 표는 그대로). 2단 헤더 높이를 18px로 줄인 만큼 h2 고정 top도 18px로 맞춤 */
+#v-today .scrlike th,#v-today .scrlike td{padding-top:4px;padding-bottom:4px;line-height:1.2}
+#v-today .scrlike thead tr.h1 th,#v-today .scrlike thead tr.h2 th{height:18px;padding-top:2px;padding-bottom:2px;line-height:14px}
+#v-today .scrlike thead tr.h2 th{top:calc(var(--stick-top,0px) + 18px)}
+#v-today .scrlike td small.dim,#v-today .scrlike td .dim{line-height:1.15}
+#v-today .scrlike td > div.dim{line-height:1.2!important;margin-top:1px}
+#v-today .scrlike td .tchk{width:14px;height:14px;margin:-3px 4px -3px 0;vertical-align:middle}
+#v-today .scrlike td .nx{line-height:12px;vertical-align:middle;margin-top:-1px;margin-bottom:-1px}
+#v-today .td-top3-t{margin:7px 0 3px}
+#v-today .flow-subj-sub{margin-bottom:3px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{position:sticky;top:var(--stick-top,0px);z-index:2;background:var(--surface-2);color:var(--ink-3);font-size:11px;
   font-weight:650;padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--axis)}
@@ -907,6 +918,9 @@ html.hg-g1 .g-g1:not(#v-today *),html.hg-g2 .g-g2:not(#v-today *),html.hg-g3 .g-
      모바일에서는 화면을 확대/이동해서 봅니다 — 틀고정(sticky left)도 해제 */
   #scrWrap th,#scrWrap td,.scrlike th,.scrlike td{padding:3px 4px;font-size:10px;white-space:nowrap}
   #scrWrap .dim,.scrlike .dim{font-size:9px}
+  /* 2026-12-29 bj: 오늘의 종목 표 — 모바일에서는 세로 간격을 더 타이트하게(한 화면에 10종목) */
+  #v-today .scrlike th,#v-today .scrlike td{padding-top:2px;padding-bottom:2px;line-height:1.15}
+  #v-today .scrlike td small.dim,#v-today .scrlike td .dim{line-height:1.1}
   thead tr.h2 th{top:21px}
 
   /* 2026-09-12(2): 위(#flowTrendWrap·#v-perf2 .tw)와 같은 원칙을 "오늘의 종목"
@@ -2106,9 +2120,9 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
       <button class="fchip" data-v="pe">사모</button>
     </div></div>
     <div class="ldw"><button type="button" class="btn" id="tdFlowGo">불러오기</button></div>
-    <div class="flow-subj-sub buy" style="margin-top:10px">순매수 상위 15</div>
+    <div class="flow-subj-sub buy" style="margin-top:6px">순매수 상위 15</div>
     <div class="tw scrlike" style="margin-top:4px"><table><thead></thead><tbody id="tdFlowBody"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
-    <div class="flow-subj-sub sell" style="margin-top:10px">순매도 상위 15</div>
+    <div class="flow-subj-sub sell" style="margin-top:6px">순매도 상위 15</div>
     <div class="tw scrlike" style="margin-top:4px"><table><thead></thead><tbody id="tdFlowBodySell"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
     <div class="note">공통매수는 외국인·금융투자·투신·연기금·사모·개인·기타법인 등 서로 독립적인 7개 주체 중 오늘 동시에 순매수 중인 주체 수입니다.</div>
   </div>
