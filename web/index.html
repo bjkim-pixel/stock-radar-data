@@ -369,16 +369,16 @@ html:not(.wide) #tdWgCard{width:auto;min-width:0}
 /* 2026-12-28 bj: 오늘의 종목 — '열 보기'를 없애고 종목명 열을 왼쪽에 고정(오른쪽 열만 좌우 스크롤, #·업종은 뒤로 지나감) */
 #v-today .scrlike tbody td:nth-child(3),#v-today .scrlike thead tr.h1 th:nth-child(3){position:sticky;left:0;z-index:2;background:var(--surface,#fff);box-shadow:1px 0 0 0 var(--border),2px 0 5px -1px rgba(0,0,0,.22)}
 #v-today .scrlike thead tr.h1 th:nth-child(3){z-index:5;background:var(--surface-2,#f4f4f4)}
-/* 2026-12-29 bj: 오늘의 종목(#v-today) 표 세로 간격 축소 — 가독성은 유지하고 한 화면에 더 많은 종목이 들어오게.
-   #v-today 안에서만 적용(다른 화면 표는 그대로). 2단 헤더 높이를 18px로 줄인 만큼 h2 고정 top도 18px로 맞춤 */
-#v-today .scrlike th,#v-today .scrlike td{padding-top:4px;padding-bottom:4px;line-height:1.2}
-#v-today .scrlike thead tr.h1 th,#v-today .scrlike thead tr.h2 th{height:18px;padding-top:2px;padding-bottom:2px;line-height:14px}
-#v-today .scrlike thead tr.h2 th{top:calc(var(--stick-top,0px) + 18px)}
-#v-today .scrlike td small.dim,#v-today .scrlike td .dim{line-height:1.15}
-#v-today .scrlike td > div.dim{line-height:1.2!important;margin-top:1px}
+/* 2026-12-29 bj: 오늘의 종목(#v-today) 표 세로 간격 한 번 더 축소(2차, 11:27 1차에 이어) — 가독성은 유지하고 한 화면에 더 많은 종목이 들어오게.
+   #v-today 안에서만 적용(다른 화면 표는 그대로). 2단 헤더 높이를 16px로 줄인 만큼 h2 고정 top도 16px로 맞춤 */
+#v-today .scrlike th,#v-today .scrlike td{padding-top:2px;padding-bottom:2px;line-height:1.1}
+#v-today .scrlike thead tr.h1 th,#v-today .scrlike thead tr.h2 th{height:16px;padding-top:1px;padding-bottom:1px;line-height:14px}
+#v-today .scrlike thead tr.h2 th{top:calc(var(--stick-top,0px) + 16px)}
+#v-today .scrlike td small.dim,#v-today .scrlike td .dim{line-height:1.05}
+#v-today .scrlike td > div.dim{line-height:1.1!important;margin-top:0}
 #v-today .scrlike .tdNew{line-height:10px}
 #v-today .scrlike td .tchk{width:14px;height:14px;margin:-3px 4px -3px 0;vertical-align:middle}
-#v-today .scrlike td .nx{line-height:12px;vertical-align:middle;margin-top:-1px;margin-bottom:-1px}
+#v-today .scrlike td .nx{line-height:11px;vertical-align:middle;margin-top:-2px;margin-bottom:-2px}
 #v-today .td-top3-t{margin:7px 0 3px}
 #v-today .flow-subj-sub{margin-bottom:3px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -927,10 +927,10 @@ html.hg-g1 .g-g1:not(#v-today *),html.hg-g2 .g-g2:not(#v-today *),html.hg-g3 .g-
      모바일에서는 화면을 확대/이동해서 봅니다 — 틀고정(sticky left)도 해제 */
   #scrWrap th,#scrWrap td,.scrlike th,.scrlike td{padding:3px 4px;font-size:10px;white-space:nowrap}
   #scrWrap .dim,.scrlike .dim{font-size:9px}
-  /* 2026-12-29 bj: 오늘의 종목 표 — 모바일에서는 세로 간격을 더 타이트하게(한 화면에 10종목) */
-  #v-today .scrlike th,#v-today .scrlike td{padding-top:2px;padding-bottom:2px;line-height:1.15}
-  #v-today .scrlike td small.dim,#v-today .scrlike td .dim{line-height:1.1}
-  #v-today .scrlike td > div.dim{line-height:1.1!important;margin-top:0}
+  /* 2026-12-29 bj: 오늘의 종목 표 — 모바일에서는 세로 간격을 더 타이트하게(2차: 행 25px, 한 화면에 11종목) */
+  #v-today .scrlike th,#v-today .scrlike td{padding-top:1px;padding-bottom:1px;line-height:1.1}
+  #v-today .scrlike td small.dim,#v-today .scrlike td .dim{line-height:1.05}
+  #v-today .scrlike td > div.dim{line-height:1.05!important;margin-top:0}
   thead tr.h2 th{top:21px}
 
   /* 2026-09-12(2): 위(#flowTrendWrap·#v-perf2 .tw)와 같은 원칙을 "오늘의 종목"
@@ -8541,10 +8541,10 @@ const FLOW_RANK_N=20; // Top N
 function flowSubjTableHTML(rows,label,tid,side){
   const hot=(S.flowHotMap||{})[side]||{},nm=r=>{const h=hot[r.code],c=scrNameCell(r,1);
     return h&&h.length>1?c.replace('<td class="l">',`<td class="l fh-${side}${h.length>2?" fh3":""}" title="${side==="buy"?"함께 산 곳":"함께 판 곳"}: ${h.join(" · ")}">`):c;};
-  const body=rows.length?rows.map((r,i)=>`<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${nm(r)}${scrCells(r,SCR_ORD_TODAY_NEW)}</tr>`).join("")
-    :'<tr><td colspan="30" class="load">해당 없음</td></tr>';
+  const body=rows.length?rows.map((r,i)=>`<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${nm(r)}${scrCells(r,SCR_ORD_FLOW_SUBJ)}</tr>`).join("")
+    :'<tr><td colspan="32" class="load">해당 없음</td></tr>';
   return `<div class="flow-subj-sub ${side}">${label}</div>
-    <div class="tw"><table><thead>${scrThead('',SCR_ORD_TODAY_NEW,1)}</thead><tbody id="${tid}">${body}</tbody></table></div>`;
+    <div class="tw"><table><thead>${scrThead('',SCR_ORD_FLOW_SUBJ,1)}</thead><tbody id="${tid}">${body}</tbody></table></div>`;
 }
 function flowSubjPanelHTML(subj,cand){
   const withRatio=cand.filter(r=>r.ratio!=null);
@@ -8578,7 +8578,8 @@ async function loadFlowLists(){
       const ratio=cap>0?v/cap*100:null;
       // v_flow_rank_today: 이 종목·이 주체의 DB 보유 전체 기간(2025-09-01~) 중
       // "당일" 순매수 대금이 몇 위인지 (조회기간 선택과 무관하게 항상 당일 기준)
-      return {...r,v,ratio,rank1d:r[subj+"_rank"]??null,rank1dTotal:r[subj+"_total"]??null};
+      // subj_amt = 이 거래주체의 순매수 거래대금(원). 표의 "주체 순매수(억)" 열(낱개 조각 22)이 그대로 씀
+      return {...r,v,ratio,subj_amt:v,rank1d:r[subj+"_rank"]??null,rank1dTotal:r[subj+"_total"]??null};
     });
   });
   S.flowHotMap=flowHot(bySubj);
@@ -10973,12 +10974,16 @@ function scrCellChunks(r){const c=scrCellChunks0(r);return c.concat([
 `      <td class="${sgn(+r.weight_per_share)}">${r.weight_per_share==null?"–":pm(+r.weight_per_share*100,1)+"%"}</td>`,
 `      <td class="grp">${N(+r.market_cap/JO,1)}</td>`,
 `      <td class="opt${+r.vol_ratio20_prev>=300?" up":""}" data-sort-val="${r.vol_ratio20_prev??''}">${r.vol_ratio20_prev==null?"–":N(+r.vol_ratio20_prev/100,1)+"배"}<br><small class="dim">${r.amt_cap_pct==null?"–":N(+r.amt_cap_pct,+r.amt_cap_pct<10?2:1)+"%"}</small></td>`,
-`      ${etfNCell(r.code)}`]);}
+`      ${etfNCell(r.code)}`,
+/* 2026-12-29 bj: 종목별 수급 랭킹(#flowSubjGrid) 전용 낱개 조각 22 — 선택한 거래주체가 이 종목을 순매수한 거래대금(억원). loadFlowLists가 subj_amt(원)에 넣어 둔 값. + 순매수 / − 순매도 */
+`      <td class="${sgn(r.subj_amt)}" data-sort-val="${r.subj_amt??''}">${r.subj_amt==null?"–":pm(r.subj_amt/EOK,eokD(r.subj_amt/EOK))}</td>`]);}
 const SCR_ORD_DEF=[0,1,2,3,4,5,6,7,10,8,9];
 const SCR_ORD_TODAY=[11,12,13,1,2,3,4,5,6,14,10,8,9];
 /* 2026-12-28 bj: 오늘의 종목 탭(#v-today) 열 순서 — 거래대금(억)·종가·등락률·무게/주식수·시총(조)·회전율 배수·매집·개별RS·1개월·1주일·위쪽매물대·52주 신고가/신고가일·거래량비/당일 순매수·ETF.
    외+기 순매수/시총·외+기 수급 고점·26E/27E PER 제외. SCR_ORD_TODAY 는 다른 화면 표(무게수 기록·준비 신호 등)가 그대로 씀 */
 const SCR_ORD_TODAY_NEW=[15,16,17,18,19,20,1,2,3,4,5,14,9,21];
+/* 2026-12-29 bj: 종목별 수급 랭킹(#flowSubjGrid) 표 전용 열 순서 — 거래대금(억) 바로 오른쪽(22)에 그 거래주체가 얼마나 샀는지(주체 순매수(억)) */
+const SCR_ORD_FLOW_SUBJ=[15,22,16,17,18,19,20,1,2,3,4,5,14,9,21];
 /* 무게수·종가베팅 종합: 오늘 종가·시총은 앞쪽으로 옮겼으므로(11·12 묶음은 따로 꺼내 씀) 나머지 묶음만 */
 const SCR_ORD_WG=SCR_ORD_TODAY.filter(k=>k!==11&&k!==12);
 // 내 종목 표: 기본 → 외+기 1개월·1주일 → 외+기 순매수/시총 → 위쪽매물대 → 매집 → 개별RS → 나머지
@@ -11002,12 +11007,13 @@ const SCR_HD=[
   {top:"당일 순매수(억)",g:"g5",nogrp:1,subs:[["외국인"],["기관합계"],["금융투자"],["투신"],["연기금"],["사모"],["개인"],["기타법인"],["프로그램","","grp"]]},
   ["ETF","g1","이 종목을 구성종목(상위 30)에 담은 ETF 수 · 우리 DB 등록 ETF 기준"],
   ["26E PER","g1","26E PER = 종가 ÷ 2026 연간 예상 EPS(네이버 증권 컨센서스) · 적자·예상치 없으면 –","grp"],
-  ["27E PER","g1","27E PER = 종가 ÷ 2027 연간 예상 EPS(KIS 1곳 추정) · 적자·예상치 없으면 –"]
+  ["27E PER","g1","27E PER = 종가 ÷ 2027 연간 예상 EPS(KIS 1곳 추정) · 적자·예상치 없으면 –"],
+  ["주체 순매수(억)","g4","선택한 거래주체(외국인·기관합계 등)가 이 종목을 순매수한 거래대금(억원) — +면 순매수, −면 순매도 · 선택 기간 누적"]
 ];
 function scrThead(extra,ord,sec){
   const rs=h=>(h||"").replace(/<th(?=[\s>])/g,'<th rowspan="2"');
   let r1='<th class="l g0" rowspan="2">#</th>'+(sec?'<th class="l g0" rowspan="2">업종</th>':'')+'<th class="l g0" rowspan="2">종목<span class="nmh" title="드래그: 종목명 폭 조절 · 탭: 6자→11자→전체 순환">↔</span></th>'+rs(extra),r2="";
-  const hch=[[0,1,2,11],[3],[4],[5],[6],[7],[8],[9,10,12,13],[14],[15,16],[18,19],[0,1],[9,10],[2,11],[12,13],[10],[0],[1],[2],[9],[11],[17]];
+  const hch=[[0,1,2,11],[3],[4],[5],[6],[7],[8],[9,10,12,13],[14],[15,16],[18,19],[0,1],[9,10],[2,11],[12,13],[10],[0],[1],[2],[9],[11],[17],[20]];
   (ord||(sec?SCR_ORD_TODAY:SCR_ORD_DEF)).flatMap(k=>hch[k]).map(i=>SCR_HD[i]).forEach(c=>{
     if(Array.isArray(c)){r1+=`<th rowspan="2" class="g-${c[1]}${c[3]?" "+c[3]:""}"${c[2]?` title="${c[2]}"`:""}>${c[0]}</th>`;return;}
     r1+=`<th class="gh g-${c.g}" colspan="${c.subs.length}"${c.title?` title="${c.title}"`:""}>${c.top}</th>`;
