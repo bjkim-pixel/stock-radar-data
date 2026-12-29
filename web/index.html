@@ -204,6 +204,14 @@ body.nav-open .navopen{display:none}
 .d-b{border-left:3px dotted var(--s2)!important}
 .d-c{border-style:dashed!important;background:
   repeating-linear-gradient(45deg,transparent,transparent 7px,var(--surface-2) 7px,var(--surface-2) 14px),var(--surface)}
+/* 종목상세 상단 기업개요(2026-12-29) — WISEreport 3줄 요약 */
+#dOverviewCard{padding-top:11px;padding-bottom:11px}
+#dOverviewCard>h3{margin-bottom:0}
+.ov-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.ov-list li{position:relative;padding-left:13px;font-size:13.5px;line-height:1.55;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.ov-list li::before{content:"";position:absolute;left:2px;top:.68em;width:4px;height:4px;border-radius:50%;background:var(--ink-3,#8a8f98)}
+.ov-src{font-size:11px;color:var(--ink-3,#8a8f98);margin-top:6px;text-align:right;letter-spacing:0}
+@media(max-width:700px){#dOverviewCard{padding-top:10px;padding-bottom:10px}.ov-list li{font-size:13px;line-height:1.5;padding-left:11px}}
 /* 종목상세 요약 줄·수급 표(2026-12-23) */
 .smx-s{font-size:12.5px;line-height:1.4}.smx-s>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 7px;padding:3px 0}.smx-s .k{flex:none;min-width:28px;color:var(--ink-3);font-size:11px}.smx-s .faint{font-size:11.5px}.smx-s .tag-d{font-size:11.5px;padding:1px 7px}
 .smx-s .warn,.ld-t .warn{color:var(--warn-ink)}
@@ -3001,6 +3009,13 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
     <div id="dHead" style="display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-top:10px"></div>
   </div>
 
+  <!-- 종목상세 상단 기업개요(네이버증권 WISEreport 3줄 요약) — public.stock_overview 캐시. 자료 없거나 표가 없으면 숨김(2026-12-29) -->
+  <div class="card" id="dOverviewCard" style="display:none">
+    <h3>기업개요</h3>
+    <ul class="ov-list" id="dOverviewList"></ul>
+    <div class="ov-src" id="dOverviewSrc"></div>
+  </div>
+
   <div class="card" id="dEarnCard" style="display:none"><h3>실적 · 예상실적<span class="r" id="dEarnSrc"></span></h3>
     <div class="qf seg" id="dEarnSet" style="margin-bottom:8px">
       <button class="fchip" data-v="A" aria-pressed="true">연간</button>
@@ -3743,6 +3758,7 @@ const S={date:null,sectors:[],sector:null,stocks:[],market:[],flowCache:{},chart
   pairStockSort:"change_pct",
   liveWs:null,liveSubscribed:new Set(),livePrices:{},liveReconnectTimer:null,liveReconnectDelay:2000,
   favWanted:new Set(),   // "전략성과" 탭 등이 각각 원하는 실시간 구독 코드 — reconcileLiveSubscription()이 합쳐서 실제 구독
+  overviewMap:{},   // 종목상세 기업개요 캐시(2026-12-29): code → {lines, updated_at} | null(자료 없음·표 없음)
   curTab:null};
 
 /* ══ KIS 실시간 시세 릴레이 연결 (보유 중 표 전용) ═══════════════════════ */
@@ -11264,6 +11280,38 @@ function stockChartRows(code){
   }
   return SCH_C.get(k).pr.then(rows=>rows.map(r=>({...r})));
 }
+/* 종목상세 상단 기업개요(네이버증권 WISEreport 3줄 요약) — public.stock_overview 캐시(2026-12-29).
+   표가 아직 없거나(400/404)·자료가 없거나·조회 오류면 조용히 숨김 — 458_stock_overview.sql 실행 전에 배포돼도 기존 화면 영향 없음. */
+async function overviewLoad(code){
+  if(!code)return null;
+  if(Object.prototype.hasOwnProperty.call(S.overviewMap,code))return S.overviewMap[code];
+  let hit=null;
+  try{
+    const r=await fetch(`${CFG.url}/rest/v1/stock_overview?code=eq.${encodeURIComponent(code)}&select=summary_lines,updated_at`,{headers:await authHdr()});
+    if(r.status===400||r.status===404){S.overviewMap[code]=null;return null;}   // 표 없음(아직 SQL 전) — 이번 세션에선 다시 묻지 않음
+    if(!r.ok)return null;   // 일시 오류 — 캐시하지 않고 다음 진입 때 다시 시도
+    const rows=await r.json();
+    const x=Array.isArray(rows)?rows[0]:null;
+    const lines=x&&Array.isArray(x.summary_lines)?x.summary_lines.map(s=>String(s==null?"":s).trim()).filter(Boolean):[];
+    hit=lines.length?{lines,updated_at:x.updated_at||null}:null;
+  }catch(e){return null;}   // 네트워크 오류 — 캐시하지 않음
+  S.overviewMap[code]=hit;
+  return hit;
+}
+async function renderOverview(code,isEtf){
+  const c=$("#dOverviewCard");if(!c)return;
+  c.style.display="none";   // 자료가 확인될 때까지 숨김(이전 종목 카드 잔상 방지)
+  if(isEtf)return;
+  const myReqId=S_detailReqId;
+  const hit=await overviewLoad(code);
+  if(myReqId!==S_detailReqId||!S.chart||S.chart.code!==code)return;   // 그 사이 다른 종목으로 넘어갔으면 버림
+  if(!hit)return;
+  const ul=$("#dOverviewList");if(!ul)return;
+  ul.innerHTML=hit.lines.map(s=>`<li>${escH(s)}</li>`).join("");
+  const d=hit.updated_at?String(hit.updated_at).slice(0,10):"";
+  const sc=$("#dOverviewSrc");if(sc)sc.textContent="출처: 네이버증권(WISEreport)"+(d?" · "+d+" 기준":"");
+  c.style.display="";
+}
 async function loadDetail(code){
   if(!code)return;
   const myReqId=++S_detailReqId;
@@ -11281,6 +11329,7 @@ async function loadDetail(code){
   if(!rows.length)return;
   S.chart={code,rows,etf:isEtf};
   setDetailEtfMode(isEtf);
+  renderOverview(code,isEtf).catch(e=>console.error("기업개요",e));
   if(isEtf&&![...$("#dSel").options].some(o=>o.value===code))$("#dSel").insertAdjacentHTML("afterbegin",`<option value="${code}">[ETF] ${S.etfMap[code].name}</option>`);
   // 다른 화면에서 업종 밖 종목으로 들어오면 업종 필터를 "전체"로 되돌림
   if(S.dSec&&!isEtf){const c=S.codes.find(x=>x.code===code);if(!c||(c.sector||"미분류")!==S.dSec){S.dSec="";$("#dSec").value="";dFillSel();}}
