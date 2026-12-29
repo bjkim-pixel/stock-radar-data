@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- 2026-11-12 보안: 페이지가 통신할 수 있는 곳을 우리 서버(Supabase·relay)로 제한 — 혹시 악성 스크립트가 끼어들어도 로그인 토큰을 외부로 보내지 못하게 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://frurnmrwuopvttoqdvgj.supabase.co https://kis-relay-server.onrender.com wss://kis-relay-server.onrender.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://api.github.com https://frurnmrwuopvttoqdvgj.supabase.co https://kis-relay-server.onrender.com wss://kis-relay-server.onrender.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=0.79, viewport-fit=cover">
 <title>STOCK RADAR</title>
 <!-- PWA: 홈화면 설치 + 웹푸시 지원 -->
@@ -6697,12 +6697,14 @@ $$("#tabs button[data-v]").forEach(b=>{const sec=document.getElementById("v-"+b.
 {const sec=document.getElementById("v-trade");if(sec&&!sec.querySelector(":scope>.pg-title")){const h=document.createElement("h1");h.className="pg-title";h.textContent="매매";sec.prepend(h);}}   // 매매 화면 제목은 쪽·화면에 따라 trdTab 이 채움(가상매매 · 주식주문 …)
 /* ── 모든 페이지 우측 상단 [↻ 업데이트] (2026-12-23 bj 요청) ──
    누르면 이 화면에 필요한 수집·계산을 깃허브 액션으로 바로 실행하고(Supabase page_refresh — 주인 로그인만, 토큰은 화면에 없음), 끝나면 [새 데이터 보기]로 바뀜.
-   진행 상태는 page_refresh_status 로 10초마다 확인하고, 화면을 옮기거나 새로고침해도 이어서 보여 줌(localStorage sr_upd). 서버 쪽: 444_page_refresh.sql */
+   진행 상태는 page_refresh_status 로 10초마다 확인하고, 화면을 옮기거나 새로고침해도 이어서 보여 줌(localStorage sr_upd). 서버 쪽: 444_page_refresh.sql
+   2026-12-29: 계산(2)·후처리(4)는 [상시1](daily_collect) 실행 안의 내부 잡이라는 표시를 넣고, 다른 곳(16:05 예약·[수시] 장중 업데이트)에서 띄운 [상시1]이
+   이미 실행/대기 중이면 공개 GitHub API로 확인해 중복으로 보내지 않게 막음. 장중(intraday)은 후처리(4)를 기본 생략. */
 const GHA_REPO="https://github.com/bjkim-pixel/stock-radar-data/actions";
-const UPD_W={   /* 작업: [이름, 무엇을 받는지, 자동 실행, 걸리는 시간(분, 대략)] */
-  intraday:["장중 시세·지표","현재가·거래량·이동평균·지수(잠정). 종목별 외국인·기관 수급은 장마감 후","",10,"daily_collect"],
-  daily:["장마감 시세·수급·지표","시세·수급·지표·신호·후처리 전부","평일 16:05·18:05",12,"daily_collect"],
-  post_compute:["후처리만 다시 계산","수급비율·업종수급·스마트머니·스캔","장마감 계산 뒤",7],
+const UPD_W={   /* 작업: [이름, 무엇을 받는지, 자동 실행, 걸리는 시간(분, 대략), (선택) 깃허브 워크플로 파일명] */
+  intraday:["장중 시세·지표","현재가·거래량·이동평균·지수(잠정). 계산(2)은 [상시1] 실행 안에서 같이 돌고 무거운 후처리(4)는 건너뜀(필요하면 아래 '후처리만 다시 계산'). 종목별 외국인·기관 수급은 장마감 후","",10,"daily_collect"],
+  daily:["장마감 시세·수급·지표","시세·수급·지표·신호 → 계산(2)·후처리(4)까지 [상시1] 실행 안에서 이어서 실행(Actions에 따로 안 뜸). 요약(5)·글로벌·국면은 따로 실행","평일 16:05·18:05",12,"daily_collect"],
+  post_compute:["후처리만 다시 계산","수급비율·업종수급·스마트머니·스캔·주도주 — 장중에 건너뛴 후처리(4)를 지금 채울 때","장마감 계산 뒤",7],
   global_collect:["글로벌 시황·테마·ETF","글로벌 지수·테마·국내 ETF","장마감 뒤 · 화~토 06:40",10],
   us_collect:["미국 종목·ETF 일봉","해외(미국) 시세","화~토 06:40",5],
   asia_collect:["아시아 일봉","홍콩·도쿄·상해·심천","화~토 06:40",3],
@@ -6746,9 +6748,25 @@ const UPD_V={
   pushlog:[["daily_summary_trigger"],[]],seclog:[["security_summary"],[]],trade:[["mkt"],["auto_scorecard"]]
 };
 const UPD_GM={SS:["liquidity"],BF:["mcap_gdp"],US:["global_collect","us_collect"]};   // 글로벌 시황은 보고 있는 탭에 맞춤
-const UPD_K="sr_upd",UPD={jobs:{},t:null,off:null,busy:false};
+const UPD_K="sr_upd",UPD={jobs:{},t:null,off:null,busy:false,active:null,acP:0};
 try{UPD.jobs=JSON.parse(localStorage.getItem(UPD_K)||"{}")||{};}catch(e){}
 const updSave=()=>{try{localStorage.setItem(UPD_K,JSON.stringify(UPD.jobs));}catch(e){}};
+/* [상시1](daily_collect.yml)은 장중(intraday)과 장마감(daily)이 같은 워크플로라 한 묶음으로 보고 중복 실행을 막는다 */
+const updAlias=k=>k==="intraday"||k==="daily"?"mkt":k;
+const updBusy=k=>Object.entries(UPD.jobs).some(([j,v])=>v&&v.st==="run"&&updAlias(j)===updAlias(k));
+/* 다른 곳(16:05 예약·[수시] 장중 업데이트 등)에서 띄운 [상시1]이 이미 실행 중/대기 중인지 공개 GitHub API로 확인(로그인 불필요) */
+const GHA_API="https://api.github.com/repos/bjkim-pixel/stock-radar-data/actions";
+function updActiveCheck(force){
+  if(!force&&UPD.acP&&Date.now()-UPD.acP<15000)return Promise.resolve(UPD.active);
+  UPD.acP=Date.now();
+  return fetch(GHA_API+"/workflows/daily_collect.yml/runs?per_page=8",{headers:{Accept:"application/vnd.github+json"},cache:"no-store"})
+    .then(r=>r.ok?r.json():null).then(j=>{
+      const a=(j&&j.workflow_runs||[]).find(x=>["in_progress","queued","pending","waiting","requested"].includes(x.status)&&Date.now()-Date.parse(x.created_at)<108e5);
+      const n=a?{id:a.id,status:a.status,created:Date.parse(a.created_at),url:a.html_url}:null;
+      if(JSON.stringify(n)!==JSON.stringify(UPD.active)){UPD.active=n;updPaint();}
+      return n;
+    }).catch(()=>UPD.active||null);
+}
 function updNow(){const d=new Date(Date.now()+9*36e5);return {day:d.toISOString().slice(0,10),w:d.getUTCDay(),m:d.getUTCHours()*60+d.getUTCMinutes()};}
 /* 지금 누를 수 없는 작업이면 이유를 돌려줌 */
 function updOff(k){
@@ -6771,8 +6789,12 @@ async function updRpc(fn,body){
 }
 async function updRun(keys){
   if(UPD.busy)return;UPD.busy=true;updPaint();
+  if(keys.some(k=>updAlias(k)==="mkt")){
+    const a=await updActiveCheck(true);
+    if(a&&!updBusy("mkt")){UPD.busy=false;updPaint();return;}   // 다른 곳에서 이미 [상시1]이 실행/대기 중 — 겹쳐 보내지 않는다
+  }
   for(const k of keys){
-    const J=UPD.jobs[k];if((J&&J.st==="run")||updOff(k))continue;
+    if(updBusy(k)||updOff(k))continue;
     try{const j=await updRpc("page_refresh",{p_key:k});
       UPD.jobs[k]=j.ok?{id:j.id,at:Date.parse(j.at)||Date.now(),st:"run"}:{st:"fail",at:Date.now(),msg:j.msg||"요청 실패"};}
     catch(e){UPD.jobs[k]={st:"fail",at:Date.now(),msg:e.message||"요청 실패"};}
@@ -6789,7 +6811,7 @@ async function updPoll(){
     for(const [k,j] of run){const r=R.find(x=>x.id===j.id);
       if(r){j.run=r.run||j.run;j.q=r.status&&r.status!=="in_progress"&&r.status!=="completed";
         if(r.http!=null&&r.http!==204){j.st="fail";j.msg=`실행 요청 실패(HTTP ${r.http})`;}
-        else if(r.status==="completed"){j.st=r.result==="success"?"done":"fail";j.end=Date.now();if(j.st==="fail")j.msg=r.result==="cancelled"?"취소됐습니다":"작업이 실패했습니다";}}
+        else if(r.status==="completed"){j.st=r.result==="success"?"done":"fail";j.end=Date.now();if(j.st==="fail")j.msg=r.result==="cancelled"?"취소됐습니다":"작업이 실패했습니다";if(updAlias(k)==="mkt"){UPD.acP=0;UPD.active=null;}}}
       if(j.st==="run"&&Date.now()-j.at>108e5){j.st="fail";j.msg="3시간이 지나 확인을 멈췄습니다";}
       if(j.st==="done"&&k==="liquidity")lqAfter();}
     UPD.err="";
@@ -6806,21 +6828,25 @@ function updPaint(){
     b.dataset.st=st;b.setAttribute("aria-busy",String(st==="run"));
     const m=run.length?Math.max(...run.map(updMin)):0;
     b.innerHTML=st==="run"?`<span class="bspin"></span>업데이트 중${m?` ${m}분`:""}`:st==="done"?"✓ 새 데이터 보기":st==="fail"?"! 업데이트 실패":"↻ 업데이트";}
-  const p=document.getElementById("ghaPop");if(p){const h=updPopHtml(p.dataset.v);if(p._h!==h){p._h=h;p.innerHTML=h;}}
+  const p=document.getElementById("ghaPop");if(p){const h=updPopHtml(p.dataset.v);if(p._h!==h){p._h=h;p.innerHTML=h;}if([...updOf(p.dataset.v)[0],...updOf(p.dataset.v)[1]].some(k=>updAlias(k)==="mkt"))updActiveCheck();}
 }
 function updPopHtml(v){
   const [A,B]=updOf(v),E=trdEsc,wf=k=>(UPD_W[k][4]||k),J=k=>UPD.jobs[k];
+  const isMkt=[...A,...B].some(k=>updAlias(k)==="mkt"),aMkt=A.some(k=>updAlias(k)==="mkt");
+  const ext=isMkt&&UPD.active&&!Object.keys(UPD.jobs).some(k=>J(k)&&J(k).st==="run"&&updAlias(k)==="mkt")?UPD.active:null;   // 다른 곳에서 띄운 [상시1]이 이미 실행/대기 중
+  const blk=k=>!!ext&&updAlias(k)==="mkt";
   const state=k=>{const j=J(k);if(!j)return "";
     const lk=j.run?` <a href="${GHA_REPO}/runs/${j.run}" target="_blank" rel="noopener">기록 ↗</a>`:"";
     if(j.st==="run")return `<div class="us run"><span class="bspin"></span>${j.q?"차례를 기다리는 중":"받는 중"} · ${updMin(j)}분 지남${lk}</div>`;
     if(j.st==="done")return `<div class="us ok">✓ 받았습니다. 화면을 새로 열면 보입니다${lk}</div>`;
     return `<div class="us bad">${E(j.msg||"실패")}${lk}</div>`;};
-  const row=(k,btn)=>{const w=UPD_W[k],off=updOff(k),r=J(k)&&J(k).st==="run";
-    return `<div class="ui"><div class="ul"><b>${w[0]}</b><span>${w[1]}</span><i>${w[2]?`자동 ${w[2]} · `:""}약 ${w[3]}분</i>${state(k)||(btn&&off?`<div class="us">${off}</div>`:"")}</div>${btn?`<button type="button" class="ub" data-upd="${k}"${off||r||UPD.busy?" disabled":""}>받기</button>`:""}</div>`;};
-  const offs=A.map(updOff),can=A.filter((k,i)=>!offs[i]),run=A.some(k=>J(k)&&J(k).st==="run"),done=[...A,...B].some(k=>J(k)&&J(k).st==="done");
-  return `<div class="uh"><b>이 화면 데이터 업데이트</b>${S.date?`<span>지금 화면은 ${E(S.date)} 기준</span>`:""}</div>${A.map(k=>row(k)).join("")}
-    <div class="um">${done?`<button type="button" class="ug" data-updsee="1">✓ 새 데이터 보기</button>`:`<button type="button" class="ug" data-updall="1"${!can.length||run||UPD.busy?" disabled":""}>${run||UPD.busy?"받는 중…":"↻ 지금 업데이트"}</button>`}
-    <p>${!can.length?E(offs[0]):UPD.err?E(UPD.err)+". 다시 확인하고 있습니다":"다른 화면으로 옮겨도 계속 진행됩니다. 다른 수집이 돌고 있으면 차례를 기다려 더 걸릴 수 있습니다"}</p></div>`
+  const row=(k,btn)=>{const w=UPD_W[k],off=updOff(k),r=updBusy(k)||blk(k);
+    return `<div class="ui"><div class="ul"><b>${w[0]}</b><span>${w[1]}</span><i>${w[2]?`자동 ${w[2]} · `:""}약 ${w[3]}분</i>${state(k)||(btn&&off?`<div class="us">${off}</div>`:"")}${blk(k)?'<div class="us">이미 [상시1] 실행이 진행 중입니다</div>':""}</div>${btn?`<button type="button" class="ub" data-upd="${k}"${off||r||UPD.busy?" disabled":""}>받기</button>`:""}</div>`;};
+  const offs=A.map(updOff),can=A.filter((k,i)=>!offs[i]),run=A.some(updBusy),done=[...A,...B].some(k=>J(k)&&J(k).st==="done");
+  const exHtml=ext?`<div class="ui"><div class="ul"><b>이미 [상시1] 실행이 ${ext.status==="in_progress"?"진행 중":"대기 중"}</b><span>${updMin({at:ext.created})}분 지남 · 겹쳐서 다시 보내지 않습니다. 끝나면 새로 받아 주세요</span><div class="us"><a href="${ext.url}" target="_blank" rel="noopener">[상시1] 실행 기록 ↗</a></div></div></div>`:"";
+  return `<div class="uh"><b>이 화면 데이터 업데이트</b>${S.date?`<span>지금 화면은 ${E(S.date)} 기준</span>`:""}</div>${exHtml}${A.map(k=>row(k)).join("")}
+    <div class="um">${done?`<button type="button" class="ug" data-updsee="1">✓ 새 데이터 보기</button>`:`<button type="button" class="ug" data-updall="1"${!can.length||run||(aMkt&&ext)||UPD.busy?" disabled":""}>${run||UPD.busy?"받는 중…":(aMkt&&ext)?"[상시1] 진행 중…":"↻ 지금 업데이트"}</button>`}
+    <p>${!can.length?E(offs[0]):UPD.err?E(UPD.err)+". 다시 확인하고 있습니다":"다른 화면으로 옮겨도 계속 진행됩니다. 다른 수집이 돌고 있으면 차례를 기다려 더 걸릴 수 있습니다"}</p>${isMkt?`<p>계산(2)·후처리(4)는 [상시1] 실행 안에서 이어서 돌아 Actions 목록에 따로 뜨지 않습니다. 장중 업데이트는 빠르게 보려고 후처리(4)를 기본으로 건너뜁니다(필요할 때 아래 「후처리만 다시 계산」).</p>`:""}</div>`
     +(B.length?`<div class="gs">따로 받기</div>${B.map(k=>row(k,true)).join("")}`:"")
     +`<a class="uf" href="${GHA_REPO}/workflows/${wf(A[0])}.yml" target="_blank" rel="noopener">깃허브 실행 기록 ↗</a>`;
 }
@@ -6834,6 +6860,7 @@ document.addEventListener("click",e=>{
   const pop=document.createElement("div");pop.id="ghaPop";pop.dataset.v=b.dataset.v;pop.setAttribute("role","dialog");pop.setAttribute("aria-label","이 화면 데이터 업데이트");pop.innerHTML=pop._h=updPopHtml(b.dataset.v);document.body.appendChild(pop);b.setAttribute("aria-expanded","true");
   const r=b.getBoundingClientRect();pop.style.top=Math.max(8,Math.min(r.bottom+6,innerHeight-pop.offsetHeight-10))+"px";pop.style.left=Math.max(10,Math.min(r.right-pop.offsetWidth,innerWidth-pop.offsetWidth-10))+"px";
   if(!UPD.off)fetch("https://raw.githubusercontent.com/bjkim-pixel/stock-radar-data/main/.github/holidays.txt").then(r=>r.ok?r.text():"").then(t=>{UPD.off=new Set(t.match(/^\d{4}-\d\d-\d\d/gm)||[]);updPaint();}).catch(()=>{});
+  if([...updOf(b.dataset.v)[0],...updOf(b.dataset.v)[1]].some(k=>updAlias(k)==="mkt"))updActiveCheck();   // 이미 도는 [상시1]이 있으면 팝업에 알리고 중복 실행을 막는다
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")ghaClose();});
 addEventListener("scroll",ghaClose,{passive:true});

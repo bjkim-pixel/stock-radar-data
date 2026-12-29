@@ -24,3 +24,18 @@ test('late-guard 뒤 잡은 건너뛰어지지 않게 조건에 상태 함수를
   // 2026-12-23 late-guard 제거 — 지운 잡을 가리키는 needs 가 남지 않았는지
   for (const f of fs.readdirSync(DIR).filter(x => x.endsWith('.yml'))) { const J = jobs(fs.readFileSync(path.join(DIR, f), 'utf8')); for (const n in J) for (const x of J[n].needs) assert.ok(J[x], `${f}: ${n} 이 없는 잡 ${x} 를 기다림`); }
 });
+
+test('장중(intraday=true)에는 후처리(4)를 기본 생략하고 with_post=true 일 때만 돌린다', () => {
+  const txt = fs.readFileSync(path.join(DIR, 'daily_collect.yml'), 'utf8'), J = jobs(txt);
+  assert.ok(J.post, 'daily_collect.yml 에 post 잡이 있어야 함');
+  assert.match(J.post.cond, /intraday != 'true'/);
+  assert.match(J.post.cond, /with_post == 'true'/);
+  assert.match(txt, /^ {6}with_post:\s*$/m, 'with_post 입력이 있어야 함');
+});
+
+test('장중 업데이트 래퍼는 [상시1]이 이미 실행/대기 중이면 중복으로 띄우지 않는다', () => {
+  const txt = fs.readFileSync(path.join(DIR, 'intraday_update.yml'), 'utf8');
+  assert.match(txt, /gh run list[^\n]*--workflow daily_collect\.yml/);
+  assert.match(txt, /select\(\.status != "completed"\)/);
+  assert.match(txt, /gh workflow run daily_collect\.yml --ref main -f intraday=true/);
+});
