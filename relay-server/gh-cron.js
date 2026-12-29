@@ -9,6 +9,7 @@
 const SLOTS = [
   { wf: 'daily_collect.yml', label: '상시1', at: '16:05', days: [1, 2, 3, 4, 5] },
   { wf: 'daily_collect.yml', label: '상시1', at: '18:05', days: [1, 2, 3, 4, 5] },   // 상시2·4·5는 상시1이 이어서 실행
+  { wf: 'daily_collect.yml', label: '상시1', at: '20:05', days: [1, 2, 3, 4, 5] },   // 2026-12-29: 저녁 마감 확인용 세 번째 슬롯
   // 2026-12-05: 통합 실행기(run_pipeline.yml) — 카테고리별로 한 번에, 순서대로 실행(GitHub 예약이 수시간 늦는 문제 회피)
   //   해외 새벽: 상시3 글로벌시황 → 상시7 미국 → 상시8 아시아. 미국 마감(겨울 06:00 KST) 뒤 다른 작업이 없는 시간
   { wf: 'run_pipeline.yml', label: '통합 해외 새벽(상시3·8·9)', at: '06:40', days: [2, 3, 4, 5, 6], inputs: { category: 'overseas' }, title: '통합 overseas' },

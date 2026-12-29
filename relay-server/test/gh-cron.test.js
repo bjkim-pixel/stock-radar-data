@@ -29,7 +29,7 @@ test('예비 대기 10분 전/주말에는 요청 없음', async () => {
 });
 test('늦게 깨어나도 150분 안이면 실행, 넘으면 건너뜀', async () => {
   const a = rig({ at: '2026-11-16T17:30:00' }); await a.g.tick();
-  const b = rig({ at: '2026-11-16T21:30:00' }); await b.g.tick();
+  const b = rig({ at: '2026-11-16T23:30:00' }); await b.g.tick();
   assert.deepEqual(only(a.calls, 'daily_collect.yml'), ['daily_collect.yml']);
   assert.deepEqual(only(b.calls, 'daily_collect.yml'), []);
 });
@@ -43,6 +43,14 @@ test('미국 마감 후 06:30은 화~토만, 18:05 두 번째 슬롯도 동작',
   const tue = rig({ at: '2026-11-17T06:51:00' }); await tue.g.tick();
   const ev = rig({ at: '2026-11-16T18:16:00' }); await ev.g.tick();
   assert.deepEqual(only(mon.calls, 'run_pipeline.yml'), []); assert.deepEqual(only(tue.calls, 'run_pipeline.yml'), ['run_pipeline.yml']); assert.ok(posts(ev.calls).includes('daily_collect.yml'));
+});
+test('20:05 세 번째 슬롯도 예비 실행(18:05 를 이미 보낸 서버 기준, 20:14 엔 아직)', async () => {
+  const r = rig({ at: '2026-11-16T18:16:00' }); await r.g.tick();          // 16:05 늦은 몫 + 18:05
+  const before = only(r.calls, 'daily_collect.yml').length;
+  r.set('2026-11-16T20:14:10'); await r.g.tick();                           // 20:05 슬롯 10분 전 — 새 요청 없음
+  assert.equal(only(r.calls, 'daily_collect.yml').length, before);
+  r.set('2026-11-16T20:15:10'); await r.g.tick();                           // 20:05 + 10분 — 한 번 요청
+  assert.equal(only(r.calls, 'daily_collect.yml').length, before + 1);
 });
 test('요청 실패 시 다음 틱에 재시도, 토큰 없으면 아무것도 안 함', async () => {
   const r = rig({ at: '2026-11-16T16:15:10', status: 403 }); await r.g.tick(); await r.g.tick();
