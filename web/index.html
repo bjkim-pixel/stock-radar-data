@@ -1081,8 +1081,8 @@ a.gm-tl{cursor:pointer;color:var(--ink);font-weight:650;text-decoration:underlin
 :is(#trWrap,#muWrap) table td,:is(#trWrap,#muWrap) table th{white-space:nowrap}:is(#trWrap,#muWrap) tr.trm{cursor:pointer}:is(#trWrap,#muWrap) tr.trm td{height:34px;box-sizing:border-box}:is(#trWrap,#muWrap) tr.trm.open td{background:var(--surface-2)}
 :is(#trWrap,#muWrap) tr.lv2 td{padding:0 4px 6px;font-size:11px;border-top:none;white-space:nowrap}:is(#trWrap,#muWrap) tr.lv2 .lvl{color:var(--ink-3);font-size:10px;margin-right:2px}:is(#trWrap,#muWrap) tr.lv2 .lvs{margin-right:8px}:is(#trWrap,#muWrap) tr.lv2 .kwc{padding:0 3px;border-radius:4px}
 :is(#trWrap,#muWrap) tr.trc>td{white-space:normal;text-align:left;padding:6px 4px 12px;background:var(--surface-2);position:sticky;left:0}:is(#trWrap,#muWrap) tr.trc .chart{min-height:120px}
-#trCard.cardmode,#muCard.cardmode,#tdWgCard.cardmode,#tdGbCard.cardmode,#tdPsCard.cardmode,#tdWtCard.cardmode,#tdFrCard.cardmode{width:auto!important;min-width:0!important}
-@media(max-width:700px){#trCard.cardmode,#muCard.cardmode,#tdWgCard.cardmode,#tdGbCard.cardmode,#tdPsCard.cardmode,#tdWtCard.cardmode,#tdFrCard.cardmode{margin-left:-10px;margin-right:-10px;padding-left:6px;padding-right:6px;border-radius:0}
+#trCard.cardmode,#muCard.cardmode,#tdWgCard.cardmode,#tdGbCard.cardmode,#tdPsCard.cardmode,#tdWtCard.cardmode,#tdFrCard.cardmode,#tdTopCard.cardmode,#tdFlowCard.cardmode{width:auto!important;min-width:0!important}
+@media(max-width:700px){#trCard.cardmode,#muCard.cardmode,#tdWgCard.cardmode,#tdGbCard.cardmode,#tdPsCard.cardmode,#tdWtCard.cardmode,#tdFrCard.cardmode,#tdTopCard.cardmode,#tdFlowCard.cardmode{margin-left:-10px;margin-right:-10px;padding-left:6px;padding-right:6px;border-radius:0}
   #trCards,.trcards{grid-template-columns:1fr}}   /* 모바일: 종목별 차트 카드를 한 줄씩 세로로 */
 #trCards,.trcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:10px}
 /* 이동평균선 정배열 (2026-12-22) */
@@ -2061,7 +2061,10 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
       <span><span class="lb">수급 통과</span><span class="vl" id="fn4">–</span></span></div>
   </div>
 
-  <div class="qf seg" id="tdTab" style="margin-top:12px;display:inline-flex"><button class="fchip" data-v="top" aria-pressed="true">기준별 강한 종목 Top 10</button><button class="fchip" data-v="flow" aria-pressed="false">수급 주체별 매수 상위</button></div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px">
+    <div class="qf seg" id="tdTab" style="display:inline-flex"><button class="fchip" data-v="top" aria-pressed="true">기준별 강한 종목 Top 10</button><button class="fchip" data-v="flow" aria-pressed="false">수급 주체별 매수 상위</button></div>
+    <div class="qf seg" id="tdView" style="display:inline-flex"><button class="fchip" data-v="table" aria-pressed="true">표로 보기</button><button class="fchip" data-v="card" aria-pressed="false">차트로 보기</button></div>
+  </div>
 
   <div class="card" id="tdTopCard" style="margin-top:8px"><h3>기준별 강한 종목 Top 10
     <span class="r">오늘 이 기준으로 가장 강했던 종목</span></h3>
@@ -2069,30 +2072,43 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
     <div id="tdTopDayNote" class="faint" style="font-size:11px;margin-bottom:6px"></div>
     <div class="ldw"><div class="td-top3-t" style="margin:0 auto 0 0">시가총액 큰 순</div><button type="button" class="btn" id="tdTopGo">불러오기</button></div>
     <div class="tw scrlike" id="tdTopWrap"><table><thead></thead><tbody id="tdTopBody"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="trcards hide" id="tdTopCards" style="margin-top:2px"></div>
     <div class="td-top3-t">거래대금 큰 순</div>
     <div class="tw scrlike" id="tdTopWrap2"><table><thead></thead><tbody id="tdTopBody2"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="trcards hide" id="tdTopCards2" style="margin-top:2px"></div>
     <div class="td-top3-t">상승률 큰 순</div>
     <div class="tw scrlike" id="tdTopWrap3"><table><thead></thead><tbody id="tdTopBody3"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="trcards hide" id="tdTopCards3" style="margin-top:2px"></div>
     <div class="td-top3-t">무게/주식수 큰 순</div>
     <div class="tw scrlike" id="tdTopWrap4"><table><thead></thead><tbody id="tdTopBody4"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="trcards hide" id="tdTopCards4" style="margin-top:2px"></div>
     <div class="td-top3-t">RS20 상위 (최근 20일 시장 대비 초과 강도 · 상위 % 작은 순)</div>
     <div class="tw scrlike" id="tdTopWrap13"><table><thead></thead><tbody id="tdTopBody13"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="trcards hide" id="tdTopCards13" style="margin-top:2px"></div>
     <div class="td-top3-t">52주 신고가 (오늘 52주 최고 종가 갱신 · 거래대금 큰 순)</div>
     <div class="tw scrlike" id="tdTopWrap5"><table><thead></thead><tbody id="tdTopBody5"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="trcards hide" id="tdTopCards5" style="margin-top:2px"></div>
     <div class="td-top3-t">52주 신고가 근처 (52주 최고가 대비 −15% 이내 · 오늘 신고가 제외 · 거래대금 큰 순)</div>
     <div class="tw scrlike" id="tdTopWrap6"><table><thead></thead><tbody id="tdTopBody6"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="trcards hide" id="tdTopCards6" style="margin-top:2px"></div>
     <div class="td-top3-t">역사적 신고가 돌파 (수집 이후 전일까지 최고 종가를 오늘 넘음 · 거래대금 큰 순)</div>
     <div class="tw scrlike" id="tdTopWrap8"><table><thead></thead><tbody id="tdTopBody8"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="trcards hide" id="tdTopCards8" style="margin-top:2px"></div>
     <div class="td-top3-t">20일선 돌파 (어제 20일선 아래 → 오늘 위 · 오늘 거래량이 직전 5일 평균의 100% 이상 · 거래대금 큰 순)</div>
     <div class="tw scrlike" id="tdTopWrap9"><table><thead></thead><tbody id="tdTopBody9"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="trcards hide" id="tdTopCards9" style="margin-top:2px"></div>
     <div class="td-top3-t">52주 최고거래대금 (오늘 거래대금이 직전 1년 최고 · 거래대금 큰 순)</div>
     <div class="tw scrlike" id="tdTopWrap10"><table><thead></thead><tbody id="tdTopBody10"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="trcards hide" id="tdTopCards10" style="margin-top:2px"></div>
     <div class="td-top3-t">20영업일 최고거래대금 돌파 (오늘 거래대금이 직전 20영업일 최고를 넘음 · 거래대금 큰 순)</div>
     <div class="tw scrlike" id="tdTopWrap11"><table><thead></thead><tbody id="tdTopBody11"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="trcards hide" id="tdTopCards11" style="margin-top:2px"></div>
     <div class="td-top3-t">R/S Flip 저항의 지지 전환 (최근 20일 안에 직전 60일 고점을 돌파한 뒤 눌렸다가 그 선 위에서 버팀 · 저항선 대비 수익률 큰 순)</div>
     <div class="tw scrlike" id="tdTopWrap12"><table><thead></thead><tbody id="tdTopBody12"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="trcards hide" id="tdTopCards12" style="margin-top:2px"></div>
     <div class="td-top3-t">위쪽 매물대 없거나 적은 순 (상승률 무관 · 위쪽 매물대 금액 작은 순 · 20위)</div>
     <div class="tw scrlike" id="tdTopWrap7"><table><thead></thead><tbody id="tdTopBody7"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="trcards hide" id="tdTopCards7" style="margin-top:2px"></div>
     <div class="note" style="margin-top:6px">동일 유동성 필터(시총·거래대금 하한) 적용 · 종목명 터치 = 종목상세 · 표 형식은 종목후보와 동일(좌우로 밀어서 보기, #·종목명 고정)</div>
   </div>
 
@@ -2123,9 +2139,11 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
     </div></div>
     <div class="ldw"><button type="button" class="btn" id="tdFlowGo">불러오기</button></div>
     <div class="flow-subj-sub buy" style="margin-top:6px">순매수 상위 15</div>
-    <div class="tw scrlike" style="margin-top:4px"><table><thead></thead><tbody id="tdFlowBody"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="tw scrlike" id="tdFlowWrap" style="margin-top:4px"><table><thead></thead><tbody id="tdFlowBody"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="trcards hide" id="tdFlowCards" style="margin-top:2px"></div>
     <div class="flow-subj-sub sell" style="margin-top:6px">순매도 상위 15</div>
-    <div class="tw scrlike" style="margin-top:4px"><table><thead></thead><tbody id="tdFlowBodySell"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="tw scrlike" id="tdFlowWrapSell" style="margin-top:4px"><table><thead></thead><tbody id="tdFlowBodySell"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="trcards hide" id="tdFlowCardsSell" style="margin-top:2px"></div>
     <div class="note">공통매수는 외국인·금융투자·투신·연기금·사모·개인·기타법인 등 서로 독립적인 7개 주체 중 오늘 동시에 순매수 중인 주체 수입니다.</div>
   </div>
 
@@ -4724,8 +4742,8 @@ function trSortWrap(wrap,body,T){
       $$(`#${body} tr.trm`).forEach(t=>{const x=sub[t.dataset.code];if(x)t.after(x);});return r;};});
 }
 /* 차트 카드 보기: 표와 같은 순서·조건. 차트는 화면에 가까워진 카드부터 불러온다(IntersectionObserver) */
-function trCards(rows,host0,T0,tagFn){   // 종목 추세·주식무게수 종목 공용(host0·T0·tagFn 은 주식무게수 종목 카드 보기용)
-  const host=host0||$("#trCards"),T=T0||S.tr;
+function trCards(rows,host0,T0,tagFn){   // 종목 추세·주식무게수 종목 공용(host0·T0·tagFn 은 주식무게수 종목 카드 보기용) · T.light=오늘의 종목 카드: 시간대별 차트 없이 캔들+스마트머니+무게 차트만(top 과 같은 차트)
+  const host=host0||$("#trCards"),T=T0||S.tr,light=!!T.light;
   if(T.io){T.io.disconnect();T.io=null;}
   host.innerHTML=rows.length?rows.map((r,i)=>{const c=r.code,chg=+r.change_pct;
     return `<div class="trk" data-code="${c}"><div class="trkh"><span class="faint" style="font-size:11px">${i+1}</span><a class="lk nm" data-code="${c}">${escH(r.name)}</a><span class="faint" style="font-size:11px">${c}</span><span class="px ${sgn(chg)}">${N(+r.close,0)} ${r.change_pct==null?"":pm(chg,1)+"%"}</span></div>
@@ -4733,7 +4751,7 @@ function trCards(rows,host0,T0,tagFn){   // 종목 추세·주식무게수 종�
       <div class="trkl"><span class="lvs"><span class="lvl">외+기 합계</span><span data-smx="st" data-code="${c}">–</span></span><span class="lvs"><span class="lvl">주도</span><span data-ldn="${c}">–</span></span><span class="lvs"><span class="lvl">매집 8월</span><span class="kwc" data-kw="r6" data-kwc="${c}" style="${S.kwMap?kwStyle((S.kwMap[c]||{}).r6):""}">${S.kwMap?kwFmt((S.kwMap[c]||{}).r6):"–"}</span></span><span class="lvs"><span class="lvl">10월</span><span class="kwc" data-kw="r8" data-kwc="${c}" style="${S.kwMap?kwStyle((S.kwMap[c]||{}).r8):""}">${S.kwMap?kwFmt((S.kwMap[c]||{}).r8):"–"}</span></span></div>
       ${tagFn?tagFn(r,i):""}<div class="chart trkc" data-code="${c}"><div class="load sk"></div></div></div>`;}).join(""):'<div class="load">조건에 맞는 종목이 없습니다</div>';
   host.querySelectorAll("a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
-  const io=T.io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);if(T.draw)return T.draw(e.target,e.target.dataset.code);trDrawTo(e.target,e.target.dataset.code,{title:false,full:!!host0,top:!host0,marks:T.marks&&T.marks[e.target.dataset.code],maLines:T.maLines});}),{rootMargin:"400px 0px"});
+  const io=T.io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);if(T.draw)return T.draw(e.target,e.target.dataset.code);trDrawTo(e.target,e.target.dataset.code,{title:false,full:!!host0&&!light,top:!host0||light,marks:T.marks&&T.marks[e.target.dataset.code],maLines:T.maLines});}),{rootMargin:"400px 0px"});
   host.querySelectorAll(".trkc").forEach(el=>io.observe(el));
 }
 const trW=()=>Math.max(300,Math.min(760,window.innerWidth-28));
@@ -4771,6 +4789,9 @@ async function trDrawFull(host,code,fo={}){
 async function trDrawTo(host,code,opt={}){
   if(!host)return;
   if(opt.full)return trDrawFull(host,code,{marks:opt.marks,maLines:opt.maLines});
+  /* 종목 추세 카드(2026-12-05): 맨 위에 주식무게수 종목 카드와 같은 풀 차트(캔들·스마트머니·매물대·무게). 시간대별 차트는 넣지 않음.
+     2026-12-29: 그리기 전에 분기해 S.trChart(선 차트용)를 헛되이 받지 않게 함(오늘의 종목 카드 140장에서 요청 절반) */
+  if(opt.top&&!(S.etfMap&&S.etfMap[code])){host.innerHTML="";const tp=document.createElement("div");tp.className="trtop";tp.innerHTML='<div class="load sk"></div>';host.appendChild(tp);return trDrawFull(tp,code,{noHour:true});}   /* 기존 종가·MA 선 차트는 삭제(2026-12-05) */
   try{
     S.trChart=S.trChart||{};
     if(!S.trChart[code])S.trChart[code]=await q("v_stock_chart",`select=trade_date,close,individual_net,foreign_cum,inst_cum,weight_per_share&code=eq.${code}&order=trade_date.asc`);
@@ -4785,8 +4806,6 @@ async function trDrawTo(host,code,opt={}){
       (hasSm?`<div class="legend" style="margin-bottom:2px"><span><i style="background:var(--up)"></i>스마트머니(외국인+기관 누적)</span><span><i style="background:var(--ink)"></i>종가</span></div><div class="trsm"></div>`:"")+
       (hasWt?`<div class="legend" style="margin:4px 0 2px"><span><i style="background:var(--up)"></i>무게/주식수(막대 · 마이너스는 0선 아래)</span></div><div class="trwt"></div>`:"")+
       `<div class="legend" style="margin:4px 0 3px"><span><i style="background:var(--ink)"></i>종가</span><span><i style="background:var(--mac2)"></i>MA20</span><span><i style="background:var(--ma3)"></i>MA60</span><span><i style="background:var(--mac3)"></i>MA120</span><span><i style="background:var(--down)"></i>매물대 1위</span><span><i style="background:var(--warn)"></i>2위</span></div><div class="trin"></div>`;
-    if(opt.top&&!(S.etfMap&&S.etfMap[code])){   /* 종목 추세 카드(2026-12-05): 맨 위에 주식무게수 종목 카드와 같은 풀 차트(캔들·스마트머니·매물대·무게). 시간대별 차트는 넣지 않음 */
-      host.innerHTML="";const tp=document.createElement("div");tp.className="trtop";host.appendChild(tp);trDrawFull(tp,code,{noHour:true});return;}   /* 기존 종가·MA 선 차트는 삭제(2026-12-05) */
     /* 종목상세와 같은 개인 순매수 매물대: 현재가 위에서 개인 순매수가 가장 많이 쌓인 가격대 1·2위 */
     const bands=[];try{const cur=+rp.at(-1).close;buildPriceProfile(rp,24,r=>+r.individual_net||0).filter(b=>b.lo>=cur&&b.v>0).sort((x,y)=>y.v-x.v).slice(0,2).forEach((b,k)=>bands.push({lo:b.lo,hi:b.hi,c:k?"--warn":"--down",label:`매물대 ${k+1}위 ${N(b.lo,0)}~${N(b.hi,0)} · ${N(b.v,0)}억`}));}catch(e){console.error("매물대",e);}
     const lb=rp.map(r=>r.trade_date.slice(2).replace(/-/g,"/")),pl=W<420?40:48,pr=W<420?52:62;
@@ -9175,6 +9194,9 @@ async function renderTodayFlow(raw0){
   $("#tdFlowBody").innerHTML=html(buy);$("#tdFlowBodySell").innerHTML=html(sell);
   $$("#tdFlowBody a.lk,#tdFlowBodySell a.lk").forEach(a=>a.onclick=()=>{go("detail",a.dataset.code);});
   makeSortable("tdFlowBody");makeSortable("tdFlowBodySell");
+  const sb=$("#tdFlowSubjSel .fchip[aria-pressed=true]");
+  S.tdFlowCur={buy,sell,byR,subj:sb?sb.textContent:""};
+  if(S.tdView==="card")tdFlowCardsRender();   // 차트로 보기: 같은 순서·종목을 카드로도 그린다
 }
 /* ══ 글로벌 시황 (업종동향 맨 위) ═════════════════════════════════════════
    21_collect_global.py가 매일 만드는 global_pack(US/KR) 한 행만 읽어 그립니다.
@@ -10391,6 +10413,64 @@ function renderGlobal(row){
    2026-12-29: 상단 조건 칩(기준별 강한 종목 Top 10 필터) 삭제 — 표마다 조건이 이미 정해져 있어 필요 없음 */
 /* 2026-11-29: 날짜 선택(오늘·최근 5거래일·5일 누적) + 4번째 표(무게/주식수) + 전일 Top 10에 없던 종목 NEW 표시 */
 S.tdTopMode=S.tdTopMode||"d0"; S.tdDayRows=S.tdDayRows||{};
+/* 2026-12-29 bj: 오늘의 종목 상단 '표로 보기 / 차트로 보기' 전환.
+   표와 같은 순서·같은 종목을 trCards(종목 추세·무게수 종목과 같은 차트 카드, T.light=시간대별 차트 없이 캔들·스마트머니·무게 차트)로 그린다.
+   불러온 결과를 S.tdTopCur · S.tdFlowCur 에 담아 두어 보기만 바꿀 때는 다시 요청하지 않고 바로 다시 그린다. */
+S.tdView=S.tdView==="card"?"card":"table";
+S.tdViewIo=S.tdViewIo||{};
+const TD_NEWB='<span class="tdNew" style="margin-left:4px;font-size:9px;font-weight:700;color:#fff;background:#e5484d;border-radius:4px;padding:0 4px;vertical-align:1px">NEW</span>';
+const tdCardHost=id=>$(id.replace("Body","Cards"));
+const tdCardLoading=host=>{host.innerHTML='<div class="load">불러오는 중…</div>';};
+function tdTopLoading(){
+  TD_TOP_LISTS.forEach(([id])=>{
+    $(id).innerHTML='<tr><td colspan="30" class="load">불러오는 중…</td></tr>';
+    if(S.tdView==="card"){const io=S.tdViewIo[id];if(io&&io.io){io.io.disconnect();io.io=null;}const h=tdCardHost(id);if(h)tdCardLoading(h);}
+  });
+}
+function tdTopCardsRender(){
+  const cur=S.tdTopCur;
+  TD_TOP_LISTS.forEach(([id,,o],li)=>{
+    const host=tdCardHost(id);if(!host)return;
+    const io0=S.tdViewIo[id]=S.tdViewIo[id]||{light:true};
+    if(!cur){if(io0.io){io0.io.disconnect();io0.io=null;}tdCardLoading(host);return;}
+    const list=cur.lists[li]||[];
+    if(!list.length){if(io0.io){io0.io.disconnect();io0.io=null;}host.innerHTML=`<div class="load">${cur.msgs[li]||"해당 종목 없음"}</div>`;return;}
+    const prev=cur.prevTop;
+    trCards(list,host,io0,(r,i)=>{
+      const tag=o?(o.s?escH(o.s(r)):(o.v?o.v(r):"")):"";   /* 기준별 보조값: RS20·고점 대비·위쪽 매물대·R/S Flip 기준값 등 */
+      return `<div class="faint" style="font-size:11px;margin-top:3px;line-height:1.45"><b${i===0?' style="color:#f26a00"':""}>#${i+1}</b>${tag?" · "+tag:""}${prev&&!prev[li].has(r.code)?TD_NEWB:""}</div>`;
+    });
+  });
+  smxFill();kwFill();
+}
+function tdFlowCardsRender(){
+  const cur=S.tdFlowCur;
+  const one=(hostId,list,buy)=>{
+    const host=$("#"+hostId);if(!host)return;
+    const io0=S.tdViewIo[hostId]=S.tdViewIo[hostId]||{light:true};
+    if(!cur){if(io0.io){io0.io.disconnect();io0.io=null;}tdCardLoading(host);return;}
+    if(!list.length){if(io0.io){io0.io.disconnect();io0.io=null;}host.innerHTML='<div class="load">해당 없음</div>';return;}
+    trCards(list,host,io0,(r,i)=>{
+      const amt=`<span class="${buy?"up":"down"}">${buy?"+":"−"}${N(Math.abs(+r.v)/EOK,0)}억</span>`;
+      return `<div class="faint" style="font-size:11px;margin-top:3px;line-height:1.45"><b${i===0?' style="color:#f26a00"':""}>#${i+1}</b> · ${escH(cur.subj)} ${buy?"순매수":"순매도"} ${amt}${r.ratio==null?"":` · 시총대비 ${pm(+r.ratio,2)}%`}</div>`;
+    });
+  };
+  one("tdFlowCards",cur?cur.buy:[],true);
+  one("tdFlowCardsSell",cur?cur.sell:[],false);
+  smxFill();kwFill();
+}
+function tdViewApply(){
+  const card=S.tdView==="card";
+  $$("#tdView .fchip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.tdView)));
+  $("#tdTopCard").classList.toggle("cardmode",card);
+  $("#tdFlowCard").classList.toggle("cardmode",card);
+  TD_TOP_LISTS.forEach(([id])=>{const b=$(id),w=b&&b.closest(".tw"),h=tdCardHost(id);if(w)w.classList.toggle("hide",card);if(h)h.classList.toggle("hide",!card);});
+  ["#tdFlowBody","#tdFlowBodySell"].forEach(id=>{const b=$(id),w=b&&b.closest(".tw"),h=tdCardHost(id);if(w)w.classList.toggle("hide",card);if(h)h.classList.toggle("hide",!card);});
+  wideSet(!card);setPageW();tdFitSoon();
+  if(card){tdTopCardsRender();tdFlowCardsRender();}
+  else{smxFill();kwFill();}
+}
+$("#tdView").addEventListener("seg-change",e=>{S.tdView=e.detail==="card"?"card":"table";tdViewApply();});
 const TD_TOP_LISTS=[["#tdTopBody",r=>+r.market_cap||0],["#tdTopBody2",r=>+r.trade_amount||0],["#tdTopBody3",r=>(r.change_pct==null?-1e9:+r.change_pct)],["#tdTopBody4",r=>(r.weight_per_share==null?-1e9:+r.weight_per_share)],
 ["#tdTopBody13",r=>r.rs20_pctl==null?-1e9:+r.rs20_pctl,{s:r=>"RS20 "+pctlLabel(+r.rs20_pctl)+(r.rs20_vs_mkt==null?"":" · 시장 대비 "+pm(+r.rs20_vs_mkt,1)+"%p"),f:r=>r.rs20_pctl!=null,n:10,t:(a,b)=>(+b.rs20_vs_mkt||0)-(+a.rs20_vs_mkt||0)}],
 /* 2026-12-01: 신고가·위쪽 매물대 표 — 3번째 값 = {f:대상 조건, n:표시 개수, v:기준값 칸} */
@@ -10443,13 +10523,13 @@ async function renderTodayTop(universe){
   const need=isCum?days.slice(0,5):[date,days[idx+1]].filter(Boolean);
   const missing=need.filter(d=>!S.tdDayRows[d]&&!(d===S.date&&universe));
   if(!S.tdDayRows[date]&&!(date===S.date)){   // 필요한 날짜가 아직 없으면 불러온 뒤 다시 그림
-    TD_TOP_LISTS.forEach(([id])=>{$(id).innerHTML='<tr><td colspan="30" class="load">불러오는 중…</td></tr>';});
+    tdTopLoading();
     await Promise.all(missing.map(tdDayUniv).map(p=>p.catch(e=>console.error("Top10 일자",e)))); if(tok!==_tdTopTok)return;
     return renderTodayTop(universe);
   }
   const univ=isCum?(missing.length?null:tdTopCumUniv(days)):(date===S.date?universe:S.tdDayRows[date]);
   if(!univ){ // 5일 누적: 부족한 날짜를 불러온 뒤 다시
-    TD_TOP_LISTS.forEach(([id])=>{$(id).innerHTML='<tr><td colspan="30" class="load">불러오는 중…</td></tr>';});
+    tdTopLoading();
     await Promise.all(missing.map(tdDayUniv).map(p=>p.catch(e=>console.error("Top10 일자",e)))); if(tok!==_tdTopTok)return;
     return renderTodayTop(universe);
   }
@@ -10464,17 +10544,21 @@ async function renderTodayTop(universe){
   }else if(pd&&!S.tdDayRows[pd]){
     tdDayUniv(pd).then(()=>{if(tok===_tdTopTok)renderTodayTop(universe);}).catch(()=>{});
   }
-  const NEWB='<span class="tdNew" style="margin-left:4px;font-size:9px;font-weight:700;color:#fff;background:#e5484d;border-radius:4px;padding:0 4px;vertical-align:1px">NEW</span>';
+  const NEWB=TD_NEWB;
   const rowsOf=(list,li)=>list.map((r,i)=>{let nm=scrNameCell(r,1);{const o=TD_TOP_LISTS[li][2],sub=o&&o.s?o.s(r):"";if(sub)nm=nm.replace(/<\/td>$/,`<div class="dim" style="font-size:10px;line-height:1.35;font-weight:400">${sub}</div></td>`);}return `<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${prevTop&&!prevTop[li].has(r.code)?nm.replace(/<\/td>$/,NEWB+"</td>"):nm}${TD_TOP_LISTS[li][0]==="#tdTopBody12"?`<td>${TD_TOP_LISTS[li][2].v(r)}</td>`:""}${scrCells(r,SCR_ORD_TODAY_NEW)}</tr>`;}).join("");
   const emptyTx='<tr><td colspan="30" class="load">해당 종목 없음</td></tr>';
   const SCAN_IDS=["#tdTopBody9","#tdTopBody10","#tdTopBody11","#tdTopBody12"];   // 스캔 표(20일선·거래대금·R/S Flip)는 오늘 기준에서만
+  const lists=[],msgs=[];
   TD_TOP_LISTS.forEach(([id,fn,o],li)=>{
     const list=tdTopListOf(pool,li);
     const noScan=SCAN_IDS.includes(id)&&date!==S.date&&!list.length;
     $(id).innerHTML=list.length?rowsOf(list,li):noScan?'<tr><td colspan="30" class="load">이 표는 오늘 기준에서만 보여줍니다</td></tr>':emptyTx;
     $$(id+" a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
     makeSortable(id.slice(1));
+    lists.push(list);msgs.push(list.length?"":noScan?"이 표는 오늘 기준에서만 보여줍니다":"해당 종목 없음");
   });
+  S.tdTopCur={lists,msgs,prevTop,date};
+  if(S.tdView==="card")tdTopCardsRender();   // 차트로 보기: 같은 순서·종목을 카드로도 그린다(표는 그대로 두어 바로 돌아올 수 있게)
 }
 async function loadTodayScan(){   // 오늘 기준 스캔 결과(20일선 돌파·최고거래대금·R/S Flip) — 캐시 표 먼저, 없으면 rpc
   if(S._scan&&S._scanDate===S.date)return S._scan;
