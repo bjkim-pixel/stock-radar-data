@@ -1,8 +1,10 @@
-name: "[수시] ★장중 업데이트 | 수동 한 번 클릭 | 장중 잠정 시세·수급·지표"
+name: "[수시] ★장중 업데이트 | 수동 한 번 클릭 | [상시1]을 장중 모드(intraday=true)로 실행"
 
-# 정규장 종료 전, 내가 필요할 때 누르는 버튼: 지금 시점의 시세·수급·지표·업종·스마트머니·시장 투자자 표를 한 번에 갱신하고
-# (잠정치로 표시). 가상매매·텔레그램 요약·글로벌 수집은 건드리지 않습니다. (2026-12-23 AI 브리핑 폐지)
-# 장마감 후 자동 실행(16·17·18·19시)이 같은 날짜를 확정값으로 덮어쓰므로 안전합니다.
+# 정규장 종료 전, 내가 필요할 때 누르는 버튼: 지금 시점의 시세·수급·지표를 잠정치로 한 번에 갱신합니다.
+# 이 워크플로는 [상시1](daily_collect.yml)을 장중 모드로 요청만 하고 끝납니다 —
+#   실제 수집·계산(2)은 [상시1] 실행 안에서 도므로 Actions 목록에서는 [상시1] 실행에서 진행 상황을 봅니다([수시] 쪽은 요청만 하고 끝남).
+#   가상매매·텔레그램 요약·글로벌 수집·후처리(4)는 건너뜁니다(2026-12-29).
+# 2026-12-29: [상시1]이 이미 실행 중이거나 차례를 기다리는 중이면 새로 요청하지 않습니다(같은 concurrency 그룹에 줄 서서 두 번 돌던 중복 실행 방지).
 on:
   workflow_dispatch:
 
@@ -23,9 +25,36 @@ jobs:
           TODAY=$(TZ=Asia/Seoul date +%F); DOW=$(TZ=Asia/Seoul date +%u)
           HOLIDAYS="$(bash .github/scripts/holidays.sh)"
           if [ "$DOW" -ge 6 ] || echo " $HOLIDAYS " | grep -q " $TODAY "; then echo "::warning::주말/휴장일($TODAY) — 오늘 데이터가 없어 실행하지 않습니다"; exit 1; fi
-      - name: 수집·계산 파이프라인 시작 (장중 모드)
+      - name: "[상시1] 장중 모드 시작 (이미 진행 중이면 건너뜀)"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # 이미 [상시1]이 실행 중(in_progress)이거나 차례를 기다리는 중(queued 등)이면 새로 띄우지 않는다.
+          # 최근 3시간 안에 만들어진 실행만 본다(오래 전에 남은 상태가 막지 않도록).
+          ACTIVE=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow daily_collect.yml --limit 15 \
+            --json databaseId,status,createdAt \
+            --jq '[.[] | select(.status != "completed")][0] // empty | "\(.databaseId) \(.status) \(.createdAt)"' 2>/dev/null || true)
+          if [ -n "$ACTIVE" ]; then
+            ID=$(echo "$ACTIVE" | awk '{print $1}'); ST=$(echo "$ACTIVE" | awk '{print $2}'); CR=$(echo "$ACTIVE" | awk '{print $3}')
+            AGE=$(( $(date +%s) - $(date -d "$CR" +%s 2>/dev/null || date +%s) ))
+            if [ "$AGE" -lt 10800 ]; then
+              echo "⏳ [상시1] 실행이 이미 진행 중이거나 대기 중이라 새로 요청하지 않습니다 (실행 $ID · 상태 $ST · $((AGE / 60))분 지남)."
+              echo "   진행 상황은 [상시1] 실행에서 보세요: https://github.com/$GITHUB_REPOSITORY/actions/runs/$ID"
+              {
+                echo "### [수시] 장중 업데이트 — 이미 진행 중인 [상시1] 실행이 있어 건너뜀"
+                echo ""
+                echo "- [상시1] 실행 $ID (상태: $ST · $((AGE / 60))분 지남): https://github.com/$GITHUB_REPOSITORY/actions/runs/$ID"
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
           gh workflow run daily_collect.yml --ref main -f intraday=true
-          echo "시작함 — 보통 10~15분 뒤 사이트 상단 칩이 '기준 HH:MM · 잠정'으로 바뀝니다(Actions 탭의 Daily Collect 실행에서 진행 확인)."
+          echo "✅ [상시1]을 장중 모드(intraday=true)로 시작했습니다."
+          echo "   - 이 [수시] 실행은 요청만 하고 끝납니다. 수집 → 계산(2)은 [상시1] 실행 안의 내부 잡으로 돕니다 — Actions 목록의 [상시1] 실행에서 진행 상황을 보세요."
+          echo "   - 후처리(4)는 기본으로 건너뜁니다(빠른 갱신) — 필요하면 사이트 [↻ 업데이트] → 「후처리만 다시 계산」, 또는 [상시1]을 with_post=true로 실행."
+          echo "   - 가상매매·글로벌 시황·국면 전환·텔레그램 요약은 하지 않습니다. 보통 10~15분 뒤 사이트 상단 칩이 '기준 HH:MM · 잠정'으로 바뀝니다."
+          {
+            echo "### [수시] 장중 업데이트 — [상시1]을 장중 모드(intraday=true)로 요청함"
+            echo ""
+            echo "- 진행 상황은 Actions 목록의 **[상시1]** 실행에서 확인 (수집→계산(2)이 그 실행 안에서 돎 · 후처리(4)는 생략)"
+          } >> "$GITHUB_STEP_SUMMARY"
