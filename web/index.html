@@ -2048,26 +2048,7 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
   <div class="qf seg" id="tdTab" style="margin-top:12px;display:inline-flex"><button class="fchip" data-v="top" aria-pressed="true">기준별 강한 종목 Top 10</button><button class="fchip" data-v="flow" aria-pressed="false">수급 주체별 매수 상위</button></div>
 
   <div class="card" id="tdTopCard" style="margin-top:8px"><h3>기준별 강한 종목 Top 10
-    <span class="r">오늘 이 기준으로 가장 강했던 종목 · 칩을 여러 개 누르면 모두 만족하는 종목</span></h3>
-    <div id="tdTopChips" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px">
-      <button class="fchip on" data-crit="weight">무게/주식수</button>
-      <button class="fchip" data-crit="rs_accel">RS 가속</button>
-      <button class="fchip" data-crit="rs5">RS5 상위</button>
-      <button class="fchip" data-crit="rs20">RS20 상위</button>
-      <button class="fchip" data-crit="newhigh">52주 신고가</button>
-      <button class="fchip" data-crit="nearhigh">신고가 근접</button>
-      <button class="fchip" data-crit="aligned">정배열 강세</button>
-      <button class="fchip" data-crit="vol_surge">거래대금 급증</button>
-      <button class="fchip" data-crit="fg_inst_ratio">외+기 시총비율</button>
-      <button class="fchip" data-crit="fg_ratio">외국인 시총비율</button>
-      <button class="fchip" data-crit="inst_ratio">기관합계 시총비율</button>
-      <button class="fchip" data-crit="chg_top">등락률 상위</button>
-      <button class="fchip" data-crit="dup">중복 많은 순</button>
-      <button class="fchip" data-crit="overhead_light">위쪽 매물대 가벼운</button>
-      <button class="fchip" data-crit="close_top">고가 마감</button>
-      <button class="fchip" data-crit="cluster">클러스터 업종</button>
-    </div>
-    <div id="tdTopCritNote" style="font-size:11px;color:var(--ink-3);margin-bottom:6px"></div>
+    <span class="r">오늘 이 기준으로 가장 강했던 종목</span></h3>
     <div class="tl-tabs" id="tdTopDays" style="margin:4px 0 8px;width:min(100%,calc(100vw - 44px))"></div>
     <div id="tdTopDayNote" class="faint" style="font-size:11px;margin-bottom:6px"></div>
     <div class="ldw"><div class="td-top3-t" style="margin:0 auto 0 0">시가총액 큰 순</div><button type="button" class="btn" id="tdTopGo">불러오기</button></div>
@@ -2078,6 +2059,8 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
     <div class="tw scrlike" id="tdTopWrap3"><table><thead></thead><tbody id="tdTopBody3"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
     <div class="td-top3-t">무게/주식수 큰 순</div>
     <div class="tw scrlike" id="tdTopWrap4"><table><thead></thead><tbody id="tdTopBody4"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
+    <div class="td-top3-t">RS20 상위 (최근 20일 시장 대비 초과 강도 · 상위 % 작은 순)</div>
+    <div class="tw scrlike" id="tdTopWrap13"><table><thead></thead><tbody id="tdTopBody13"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
     <div class="td-top3-t">52주 신고가 (오늘 52주 최고 종가 갱신 · 거래대금 큰 순)</div>
     <div class="tw scrlike" id="tdTopWrap5"><table><thead></thead><tbody id="tdTopBody5"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
     <div class="td-top3-t">52주 신고가 근처 (52주 최고가 대비 −15% 이내 · 오늘 신고가 제외 · 거래대금 큰 순)</div>
@@ -2094,8 +2077,7 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
     <div class="tw scrlike" id="tdTopWrap12"><table><thead></thead><tbody id="tdTopBody12"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
     <div class="td-top3-t">위쪽 매물대 없거나 적은 순 (상승률 무관 · 위쪽 매물대 금액 작은 순 · 20위)</div>
     <div class="tw scrlike" id="tdTopWrap7"><table><thead></thead><tbody id="tdTopBody7"><tr><td colspan="30" class="load sk"></td></tr></tbody></table></div>
-    <div id="tdTopDupNote" class="note" style="margin-top:6px;display:none"></div>
-    <div class="note" style="margin-top:6px">동일 유동성 필터(시총·거래대금 하한) 적용 · 종목명 터치 = 종목상세 · 표 형식은 종목후보와 동일(좌우로 밀어서 보기, #·종목명 고정) · "중복 많은 순" = 위 기준 여러 개에서 동시에 Top 10에 든 횟수 순</div>
+    <div class="note" style="margin-top:6px">동일 유동성 필터(시총·거래대금 하한) 적용 · 종목명 터치 = 종목상세 · 표 형식은 종목후보와 동일(좌우로 밀어서 보기, #·종목명 고정)</div>
   </div>
 
 
@@ -8778,8 +8760,7 @@ async function loadToday(){
     // ── 2) 오늘의 주도업종 Top5 ──
 
     // ── 3) 오늘 강했던 종목 ──
-    S.tdUniverse=universe; S.tdTopCrit=S.tdTopCrit||"weight";
-    loadTodayClusterSectors().then(()=>renderTodayTop(universe));
+    S.tdUniverse=universe;
     renderTodayTop(universe);
 
   }catch(e){
@@ -10361,56 +10342,14 @@ function renderGlobal(row){
   });
 }
 /* ── 기준별 강한 종목 Top 10 ─────────────────────────────────────────────
-   오늘의 종목 페이지에서 특정 기준으로 가장 강한 종목 10개를 보여줍니다.
+   오늘의 종목 페이지에서 기준별로 가장 강한 종목을 표로 보여줍니다.
    universe는 loadFlowRawData() + todayLiqOk 필터를 이미 통과한 동일한 데이터라
    추가 조회 없이 사용할 수 있습니다.
-   · RS 가속: RS5 백분위 − RS20 백분위가 큰 순(이번 주에 막 강해지기 시작한 종목)
-   · 외+기 시총비율: (외국인+기관합계 당일 순매수) ÷ 시총 × 100
-   · 클러스터 업종: 오늘 감지된 클러스터 업종(4종목↑ +5%↑ 동반) 소속 종목 등락률 순 */
-const TD_TOP_CRITERIA={
-  rs_accel:  {lbl:"RS 가속",        note:"오늘 상승 중(+) 종목 중 RS5가 RS20보다 얼마나 더 앞서는지(백분위 차이) 큰 순 — 최근 5일 강도가 20일 강도보다 급격히 좋아진 종목", keyFn:r=>(r.rs5_pctl!=null&&r.rs20_pctl!=null&&+r.change_pct>0)?(+r.rs5_pctl)-(+r.rs20_pctl):null, keyFmt:v=>pm(v,0)+"p",    dir:1, tie:1},
-  rs5:       {lbl:"RS5 상위",       note:"최근 5일 시장 대비 초과 강도 — 상위 % 작은 순 (작을수록 강함)", keyFn:r=>r.rs5_pctl!=null?100-+r.rs5_pctl:null,   keyFmt:v=>pctlLabel(100-v),                dir:-1},
-  rs20:      {lbl:"RS20 상위",      note:"최근 20일 시장 대비 초과 강도 — 상위 % 작은 순 (작을수록 강함)", keyFn:r=>r.rs20_pctl!=null?100-+r.rs20_pctl:null, keyFmt:v=>pctlLabel(100-v),                dir:-1},
-  newhigh:   {lbl:"52주 신고가",    note:"오늘 52주 신고가 갱신 종목 — 거래대금 순",                        keyFn:r=>(r.is_new_high_all||r.is_new_high)?+r.trade_amount:null, keyFmt:v=>N(v/EOK,0)+"억", dir:1},
-  nearhigh:  {lbl:"신고가 근접",    note:"신고가 −3% 이내 + 종가위치 80% 이상 (돌파 직전 대기)",           keyFn:r=>r.pct_from_high!=null&&+r.pct_from_high>=-3&&+r.close_pos_pct>=80?+r.close_pos_pct:null, keyFmt:v=>N(v,0)+"%", dir:1},
-  aligned:   {lbl:"정배열 강세",    note:"정배열(종가>MA5>MA20>MA60>MA120) 종목 중 RS20 상위",            keyFn:r=>todayAligned(r)&&r.rs20_vs_mkt!=null?+r.rs20_vs_mkt:null, keyFmt:v=>pm(v,1)+"%p", dir:1},
-  vol_surge: {lbl:"거래대금 급증",  note:"오늘 거래대금 ÷ 20일 평균 % (대금이 갑자기 몰린 종목 순)",       keyFn:r=>r.vol_ratio20_prev!=null?+r.vol_ratio20_prev:null, keyFmt:v=>N(v,0)+"%", dir:1},
-  fg_inst_ratio:{lbl:"외+기 시총비율", note:"(외국인+기관합계 순매수) ÷ 시총 × 100 — 대형주 편향 없애기", keyFn:r=>+r.market_cap>0&&(+r.foreign_net||0)+(+r.inst_net||0)>0?(((+r.foreign_net||0)+(+r.inst_net||0))/(+r.market_cap)*100):null, keyFmt:v=>pm(v,3)+"%", dir:1},
-  fg_ratio:  {lbl:"외국인 시총비율", note:"외국인 순매수 ÷ 시총 × 100 — 시총 대비 외국인이 많이 산 종목", keyFn:r=>+r.market_cap>0&&(+r.foreign_net||0)>0?((+r.foreign_net)/(+r.market_cap)*100):null, keyFmt:v=>pm(v,3)+"%", dir:1},
-  inst_ratio:{lbl:"기관합계 시총비율", note:"기관합계 순매수 ÷ 시총 × 100 — 시총 대비 기관이 많이 산 종목", keyFn:r=>+r.market_cap>0&&(+r.inst_net||0)>0?((+r.inst_net)/(+r.market_cap)*100):null, keyFmt:v=>pm(v,3)+"%", dir:1},
-  chg_top:   {lbl:"등락률 상위", note:"오늘 등락률이 가장 큰 종목 (유동성 필터 통과 종목 중)", keyFn:r=>r.change_pct!=null?+r.change_pct:null, keyFmt:v=>pm(v,2)+"%", dir:1},
-  weight:    {lbl:"무게/주식수", note:"무게/주식수가 큰 순 — 거래대금·시총 대비 움직임 강도", keyFn:r=>r.weight_per_share!=null?+r.weight_per_share:null, keyFmt:v=>N(v,2), dir:1},
-  dup:       {lbl:"중복 횟수", meta:true, note:"위 기준들 중 몇 개에서 동시에 Top 10에 들었는지 — 많은 순 (2개 이상, 동률은 등락률 순)", keyFn:r=>{const m=S._topCodeMap&&S._topCodeMap[r.code];return m&&m.size>=2?m.size:null;}, keyFmt:v=>v+"개", dir:1},
-  overhead_light:{lbl:"위쪽 매물대 가벼운", note:"+2% 이상 강세 종목 중 위쪽 매물대 금액이 작은 순 (저항 적음, 동일 금액이면 등락률 큰 순)", keyFn:r=>+r.change_pct>=2&&r.above_high_supply_eok!=null?+r.above_high_supply_eok:null, keyFmt:v=>fmtEokJo(v), dir:-1, tie:1},
-  close_top: {lbl:"고가 마감",      note:"당일 고저 범위에서 종가 위치 90% 이상 — 장중 안 밀리고 강하게 마감", keyFn:r=>r.close_pos_pct!=null&&+r.close_pos_pct>=90?+r.change_pct:null, keyFmt:v=>pm(v,1)+"%", dir:1},
-  cluster:   {lbl:"클러스터 업종",  note:"오늘 감지된 클러스터 업종(같은 업종 4종목↑ +5%↑ 동반) 소속 종목", keyFn:r=>S.tdClusterSectors&&S.tdClusterSectors.has(r.sector)?+r.change_pct:null, keyFmt:v=>pm(v,1)+"%", dir:1},
-};
-function buildTopCodes(universe,key){
-  // 모든 기준별 Top 10 코드를 한 번에 계산 — 중복 등장 배지용 (key = 날짜별 캐시 키)
-  key=key||S.date;
-  if(S._topCodeMap&&S._topCodeDate===key)return S._topCodeMap;
-  const map={};
-  Object.entries(TD_TOP_CRITERIA).filter(([k,d])=>!d.meta).forEach(([k,def])=>{
-    const top=[...universe].filter(r=>def.keyFn(r)!=null)
-      .sort((a,b)=>def.dir===1?def.keyFn(b)-def.keyFn(a):def.keyFn(a)-def.keyFn(b)).slice(0,10);
-    top.forEach(r=>{(map[r.code]||(map[r.code]=new Set())).add(def.lbl);});
-  });
-  S._topCodeMap=map; S._topCodeDate=key;
-  return map;
-}
-/* 2026-10-30: 칩을 여러 개 고르면 "모든 기준을 동시에 만족하는 종목" — 각 기준 상위 TD_MULTI_K위 이내 종목의 교집합,
-   기준별 순위 합이 작은 순(동률은 등락률 큰 순)으로 10개. 하나만 고르면 기존과 동일. */
-const TD_MULTI_K=100;
-S.tdTopSet=null;
-function tdRankMap(universe,def,topMap){
-  const arr=[...universe].filter(r=>def.keyFn(r)!=null)
-    .sort((a,b)=>(def.dir===1?def.keyFn(b)-def.keyFn(a):def.keyFn(a)-def.keyFn(b))
-      ||((def.meta||def.tie)?(+b.change_pct||0)-(+a.change_pct||0):0));
-  const m=new Map(); arr.slice(0,TD_MULTI_K).forEach((r,i)=>m.set(r.code,i+1)); return m;
-}
+   2026-12-29: 상단 조건 칩(기준별 강한 종목 Top 10 필터) 삭제 — 표마다 조건이 이미 정해져 있어 필요 없음 */
 /* 2026-11-29: 날짜 선택(오늘·최근 5거래일·5일 누적) + 4번째 표(무게/주식수) + 전일 Top 10에 없던 종목 NEW 표시 */
 S.tdTopMode=S.tdTopMode||"d0"; S.tdDayRows=S.tdDayRows||{};
 const TD_TOP_LISTS=[["#tdTopBody",r=>+r.market_cap||0],["#tdTopBody2",r=>+r.trade_amount||0],["#tdTopBody3",r=>(r.change_pct==null?-1e9:+r.change_pct)],["#tdTopBody4",r=>(r.weight_per_share==null?-1e9:+r.weight_per_share)],
+["#tdTopBody13",r=>r.rs20_pctl==null?-1e9:+r.rs20_pctl,{s:r=>"RS20 "+pctlLabel(+r.rs20_pctl)+(r.rs20_vs_mkt==null?"":" · 시장 대비 "+pm(+r.rs20_vs_mkt,1)+"%p"),f:r=>r.rs20_pctl!=null,n:10,t:(a,b)=>(+b.rs20_vs_mkt||0)-(+a.rs20_vs_mkt||0)}],
 /* 2026-12-01: 신고가·위쪽 매물대 표 — 3번째 값 = {f:대상 조건, n:표시 개수, v:기준값 칸} */
 ["#tdTopBody5",r=>+r.trade_amount||0,{f:r=>!!r.is_new_high,n:10,v:r=>"<b>"+N((+r.trade_amount||0)/EOK,0)+"억</b>"}],
 ["#tdTopBody6",r=>+r.trade_amount||0,{s:r=>"고점 대비 "+N(+r.pct_from_high,1)+"%",f:r=>!r.is_new_high&&!r.is_new_high_all&&r.pct_from_high!=null&&+r.pct_from_high>=-15&&+r.pct_from_high<0,n:10,v:r=>"<b>"+N((+r.trade_amount||0)/EOK,0)+"억</b> <small class=\"dim\">"+N(+r.pct_from_high,1)+"%</small>"}],   /* 2026-12-04: 역대 신고가 → 52주 신고가 근처(−15% 이내) */
@@ -10421,7 +10360,7 @@ const TD_TOP_LISTS=[["#tdTopBody",r=>+r.market_cap||0],["#tdTopBody2",r=>+r.trad
 ["#tdTopBody10",r=>+r.trade_amount||0,{f:r=>r._sc&&r._sc.amt_hi52,n:15,v:r=>"<b>"+N((+r.trade_amount||0)/EOK,0)+"억</b>"}],
 ["#tdTopBody11",r=>+r.trade_amount||0,{f:r=>r._sc&&r._sc.amt_hi20,n:15,v:r=>"<b>"+N((+r.trade_amount||0)/EOK,0)+"억</b>"}],
 ["#tdTopBody12",r=>r._sc&&r._sc.flip_pct!=null?+r._sc.flip_pct:-1e9,{f:r=>r._sc&&r._sc.rs_flip,n:15,v:r=>"<b class=\"up\">"+pm(+r._sc.flip_pct,1)+"%</b> <small class=\"dim\">저항 "+N(+r._sc.flip_lvl,0)+" · "+String(r._sc.flip_date||"").slice(5).replace("-","/")+" 돌파</small>"}]];
-function tdTopListOf(pool,li){const [,fn,o]=TD_TOP_LISTS[li];return [...pool].filter(r=>!o||o.f(r)).sort((a,b)=>fn(b)-fn(a)).slice(0,o?o.n:10);}
+function tdTopListOf(pool,li){const [,fn,o]=TD_TOP_LISTS[li];return [...pool].filter(r=>!o||o.f(r)).sort((a,b)=>fn(b)-fn(a)||(o&&o.t?o.t(a,b):0)).slice(0,o?o.n:10);}
 async function tdTopLoadDays(){
   if(S.tdTopDays||!S.date)return;
   try{
@@ -10442,16 +10381,6 @@ function tdTopCumUniv(days){   // 5일 누적: 등락률=복리 누적, 거래�
   ds.forEach(d=>(S.tdDayRows[d]||[]).forEach(r=>{const g=by[r.code]||(by[r.code]={f:1,a:0,w:0});if(r.change_pct!=null)g.f*=1+(+r.change_pct)/100;g.a+=+r.trade_amount||0;g.w+=+r.weight_per_share||0;}));
   return last.map(r=>{const g=by[r.code];return {...r,change_pct:(g.f-1)*100,trade_amount:g.a,weight_per_share:g.w};});
 }
-function tdTopPoolOf(universe,crits,key){
-  const none=!crits.length;
-  const topMap=buildTopCodes(universe,key);
-  if(none)return {pool:[...universe],rankInfo:null,maps:null,topMap};
-  const maps=crits.map(c=>tdRankMap(universe,TD_TOP_CRITERIA[c],topMap));
-  const byCode=new Map(universe.map(r=>[r.code,r]));
-  const rankInfo=new Map();
-  const pool=[...maps[0].keys()].filter(code=>maps.every(m=>m.has(code))).map(code=>{rankInfo.set(code,maps.map(m=>m.get(code)));return byCode.get(code);}).filter(Boolean);
-  return {pool,rankInfo,maps,topMap};
-}
 function tdTopDaysRender(){
   const h=$("#tdTopDays");if(!h)return;
   const ds=S.tdTopDays;if(!ds||ds.length<2){h.innerHTML="";return;}
@@ -10461,9 +10390,7 @@ function tdTopDaysRender(){
 }
 let _tdTopTok=0;
 async function renderTodayTop(universe){
-  /* 2026-11-19 개편: 조건 칩은 '선택 안 해도 됨'(기본 = 선택 없음). 선택 없음 → 전체 종목에서 시가총액·거래대금·상승률·무게/주식수 큰 순 Top 10 네 표.
-     칩을 고르면 그 조건 상위 TD_MULTI_K(100)위 이내(여러 개면 교집합) 종목 안에서 네 표의 Top 10을 뽑는다. */
-  if(!S.tdTopSet)S.tdTopSet=new Set();
+  /* 2026-12-29: 상단 조건 칩 삭제 — 모든 표는 전체 유동성 통과 종목(universe)에서 바로 뽑는다. */
   const tok=++_tdTopTok;
   await tdTopLoadDays(); if(tok!==_tdTopTok)return;
   tdTopDaysRender();
@@ -10484,45 +10411,23 @@ async function renderTodayTop(universe){
     return renderTodayTop(universe);
   }
   if(date===S.date){const sc=await loadTodayScan(); if(tok!==_tdTopTok)return; univ.forEach(r=>{r._sc=sc[r.code]||null;});}
-  const crits=[...S.tdTopSet].filter(c=>TD_TOP_CRITERIA[c]);
-  const none=!crits.length, multi=crits.length>1;
-  const def=none?null:TD_TOP_CRITERIA[crits[0]];
-  $$(".tdTopKeyHd").forEach(h=>{h.textContent=none?"조건":multi?"기준별 순위":def.lbl;});
-  $("#tdTopCritNote").textContent=none
-    ?"조건을 고르지 않으면 전체 종목에서 시가총액 · 거래대금 · 상승률 · 무게/주식수 큰 순 Top 10을 보여줍니다 — 아래 조건 칩을 고르면 그 조건 상위 100위 이내 종목 중에서 뽑습니다"
-    :multi
-      ?`선택한 ${crits.length}개 조건(${crits.map(c=>TD_TOP_CRITERIA[c].lbl).join(" + ")})을 모두 만족하는 종목(각 조건 상위 ${TD_MULTI_K}위 이내 교집합) 중에서 시가총액 · 거래대금 · 상승률 · 무게/주식수 Top 10`
-      :`${def.note} — 이 조건 상위 ${TD_MULTI_K}위 이내 종목 중에서 시가총액 · 거래대금 · 상승률 · 무게/주식수 Top 10`;
   $("#tdTopDayNote").textContent=isCum?"5일 누적 — 등락률은 5일 복리 누적, 거래대금·무게/주식수는 5일 합계, 시총은 최근일 기준 (NEW 표시는 하루 기준 보기에서만)":(idx?`${date} 기준 — 그날 종가·지표로 계산`:"");
-  $$("#tdTopChips .fchip").forEach(b=>b.classList.toggle("on",S.tdTopSet.has(b.dataset.crit)));
-  const key=isCum?"cum":date;
-  const {pool,rankInfo,maps,topMap}=tdTopPoolOf(univ,crits,key);
-  /* NEW: 전 거래일 같은 조건·같은 표 Top 10에 없던 종목 (전 거래일 자료가 있을 때만) */
+  const pool=univ;
+  /* NEW: 전 거래일 같은 표 Top 10에 없던 종목 (전 거래일 자료가 있을 때만) */
   let prevTop=null;
   const pd=isCum?null:days[idx+1];
   if(pd&&S.tdDayRows[pd]){
-    const pp=tdTopPoolOf(S.tdDayRows[pd],crits,pd).pool;
-    prevTop=TD_TOP_LISTS.map((_,li)=>new Set(tdTopListOf(pp,li).map(r=>r.code)));
-    S._topCodeMap=null;S._topCodeDate=null;   // 전일 계산이 지도를 덮어썼으므로 오늘 것으로 되돌림
-    buildTopCodes(univ,key);
+    prevTop=TD_TOP_LISTS.map((_,li)=>new Set(tdTopListOf(S.tdDayRows[pd],li).map(r=>r.code)));
   }else if(pd&&!S.tdDayRows[pd]){
     tdDayUniv(pd).then(()=>{if(tok===_tdTopTok)renderTodayTop(universe);}).catch(()=>{});
   }
-  const dn=$("#tdTopDupNote");
-  if(def&&def.meta&&!multi){
-    const top=[...pool].sort((a,b)=>maps[0].get(a.code)-maps[0].get(b.code)).slice(0,10);
-    dn.style.display="";
-    dn.innerHTML=top.length?top.map((r,i)=>`${i+1}. <b>${r.name}</b> — ${[...(topMap[r.code]||[])].join(", ")}`).join("<br>"):"";
-  }else{dn.style.display="none";dn.innerHTML="";}
-  const keyCell=r=>none?'<span class="faint">–</span>'
-    :multi?`<span style="font-size:10px;line-height:1.5;display:block">${crits.map((c,k)=>`${TD_TOP_CRITERIA[c].lbl} <b>${rankInfo.get(r.code)[k]}위</b>`).join("<br>")}</span>`
-    :`<b>${def.keyFmt(def.keyFn(r),r)}</b>`;
   const NEWB='<span class="tdNew" style="margin-left:4px;font-size:9px;font-weight:700;color:#fff;background:#e5484d;border-radius:4px;padding:0 4px;vertical-align:1px">NEW</span>';
-  const rowsOf=(list,li)=>list.map((r,i)=>{let nm=scrNameCell(r,1);{const o=TD_TOP_LISTS[li][2],sub=o&&o.s?o.s(r):(!o&&multi?keyCell(r):"");if(sub)nm=nm.replace(/<\/td>$/,`<div class="dim" style="font-size:10px;line-height:1.35;font-weight:400">${sub}</div></td>`);}return `<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${prevTop&&!prevTop[li].has(r.code)?nm.replace(/<\/td>$/,NEWB+"</td>"):nm}${li===11?`<td>${TD_TOP_LISTS[li][2].v(r)}</td>`:""}${scrCells(r,SCR_ORD_TODAY_NEW)}</tr>`;}).join("");
-  const emptyTx=`<tr><td colspan="30" class="load">${multi?"선택한 조건을 모두 만족하는 종목이 없습니다 — 조건을 줄여 보세요":"해당 종목 없음"}</td></tr>`;
+  const rowsOf=(list,li)=>list.map((r,i)=>{let nm=scrNameCell(r,1);{const o=TD_TOP_LISTS[li][2],sub=o&&o.s?o.s(r):"";if(sub)nm=nm.replace(/<\/td>$/,`<div class="dim" style="font-size:10px;line-height:1.35;font-weight:400">${sub}</div></td>`);}return `<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${prevTop&&!prevTop[li].has(r.code)?nm.replace(/<\/td>$/,NEWB+"</td>"):nm}${TD_TOP_LISTS[li][0]==="#tdTopBody12"?`<td>${TD_TOP_LISTS[li][2].v(r)}</td>`:""}${scrCells(r,SCR_ORD_TODAY_NEW)}</tr>`;}).join("");
+  const emptyTx='<tr><td colspan="30" class="load">해당 종목 없음</td></tr>';
+  const SCAN_IDS=["#tdTopBody9","#tdTopBody10","#tdTopBody11","#tdTopBody12"];   // 스캔 표(20일선·거래대금·R/S Flip)는 오늘 기준에서만
   TD_TOP_LISTS.forEach(([id,fn,o],li)=>{
     const list=tdTopListOf(pool,li);
-    const noScan=li>=7&&date!==S.date&&!list.length&&li!==7;   // 스캔 표(20일선·거래대금·R/S Flip)는 오늘 기준에서만
+    const noScan=SCAN_IDS.includes(id)&&date!==S.date&&!list.length;
     $(id).innerHTML=list.length?rowsOf(list,li):noScan?'<tr><td colspan="30" class="load">이 표는 오늘 기준에서만 보여줍니다</td></tr>':emptyTx;
     $$(id+" a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
     makeSortable(id.slice(1));
@@ -10536,21 +10441,6 @@ async function loadTodayScan(){   // 오늘 기준 스캔 결과(20일선 돌파
   const m={};(rows||[]).forEach(r=>{m[r.code]=r;});
   S._scan=m;S._scanDate=S.date;return m;
 }
-async function loadTodayClusterSectors(){
-  try{
-    const rows=await q("v_sector_cluster",`select=sector_krx&trade_date=eq.${S.date}`);
-    S.tdClusterSectors=new Set(rows.map(r=>r.sector_krx));
-    S._topCodeMap=null; // 클러스터 업종 갱신 시 캐시 재계산
-  }catch(e){ S.tdClusterSectors=new Set(); }
-}
-$$("#tdTopChips .fchip").forEach(b=>b.onclick=()=>{
-  if(!S.tdTopSet)S.tdTopSet=new Set();
-  const k=b.dataset.crit;
-  if(S.tdTopSet.has(k))S.tdTopSet.delete(k);   // 2026-11-19: 모두 해제하면 '조건 없음' = 전체 종목에서 시총·거래대금·상승률 Top 10
-  else S.tdTopSet.add(k);
-  S.tdTopCrit=[...S.tdTopSet][0]||"weight";
-  if(S.tdUniverse)renderTodayTop(S.tdUniverse);
-});
 /* ══ 조건 스크리너 ══ */
 // 종목 후보 화면과 수급 동향 화면은 조건 "항목·기준"(로직)은 똑같이 쓰지만
 // 값은 서로 독립입니다 — 두 화면이 서로 다른 DOM(다른 id, 다른 chip 그룹)을
@@ -10985,7 +10875,7 @@ function scrThead(extra,ord,sec){
 
 ["#tdFlowBody","#tdFlowBodySell"].forEach(id=>{$(id).closest("table").querySelector("thead").innerHTML=scrThead('',SCR_ORD_TODAY_NEW,1);});
 ["#tdTopBody","#tdTopBody2","#tdTopBody3","#tdTopBody4","#tdTopBody5","#tdTopBody6","#tdTopBody7"].forEach(id=>{$(id).closest("table").querySelector("thead").innerHTML=scrThead('',SCR_ORD_TODAY_NEW,1);});
-["#tdTopBody8","#tdTopBody9","#tdTopBody10","#tdTopBody11"].forEach(id=>{$(id).closest("table").querySelector("thead").innerHTML=scrThead('',SCR_ORD_TODAY_NEW,1);});
+["#tdTopBody13","#tdTopBody8","#tdTopBody9","#tdTopBody10","#tdTopBody11"].forEach(id=>{$(id).closest("table").querySelector("thead").innerHTML=scrThead('',SCR_ORD_TODAY_NEW,1);});
 $("#tdTopBody12").closest("table").querySelector("thead").innerHTML=scrThead("<th>기준값</th>",SCR_ORD_TODAY_NEW,1);   // R/S Flip 표만 기준값 머리글 유지
 $("#favBody").closest("table").querySelector("thead").innerHTML=scrThead("",SCR_ORD_FAV);
 $("#scrBody").closest("table").querySelector("thead").innerHTML=scrThead();
