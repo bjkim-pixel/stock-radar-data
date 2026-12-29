@@ -139,7 +139,7 @@ def main():
     if rows and not a.dry_run:
         try:
             execute_values(cur,
-                """insert into public.stock_overview (code, summary_lines, summary_text, source, updated_at)
+                """insert into public.stock_overview (code, summary_lines, summary_text, source)
                    values %s
                    on conflict (code) do update set
                      summary_lines = excluded.summary_lines,
