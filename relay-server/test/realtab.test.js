@@ -552,7 +552,7 @@ test('종가 전략 독립 저장(한 번): 장중 조건이 없던 예전 종�
   k.at(10, 6); await k.A.tick();
   const row = k.strat.find(r => r.id === 'closing-default');
   assert.equal(row.version, 2, '한 번 저장');
-  assert.equal(row.params.capMinEok, 5000); assert.equal(row.params.perStockKrw, 700000); assert.equal(row.params.stopPct, 4);
+  assert.equal(row.params.capMinEok, 5000); assert.equal(row.params.perStockKrw, 700000); assert.equal(row.params.stopPct, 5, '장중 기본 전략의 저장 손절 4%는 일반 전략 매도계획 K 통일로 5%로 정규화돼 복사됨');
   assert.equal(row.params.execMode, 'paper', '실행 모드는 복사하지 않음(가상에서 시작)');
   assert.match(row.desc, /장중 전략과 따로/);
   assert.ok(k.versions.some(v => v.strategy_id === 'closing-default' && (v.changed || []).some(c => c.key === 'split')), '변경 이력에 독립 표시');

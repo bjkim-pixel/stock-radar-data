@@ -268,11 +268,8 @@ function createExec(deps) {
       if (h && (SOLO.includes(t0) || SOLO.includes(t1))) return { st: 'skipped', why: t0 === t1 ? '이미 보유 중(이 전략)' : '다른 전략이 보유 중 — 매도 규칙이 달라 겹쳐 사지 않음' };
     }
     let q; try { q = await D.getQuote(code); } catch (e) { return { st: 'skipped', why: '시세 조회 실패: ' + e.message }; }
-    if (notice && notice.wl && notice.wl.stopPx > 0) opt = { ...opt, stopAbs: notice.wl.stopPx };   // 당일 주도주: −10% 손절은 15:15 매도 판정(wlExitFor)이 맡고, 엔진에는 안전선 −30%만
-    if (notice && notice.fb && notice.fb.stopPx > 0) opt = { ...opt, stopAbs: notice.fb.stopPx };   // 외국인 매집 바스켓: 손절 없음, 안전선 −30%만
-    if (notice && notice.pb && notice.pb.stopPx > 0) opt = { ...opt, stopAbs: notice.pb.stopPx };
-    if (notice && notice.ch && notice.ch.stopPx > 0) opt = { ...opt, stopAbs: notice.ch.stopPx };   // 컵앤핸들(H): 손절 = 가짜하락 저점 −2%(최대 −15%)
-    if (notice && notice.jh && notice.jh.stopPx > 0) opt = { ...opt, stopAbs: notice.jh.stopPx };   // 전황: 손절 없음(10일선 이탈 매도) — 엔진용 안전선만 −30%(종가 마감 기준)
+    /* 2026-12-29: 인버스·종가베팅을 뺀 일반 전략의 매도계획을 K(거래대금 신기록) 기준으로 통일 — 전략별 구조/안전선 손절(notice.*.stopPx → stopAbs)은 더 이상 쓰지 않고
+       손절 −5% · 익절 단계 · 손절 올리기는 execOpt 가 넘긴 K 기준 옵션으로만 만든다(기존 보유 종목의 계획은 그대로 둔다) */
     { const t = new Date(now() + 9 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes(); if (opt && opt.buyType === 'market' && (m < 9 * 60 || m >= 15 * 60 + 30)) opt = { ...opt, noMarket: true }; }   // 정규장 밖(애프터마켓 등)은 시장가 불가
     if (notice && notice.inv) opt = { ...opt, tag: notice.inv.tag || '' };
     const why = recheck(q, notice, opt), snap = snapOf(q, notice, opt);

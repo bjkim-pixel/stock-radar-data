@@ -10,7 +10,7 @@ const MIN = 60e3, DAY = 86400e3, G = ['가', '나', '다', '라'];
 async function rig({ mkt = 1, others = [] } = {}) {
   const db = fakeDb(), codes = G.flatMap((g, i) => [0, 1, 2, 3, 4].map(j => `${i + 1}${i + 1}${i + 1}${i + 1}${i + 1}${j}`));
   for (const c of codes) db.t.stocks.set(c, { code: c, nxt_ok: true, security_type: 'STOCK' });
-  const c = await boot(db, {}), runs = {}, cfg = { main: { on: true, liveOn: true, perStockKrw: 1000000 } }, sent = [];
+  const c = await boot(db, { clock: Date.parse('2026-12-29T10:00:00+09:00') }), runs = {}, cfg = { main: { on: true, liveOn: true, perStockKrw: 1000000 } }, sent = [];   // 2026-12-29: 매도계획 K 통일 전 매수(기존 보유)의 15:15 10일선 매도 검증
   const kst = () => { const d = new Date(c.st.clock + 9 * 3600e3); return { date: d.toISOString().slice(0, 10), min: d.getUTCHours() * 60 + d.getUTCMinutes() }; };
   const mkI = (id, letter) => { const b = ST.BUILTIN.find(x => x.id === id), v = ST.validate('intraday', { ...ST.defaults('intraday'), ...b.preset }); assert.ok(v.val, JSON.stringify(v.errs)); return { id, name: b.name, version: 1, enabled: true, params: v.val, letter }; };
   const C = { id: 'closing-default', version: 1, enabled: false, params: ST.defaults('closing') };
@@ -53,8 +53,8 @@ test('강한 업종 순으로 묶음당 2 · 모두 5종목 매수(거래대금 
     g.at(15, 10); g.quote(10000); await g.A.tick();
     const P = g.runs['lb-default'].payload; let ps = await g.pos();
     assert.deepEqual(ps.map(p => p.code).sort(), ['111110', '111112', '222220', '222221', '333330'], JSON.stringify([P.stat, P.orders]).slice(0, 900));
-    assert.ok(ps.every(p => p.plan.tag === 'LB' && p.plan.closeStop && p.plan.sid === 'lb-default' && p.plan.steps.length === 0 && p.qty >= 95 && p.qty <= 100), JSON.stringify(ps[0]));
-    assert.ok(ps.every(p => p.plan.stop <= 7100), '엔진 손절은 안전선 −30% 만');
+    assert.ok(ps.every(p => p.plan.tag === 'LB' && p.plan.sid === 'lb-default' && p.plan.closeStop === undefined && p.plan.stopPct === 5 && p.plan.steps.length === 4 && p.plan.steps.some(s => s.runner) && p.plan.ratchet && p.qty >= 95 && p.qty <= 100), JSON.stringify(ps[0]));
+    assert.ok(ps.every(p => p.plan.stop === 9500), 'K 기준 손절 −5% (10010 × 0.95 → 호가 내림)');
     g.at(15, 16); g.quote(8900); g.clos.v = 9900; await g.A.tick(); assert.equal((await g.pos()).length, 5, '매수 당일은 팔지 않음');
     const d1 = g.next(g.date0, 1);
     delete g.runs['lb-default']; g.at(15, 10, d1); g.quote(10000); g.clos.v = 9900; await g.A.tick(); g.at(15, 16, d1); await g.A.tick();

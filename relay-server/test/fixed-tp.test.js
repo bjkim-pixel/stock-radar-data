@@ -22,12 +22,12 @@ test('makeOrder: fixed 방식은 매물대와 무관하게 6/9% 단계 + 손절 
   assert.equal(o.plan.target, o.plan.steps[1].p);
   assert.equal(o.plan.stop, X.floorTick(o.buy * 0.97));
 });
-test('시동 기본 전략은 fixed 6/9, tp2<=tp1 은 거부', () => {
+test('시동 기본 전략은 2026-12-29 매도계획 K 통일로 손절 −5% · 새 방식(+1R/중간/목표 + 러너 20%) · fixed 일 때 tp2<=tp1 은 거부', () => {
   const b = S.BUILTIN.find(x => x.id === 'ignite-default');
   const v = S.validate('intraday', b.preset);
   assert.ok(v.val, JSON.stringify(v.errs));
-  assert.equal(v.val.tpStyle, 'fixed'); assert.equal(v.val.tp1Pct, 6); assert.equal(v.val.tp2Pct, 9);
-  const bad = S.validate('intraday', { ...b.preset, tp1Pct: 9, tp2Pct: 6 });
+  assert.equal(v.val.tpStyle, 'r'); assert.equal(v.val.stopPct, 5); assert.equal(v.val.runnerPct, 20); assert.equal(v.val.ratchet, true); assert.equal(v.val.trail, 2); assert.equal(v.val.flatOn, false);
+  const bad = S.validate('intraday', { ...b.preset, tpStyle: 'fixed', tp1Pct: 9, tp2Pct: 6 });
   assert.ok(bad.errs && bad.errs.some(e => e.key === 'tp2Pct'));
 });
 test('makeOrder: buyType market 이면 최우선 매도 호가 기준 시장가, 손절 3% · 목표 +9%(손익비 1:3)', () => {

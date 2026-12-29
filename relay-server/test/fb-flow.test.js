@@ -10,7 +10,7 @@ const MIN = 60e3, DAY = 86400e3, G = ['가', '나', '다', '라'];
 async function rig({ others = [] } = {}) {
   const db = fakeDb(), codes = G.flatMap((g, i) => [0, 1, 2, 3, 4].map(j => `${i + 1}${i + 1}${i + 1}${i + 1}${i + 1}${j}`));
   for (const c of codes) db.t.stocks.set(c, { code: c, nxt_ok: true, security_type: 'STOCK' });
-  const c = await boot(db, {}), runs = {}, hist = {}, cfg = { main: { on: true, liveOn: true, perStockKrw: 1000000 } }, sent = [];
+  const c = await boot(db, { clock: Date.parse('2026-12-21T10:00:00+09:00') }), runs = {}, hist = {}, cfg = { main: { on: true, liveOn: true, perStockKrw: 1000000 } }, sent = [];   // 2026-12-21: 매도계획 K 통일(매수 2026-12-30 전) 기존 보유의 5거래일 편출 검증 — 5거래일 뒤 교체일(12-28)까지 이전 날짜로 시작
   const kst = () => { const d = new Date(c.st.clock + 9 * 3600e3); return { date: d.toISOString().slice(0, 10), min: d.getUTCHours() * 60 + d.getUTCMinutes() }; };
   const mkI = (id, letter) => { const b = ST.BUILTIN.find(x => x.id === id), v = ST.validate('intraday', { ...ST.defaults('intraday'), ...b.preset }); assert.ok(v.val, JSON.stringify(v.errs)); return { id, name: b.name, kind: 'intraday', version: 1, enabled: true, params: v.val, letter }; };
   const C = { id: 'closing-default', version: 1, enabled: false, params: ST.defaults('closing') };
@@ -55,7 +55,7 @@ test('첫날 상위 15 + 인버스(바스켓과 같은 금액) → 5거래일 �
     assert.equal(st.rebal, true); assert.equal(bk.length, 15, JSON.stringify([st, g.runs['fb-default'].payload.orders]).slice(0, 1500));
     assert.ok(!bk.some(p => p.code === '200010') && bk.some(p => p.code === '200150'));
     const h = ps.find(p => p.code === '114800'); assert.ok(h && h.qty >= 14 * bk[0].qty && h.qty * 10000 <= 4800000, `인버스 수량 ${h && h.qty}`);
-    assert.ok(ps.every(p => p.plan.tag === 'FB' && p.plan.sid === 'fb-default' && p.plan.steps.length === 0 && p.plan.closeStop && p.plan.stop <= 7100), JSON.stringify(ps[0].plan));
+    assert.ok(ps.every(p => p.plan.tag === 'FB' && p.plan.sid === 'fb-default' && p.plan.closeStop === undefined && p.plan.stopPct === 5 && p.plan.steps.length === 4 && p.plan.steps.some(s => s.runner) && p.plan.ratchet), JSON.stringify(ps[0].plan));
     g.at(15, 16); await g.A.tick(); assert.equal((await g.pos()).length, 16, '첫날은 팔 것 없음');
     let d = g.date0; g.B.chg = {}; g.B.list = g.L0.slice(3, 23);
     for (let i = 1; i <= 4; i++) { d = g.next(d, 1); g.at(15, 10, d); g.quote(10000); await g.A.tick(); g.at(15, 16, d); await g.A.tick(); assert.equal((await g.pos()).length, 16, `${i}일째는 그대로`); assert.match(g.runs['fb-default'].payload.stat.scanErr, /교체일이 아닙니다/); }

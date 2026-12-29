@@ -55,7 +55,7 @@ async function rig({ score = 60, price = 10100, vol = 1.2e6, amt = 5e10 } = {}) 
   return { c, A, runs, sent, at, quote };
 }
 
-test('전략 I: 가짜하락 −12% 이상이면 15:10 시장가 매수 · 태그 CI · 손절 저점 −2% · 절반 +20% 즉시 · 나머지 +10% 뒤 트레일', async () => {
+test('전략 I: 가짜하락 −12% 이상이면 15:10 시장가 매수 · 태그 CI · 2026-12-29 매도계획 K 통일(−5% · +1R/중간/목표 + 러너 20% · 손절 올리기 · 트레일 2%)', async () => {
   const { c, A, runs, at, quote } = await rig();
   try {
     at(15, 10); quote(10100);
@@ -65,11 +65,14 @@ test('전략 I: 가짜하락 −12% 이상이면 15:10 시장가 매수 · 태�
     const o = P.orders && P.orders['035420'];
     assert.ok(o && o.plan);
     assert.equal(o.plan.tag, 'CI');
-    assert.equal(o.plan.stop, 8580, '저점 8,700 × 0.98 = 8,526 이 매수가 −15%(8,585)보다 깊어 −15% 한도 적용 → 호가 내림');
-    assert.equal(o.plan.trail, 10); assert.equal(o.plan.ratchet, false);
-    assert.equal(o.plan.steps.length, 2, JSON.stringify(o.plan.steps));
-    assert.ok(o.plan.steps[0].p >= 11100 && o.plan.steps[0].t == null, '1단계 +10% 트레일');
-    assert.ok(o.plan.steps[1].p >= 12100 && o.plan.steps[1].t === 0, '2단계 +20% 고정(트레일 0)');
+    assert.equal(o.plan.stopPct, 5);
+    assert.equal(o.plan.stop, 9600, '매수가 10,110 × 0.95 = 9,604.5 → 호가 내림(K 기준 −5%)');
+    assert.equal(o.plan.trail, 2); assert.ok(o.plan.ratchet && o.plan.ratchet.floorPct === 0.35);
+    assert.equal(o.plan.closeStop, undefined, '장중 손절선 터치 즉시');
+    assert.equal(o.plan.steps.length, 4, JSON.stringify(o.plan.steps));
+    assert.equal(o.plan.steps[0].p, 10620, '1단계 +1R(+5%)');
+    assert.ok(o.plan.steps[3].runner && o.plan.steps[3].q === 19, '러너 20%');
+    assert.ok(o.plan.steps.every(s => s.t == null), '고정 즉시 매도(t=0) 단계 없음');
     const pos = (await c.t.paper.state()).positions.find(p => p.code === '035420');
     assert.ok(pos && pos.qty > 0 && pos.sid === 'cuph2-default');
   } finally { await c.close(); }

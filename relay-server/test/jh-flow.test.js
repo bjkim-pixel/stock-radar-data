@@ -9,9 +9,9 @@ const { createAuto } = require('../auto');
 const { fakeDb, boot } = require('./paper-harness');
 const MIN = 60e3, DAY = 86400e3;
 
-async function rig({ price = 10100, fq = 400000, chg = 3, prevClose = 9800, ma20 = 9900 } = {}) {
+async function rig({ price = 10100, fq = 400000, chg = 3, prevClose = 9800, ma20 = 9900, post = false } = {}) {
   const db = fakeDb(); db.t.stocks.set('035420', { code: '035420', nxt_ok: false, security_type: 'STOCK' });
-  const c = await boot(db, {});
+  const c = await boot(db, post ? {} : { clock: Date.parse('2026-12-29T10:00:00+09:00') });   // 기본: 2026-12-29(매도계획 K 통일 전 매수 → 기존 보유의 15:15 10일선 매도 검증) · post: 2027-01-13(통일 뒤 매수)
   const runs = {}, cfg = { main: { on: true, liveOn: true, perStockKrw: 1000000 } }, sent = [], qs = { price, chg };
   const kst = () => { const d = new Date(c.st.clock + 9 * 3600e3); return { date: d.toISOString().slice(0, 10), min: d.getUTCHours() * 60 + d.getUTCMinutes() }; };
   const v = ST.validate('intraday', { ...ST.defaults('intraday'), ...ST.BUILTIN.find(b => b.id === 'jh-default').preset }); assert.ok(v.val, JSON.stringify(v.errs));
@@ -61,7 +61,7 @@ test('순수 함수: 관찰 목록(정배열 · 전일 20일선 이하) · 오�
   assert.equal(JH.maFilled([{ ma20: 0, ma60: 0, ma120: 0 }, { ma20: 0, ma60: 0, ma120: 0 }, { ma20: 1, ma60: 1, ma120: 1 }]), false, '이동평균이 비어 있는 날은 쓰지 않음');
 });
 
-test('09:30 재돌파 + 외국인 40억 → 시장가 매수(익절 없음 · 종가 마감 안전선 −30%) · 다음 날 15:15 10일선 아래면 전량 매도', async () => {
+test('09:30 재돌파 + 외국인 40억 → 시장가 매수(K 매도계획: −5% · +1R/중간/목표 · 러너 20% · 손절 올리기) · 기존 보유(2026-12-30 전 매수)는 다음 날 15:15 10일선 아래면 전량 매도', async () => {
   const { c, A, runs, at, quote, sent } = await rig();
   try {
     at(9, 30); quote(10100);
@@ -73,8 +73,10 @@ test('09:30 재돌파 + 외국인 40억 → 시장가 매수(익절 없음 · �
     assert.ok(P.picks[0].reasons.some(r => /20일선 재돌파/.test(r)), P.picks[0].reasons.join('|'));
     const o = P.orders && P.orders['035420'];
     assert.ok(o && o.plan, JSON.stringify({ o: P.orders, d: P.decision, log: (P.log || []).map(x => x.text) }).slice(0, 1500));
-    assert.equal(o.plan.tag, 'JH'); assert.equal(o.plan.closeStop, true); assert.equal(o.plan.steps.length, 0, '익절 없음');
-    assert.ok(o.plan.stop > 0 && o.plan.stop < 10100 * 0.72, `안전선 −30% 근처: ${o.plan.stop}`);
+    assert.equal(o.plan.tag, 'JH'); assert.equal(o.plan.closeStop, undefined, '종가 마감 손절 아님(K 기준)'); assert.equal(o.plan.stopPct, 5); assert.equal(o.plan.stop, 9600, '매수가 10,110 × 0.95 → 호가 내림');
+    assert.equal(o.plan.trail, 2); assert.ok(o.plan.ratchet && o.plan.ratchet.floorPct === 0.35, '손절 올리기');
+    assert.equal(o.plan.steps.length, 4, 'K 기준 익절 단계: ' + JSON.stringify(o.plan.steps)); assert.ok(o.plan.steps[3].runner, '러너 20%');
+    assert.equal(o.plan.steps[0].p, 10620, '1단계 +1R(+5%)');
     let pos = (await c.t.paper.state()).positions.find(p => p.code === '035420');
     assert.ok(pos && pos.qty > 0);
     // 매수 당일 15:16 — 10일선 아래여도 팔지 않음(다음 날부터)
@@ -96,6 +98,23 @@ test('다음 날 현재가가 10일선 위면 계속 보유', async () => {
     at(15, 16, 1); quote(9900); await A.tick();   // 10일선 (9×9,800+9,900)/10 = 9,810 → 위
     const pos = (await c.t.paper.state()).positions.find(p => p.code === '035420');
     assert.ok(pos && pos.qty > 0, '10일선 위 → 보유');
+  } finally { await c.close(); }
+});
+
+test('2026-12-30 이후 매수는 10일선 매도 없이 K 매도계획으로만 — 다음 날 15:15 10일선 아래여도 손절선 위면 보유, 손절선 아래면 손절', async () => {
+  const { c, A, sent, at, quote } = await rig({ post: true });
+  try {
+    at(9, 30); quote(10100); await A.tick();
+    let pos = (await c.t.paper.state()).positions.find(p => p.code === '035420');
+    assert.ok(pos && pos.qty > 0 && pos.plan.stop === 9600 && pos.plan.stopPct === 5, 'K 손절 −5%');
+    // 다음 날 15:16 — 현재가 9,700 < 10일선(9×9,800+9,700)/10=9,790 이지만 K 손절선 9,600 위
+    at(15, 16, 1); quote(9700); await A.tick();
+    pos = (await c.t.paper.state()).positions.find(p => p.code === '035420');
+    assert.ok(pos && pos.qty > 0, '10일선 아래여도 K 계획만 따른다 — 보유');
+    assert.ok(!sent.some(t => /10일선 이탈 전량 매도/.test(t)), '10일선 매도 없음');
+    // 장중 손절선(9,600) 아래로 내려가면 즉시 손절
+    at(15, 18, 1); quote(9500); await c.t.paper.tick();
+    assert.ok(!(await c.t.paper.state()).positions.some(p => p.code === '035420' && p.qty > 0), 'K 손절 −5%');
   } finally { await c.close(); }
 });
 

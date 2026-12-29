@@ -51,7 +51,7 @@ async function rig({ mktUp = true, price = 10100, cttr = 120, flow = { fq: 100, 
   return { c, A, runs, sent, at, quote };
 }
 
-test('09:30 52주 최고종가 돌파 → 시장가 매수 · 손절 −5% · +15/+30% 2분할 · 멀리 있는 종목은 관찰 제외', async () => {
+test('09:30 52주 최고종가 돌파 → 시장가 매수 · K 매도계획(−5% · +1R/중간/목표 · 러너 20%) · 멀리 있는 종목은 관찰 제외', async () => {
   const { c, A, runs, at, quote } = await rig();
   try {
     at(9, 30); quote(10100);
@@ -64,8 +64,9 @@ test('09:30 52주 최고종가 돌파 → 시장가 매수 · 손절 −5% · +1
     const o = P.orders && P.orders['035420'];
     if (process.env.DBG) console.log('P', JSON.stringify({ k: Object.keys(P), d: P.decision, o: P.orders, notice: P.notice, st: P.stat }).slice(0, 1800));
     assert.ok(o && o.plan, JSON.stringify(P.decision || P.stat));
-    assert.equal(o.plan.tag, 'NH'); assert.equal(o.plan.stop, 9600, '매수가 ≈10,110 × 0.95 → 호가 내림');
-    assert.equal(o.plan.steps.length, 2); assert.deepEqual(o.plan.steps.map(s => s.p), [11630, 13150], '매수가 → +15% · +30%');
+    assert.equal(o.plan.tag, 'NH'); assert.equal(o.plan.stopPct, 5); assert.equal(o.plan.stop, 9600, '매수가 10,110 × 0.95 → 호가 내림(K 기준 −5%)');
+    assert.equal(o.plan.steps.length, 4, JSON.stringify(o.plan.steps)); assert.deepEqual(o.plan.steps.map(s => s.p), [10620, 11120, 13000, 13000], 'K 기준: +1R 10,620 · 중간 11,120 · 목표 13,000 + 러너 13,000');
+    assert.ok(o.plan.steps[3].runner && o.plan.steps[3].q === 19, '러너 20%'); assert.ok(o.plan.ratchet && o.plan.ratchet.floorPct === 0.35, '손절 올리기'); assert.equal(o.plan.trail, 2);
     const pos = (await c.t.paper.state()).positions.find(p => p.code === '035420');
     assert.ok(pos && pos.qty > 0 && pos.sid === 'newhigh-default');
   } finally { await c.close(); }

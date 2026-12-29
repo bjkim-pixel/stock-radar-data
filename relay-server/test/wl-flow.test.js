@@ -27,11 +27,11 @@ test('순수 함수: 시장 조건 · 무게 순위 · 매도 판정', () => {
   assert.equal(WL.exitCheck({ closes: [100], price: 120, avg: 100, held: 1 }).sell, null);
 });
 
-async function rig({ mkt = 1, others = [], secs = {}, secD = -1 } = {}) {
+async function rig({ mkt = 1, others = [], secs = {}, secD = -1, post = false } = {}) {
   const db = fakeDb(), codes = ['111111', '222222', '333333', '444444', '555555'];
   const extra = ['가', '나', '다', '라', '마', 'IT'].flatMap((s, i) => Array.from({ length: 5 }, (_, k) => ({ code: `9${i}000${k}`, sector: s })));   // 업종 순위용(오늘 하락이라 매수 대상 아님)
   for (const c of codes) db.t.stocks.set(c, { code: c, nxt_ok: true, security_type: 'STOCK' });
-  const c = await boot(db, {}), runs = {}, cfg = { main: { on: true, liveOn: true, perStockKrw: 1000000 } }, sent = [];
+  const c = await boot(db, post ? {} : { clock: Date.parse('2026-12-29T10:00:00+09:00') }), runs = {}, cfg = { main: { on: true, liveOn: true, perStockKrw: 1000000 } }, sent = [];   // 기본 2026-12-29(기존 보유의 15:15 10일선 매도 검증) · post 2027-01-13(통일 뒤 매수)
   const kst = () => { const d = new Date(c.st.clock + 9 * 3600e3); return { date: d.toISOString().slice(0, 10), min: d.getUTCHours() * 60 + d.getUTCMinutes() }; };
   const mkI = (id, letter) => { const b = ST.BUILTIN.find(x => x.id === id), v = ST.validate('intraday', { ...ST.defaults('intraday'), ...b.preset }); assert.ok(v.val, JSON.stringify(v.errs)); return { id, name: b.name, version: 1, enabled: true, params: v.val, letter }; };
   const offAll = { v: false };
@@ -74,7 +74,7 @@ test('시장이 20일선 위면 무게 큰 순으로 100만원씩 매수 · 거�
     const P = g.runs['wl-default'].payload;
     assert.deepEqual(P.picks.map(p => p.code), ['111111', '222222', '333333'], JSON.stringify(P.stat));
     let ps = await g.pos(); assert.equal(ps.length, 3, JSON.stringify(P.orders).slice(0, 800));
-    assert.ok(ps.every(p => p.plan.tag === 'WL' && p.plan.closeStop && p.plan.sid === 'wl-default' && p.plan.steps.length === 0 && p.qty >= 95 && p.qty <= 100), JSON.stringify(ps[0]));
+    assert.ok(ps.every(p => p.plan.tag === 'WL' && p.plan.sid === 'wl-default' && p.plan.closeStop === undefined && p.plan.stopPct === 5 && p.plan.steps.length === 4 && p.plan.steps.some(s => s.runner) && p.plan.ratchet && p.qty >= 95 && p.qty <= 100), JSON.stringify(ps[0]));
     g.at(15, 16); g.quote(8900); g.clos.v = 9900; await g.A.tick();
     assert.equal((await g.pos()).length, 3, '매수 당일은 팔지 않음');
     const d1 = g.next(g.date0, 1);
@@ -82,6 +82,24 @@ test('시장이 20일선 위면 무게 큰 순으로 100만원씩 매수 · 거�
     const d2 = g.next(d1, 1);
     g.at(15, 16, d2); g.quote(9800); g.clos.v = 9900; await g.A.tick();
     assert.equal((await g.pos()).length, 0, '10일선 아래면 전량 매도'); assert.ok(g.sent.some(t => /15:15 매도/.test(t)));
+  } finally { await g.c.close(); }
+});
+
+test('2026-12-30 이후 매수는 K 매도계획으로만 — 15:15 10일선·−10%· 20거래일 규칙을 쓰지 않고 손절선 위면 보유', async () => {
+  const g = await rig({ post: true });
+  try {
+    g.at(15, 10); g.quote(10000); await g.A.tick();
+    assert.equal((await g.pos()).length, 3);
+    const d1 = g.next(g.date0, 1);
+    // 다음 날 15:16 — 현재가 9,700 < 10일선(9×9,900+9,700)/10=9,880 이지만 K 손절선(9,500) 위
+    g.at(15, 16, d1); g.quote(9700); g.clos.v = 9900; await g.A.tick();
+    assert.equal((await g.pos()).length, 3, '10일선 아래여도 K 손절선 위 → 보유');
+    assert.ok(!g.sent.some(t => /15:15 매도/.test(t)), '15:15 매도 없음');
+    const d25 = g.next(d1, 24);   // 20거래일이 지나도 K 계획 전에는 보유, −10%(9,500) 아래면 손절
+    g.at(15, 16, d25); g.quote(9700); g.clos.v = 9900; await g.A.tick();
+    assert.equal((await g.pos()).length, 3, '20거래일이 지나도 K 계획 전에는 보유');
+    g.at(15, 18, d25); g.quote(9400); await g.c.t.paper.tick();
+    assert.equal((await g.pos()).length, 0, 'K 손절 −5% 아래 → 전량 손절');
   } finally { await g.c.close(); }
 });
 

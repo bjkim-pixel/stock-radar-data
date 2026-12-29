@@ -87,8 +87,9 @@ test('저장소: 저장하면 버전 +1, 바뀐 항목 기록, 같은 값이면 
   const f = fakeDb([row('intraday-default', 'intraday'), row('closing-default', 'closing')]), st = S.createStore(f);
   const r = await st.save('intraday-default', { params: { cttrMin: 120, stopPct: 4 } }, 'site');
   assert.equal(r.ok, true); assert.equal(r.strategy.version, 2);
-  assert.deepEqual(r.changed.map(c => c.key), ['cttrMin', 'stopPct']);
+  assert.deepEqual(r.changed.map(c => c.key), ['cttrMin'], '일반 전략의 매도 파라미터(손절·익절)는 K 기준으로 고정되어 바뀌지 않음');
   assert.equal(f.db.auto_strategies[0].params.cttrMin, 120);
+  assert.equal(f.db.auto_strategies[0].params.stopPct, 5, '저장도 K 기준');
   assert.equal(f.db.auto_strategies[0].params.trail, 2);                 // 안 보낸 값은 그대로
   assert.equal(f.db.versions[0].version, 2); assert.equal(f.db.versions[0].who, 'site');
   const w = f.db.writes;
@@ -107,6 +108,30 @@ test('저장소: DB의 조건값이 깨져 있으면 기본값으로 쓰고 표�
   const f = fakeDb([row('intraday-default', 'intraday', { params: { cttrMin: 9999 } })]), st = S.createStore(f);
   const I = (await st.list()).find(r => r.id === 'intraday-default');
   assert.equal(I.params.cttrMin, 100); assert.ok(I.invalid.length);
+});
+test('2026-12-29 매도계획 K 기준 통일: 일반 전략 프리셋·저장된 행의 매도 파라미터는 K(tfamt-default)와 같고, 인버스·종가베팅은 그대로', async () => {
+  const K = S.K_EXIT;
+  assert.equal(K.stopPct, 5); assert.equal(K.tpStyle, 'r'); assert.equal(K.runnerPct, 20); assert.equal(K.ratchet, true); assert.equal(K.trail, 2); assert.equal(K.flatOn, false);
+  for (const b of S.BUILTIN) {
+    if (b.kind !== 'intraday' || (b.preset && b.preset.selector === 'inverse')) continue;   // 인버스는 제외
+    const v = S.validate(b.kind, { ...S.defaults(b.kind), ...(b.preset || {}) });
+    assert.ok(v.val, b.id);
+    for (const k of Object.keys(K)) assert.equal(v.val[k], K[k], `${b.id}.${k}`);
+  }
+  /* 인버스 기본 전략은 예전 매도 파라미터 그대로(A −7% 종가 마감 · B −4% + 당일 15:15 청산 · C −10%) */
+  const invP = id => S.validate('intraday', { ...S.defaults('intraday'), ...S.BUILTIN.find(b => b.id === id).preset }).val;
+  assert.equal(invP('inverse-regime').stopPct, 7); assert.equal(invP('inverse-regime').tpStyle, 'fixed'); assert.equal(invP('inverse-regime').ratchet, false);
+  assert.equal(invP('inverse-flow').stopPct, 4); assert.equal(invP('inverse-flow').flatOn, true); assert.equal(invP('inverse-flow').tpStyle, 'fixed');
+  assert.equal(invP('sidecar-rebound').stopPct, 10); assert.equal(invP('sidecar-rebound').tpStyle, 'fixed'); assert.equal(invP('sidecar-rebound').ratchet, false);
+  /* 저장된 옛 값(고정 % · 구조 손절 · 래칫 끔 · 당일 청산)은 불러올 때 K 기준으로 맞춤 */
+  const old = { ...S.defaults('intraday'), selector: 'jh', stopPct: 10, rr: 3, tpStyle: 'fixed', tp1Pct: 30, tp2Pct: 50, runnerPct: 0, ratchet: false, trail: 10, flatOn: true };
+  const inv = { ...S.defaults('intraday'), selector: 'inverse', stopPct: 7, rr: 2, tpStyle: 'fixed', tp1Pct: 8, tp2Pct: 12, runnerPct: 30, ratchet: false, trail: 2, flatOn: true };
+  const clo = { ...S.defaults('closing'), stopPct: 4, tpStyle: 'fixed', tp1Pct: 7, tp2Pct: 11 };
+  const st = S.createStore(fakeDb([row('x-jh', 'intraday', { params: old }), row('x-inv', 'intraday', { params: inv }), row('closing-default', 'closing', { params: clo })]));
+  const L = await st.list(true), jh = L.find(r => r.id === 'x-jh'), i = L.find(r => r.id === 'x-inv'), c = L.find(r => r.id === 'closing-default');
+  for (const k of Object.keys(K)) assert.equal(jh.params[k], K[k], '일반 전략 저장본 → K: ' + k);
+  assert.equal(i.params.stopPct, 7); assert.equal(i.params.tpStyle, 'fixed'); assert.equal(i.params.ratchet, false); assert.equal(i.params.runnerPct, 30); assert.equal(i.params.flatOn, true);   // 인버스는 그대로
+  assert.equal(c.params.stopPct, 4); assert.equal(c.params.tpStyle, 'fixed'); assert.equal(c.params.tp1Pct, 7);   // 종가베팅은 그대로
 });
 
 /* ── 엔진이 조건값을 따르는지 ── */

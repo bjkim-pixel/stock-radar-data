@@ -76,7 +76,7 @@ test('재확인: 체결강도·알림 후 ±1.5%·시가 대비 +8%·VI·경고'
 });
 
 /* ── 실제 가상매매 엔진(paper.js)과 붙인 흐름 ── */
-async function setup(over0) {
+async function setup(over0, rows0) {
   const over = { chaseAsk: false, smartBuy: false, ...(over0 || {}) };   // 기존 시험은 예전 동작(강세 보정·추격 없음) 기준 — 새 동작은 아래 전용 시험
   const db = fakeDb(), c = await boot(db);
   const runs = {}; const sent = [];
@@ -87,7 +87,7 @@ async function setup(over0) {
     sbGet: async p => { if (over && p.startsWith('auto_strategies?')) return [{ id: 'intraday-default', name: '기본', kind: 'intraday', builtin: true, enabled: true, archived: false, version: 1, params: { ...require('../auto-strategy').defaults('intraday'), ...over } }, { id: 'closing-default', name: '종가', kind: 'closing', builtin: true, enabled: true, archived: false, version: 1, params: require('../auto-strategy').defaults('closing') }]; if (p.startsWith('auto_config')) return [{ value: { on: true, perStockKrw: 1000000 } }]; if (p.startsWith('auto_runs')) { const d = (p.match(/eq\.([\d-]+)/) || [])[1]; return runs[d] ? [JSON.parse(JSON.stringify(runs[d]))] : []; } return []; },
     sbWrite: async (p, m, b) => { b.forEach(x => { runs[x.trade_date] = JSON.parse(JSON.stringify(x)); }); },
     sendTelegram: async t => sent.push(t), kstNow: kst, isTradingDay: () => true, now: () => c.st.clock,
-    paper: c.t.paper, getQuote: code => c.t.getQuote(code, true), loadChart: async () => rows,
+    paper: c.t.paper, getQuote: code => c.t.getQuote(code, true), loadChart: async () => rows0 || rows,
     livePool: async () => [], fetchFlow: async () => ({}), fetchPower: async () => ({}), fetchCttr: async () => ({}), marketState: async () => null,
   });
   const { date } = kst();
@@ -96,18 +96,48 @@ async function setup(over0) {
   return { db, c, A, runs, sent, date };
 }
 
-test('승인 → 가상 지정가 매수(잔량 최다 호가) + 손절·5분할 계획이 주문에 붙음', async () => {
-  const { db, c, A, runs, date } = await setup({ tpStyle: 'even' });
+test('승인 → 가상 지정가 매수(잔량 최다 호가) + 손절·K 매도계획(+1R·중간·목표 25/25/50 + 러너)이 주문에 붙음', async () => {
+  const { db, c, A, runs, date } = await setup({ tpStyle: 'even' });   // 2026-12-29 매도계획 K 통일: 직접 고른 tpStyle 과 상관없이 매수 때는 K 기준
   const msg = await A.handleApproval('/매수 1');
   assert.match(msg, /가상 매수/); assert.match(msg, /손절 9,500원/);
   const o = [...db.t.paper_orders.values()][0];
   assert.equal(o.side, 'buy'); assert.equal(+o.price, 10000); assert.equal(o.qty, 100);
-  assert.equal(o.plan.stopPct, 5); assert.equal(o.plan.steps.length, 5);
+  assert.equal(o.plan.stopPct, 5); assert.equal(o.plan.steps.length, 4, 'K 기준: 채워진 단계(러너 포함)');
+  assert.ok(o.plan.steps.some(s => s.runner), '러너 20%'); assert.ok(o.plan.ratchet && o.plan.ratchet.floorPct === 0.35, '손절 올리기');
   assert.equal(runs[date].payload.orders['005930'].st, 'open');
   assert.match(await A.handleApproval('/매수 1'), /이미 처리/);           // 같은 승인 두 번 → 주문 1건
   assert.equal(db.t.paper_orders.size, 1);
   await c.close();
 });
+test('저장된 전략 파라미터가 옛 매도 기준(고정 %·구조 손절·래칫 끔·tp2Fixed)이어도 매수 시점 계획은 항상 K 기준으로 만든다', async () => {
+  const ST = require('../auto-strategy');
+  const db = fakeDb(), c = await boot(db), runs = {}, sent = [];
+  const kst = () => { const d = new Date(c.st.clock + 9 * 3600e3); return { date: d.toISOString().slice(0, 10), min: d.getUTCHours() * 60 + d.getUTCMinutes() }; };
+  const rows = Array.from({ length: 30 }, (_, i) => ({ close: 9000 + i * 30, high: 9100 + i * 30, low: 8900 + i * 30, trade_amount: 5e10, individual_net: 0 }));
+  rows.push({ close: 10000, high: 10100, low: 9900, trade_amount: 5e10, individual_net: 1e9 });
+  const old = { ...ST.defaults('intraday'), selector: 'cuph2', stopPct: 10, tpStyle: 'fixed', tp1Pct: 10, tp2Pct: 20, tp1Share: 50, tp2Fixed: true, runnerPct: 0, ratchet: false, trail: 10, flatOn: true };
+  const I = { id: 'intraday-default', name: '옛 설정 그대로인 일반 전략', kind: 'intraday', version: 1, enabled: true, params: old, letter: 'A' };
+  const C = { id: 'closing-default', version: 1, enabled: false, params: ST.defaults('closing') };
+  I.T = ST.timesOf(I.params, C.params);
+  const strategies = { pair: async () => ({ I, C, T: I.T }), actives: async () => ({ Is: [I], C }), list: async () => [I, C], byId: async id => (id === I.id ? I : null), isMissing: () => false };
+  const A = createAuto({ strategies,
+    sbGet: async p => { if (p.startsWith('auto_config')) return [{ value: { on: true, perStockKrw: 1000000 } }]; if (p.startsWith('auto_runs')) { const d = (p.match(/eq\.([\d-]+)/) || [])[1]; return runs[d] ? [JSON.parse(JSON.stringify(runs[d]))] : []; } return []; },
+    sbWrite: async (p, m, b) => { b.forEach(x => { runs[x.trade_date] = JSON.parse(JSON.stringify(x)); }); },
+    sendTelegram: async t => sent.push(t), kstNow: kst, isTradingDay: () => true, now: () => c.st.clock,
+    paper: c.t.paper, getQuote: code => c.t.getQuote(code, true), loadChart: async () => rows,
+    livePool: async () => [], fetchFlow: async () => ({}), fetchPower: async () => ({}), fetchCttr: async () => ({}), marketState: async () => null });
+  const { date } = kst();
+  runs[date] = { trade_date: date, status: 'noticed', payload: { picks: [{ code: '005930', name: '삼성전자', price: 10000, score: 80 }], noticeSent: true, approved: [], decision: null } };
+  c.st.clock += 16 * 60e3;
+  const msg = await A.handleApproval('/매수 1');
+  assert.match(msg, /가상 매수/);
+  const o = [...db.t.paper_orders.values()][0];
+  assert.equal(o.plan.stopPct, 5); assert.equal(o.plan.stop, 9500); assert.equal(o.plan.trail, 2);
+  assert.ok(o.plan.ratchet && o.plan.ratchet.floorPct === 0.35, '손절 올리기 켜짐');
+  assert.equal(o.plan.steps.length, 4); assert.ok(o.plan.steps[3].runner, '러너 20%'); assert.equal(o.plan.steps[3].t, undefined, 'tp2Fixed 고정 즉시 매도 없음');
+  await c.close();
+});
+
 test('체결되면 알림, 보유에 손절·익절 계획 적용', async () => {
   const { db, c, A, runs, sent, date } = await setup();
   await A.handleApproval('/매수 1');
@@ -260,7 +290,11 @@ test('손익비 하한: 목표가가 낮아 이익÷손실이 기준 미만이�
   assert.equal(X.rrOf({ buy: 100, target: 115, plan: { stop: 95 } }), 3);
   assert.equal(X.rrOf({ buy: 100, target: null, plan: { stop: 95 } }), null);
   assert.equal(X.retryable({ st: 'skipped', why: '손익비 1:0.2 — 기준(1:3) 미달' }, 3), false);
-  const s = await setup({ minRr: 5, noSupplyPct: 5 });
+  // 2026-12-29 매도계획 K 통일: 매물대가 없으면 목표 +30%(고정)라 손익비는 보통 1:6 → 목표가 낮은 종목(위쪽에 큰 매물대)으로 기준 미달을 만든다
+  const lowRows = Array.from({ length: 30 }, (_, i) => ({ close: 9000 + i * 30, high: 9100 + i * 30, low: 8900 + i * 30, trade_amount: 5e10, individual_net: (i % 3 - 1) * 1e9 }));
+  lowRows.push({ close: 10000, high: 10100, low: 9900, trade_amount: 5e10, individual_net: 1e9 });
+  lowRows.push({ close: 10600, high: 10600, low: 10500, trade_amount: 5e10, individual_net: 1e11 });   // +5.9% 위에 큰 매물대 → 목표 10,590 · 손익비 1:1.2
+  const s = await setup({ minRr: 5 }, lowRows);
   const msg = await s.A.handleApproval('/매수 1');
   assert.match(msg, /매수 안 함 — 손익비 1:[\d.]+ — 기준\(1:5\) 미달/);
   const o = s.runs[s.date].payload.orders['005930'];

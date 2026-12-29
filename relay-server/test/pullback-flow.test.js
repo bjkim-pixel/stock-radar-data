@@ -9,7 +9,7 @@ const { fakeDb, boot } = require('./paper-harness');
 const MIN = 60e3, DAY = 86400e3;
 async function rig({ hourRows = [], hourPx = 10650, pExtra = {}, smx = [{ win: '21', st: 'CONT', lead_nm: '외국인', lead_trend: 'UP' }, { win: '63', st: 'CONT', lead_nm: '외국인', lead_trend: 'UP' }], lastDelta = 1, priceToday = 10650, noDip = false } = {}) {
   const db = fakeDb(); db.t.stocks.set('035420', { code: '035420', nxt_ok: false, security_type: 'STOCK' });
-  const c = await boot(db, {});
+  const c = await boot(db, { clock: Date.parse('2026-12-29T10:00:00+09:00') });   // 2026-12-29: 매도계획 K 통일 전 매수(기존 보유)의 시간 청산 검증
   const runs = {}, cfg = { main: { on: true, liveOn: true, perStockKrw: 1000000 } }, sent = [];
   const kst = () => { const d = new Date(c.st.clock + 9 * 3600e3); return { date: d.toISOString().slice(0, 10), min: d.getUTCHours() * 60 + d.getUTCMinutes() }; };
   const I0 = { ...ST.defaults('intraday'), ...ST.BUILTIN.find(b => b.id === 'pullback-default').preset, pbRef: 'open', ...pExtra };
@@ -36,7 +36,7 @@ async function rig({ hourRows = [], hourPx = 10650, pExtra = {}, smx = [{ win: '
     sbGet: async p => {
       if (p.startsWith('auto_config')) { const k = (p.match(/key=eq\.(\w+)/) || [])[1]; return cfg[k] ? [{ key: k, value: JSON.parse(JSON.stringify(cfg[k])) }] : []; }
       if (p.startsWith('auto_runs')) return runs.r ? [JSON.parse(JSON.stringify(runs.r))] : [];
-      if (p.startsWith('v_screener?select=trade_date')) return [{ trade_date: '2027-01-12' }];
+      if (p.startsWith('v_screener?select=trade_date')) return [{ trade_date: wd(1) }];
       if (p.startsWith('v_screener')) return p.includes('offset=0') ? [{ code: '035420', close: 11300, ma60: 9500, ma120: 9000, sector: 'IT', rs20_pctl: 70 }] : [];
       if (p.startsWith('daily_price?select=trade_date')) return [{ trade_date: lastD }];
       if (p.startsWith('daily_price?select=code&weight_per_share')) return p.includes('offset=0') ? [{ code: '035420' }, { code: '035420' }] : [];
@@ -59,7 +59,7 @@ async function rig({ hourRows = [], hourPx = 10650, pExtra = {}, smx = [{ win: '
   return { c, A, runs, sent, date0, at, quote };
 }
 
-test('15:10 선정 → 시장가 매수 · 손절 = 매수가−5% · 익절 +10/+15% · 종가 마감 손절은 15:15 이후에만', async () => {
+test('15:10 선정 → 시장가 매수 · K 매도계획(−5% · +1R/중간/목표 · 러너 20% · 손절 올리기) · 손절선 아래면 15:15 전에도 즉시 매도', async () => {
   const { c, A, runs, at, quote } = await rig();
   try {
     at(0, 15, 10); quote(10650);
@@ -73,33 +73,35 @@ test('15:10 선정 → 시장가 매수 · 손절 = 매수가−5% · 익절 +10
     assert.ok(o && o.plan, '자동 승인으로 주문 + 매도계획: ' + JSON.stringify(P.decision || P.stat));
     // 체결강도 60%(기준 100% 미만)·시가 대비 −6% 인데도 재확인에서 막지 않음(종가 매수 전략은 호가 강도를 안 봄)
     assert.notEqual(o.st, 'skipped', o.why);
-    assert.equal(o.plan.stop, 10110, '현재가 10,650 × 0.95 = 10,117.5 → 호가 내림');
-    assert.equal(o.plan.closeStop, true);
-    assert.deepEqual(o.plan.steps.map(s => s.p), [11730, 12260], '매수가 10,660 → +10% · +15%');
+    assert.equal(o.plan.stopPct, 5);
+    assert.equal(o.plan.stop, 10120, '매수가 10,660 × 0.95 = 10,127 → 호가 내림(K 기준 −5%)');
+    assert.equal(o.plan.closeStop, undefined, '종가 마감 손절 아님(K 기준)');
+    assert.equal(o.plan.trail, 2); assert.ok(o.plan.ratchet && o.plan.ratchet.floorPct === 0.35, '손절 올리기');
+    assert.equal(o.plan.steps.length, 4, JSON.stringify(o.plan.steps));
+    assert.deepEqual(o.plan.steps.map(s => s.p), [11200, 11720, 13000, 13000], 'K 기준: +1R 11,200 · 중간 11,720 · 목표 13,000 + 러너 13,000');
+    assert.ok(o.plan.steps[3].runner && o.plan.steps[3].q === 18, '러너 20%');
     const S1 = await c.t.paper.state();
     const b1 = S1.orders.find(x => x.code === '035420' && x.side === 'buy');
     assert.equal(b1.type, 'market');
     const pos = S1.positions.find(p => p.code === '035420');
-    assert.ok(pos && pos.qty > 0 && pos.plan.closeStop === true && pos.plan.stop === 10110);
+    assert.ok(pos && pos.qty > 0 && pos.plan.closeStop === undefined && pos.plan.stop === 10120 && pos.plan.stopPct === 5);
     assert.equal(pos.sid, 'pullback-default', '보유 종목에 어느 전략이 샀는지 표시'); assert.equal(b1.sid, 'pullback-default');
-    // 15:12 손절가 아래로 잠깐 내려가도(장중 흔들림) 손절하지 않음
+    // 15:12 손절선(10,120) 아래로 내려가면 15:15 를 기다리지 않고 즉시 손절
     at(0, 15, 12); quote(10000); await c.t.paper.tick();
-    assert.ok((await c.t.paper.state()).positions.some(p => p.code === '035420' && p.qty > 0), '15:15 전에는 손절 안 함');
-    // 15:16 에도 손절가 아래면 종가 마감 손절
-    at(0, 15, 16); quote(10000); await c.t.paper.tick();
-    assert.ok(!(await c.t.paper.state()).positions.some(p => p.code === '035420' && p.qty > 0), '15:15 이후 손절가 아래면 전량 매도');
+    assert.ok(!(await c.t.paper.state()).positions.some(p => p.code === '035420' && p.qty > 0), '손절선 아래면 장중이라도 전량 매도');
     const S3 = await c.t.paper.state(), sl = S3.orders.find(x => x.code === '035420' && x.side === 'sell' && x.reason === 'stop');
     assert.equal(sl && sl.sid, 'pullback-default', '엔진이 낸 손절 주문도 전략 표시'); assert.ok(S3.fills.filter(f => f.code === '035420').every(f => f.sid === 'pullback-default'), '체결도 전략 표시');
   } finally { await c.close(); }
 });
 
-test('종가 마감 손절: 15:15 이후 손절가 위로 회복해 있으면 팔지 않음', async () => {
+test('K 손절: 손절선 위 가격이면 보유하고, 15:15 이후라도 손절선 아래로 내려가면 전량 매도', async () => {
   const { c, A, at, quote } = await rig();
   try {
     at(0, 15, 10); quote(10650); await A.tick();
-    at(0, 15, 14); quote(10000); await c.t.paper.tick();
-    at(0, 15, 16); quote(10300); await c.t.paper.tick();
-    assert.ok((await c.t.paper.state()).positions.some(p => p.code === '035420' && p.qty > 0));
+    at(0, 15, 14); quote(10130); await c.t.paper.tick();   // 손절선 10,120 위
+    assert.ok((await c.t.paper.state()).positions.some(p => p.code === '035420' && p.qty > 0), '손절선 위 → 보유');
+    at(0, 15, 16); quote(10100); await c.t.paper.tick();   // 손절선 아래
+    assert.ok(!(await c.t.paper.state()).positions.some(p => p.code === '035420' && p.qty > 0), '손절선 아래 → 전량 매도');
   } finally { await c.close(); }
 });
 
