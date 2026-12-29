@@ -1,0 +1,46 @@
+name: "[수동] 종목상세 기업개요(3줄 요약, WISEreport)"
+# 종목상세 상단 기업개요 카드가 읽는 public.stock_overview 를 채우는 수집 작업입니다(2026-12-29).
+# · 수집 스크립트: 458_stock_overview_collect.py — 네이버증권 WISEreport 기업개요(<li class="dot_cmp">) 3줄 요약
+# · 대상: stocks 중 is_active & security_type='STOCK'. ETF·스팩은 요약이 없어 건너뜁니다(기존 값 유지).
+# · 기본은 최근 7일 안에 갱신한 종목을 건너뛰므로, 같은 날 여러 번 눌러도 새로 긁는 종목만 늘어납니다.
+# · 처음 한 번은 Supabase SQL Editor 에서 458_stock_overview.sql 을 먼저 실행해야 합니다(표 생성).
+# · 예약(cron) 없이 수동 workflow_dispatch 전용입니다. 정기 실행이 필요하면 Supabase pg_cron(432_gh_dispatch.sql)
+#   또는 Render gh-cron.js 에 'stock_overview_collect.yml' 호출을 추가하면 됩니다.
+on:
+  workflow_dispatch:
+    inputs:
+      codes:
+        description: '이 종목만 다시 수집(코드 쉼표. 비우면 활성 보통주 중 오래된 종목)'
+        default: ''
+      limit:
+        description: '테스트용 종목 수 제한(0=제한 없음)'
+        default: '0'
+      stale_days:
+        description: '최근 N일 안에 갱신된 종목은 건너뜀(0=전부 다시)'
+        default: '7'
+permissions:
+  contents: write
+concurrency:
+  group: stock-overview-collect
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      CODES: ${{ github.event.inputs.codes }}
+      LIMIT: ${{ github.event.inputs.limit }}
+      STALE_DAYS: ${{ github.event.inputs.stale_days }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install psycopg2-binary requests
+      - run: python 458_stock_overview_collect.py --limit "${LIMIT:-0}" --stale-days "${STALE_DAYS:-7}" ${CODES:+--codes=$CODES}
+      - name: Publish report
+        if: always()
+        uses: ./.github/actions/publish-report
+        with:
+          branch: stock-overview-report
+          file: stock_overview_report.md
