@@ -27,7 +27,7 @@ function fakeStoreDb() {
     sbWrite: async (p, m, b) => { if (p.startsWith('auto_strategies')) b.forEach(x => { const i = db.auto_strategies.findIndex(r => r.id === x.id); if (i >= 0) db.auto_strategies[i] = { ...db.auto_strategies[i], ...x }; else db.auto_strategies.push(x); }); else db.versions.push(...b); },
     now: () => (t += 1000),
   };
-  for (const b of S.BUILTIN.filter(x => !x.off)) db.auto_strategies.push({ ...b, enabled: b.id !== 'rsflip-default', archived: false, version: 1, params: S.defaults(b.kind) });   // R/S Flip(2026-12-30)은 꺼 둠 — 켜진 기본 전략 11개 + 새로 만든 3개가 상한 14개 안에 들도록
+  for (const b of S.BUILTIN.filter(x => !x.off)) db.auto_strategies.push({ ...b, enabled: b.id !== 'rsflip-default' && b.id !== 'rs20-default', archived: false, version: 1, params: S.defaults(b.kind) });   // R/S Flip·RS20(2026-12-30)은 꺼 둠 — 켜진 기본 전략 11개 + 새로 만든 3개가 상한 14개 안에 들도록
   return { db, io };
 }
 test('장중 전략은 여러 개 켜지고(쪽마다 최대 14) 글자 A·B·C·D 가 붙는다', async () => {

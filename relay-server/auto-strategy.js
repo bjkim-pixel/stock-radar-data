@@ -26,7 +26,7 @@ const ENUM = {
   unfilledEnd: { cancel: '취소', keep: '장 마감까지 유지' },
   execMode: { paper: '가상(가상 엔진으로 주문)', dryrun: '드라이런(실제 계좌로 금액·점검만, 주문은 가상)', live: '실전(실제 계좌로 주문)' },
   pbRef: { close: '기준봉 종가', open: '기준봉 시가', vwap: '기준봉 평균가(거래대금÷거래량)' },
-  selector: { fb: '외국인 매집 바스켓(시총 2조 이하 중 외국인 20일 순매수 비중 상위 15종목을 5거래일마다 교체 · 코스피200이 60일선 아래면 KODEX 인버스를 같은 금액으로 보유)', lb: '주도주 상황판(시장이 20일선 위인 날 15:10, 20일 강세 1~3위 내 테마·업종의 대장주를 모두 5종목까지 매수 · 매도는 기본 계획(손절 −5%))', wl: '당일 주도주(시장이 20일선 위인 날 15:10, 무게/주식수 상위 10 중 최대 5종목 매수 · 매도는 기본 계획(손절 −5%))', tf: '오늘의 종목 표 추종(표에 든 종목을 15:10 시장가 + 저녁 NXT 지정가로 매수 · 다른 조건 없음)', rsflip: 'R/S Flip 저항의 지지 전환 추종(오늘의 종목 "R/S Flip" 표 상위 15종목을 15:10 시장가 + 저녁 NXT 지정가로 매수 · 매도는 기본 계획(손절 −5%))', jh: '전황(정배열 종목이 20일선 재돌파 + 외국인 대량 순매수 · 매도는 기본 계획(손절 −5%))', cuph2: '주도주 컵앤핸들 2(H 보강: 가짜하락 −12% · 대기 60일 · 매도는 기본 계획)', cuph: '주도주 컵앤핸들(무게·거래대금이 아주 큰 기준봉 → 가짜하락 → 기준봉 종가 회복 + 무게 재돌파 때 15:10 매수 · 매도는 기본 계획(손절 −5%))', flow: '수급 돌파(외국인·기관·프로그램 + 체결강도)', ignite: '장초 상승 포착(거래 붙으며 오르기 시작하는 종목)', pullback: '눌림목(3개월 내 기준봉 시가 아래로 빠진 뒤 스마트머니 유지 확인 → 시가 돌파 매수)', leader: '주도주 추세(오늘의 종목 거래대금·상승률·무게/주식수 상위·52주 신고가 중 상승 추세 종목을 장중에 매수)', newhigh: '52주 신고가 돌파(오늘의 종목 52주 신고가·−15% 이내 종목이 신고가를 돌파하거나 돌파 임박·상승 추세일 때)', overhead: '매물대 공백 돌파(위쪽 개인 매물대가 가벼운 종목이 거래대금·상승률이 터지며 전일 고가를 돌파)', inverse: '인버스·사이드카(지수 ETF 매매: 하락 국면 보유 · 외국인 동반 순매도 · 매도 사이드카 반등)' },
+  selector: { fb: '외국인 매집 바스켓(시총 2조 이하 중 외국인 20일 순매수 비중 상위 15종목을 5거래일마다 교체 · 코스피200이 60일선 아래면 KODEX 인버스를 같은 금액으로 보유)', lb: '주도주 상황판(시장이 20일선 위인 날 15:10, 20일 강세 1~3위 내 테마·업종의 대장주를 모두 5종목까지 매수 · 매도는 기본 계획(손절 −5%))', wl: '당일 주도주(시장이 20일선 위인 날 15:10, 무게/주식수 상위 10 중 최대 5종목 매수 · 매도는 기본 계획(손절 −5%))', tf: '오늘의 종목 표 추종(표에 든 종목을 15:10 시장가 + 저녁 NXT 지정가로 매수 · 다른 조건 없음)', rsflip: 'R/S Flip 저항의 지지 전환 추종(오늘의 종목 "R/S Flip" 표 상위 15종목을 15:10 시장가 + 저녁 NXT 지정가로 매수 · 매도는 기본 계획(손절 −5%))', rs20: 'RS20 상위 추종(오늘의 종목 "RS20 상위" 표 상위 10종목을 15:10 시장가 + 저녁 NXT 지정가로 매수 · 매도는 기본 계획(손절 −5%))', jh: '전황(정배열 종목이 20일선 재돌파 + 외국인 대량 순매수 · 매도는 기본 계획(손절 −5%))', cuph2: '주도주 컵앤핸들 2(H 보강: 가짜하락 −12% · 대기 60일 · 매도는 기본 계획)', cuph: '주도주 컵앤핸들(무게·거래대금이 아주 큰 기준봉 → 가짜하락 → 기준봉 종가 회복 + 무게 재돌파 때 15:10 매수 · 매도는 기본 계획(손절 −5%))', flow: '수급 돌파(외국인·기관·프로그램 + 체결강도)', ignite: '장초 상승 포착(거래 붙으며 오르기 시작하는 종목)', pullback: '눌림목(3개월 내 기준봉 시가 아래로 빠진 뒤 스마트머니 유지 확인 → 시가 돌파 매수)', leader: '주도주 추세(오늘의 종목 거래대금·상승률·무게/주식수 상위·52주 신고가 중 상승 추세 종목을 장중에 매수)', newhigh: '52주 신고가 돌파(오늘의 종목 52주 신고가·−15% 이내 종목이 신고가를 돌파하거나 돌파 임박·상승 추세일 때)', overhead: '매물대 공백 돌파(위쪽 개인 매물대가 가벼운 종목이 거래대금·상승률이 터지며 전일 고가를 돌파)', inverse: '인버스·사이드카(지수 ETF 매매: 하락 국면 보유 · 외국인 동반 순매도 · 매도 사이드카 반등)' },
   invMode: { regime: 'A 하락 국면 보유(코스피200 < 60일선이면 보유)', flow: 'B 외국인 현물·선물 동반 순매도 다음날 장중 매수', sidecar: 'C 매도 사이드카 반등 매수(이틀째 정리)' },
   invCode: { '114800': 'KODEX 인버스(1X)', '252670': 'KODEX 200선물인버스2X', '251340': 'KODEX 코스닥150선물인버스', '0197X0': 'SOL SK하이닉스단일종목인버스2X', '069500': 'KODEX 200(1X)', '122630': 'KODEX 레버리지(2X)', '494310': 'KODEX 반도체레버리지(2X)' },
   tfLists: { nh: '52주 신고가(오늘 52주 최고 종가 갱신 · 거래대금 상위 10)', amt: '52주 최고거래대금 + 20영업일 최고거래대금 돌파(각 거래대금 상위 15)' },
@@ -247,7 +247,7 @@ const OLD_W = [['flow', 40], ['cttr', 15], ['rise', 15], ['amt', 15], ['trend', 
 const KINDS = { intraday: '장중매매', closing: '종가베팅' };
 const MAX_ACTIVE = { intraday: 14, closing: 1 };   // 동시에 켤 수 있는 수(종가베팅은 장중 보유분을 넘겨받는 방식이라 하나만). 장중은 쪽(가상매매·실전매매)마다 3개
 /* 전략 글자 고정(2026-12-23): 전략을 끄거나 켜도 다른 전략의 글자가 밀리지 않게, 기본 전략은 늘 같은 글자를 쓰고 나머지는 남는 글자를 만든 순서로 받는다 */
-const FIXED_LETTER = { 'intraday-default': 'A', 'ignite-default': 'C', 'pullback-default': 'D', 'overhead-default': 'E', 'newhigh-default': 'F', 'leader-default': 'G', 'cuph-default': 'H', 'cuph2-default': 'I', 'jh-default': 'J', 'tfamt-default': 'K', 'wl-default': 'L', 'lb-default': 'M', 'fb-default': 'P', 'rsflip-default': 'R' };
+const FIXED_LETTER = { 'intraday-default': 'A', 'ignite-default': 'C', 'pullback-default': 'D', 'overhead-default': 'E', 'newhigh-default': 'F', 'leader-default': 'G', 'cuph-default': 'H', 'cuph2-default': 'I', 'jh-default': 'J', 'tfamt-default': 'K', 'wl-default': 'L', 'lb-default': 'M', 'fb-default': 'P', 'rsflip-default': 'R', 'rs20-default': 'S' };
 function lettersOf(list) {
   const out = {}, used = new Set(Object.values(FIXED_LETTER)), free = LETTERS.filter(x => !used.has(x));
   const L = (list || []).filter(r => r.kind === 'intraday' && !r.archived);
@@ -325,7 +325,7 @@ function validate(kind, input, base) {
     if (val.tpStyle === 'fixed' && !(val.tp2Pct > val.tp1Pct)) errs.push({ key: 'tp2Pct', msg: '2단계 익절은 1단계보다 높아야 합니다' });
     if (val.notifyTop > val.poolTop) errs.push({ key: 'notifyTop', msg: '알림에 싣는 수는 점수 상위 후보 수보다 클 수 없습니다' });
     const dl = tmin(val.selectAt) + val.noticeAfter + val.approveWindow;
-    const dlMax = (val.selector === 'pullback' || val.selector === 'inverse' || val.selector === 'cuph' || val.selector === 'cuph2' || val.selector === 'tf' || val.selector === 'rsflip' || val.selector === 'wl' || val.selector === 'lb' || val.selector === 'fb') ? 15 * 60 + 15 : 14 * 60 + 30;
+    const dlMax = (val.selector === 'pullback' || val.selector === 'inverse' || val.selector === 'cuph' || val.selector === 'cuph2' || val.selector === 'tf' || val.selector === 'rsflip' || val.selector === 'rs20' || val.selector === 'wl' || val.selector === 'lb' || val.selector === 'fb') ? 15 * 60 + 15 : 14 * 60 + 30;
     if (dl > dlMax) errs.push({ key: 'approveWindow', msg: `승인 마감이 ${hhmm(dl)}입니다(${hhmm(dlMax)} 이전이어야 함)` });
   }
   if (!errs.length && kind === 'intraday' && val.roundMin > 0) {
@@ -373,7 +373,7 @@ function cbWatchTimes(C) {
 function timesOf(I, C) {
   const sel = tmin(I.selectAt), notice = sel + I.noticeAfter, deadline = notice + I.approveWindow;
   const judge = tmin(C.judgeAt), reply = judge + C.replyMin, njudge = tmin(C.nxtJudgeAt), nreply = njudge + C.nxtReplyMin;
-  const eve = I.selector === 'pullback' && I.pbEveOn !== false ? tmin(I.pbEveAt || '19:00') : (I.selector === 'tf' || I.selector === 'rsflip') && I.tfEveOn !== false ? tmin(I.tfEveAt || '19:40') : null;   // 눌림목 저녁 추가 검토(2026-12-03) · 오늘의 종목 추종 NXT 저녁 매수(2026-12-21) · R/S Flip 추종(2026-12-30)
+  const eve = I.selector === 'pullback' && I.pbEveOn !== false ? tmin(I.pbEveAt || '19:00') : (I.selector === 'tf' || I.selector === 'rsflip' || I.selector === 'rs20') && I.tfEveOn !== false ? tmin(I.tfEveAt || '19:40') : null;   // 눌림목 저녁 추가 검토(2026-12-03) · 오늘의 종목 추종 NXT 저녁 매수(2026-12-21) · R/S Flip 추종(2026-12-30)
   return { sel, notice, deadline, selEnd: deadline + 30, eve, judge, reply, njudge, nreply, cbWatch: cbWatchTimes(C), cbAt: tmin(C.closeBuyAt), cbEnd: tmin(C.closeBuyEnd), convert: tmin(C.convertAt), slices: C.slices.map(tmin) };
 }
 
@@ -464,6 +464,11 @@ BUILTIN.push({ id: 'fb-default', name: '외국인 매집 바스켓', kind: 'intr
    F(52주 신고가)처럼 표에 든 종목을 그대로 매수 — 15:10 정규장 시장가 + 19:40 NXT(지정가), 종목당 100만원 · 하루 최대 15종목 · 표에 없던 추가 조건은 모두 꺼짐 */
 const RSFLIP_PRESET = { ...TF_BASE, selector: 'rsflip', poolTop: 15, notifyTop: 15, maxBuys: 15, ...K_EXIT, minRr: 0 };
 BUILTIN.push({ id: 'rsflip-default', name: 'R/S Flip 저항의 지지 전환', kind: 'intraday', builtin: true, preset: RSFLIP_PRESET, desc: '오늘의 종목 "R/S Flip" 표(저항의 지지 전환 · 상위 15)에 든 종목을 그대로 가상 매수 — 15:10 정규장 시장가, 19:40 표를 다시 보고 NXT 거래 종목만 최우선 매도호가 지정가(종목당 100만원 · 하루 최대 15종목 · 이 전략이 이미 보유한 종목은 겹쳐 사지 않음). 20거래일 안에 그 앞 60거래일 최고 종가(저항선)를 돌파한 뒤 0.97~1.03배까지 눌렸다가 오늘 종가가 저항선 위로 올라선 종목(시총 1,000억↑ · 오늘 거래대금 10억↑)만. 매도는 K 기준(손절 −5% · +1R·중간·목표 25/25/50 + 러너 트레일링, 단계마다 손절 올림).' });
+/* RS20 상위 추종(2026-12-30, rs20.js) — 맨 뒤에 둬서 기존 전략 글자가 밀리지 않게(고정 글자 S).
+   오늘의 종목 "RS20 상위" 표(웹 #tdTopBody13)와 같은 계산: 유동성 풀(시총 1,000억↑ · 오늘 거래대금 10억↑)에서 rs20_pctl 내림차순 상위 10.
+   15:10 정규장 시장가 + 19:40 NXT(지정가), 종목당 100만원 · 하루 최대 10종목 · 표에 없던 추가 조건은 모두 꺼짐 · 매도는 K 기준 */
+const RS20_PRESET = { ...TF_BASE, selector: 'rs20', poolTop: 10, notifyTop: 10, maxBuys: 10, ...K_EXIT, minRr: 0 };
+BUILTIN.push({ id: 'rs20-default', name: 'RS20 상위 추종', kind: 'intraday', builtin: true, preset: RS20_PRESET, desc: '오늘의 종목 "RS20 상위" 표(시장 대비 20일 상대강도 상위 · 상위 10)에 든 종목을 그대로 가상 매수 — 15:10 정규장 시장가, 19:40 표를 다시 보고 NXT 거래 종목만 최우선 매도호가 지정가(종목당 100만원 · 하루 최대 10종목 · 이 전략이 이미 보유한 종목은 겹쳐 사지 않음). 20거래일 수익률에서 그날 유니버스 평균 20일 수익률을 뺀 값(시장 대비 %p)을 전체 종목 백분위로 환산해 상위인 종목(전일 시총 1,000억↑ · 오늘 거래대금 10억↑)만. 표 외 조건 없음. 매도는 K 기준(손절 −5% · +1R·중간·목표 25/25/50 + 러너 트레일링, 단계마다 손절 올림).' });
 const builtinRow = b => ({ ...b, enabled: !b.off, archived: false, version: 1, params: b.preset ? (validate(b.kind, b.preset).val || defaults(b.kind)) : defaults(b.kind), updated_at: null });
 
 /* 저장소: auto_strategies · auto_strategy_versions. 30초 캐시, 테이블이 없으면 기본 전략으로 동작 */

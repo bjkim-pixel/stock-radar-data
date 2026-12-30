@@ -16367,7 +16367,7 @@ function auStageData(){
 const auCTag=()=>{const cs=((TRD.aus||{}).active||{}).closing;return `<span class="au-letter">${trdEsc((cs&&auLetter(cs))||"N")}</span>`;};
 const auSidTag=sid=>sid?(auIsCSid(sid)?`<span class="au-letter" title="${trdEsc(auName(sid))}">${trdEsc(auLetter(sid)||"N")}</span>`:`<span class="au-letter" title="${trdEsc(auName(sid))}">${trdEsc(auLetter(sid)||"·")}</span>`):"";
 /* 거래 단계별 현황 왼쪽 배지 아래 2~4글자 전략 약칭(2026-12-30): 전략 id로 찾고, 목록에 없는 전략(사용자 추가·이름 변경)은 전략 이름 앞 낱말에서 최대 4글자 */
-const AU_SHORT={"intraday-default":"수급돌파","ignite-default":"장초","pullback-default":"눌림목","overhead-default":"매물대","newhigh-default":"52주","leader-default":"추세","cuph-default":"컵핸들","cuph2-default":"컵핸들2","jh-default":"전황","tfamt-default":"거래대금","wl-default":"주도주","lb-default":"상황판","fb-default":"외인매집","rsflip-default":"RS플립","closing-default":"이월","inverse-regime":"인버스A","inverse-flow":"인버스B","sidecar-rebound":"사이드카"};
+const AU_SHORT={"intraday-default":"수급돌파","ignite-default":"장초","pullback-default":"눌림목","overhead-default":"매물대","newhigh-default":"52주","leader-default":"추세","cuph-default":"컵핸들","cuph2-default":"컵핸들2","jh-default":"전황","tfamt-default":"거래대금","wl-default":"주도주","lb-default":"상황판","fb-default":"외인매집","rsflip-default":"RS플립","rs20-default":"RS20","closing-default":"이월","inverse-regime":"인버스A","inverse-flow":"인버스B","sidecar-rebound":"사이드카"};
 const auIsClosing=sid=>sid==="closing"||auIsCSid(sid);
 const auShort=sid=>{
   if(!sid)return"";

@@ -9,7 +9,7 @@
 
 const LTH = require('./live-theme');
 const FB = require('./fb');   // 외국인 매집 바스켓(국면 전략 ④)
-const ST = require('./auto-strategy'), XE = require('./auto-exec'), IG = require('./ignite'), PB = require('./pullback'), CH = require('./cuph'), INV = require('./inverse'), OH = require('./overhead'), NH = require('./newhigh'), LD = require('./leader'), JH = require('./jh'), TF = require('./tf'), RF = require('./rsflip'), WL = require('./wl'), LBD = require('./lead-board');
+const ST = require('./auto-strategy'), XE = require('./auto-exec'), IG = require('./ignite'), PB = require('./pullback'), CH = require('./cuph'), INV = require('./inverse'), OH = require('./overhead'), NH = require('./newhigh'), LD = require('./leader'), JH = require('./jh'), TF = require('./tf'), RF = require('./rsflip'), RS = require('./rs20'), WL = require('./wl'), LBD = require('./lead-board');
 const DEFP = Object.freeze(ST.defaults('intraday'));   // 기본 장중 전략 조건값(= 1~3단계 확정값). 함수 인자를 안 주면 이 값
 const EXCL_NAME = /스팩|ETN|KODEX|TIGER|KBSTAR|ARIRANG|HANARO|KOSEF|SOL |ACE |RISE |PLUS |TIMEFOLIO|WON |BNK |마이티|히어로즈|인버스|레버리지|선물/;
 /* 2026-12-29: 인버스·종가베팅을 뺀 모든 일반 전략의 매수 시점 매도계획을 K(거래대금 신기록) 기준으로 통일.
@@ -199,6 +199,7 @@ function formatMessage(date, picks, ctx = {}) {
     else if (c.pb) lines.push(`   ${fmtN(c.price)}원 ${c.changePct >= 0 ? '+' : ''}${(+c.changePct || 0).toFixed(2)}% · ${c.pb.barDate.slice(5)} 기준봉 ${c.pb.refKind === 'vwap' ? '평균가' : c.pb.refKind === 'close' ? '종가' : '시가'} ${fmtN(Math.round(c.pb.ref || c.pb.vw))}원 대비 ${c.pb.gapPct >= 0 ? '+' : ''}${c.pb.gapPct.toFixed(1)}% 돌파 · 매도는 기본 계획(손절 −5%)`);
     else if (c.ch) lines.push(`   ${fmtN(c.price)}원 ${c.changePct >= 0 ? '+' : ''}${(+c.changePct || 0).toFixed(2)}% · ${c.ch.barDate.slice(5)} 기준봉 종가 ${fmtN(c.ch.R)}원 대비 ${c.ch.gapPct >= 0 ? '+' : ''}${c.ch.gapPct}% · 매도는 기본 계획(손절 −5%)`);
     else if (c.tf) lines.push(`   ${fmtN(c.price)}원 ${c.changePct >= 0 ? '+' : ''}${(+c.changePct || 0).toFixed(2)}% · 거래대금 ${Math.round((c.amt || 0) / 1e8).toLocaleString('ko-KR')}억${c.tf.eve ? ' · 저녁 NXT 지정가' : ''}`);
+    else if (c.rs && c.rs.rs20Pctl != null) lines.push(`   ${fmtN(c.price)}원 ${c.changePct >= 0 ? '+' : ''}${(+c.changePct || 0).toFixed(2)}% · RS20 상위 ${(100 - c.rs.rs20Pctl).toFixed(1)}% (시장 대비 ${c.rs.rs20VsMkt >= 0 ? '+' : ''}${(+c.rs.rs20VsMkt).toFixed(2)}%p · 20일 ${c.rs.ret20 >= 0 ? '+' : ''}${(+c.rs.ret20).toFixed(1)}%)${c.rs.eve ? ' · 저녁 NXT 지정가' : ''}`);
     else if (c.rs) lines.push(`   ${fmtN(c.price)}원 ${c.changePct >= 0 ? '+' : ''}${(+c.changePct || 0).toFixed(2)}% · R/S Flip +${(+c.rs.flipPct).toFixed(1)}% (저항 ${fmtN(c.rs.lvl)} · ${String(c.rs.bdate || '').slice(5).replace('-', '/')} 돌파)${c.rs.eve ? ' · 저녁 NXT 지정가' : ''}`);
     else if (c.fb) lines.push(`   ${fmtN(c.price)}원 ${c.changePct >= 0 ? '+' : ''}${(+c.changePct || 0).toFixed(2)}% · ${c.fb.hedge ? `바스켓과 같은 금액 ${Math.round(c.fb.krw / 1e4).toLocaleString('ko-KR')}만원` : `외국인 매집 ${c.fb.rank}위`} · 매도는 기본 계획(손절 −5%)`);
     else if (c.wl) lines.push(`   ${fmtN(c.price)}원 ${c.changePct >= 0 ? '+' : ''}${(+c.changePct || 0).toFixed(2)}% · ${c.wl.lb ? `${c.wl.lb}` : `무게/주식수 ${c.wl.rank}위`} · 매도는 기본 계획(손절 −5%)`);
@@ -420,6 +421,7 @@ function createAuto(deps) {
     if (P.selector === 'jh' && !X) return diagRec(sid, await selectJh(P, sid));
     if (P.selector === 'tf' && !X) return diagRec(sid, await selectTf(P, sid));   // 오늘의 종목 표 추종(52주 신고가 · 거래대금 신기록)
     if (P.selector === 'rsflip' && !X) return diagRec(sid, await selectRsFlip(P, sid));   // R/S Flip 저항의 지지 전환 추종(오늘의 종목 R/S Flip 표)   // 전황(60·120일선 위 → 20일선 재돌파 + 외국인 대량 순매수)   // 주도주 추세(전략 G)   // 52주 신고가 돌파(전략 F)
+    if (P.selector === 'rs20' && !X) return diagRec(sid, await selectRs20(P, sid));   // RS20 상위 추종(오늘의 종목 RS20 상위 표)
     if (P.selector === 'ignite' && !X) return diagRec(sid, await selectIgnite(P, sid));   // 장초 상승 포착(시동) 전략은 자기 방식으로 고름
     if (!X && sid) return diagRec(sid, await selectFlow(P, X, sid));
     return selectFlow(P, X, sid);
@@ -1036,6 +1038,49 @@ function createAuto(deps) {
     stat.flowPass = passed.length;
     const src = c => `${U.screenDay} 기준 R/S Flip +${(+c.rs.flipPct).toFixed(1)}% · 저항 ${c.rs.lvl} · ${String(c.rs.bdate).slice(5).replace('-', '/')} 돌파${eve ? ' · 저녁' : ''}`;
     const dg = rejected.map(x => ({ code: x.code, name: x.name, stage: 'eval', fails: x.fails, v: { src: 'R/S Flip 표' } }))
+      .concat(passed.map(c => ({ code: c.code, name: c.name, stage: 'pass', fails: [], v: { ...dv(c), src: src(c) } })));
+    return { picks: passed, dropped: [], stat, scrDate: U.screenDay, passedAll: passed, rejected: rejected.slice(0, 20), alt: [], diag: dg };
+  }
+  /* ── RS20 상위 추종(2026-12-30 · rs20.js): 15:10 정규장 시장가 + 저녁(NXT 종목만, 최우선 매도호가 지정가) ──
+     표 = 오늘의 종목 "RS20 상위" 표(#tdTopBody13)와 같은 계산. 대상 = 전일 v_screener 전체 중 시총 1,000억↑(전일 시총) & 오늘 거래대금 10억↑(지금 시세),
+     RS20(20거래일 수익률 − 유니버스 평균 · 백분위)은 지금 시세로 계산하고 20거래일 전 종가는 SQL rs20_base(460_rs20_base.sql). 이력은 하루 한 번 캐시 */
+  const rs20C = { key: '', p: null };
+  async function loadRs20Base(date) {
+    if (rs20C.p && rs20C.key === date) return rs20C.p;
+    rs20C.key = date;
+    rs20C.p = D.sbGet(`rpc/rs20_base?d=${date}`).then(rows => { const m = new Map(); (Array.isArray(rows) ? rows : []).forEach(h => { if (h && h.code) m.set(h.code, h); }); return m; })
+      .catch(e => { rs20C.p = null; rs20C.key = ''; throw e; });
+    return rs20C.p;
+  }
+  async function selectRs20(P, sid) {
+    const { date, min } = kstParts(), eve = min >= 15 * 60 + 30;
+    const stat = { pool: 0, base: 0, flowPass: 0, errs: 0, rs20: true, scanAt: null, scanErr: null };
+    const none = msg => { stat.scanErr = msg; return { picks: [], dropped: [], stat, scrDate: null, passedAll: [], rejected: [], alt: [], diag: [] }; };
+    const U = await loadTfUniv(date, false);
+    stat.pool = U.rows.length;
+    if (U.stale) return none(`일봉이 ${U.lastD}까지만 있어요(어제 ${U.prevD} 자료가 아직 없음) — 오늘 선정은 건너뜁니다`);
+    let base;
+    try { base = await loadRs20Base(date); } catch (e) { return none(`RS20 20거래일 전 종가(rs20_base)를 읽지 못해 오늘 선정은 건너뜁니다${e && e.message ? ' — ' + String(e.message).slice(0, 120) : ''}`); }
+    const qs = await tfQuotes(U, min, stat);
+    stat.scanAt = new Date().toISOString(); stat.errs = U.rows.length - qs.length; stat.hist = base.size;
+    if (U.rows.length && qs.length < U.rows.length * 0.5) return none(`시세를 절반 넘게 못 읽어(${qs.length}/${U.rows.length}) 오늘 이 회차는 건너뜁니다`);
+    if (U.rows.length && base.size < U.rows.length * 0.5) return none(`20거래일 전 종가(rs20_base)를 절반 넘게 못 읽어(${base.size}/${U.rows.length}) 오늘 이 회차는 건너뜁니다`);
+    const qm = new Map(qs.map(q => [q.code, q])), sc = RS.scores(U.rows, qm, base), T = RS.table(U.rows, qm, base, sc);
+    stat.base = T.length; stat.mkt = sc.mkt == null ? null : Math.round(sc.mkt * 100) / 100; stat.mktN = sc.n;
+    const mine = sid ? await tfMine(sid) : new Set(), rejected = [];
+    let list = T.filter(x => { const why = RS.gate(x, P); if (why) { rejected.push({ code: x.code, name: x.name, changePct: x.chg, fails: [why] }); return false; } return true; });   // 표에 없던 추가 조건(기본은 모두 꺼짐)
+    list = list.filter(x => { if (mine.has(x.code)) { rejected.push({ code: x.code, name: x.name, changePct: null, fails: ['이미 보유 중(이 전략)'] }); return false; } return true; });
+    if (eve) { const ok = new Set((await nxtOnly(list)).map(x => x.code)); list = list.filter(x => { if (!ok.has(x.code)) { rejected.push({ code: x.code, name: x.name, changePct: null, fails: ['NXT 거래 불가(저녁)'] }); return false; } return true; }); }
+    const passed = list.map(x => {
+      const q = qm.get(x.code) || {};
+      const c = { code: x.code, name: x.name, price: q.price, open: q.open, high: q.high, low: q.low, changePct: q.changePct, vol: q.vol, amt: q.amt,
+        sector: x.sector || `미분류-${x.code}`, rs20: x.rs20_pctl, smx: null, m: { cttr: null }, rs: { rs20Pctl: x.rs20_pctl, rs20VsMkt: x.rs20_vs_mkt, ret20: x.ret20, close20: x.close_20, baseDate: x.base_date, eve, screenDay: U.screenDay } };
+      c.score = RS.score(x); c.reasons = RS.reasons(x);
+      return c;
+    });
+    stat.flowPass = passed.length;
+    const src = c => `${U.screenDay} 기준 RS20 상위 ${(100 - c.rs.rs20Pctl).toFixed(1)}% · 시장 대비 ${c.rs.rs20VsMkt >= 0 ? '+' : ''}${(+c.rs.rs20VsMkt).toFixed(2)}%p${eve ? ' · 저녁' : ''}`;
+    const dg = rejected.map(x => ({ code: x.code, name: x.name, stage: 'eval', fails: x.fails, v: { src: 'RS20 상위 표' } }))
       .concat(passed.map(c => ({ code: c.code, name: c.name, stage: 'pass', fails: [], v: { ...dv(c), src: src(c) } })));
     return { picks: passed, dropped: [], stat, scrDate: U.screenDay, passedAll: passed, rejected: rejected.slice(0, 20), alt: [], diag: dg };
   }
@@ -1688,7 +1733,7 @@ function createAuto(deps) {
        저장된 파라미터와 상관없이 매수 때는 항상 K 기준(−5% · 새 방식 익절 +1R/중간/목표 · 러너 20% · 손절 올리기 · 트레일 2%)으로 만든다.
        인버스(selector inverse)·종가베팅(closing sid)은 예전 그대로 */
     const k = !isClosingSid(sid) && I.kind !== 'closing' && p.selector !== 'inverse' ? ST.K_EXIT : null;
-    return { stopPct: k ? k.stopPct : p.stopPct, rr: k ? k.rr : p.rr, noSupplyPct: k ? k.noSupplyPct : (p.noSupplyPct == null ? 30 : +p.noSupplyPct), minRr: +p.minRr || 0, tpStyle: k ? k.tpStyle : (p.tpStyle || 'even'), buyType: p.buyType === 'market' ? 'market' : 'limit', tag: p.selector === 'overhead' ? 'OH' : p.selector === 'newhigh' ? 'NH' : p.selector === 'leader' ? 'LD' : p.selector === 'jh' ? 'JH' : p.selector === 'wl' ? 'WL' : p.selector === 'lb' ? 'LB' : p.selector === 'fb' ? 'FB' : p.selector === 'tf' ? 'TF' : p.selector === 'rsflip' ? 'RF' : isCH(p.selector) ? chTagOf(p.selector) : '', noRatchet: k ? false : (isCH(p.selector) || p.selector === 'jh' || p.selector === 'wl' || p.selector === 'lb' || p.selector === 'fb'), noTape: p.selector === 'pullback' || p.selector === 'inverse' || p.selector === 'jh' || p.selector === 'wl' || p.selector === 'lb' || p.selector === 'fb' || p.selector === 'tf' || p.selector === 'rsflip' || isCH(p.selector), tp2Fixed: k ? k.tp2Fixed : !!p.tp2Fixed, closeStop: k ? false : (p.selector === 'pullback' || p.selector === 'jh' || p.selector === 'wl' || p.selector === 'lb' || p.selector === 'fb' || (p.selector === 'inverse' && p.invMode === 'regime')), noTp: k ? false : (p.selector === 'inverse' || p.selector === 'jh' || p.selector === 'wl' || p.selector === 'lb' || p.selector === 'fb'), runnerPct: k ? k.runnerPct : (p.runnerPct == null ? 20 : +p.runnerPct), tp1Pct: k ? k.tp1Pct : +p.tp1Pct || 6, tp2Pct: k ? k.tp2Pct : +p.tp2Pct || 9, tp1Share: k ? k.tp1Share : +p.tp1Share || 50, ratchet: k ? k.ratchet : !!p.ratchet, trail: k ? k.trail : p.trail, split: k ? k.split : p.split, minPct: k ? k.minPct : p.minPct, recheckPct: p.recheckPct, openRiseMax: p.openRiseMax, cttrMin: p.cttrMin, buyPick: p.buyPick, smartBuy: p.smartBuy !== false, smartCttr: +p.smartCttr || 120, smartRise: p.smartRise == null ? 2 : +p.smartRise, q1GapPct: +p.q1GapPct || 0.8, chaseAsk: p.chaseAsk !== false, chasePct: +p.chasePct || 1, chaseWaitMs: (+p.chaseWaitMin || 3) * 60e3, rrSlack: p.rrSlack == null ? 10 : +p.rrSlack, intentLostMs: (+p.intentLostSec || 60) * 1e3, fillWaitMs: p.fillWaitMin * 60e3, cancelWaitMs: (p.cancelWaitMin || p.fillWaitMin) * 60e3, repriceTo: p.repriceTo || 'bid1', unfilledEnd: p.unfilledEnd || 'cancel', totalCapKrw: +p.totalCapKrw || 0,
+    return { stopPct: k ? k.stopPct : p.stopPct, rr: k ? k.rr : p.rr, noSupplyPct: k ? k.noSupplyPct : (p.noSupplyPct == null ? 30 : +p.noSupplyPct), minRr: +p.minRr || 0, tpStyle: k ? k.tpStyle : (p.tpStyle || 'even'), buyType: p.buyType === 'market' ? 'market' : 'limit', tag: p.selector === 'overhead' ? 'OH' : p.selector === 'newhigh' ? 'NH' : p.selector === 'leader' ? 'LD' : p.selector === 'jh' ? 'JH' : p.selector === 'wl' ? 'WL' : p.selector === 'lb' ? 'LB' : p.selector === 'fb' ? 'FB' : p.selector === 'tf' ? 'TF' : p.selector === 'rsflip' ? 'RF' : p.selector === 'rs20' ? 'RS' : isCH(p.selector) ? chTagOf(p.selector) : '', noRatchet: k ? false : (isCH(p.selector) || p.selector === 'jh' || p.selector === 'wl' || p.selector === 'lb' || p.selector === 'fb'), noTape: p.selector === 'pullback' || p.selector === 'inverse' || p.selector === 'jh' || p.selector === 'wl' || p.selector === 'lb' || p.selector === 'fb' || p.selector === 'tf' || p.selector === 'rsflip' || p.selector === 'rs20' || isCH(p.selector), tp2Fixed: k ? k.tp2Fixed : !!p.tp2Fixed, closeStop: k ? false : (p.selector === 'pullback' || p.selector === 'jh' || p.selector === 'wl' || p.selector === 'lb' || p.selector === 'fb' || (p.selector === 'inverse' && p.invMode === 'regime')), noTp: k ? false : (p.selector === 'inverse' || p.selector === 'jh' || p.selector === 'wl' || p.selector === 'lb' || p.selector === 'fb'), runnerPct: k ? k.runnerPct : (p.runnerPct == null ? 20 : +p.runnerPct), tp1Pct: k ? k.tp1Pct : +p.tp1Pct || 6, tp2Pct: k ? k.tp2Pct : +p.tp2Pct || 9, tp1Share: k ? k.tp1Share : +p.tp1Share || 50, ratchet: k ? k.ratchet : !!p.ratchet, trail: k ? k.trail : p.trail, split: k ? k.split : p.split, minPct: k ? k.minPct : p.minPct, recheckPct: p.recheckPct, openRiseMax: p.openRiseMax, cttrMin: p.cttrMin, buyPick: p.buyPick, smartBuy: p.smartBuy !== false, smartCttr: +p.smartCttr || 120, smartRise: p.smartRise == null ? 2 : +p.smartRise, q1GapPct: +p.q1GapPct || 0.8, chaseAsk: p.chaseAsk !== false, chasePct: +p.chasePct || 1, chaseWaitMs: (+p.chaseWaitMin || 3) * 60e3, rrSlack: p.rrSlack == null ? 10 : +p.rrSlack, intentLostMs: (+p.intentLostSec || 60) * 1e3, fillWaitMs: p.fillWaitMin * 60e3, cancelWaitMs: (p.cancelWaitMin || p.fillWaitMin) * 60e3, repriceTo: p.repriceTo || 'bid1', unfilledEnd: p.unfilledEnd || 'cancel', totalCapKrw: +p.totalCapKrw || 0,
       sizeMode: p.sizeMode || 'fixed', maxOrdersDay: +p.maxOrdersDay || 20, rejectStop: +p.rejectStop || 3, unsureStop: +p.unsureStop || 2 };
   }
   /* 종목당 금액(2단계 C-2): 가상·고정이면 null(지금처럼 perStock). 실전·드라이런은 고정이어도 실제 계좌의 미수 없는 매수 가능 금액·1회 상한 안에서만 */
@@ -2025,13 +2070,13 @@ function createAuto(deps) {
       if (run.payload.noticeSent && !force) return;
       const picks = (run.payload.picks || []).map(p => ({ ...p, score: { total: p.score, ratio: p.ratio || 0 }, warns: p.ev || [] }));
       const rg = run.payload.regime, ps = rg && rg.mult < 1 ? Math.max(10000, Math.floor(I.params.perStockKrw * rg.mult / 10000) * 10000) : null;
-      text = formatMessage(date, picks, { timeText: hhmm, warn: run.payload.warn, regime: regimeLine(rg, I.params, ps), exposure: exLine, events: EV.marketLine(run.payload.events), deadline: ST.hhmm(I.T.deadline), auto: I.params.approval === 'auto' && picks.length > 0 && !picks.every(p => p.alt) });
+      text = formatMessage(date, picks, { timeText: hhmm, warn: run.payload.warn, regime: regimeLine(rg, I.params, ps), exposure: exLine, events: EV.marketLine(run.payload.events), deadline: ST.hhmm(Math.max(I.T.deadline, run.payload.roundDeadline || 0)), auto: I.params.approval === 'auto' && picks.length > 0 && !picks.every(p => p.alt) });
       if (picks.length && picks.every(p => p.alt)) text = text.replace('\n', `\n⚠️ 대체 조건 후보 — 외국인·기관 모두 순매수인 종목이 없어 "외국인+기관 합계 ${I.params.altFlowMinEok || 1}억 이상"으로 골랐어요. 매수하려면 승인하세요. 승인하지 않아도 다음 검토에도 후보면 자동 매수해요.\n`);
       const kwHi = picks.filter(p => p.kwHigh);
       if (kwHi.length) text = text.replace('\n', `\n⚠️ 개인 계좌수가 ${KW_BASE.m}월 기준 ${I.params.kwMax || 100}% 이상인 종목(${kwHi.map(p => p.name + ' ' + Math.round(p.kw8 * 100) + '%').join(', ')})은 자동 승인에서 빼요. 사려면 직접 승인하세요.\n`);
       if (lettered(sid) && picks.length) text = text.replace(/\n(\d+)\. /g, `\n${run.payload.letter || 'A'}$1. `).replace('답장: /매수 1 3 5 (번호)', `답장: /매수 ${run.payload.letter || 'A'}1 ${run.payload.letter || 'A'}3 (글자+번호)`);
       run.payload.noticeSent = true; run.payload.noticeAt = new Date().toISOString();
-      LOG.push(run.payload, 'notice', `텔레그램 알림 전송 · 후보 ${picks.length}개 · 승인 마감 ${ST.hhmm(I.T.deadline)}${I.params.approval === 'auto' ? ' (자동 승인 설정)' : ''}`);
+      LOG.push(run.payload, 'notice', `텔레그램 알림 전송 · 후보 ${picks.length}개 · 승인 마감 ${ST.hhmm(Math.max(I.T.deadline, run.payload.roundDeadline || 0))}${I.params.approval === 'auto' ? ' (자동 승인 설정)' : ''}`);
       if (run.status === 'selected') run.status = 'noticed';
       state.runs[sid] = run;
     });
@@ -2295,7 +2340,7 @@ function createAuto(deps) {
         state.checkedAt[I.id] = Date.now();
         o.sel = await runSelectionFor(I, false).catch(err);
         if (o.sel && o.sel.ok) state.runs[I.id] = await readRun(date, I.id).catch(() => state.runs[I.id]) || state.runs[I.id];
-        if (o.sel && o.sel.ok && !o.sel.skipped && min > I.T.selEnd && eveWin(I)) await mutateRun(date, I.id, x => { x.payload.eveAt = new Date().toISOString(); state.runs[I.id] = x; }).catch(() => {});   // 15:10 선정을 놓쳐 저녁에 처음 고른 경우 = 저녁 검토로 침
+        if (o.sel && o.sel.ok && !o.sel.skipped && min > I.T.selEnd && eveWin(I)) await mutateRun(date, I.id, x => { x.payload.eveAt = new Date().toISOString(); if ((x.payload.picks || []).length) x.payload.roundDeadline = min + I.params.approveWindow; state.runs[I.id] = x; }).catch(() => {});   // 15:10 선정을 놓쳐 저녁에 처음 고른 경우 = 저녁 검토로 침 · 승인 마감도 그때부터 approveWindow 분(19:40 → 19:45)으로 잡는다(2026-12-30: 15:15 마감에 막혀 저녁 첫 자동 승인이 거절되던 버그)
         state.multi = A.Is.length > 1 || Object.keys(state.runs).length > 1;
         if (min >= I.T.notice && o.sel && o.sel.ok) {
           o.notice = await sendNoticeFor(I.id, false).catch(err);
