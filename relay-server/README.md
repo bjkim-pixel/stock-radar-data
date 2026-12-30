@@ -678,3 +678,4 @@ Render 환경변수를 바꾸지 않고 사이트에서 실전 신규 매수를 
   - 기본 상한 = 이번 주문 금액(종목당 금액)의 **3배**(종목당 100만 원이면 300만 원).
   - 조정: 환경변수 `AUTO_SYMBOL_CAP_KRW`(절대 금액, 예 `5000000`, `0`=끔) 또는 `AUTO_SYMBOL_CAP_X`(배수, 기본 3, `0`=끔). 기존 보유·주문은 건드리지 않는다.
 - 테스트: `test/auto-solo.test.js` (SOLO 판정·종목당 총 상한 계산, cuph2→pullback 병합 차단, rsflip→rs20 충돌 차단, 같은 전략 피라미딩 허용, 상한 초과 로그, R·S 두 전략 15:10·19:40 회차 통합 흐름).
+- 배포 메모: 이 변경은 `relay-server/` 를 고친 커밋에서 Render 가 자동 배포한다. 직후 다른 커밋이 `relay-server/` 밖(웹 등)만 고치면 Render 가 그 커밋을 건너뛰므로, 뒤 커밋이 relay-server 를 안 건드렸을 때는 `relay-server/` 파일을 한 번 더 고친 커밋으로 배포를 다시 건다(`deploy-watch.js` 감시).
