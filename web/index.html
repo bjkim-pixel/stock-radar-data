@@ -4277,21 +4277,25 @@ async function laExtras(gen){
   if(!codes.length)return;
   S.livePow=S.livePow||{};S.liveFlow=S.liveFlow||{};S.liveCs=S.liveCs||{};
   const jobs=[["pow","/live-power",S.livePow],["flow","/live-flow",S.liveFlow],["cs","/live-cttr",S.liveCs]];
-  for(let i=0;i<codes.length;i+=10){
+  /* 한 번에 20종목(5종목씩 4묶음) — 묶음끼리 동시에 보내고, /live-power·/live-cttr은 릴레이가 종목을 차례대로 조회하므로 묶음을 작게 나눠야 빨리 끝난다.
+     묶음마다 표를 다시 그려 위쪽 종목부터 채워진다. 릴레이 KIS 대기열(화면 조회 40)을 넘지 않게 20종목 단위로 끊는다. */
+  for(let i=0;i<codes.length;i+=20){
     if(gen!==S.laEx.gen)return;
-    const ch=codes.slice(i,i+10);
-    await Promise.all(jobs.map(async([k,path,store])=>{
-      const at=S.laEx.at[k]=S.laEx.at[k]||{},ttl=LA_EX_TTL[k];
-      const need=ch.filter(c=>!(store[c]&&!store[c].err&&Date.now()-(at[c]||0)<ttl));
-      if(!need.length)return;
-      try{const r=await fetch(RELAY_HTTP_BASE+path+"?codes="+need.join(","),{cache:"no-store"});const j=await r.json();
-        if(j&&j.ok&&j.rows){Object.assign(store,j.rows);need.forEach(c=>{at[c]=Date.now()-((store[c]&&store[c].err)?ttl-10000:0);});}   // 실패한 종목은 10초 뒤 재시도
-        else need.forEach(c=>{at[c]=Date.now()-ttl+10000;});
-      }catch(e){need.forEach(c=>{at[c]=Date.now()-ttl+10000;});}
+    const wave=codes.slice(i,i+20),groups=[];for(let j=0;j<wave.length;j+=5)groups.push(wave.slice(j,j+5));
+    await Promise.all(groups.map(async ch=>{
+      await Promise.all(jobs.map(async([k,path,store])=>{
+        const at=S.laEx.at[k]=S.laEx.at[k]||{},ttl=LA_EX_TTL[k];
+        const need=ch.filter(c=>!(store[c]&&!store[c].err&&Date.now()-(at[c]||0)<ttl));
+        if(!need.length)return;
+        try{const r=await fetch(RELAY_HTTP_BASE+path+"?codes="+need.join(","),{cache:"no-store"});const j=await r.json();
+          if(j&&j.ok&&j.rows){Object.assign(store,j.rows);need.forEach(c=>{at[c]=Date.now()-((store[c]&&store[c].err)?ttl-10000:0);});}   // 실패한 종목은 10초 뒤 재시도
+          else need.forEach(c=>{at[c]=Date.now()-ttl+10000;});
+        }catch(e){need.forEach(c=>{at[c]=Date.now()-ttl+10000;});}
+      }));
+      if(gen!==S.laEx.gen)return;
+      ch.forEach(c=>S.laEx.tried.add(c));
+      if(S.la.day==="live")laRender();
     }));
-    if(gen!==S.laEx.gen)return;
-    ch.forEach(c=>S.laEx.tried.add(c));
-    if(S.la.day==="live")laRender();
   }
 }
 (function(){
