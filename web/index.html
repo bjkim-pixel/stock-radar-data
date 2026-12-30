@@ -30,7 +30,7 @@
   --mac1:#d9930f; --mac2:#1baf7a; --mac3:#8b3ad1;
   --warn:#fab219; --crit:#d03b3b; --good:#0f7a0f;
   /* 2026-12-11 화면 통일 1단계: 글씨용 색 — 노랑(--warn)은 밝은 배경에서 글씨로 안 읽혀서(대비 1.8:1) 글씨는 이 색으로 */
-  --warn-ink:#9a6700; --accent:#2f6fed;
+  --warn-ink:#9a6700; --accent:#2f6fed; --sup:#0f766e;   /* 2026-12-30: 사용자 지지선(차트 점선·가격 배지) */
   /* 투자자 구분 색 — 빨강·파랑은 상승·하락 전용이라 투자자 색으로 쓰지 않음 */
   --inv-ind:var(--s1); --inv-frgn:var(--s2); --inv-inst:var(--s3);
   --r:8px;
@@ -45,7 +45,7 @@
   --s1:#d95926; --s2:#199e70; --s3:#9085e9; --s4:#e26bb5;
   --ma1:#9ec5f4; --ma2:#6da7ec; --ma3:#3987e5; --ma4:#256abf; --ma5:#184f95;
   --mac1:#e3a53a; --mac2:#2bd696; --mac3:#a86ae0;
-  --warn-ink:#f0b43c; --accent:#6b9bff; --good:#0ca30c;
+  --warn-ink:#f0b43c; --accent:#6b9bff; --good:#0ca30c; --sup:#2dd4bf;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font-size:13px;line-height:1.55;
@@ -539,6 +539,25 @@ ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 .fchip[aria-pressed=true]{background:color-mix(in srgb,var(--up) 10%,var(--surface));
   border-color:var(--up);color:var(--up);font-weight:650}
 .fchip.strat{border-style:dashed}
+/* 2026-12-30: 종목상세 가격 차트 사용자 지지선 — 그리기 토글·관리 바·칩 */
+#dSupCtl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 4px}
+#dSupCtl #dSupToggle[aria-pressed=true]{background:color-mix(in srgb,var(--sup) 15%,var(--surface));border-color:var(--sup);color:var(--sup);font-weight:700}
+#dSupHint{font-size:11px;font-weight:600;color:var(--sup)}
+#dSupBar{display:none;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px}
+#dSupBar.on{display:flex}
+#dSupChips{display:flex;flex-wrap:wrap;gap:5px}
+.sup-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:650;font-variant-numeric:tabular-nums;padding:2px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--sup) 55%,var(--surface));background:color-mix(in srgb,var(--sup) 10%,var(--surface));color:var(--sup);cursor:pointer;font-family:inherit;line-height:1.5}
+.sup-chip .x{font-weight:700;color:var(--ink-3);margin-left:1px}
+.sup-chip:hover .x{color:var(--crit)}
+.sup-chip.off{opacity:.5;border-style:dashed}
+#dSupInp{width:116px;padding:4px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font:inherit;font-size:12px;font-variant-numeric:tabular-nums}
+#dSupInp:focus{outline:2px solid color-mix(in srgb,var(--sup) 45%,transparent);outline-offset:1px}
+#dSupAdd,#dSupClr{padding:3px 10px}
+#dSupClr{display:none}
+#dSupMsg{font-size:11px;font-weight:600;color:var(--warn-ink)}
+#dPrice.sup-mode{outline:2px dashed color-mix(in srgb,var(--sup) 55%,transparent);outline-offset:3px;border-radius:6px}
+#dPrice.sup-mode svg{cursor:crosshair}
+@media(max-width:700px){#dSupInp{width:104px;flex:1 1 104px;min-width:0}}
 /* 전략 칩에 마우스를 올리면 필터 조건 전체를 보여줍니다 */
 .fchip .pop,.field label .pop{position:absolute;bottom:calc(100% + 9px);left:0;width:310px;background:var(--surface);
   border:1px solid var(--border);border-radius:8px;padding:11px 13px;box-shadow:0 8px 26px rgba(0,0,0,.16);
@@ -3118,6 +3137,17 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
       <span><i style="background:var(--mac1)"></i>MA60</span>
       <span><i style="background:var(--mac3)"></i>MA120</span></div>
     <div class="legend" id="dDartMkLg0" style="margin-top:-2px"></div>
+    <div id="dSupCtl" style="display:none">
+      <button id="dSupToggle" class="fchip" type="button" aria-pressed="false" title="켜고 차트를 클릭/탭하면 그 가격에 지지선을 긋습니다 (Esc로 해제)">지지선 그리기</button>
+      <span id="dSupHint" style="display:none">차트를 탭/클릭해 지지선 추가 · Esc로 해제</span>
+    </div>
+    <div id="dSupBar">
+      <span id="dSupChips"></span>
+      <input id="dSupInp" type="text" inputmode="numeric" autocomplete="off" placeholder="가격 직접 입력" aria-label="지지선 가격 직접 입력">
+      <button id="dSupAdd" class="fchip" type="button">추가</button>
+      <button id="dSupClr" class="fchip" type="button">전체 삭제</button>
+      <span id="dSupMsg" role="status"></span>
+    </div>
     <div class="chart" id="dPrice"></div>
     <div class="note">● 표시는 <span id="dPriceRange">2025-09-01~오늘</span> 구간 <b>최고가 · 최저가 · 오늘 종가</b>입니다. 색 띠는 <b>현재가 위에서 개인 순매수가 가장 많이 쌓인 가격대 1·2위</b>(개인 매물대 차트와 같은 24구간), 큰 점은 <b>외국인+기관 매집 시작(저점)·고점</b> 날짜입니다.</div>
   </div>
@@ -5972,7 +6002,7 @@ function markShape(shape,cx,cy,r,c){
   return el("rect",{...at,x:cx-r*.85,y:cy-r*.85,width:r*1.7,height:r*1.7});
 }
 function lineChart(host,series,labels,opt={}){
-  host.innerHTML="";
+  host.innerHTML="";host._srRange=null;   /* 2026-12-30: 이 차트의 가격 축 [min,max] — 지지선 칩의 범위 밖 표시에 씀 */
   if(!labels.length){host.innerHTML='<div class="load">자료 없음</div>';return;}
   const negH=(opt.opBars||[]).some(o=>o.g!=null&&o.g<0)?120:0;   // 감소 분기 막대를 가로축 아래로 내리기 위한 여백
   const W=opt.w||560,H=(opt.h||200)+negH,P={t:16,r:opt.pr??54,b:22+negH,l:opt.pl??48};
@@ -5984,6 +6014,7 @@ function lineChart(host,series,labels,opt={}){
   let min=Math.min(...all),max=Math.max(...all);
   const pad=(max-min)*0.12||Math.abs(max||1)*0.1;min-=pad;max+=pad;
   if(opt.zero)min=Math.min(min,0);
+  host._srRange={min,max};
   const X=i=>P.l+i*(W-P.l-P.r)/Math.max(1,labels.length-1);
   const Y=v=>P.t+(max-v)/(max-min)*(H-P.t-P.b);
   const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"});let candleLater=null;const endLabs=[];
@@ -6230,6 +6261,17 @@ function lineChart(host,series,labels,opt={}){
       const t=el("text",{x:X(pt.i)+(left?-7:7),y:Y(v)+(pt.below?15:-9),"text-anchor":left?"end":"start","font-size":10.5,"font-weight":700,fill:c,
         stroke:css("--surface"),"stroke-width":3.5,"paint-order":"stroke"});t.textContent=pt.t;svg.appendChild(t);}
   });
+  /* 2026-12-30 opt.supLines=[{v}]: 사용자 지지선 — 수평 점선 + 가격 배지(그린 뒤 글자 크기를 재어 배경 상자를 맞춤) */
+  const supBadges=[];
+  if(opt.supLines&&opt.supLines.length){
+    const sc=css("--sup");
+    opt.supLines.forEach(o=>{const v=+o.v;if(!(v>0)||v<min||v>max)return;const y=Y(v);
+      svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:y,y2:y,stroke:sc,"stroke-width":1.6,"stroke-dasharray":"5 3",opacity:.95,"pointer-events":"none"}));
+      const g=el("g",{"pointer-events":"none"}),r=el("rect",{rx:4,fill:css("--surface"),"fill-opacity":.93,stroke:sc,"stroke-width":1}),
+        t=el("text",{x:P.l+10,y:y-5,"text-anchor":"start","font-size":10,"font-weight":700,fill:sc});
+      t.textContent=`지지 ${opt.fm?opt.fm(v):N(v,0)}`;
+      g.appendChild(r);g.appendChild(t);svg.appendChild(g);supBadges.push({r,t,y});});
+  }
   /* opt.ext = {close:[...]}: 첫 시리즈의 최고·최저점에 날짜·값·그날 종가를 두 줄로 표시(소형 미니차트용) */
   if(opt.ext){
     const v0=series[0].v,valid=v0.map((v,i)=>({v,i})).filter(o=>o.v!=null&&!isNaN(o.v));
@@ -6270,6 +6312,25 @@ function lineChart(host,series,labels,opt={}){
     tip.style.left=Math.min(r.width-160,Math.max(0,X(i)/W*r.width+12))+"px";tip.style.top="4px";});
   hit.addEventListener("pointerleave",()=>{cross.setAttribute("opacity",0);
     dots.forEach(d=>d.setAttribute("opacity",0));tip.style.opacity=0;});
+  /* 2026-12-30 opt.supPick={add(v)}: 지지선 그리기 모드 — 차트 클릭/탭으로 그 가격에 지지선 추가, 마우스를 움직이면 점선 미리보기 + 가격 */
+  if(opt.supPick){
+    const sc=css("--sup"),pg=el("g",{"pointer-events":"none"}),pl2=el("line",{x1:P.l,x2:W-P.r,y1:0,y2:0,stroke:sc,"stroke-width":1.4,"stroke-dasharray":"3 3",opacity:.8}),
+      ptx=el("text",{"font-size":10,"font-weight":700,fill:sc,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});
+    pg.appendChild(pl2);pg.appendChild(ptx);
+    const pyOf=e=>{const r=svg.getBoundingClientRect();return Math.max(P.t,Math.min(H-P.b,(e.clientY-r.top)/Math.max(1,r.height)*H));};
+    const pvOf=py=>max-(py-P.t)/(H-P.t-P.b)*(max-min);
+    hit.addEventListener("pointermove",e=>{
+      if(pg.parentNode!==svg)svg.insertBefore(pg,hit);
+      const py=pyOf(e),v=supTick(pvOf(py));
+      pl2.setAttribute("y1",py);pl2.setAttribute("y2",py);
+      ptx.textContent=`여기를 누르면 지지 ${N(v)}원`;
+      const r=svg.getBoundingClientRect(),cx=(e.clientX-r.left)/Math.max(1,r.width)*W,right=cx>W-P.r-150;
+      ptx.setAttribute("text-anchor",right?"end":"start");ptx.setAttribute("x",right?W-P.r-8:P.l+8);
+      ptx.setAttribute("y",Math.max(P.t+11,Math.min(H-P.b-4,py-5)));
+    });
+    hit.addEventListener("pointerleave",()=>{if(pg.parentNode)pg.parentNode.removeChild(pg);});
+    hit.addEventListener("click",e=>{opt.supPick.add(pvOf(pyOf(e)));});
+  }
   // opt.refLine: 기준선(전고점 등) — 점선으로 표시
   let refT=null,refRy=null;
   if(opt.refLine!=null){const ry=Y(opt.refLine);
@@ -6280,6 +6341,22 @@ function lineChart(host,series,labels,opt={}){
       refT.textContent=opt.refLabel||(opt.ft?opt.ft(opt.refLine):N(opt.refLine,0));svg.appendChild(refT);refRy=ry;}}
   if(candleLater)candleLater();
   host.appendChild(svg);
+  /* 지지선 배지: 글자 폭에 맞춰 배경 상자를 그리고, 다른 글자(최고·최저·오늘·눈금 등)와 겹치면 오른쪽 끝 → 위/아래로 비켜 놓는다 */
+  if(supBadges.length){
+    const other=[...svg.querySelectorAll("text")].filter(t=>!supBadges.some(s=>s.t===t)).map(t=>{try{return t.getBBox();}catch(e){return null;}}).filter(Boolean);
+    const ov=(a,b)=>!(a.x+a.width<b.x-2||a.x>b.x+b.width+2||a.y+a.height<b.y-2||a.y>b.y+b.height+2);
+    const taken=other.slice();
+    supBadges.forEach(s=>{
+      const put=(x,anc,ty)=>{s.t.setAttribute("x",x);s.t.setAttribute("y",ty);s.t.setAttribute("text-anchor",anc);
+        const b=s.t.getBBox(),box={x:b.x-4,y:b.y-2,width:b.width+8,height:b.height+4};
+        s.r.setAttribute("x",box.x);s.r.setAttribute("y",box.y);s.r.setAttribute("width",box.width);s.r.setAttribute("height",box.height);return box;};
+      const clash=b=>taken.some(d=>ov(d,b));
+      let ty=s.y-5;if(ty-11<P.t)ty=s.y+13;
+      let box=put(P.l+10,"start",ty);
+      if(clash(box)){const b2=put(W-P.r-10,"end",ty);if(!clash(b2))box=b2;
+        else{let done=false;for(const dy of [18,-18,31,-31,45,-45]){const y2=ty+dy;if(y2-11<P.t||y2+2>H-P.b)continue;const b3=put(P.l+10,"start",y2);if(!clash(b3)){box=b3;done=true;break;}}if(!done)box=put(P.l+10,"start",Math.max(P.t+11,Math.min(H-P.b-2,ty)));}}
+      taken.push(box);});
+  }
   /* 2026-12-28: 기준선 라벨(전고점 등)이 차트 왼쪽 경계 밖으로 잘리면 왼쪽 여백 안으로 최소한만 밀고,
      다른 글자(최고·최저·오늘 라벨·눈금 등)와 겹치면 선 아래 → 차트 안 왼쪽 위 → 차트 안 왼쪽 아래 순으로 비켜 놓는다 */
   if(refT){
@@ -11653,15 +11730,16 @@ function renderRangeCharts(){
   const PLG0=$("#dPriceLg").dataset.day||($("#dPriceLg").dataset.day=$("#dPriceLg").innerHTML);
   const drawPrice=()=>{
     const win=S.pWin,mon=win==="m60";
+    if(S.supCode!==S.chart.code){S.supCode=S.chart.code||null;S.supOn=false;supMsg("");}   /* 2026-12-30: 다른 종목으로 바뀌면 그리기 모드 해제 */
     $$("#dPWin .fchip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===(win||S.dPeriod||""))));
     $("#dPriceLg").innerHTML=PLG0;
     if(mon){
       const r=S.chart.etf?{first:"",last:"",n:0}:priceMonthly($("#dPrice"),rows,S.chart.code,drawPrice);
-      if(S.chart.etf)$("#dPrice").innerHTML='<div class="load">5년 월봉 자료 없음 (일반 종목만 표시)</div>';
+      if(S.chart.etf){$("#dPrice").innerHTML='<div class="load">5년 월봉 자료 없음 (일반 종목만 표시)</div>';$("#dPrice")._srRange=null;}
       else $("#dPriceLg").innerHTML='<span><i style="background:linear-gradient(90deg,var(--up) 50%,var(--down) 50%)"></i>월봉(수정주가)</span>'+MU_LNM.map(([n,c])=>`<span><i style="background:var(${c})"></i>${n}개월선</span>`).join("");
       $("#dDartMkLg0").innerHTML="";
       $("#dRange").textContent=r.n?`${r.first}~${r.last} · ${N(r.n)}개월`:"5년 월봉";
-      drawPrice2();return;
+      drawPrice2();try{supBar();}catch(e){console.error("지지선",e);}return;
     }
     let rpP=rp;
     if(win){const st=win==="all"?rows[0].trade_date:detPeriodStart(rows,win),x=rows.filter(r=>r.trade_date>=st);if(x.length)rpP=x;}
@@ -11685,10 +11763,10 @@ function renderRangeCharts(){
     const O=()=>({h:468,w:1180,pr:96,labelEnds:false,marks:true,monthTicks:true,
       ...(cd?{candles:cd}:{}),
       fy:v=>N(v,0),fm:v=>N(v)+"원",ft:v=>N(v)+"원",
-      refLine:maxP,refLabel:`전고점 ${N(maxP)}`,bands:ovl.bands,pts:ptsP.concat(mk.pts)});
+      refLine:maxP,refLabel:`전고점 ${N(maxP)}`,bands:ovl.bands,pts:ptsP.concat(mk.pts),...supOpt(S.chart.code)});
     lineChart($("#dPrice"),SER,rlbP,O());
     if(!S.chart.etf)$("#dDartMkLg0").innerHTML=mk.lg;
-    drawPrice2();
+    drawPrice2();try{supBar();}catch(e){console.error("지지선",e);}
   };
   /* 가격·공시·분기 영업이익 차트는 자체 기간 선택(1·3·6개월·전체, 2026-12-03) — 고르지 않았으면 위 기간 입력 구간(rp) 그대로 */
   const drawPrice2=()=>{
@@ -13031,7 +13109,7 @@ function monLevels(cd,lb){
 function priceMonthly(host,rows,code,again){
   S.monMap=S.monMap||{};const mm=S.monMap[code];
   if(mm===undefined){S.monMap[code]=null;q("stock_monthly",`select=ym,open,high,low,close,volume&code=eq.${code}&order=ym.asc`).then(o=>{S.monMap[code]=o||[];if(again&&host.isConnected){try{again();}catch(e){}}}).catch(e=>{console.error("월봉",e);S.monMap[code]=[];if(again&&host.isConnected){try{again();}catch(e2){}}});}
-  if(!mm){host.innerHTML='<div class="load">'+(mm===null?"불러오는 중…":"5년 월봉 자료 없음 (일반 종목만 표시)")+'</div>';return {first:"",last:"",n:0};}
+  if(!mm){host.innerHTML='<div class="load">'+(mm===null?"불러오는 중…":"5년 월봉 자료 없음 (일반 종목만 표시)")+'</div>';host._srRange=null;return {first:"",last:"",n:0};}
   const mm2=mm.filter(m=>+m.close>0).map(m=>({...m}));
   {const dr=(rows||[]).filter(r=>r.close!=null&&+r.close>0),lastYm=mm2.length?mm2[mm2.length-1].ym.slice(0,7):"",byM={};
    dr.forEach(r=>{const k=r.trade_date.slice(0,7);if(k>=lastYm)(byM[k]=byM[k]||[]).push(r);});
@@ -13044,8 +13122,94 @@ function priceMonthly(host,rows,code,again){
   const cd={o:ml.map(m=>+m.open||+m.close),h:ml.map(m=>+m.high),l:ml.map(m=>+m.low),c:ml.map(m=>+m.close)},mx=Math.max(...cd.h);
   lineChart(host,[{n:"종가",v:cd.c,c:"--ink",hide:true},...MU_LNM.map(([n,c])=>({n:n+"개월선",v:ma[n].slice(off),c}))],lb,
     {h:468,w:1180,pr:96,labelEnds:false,marks:true,tickIdx:tk,tickFmt:l=>"20"+l.slice(0,2)+"년",candles:cd,
-     refLine:mx,refLabel:`최고 ${N(mx)}`,fy:v=>N(v,0),fm:v=>N(v)+"원",ft:v=>N(v)+"원"});
+     refLine:mx,refLabel:`최고 ${N(mx)}`,fy:v=>N(v,0),fm:v=>N(v)+"원",ft:v=>N(v)+"원",...supOpt(code)});
   return {first:ml[0].ym.slice(0,7),last:ml.at(-1).ym.slice(0,7),n:ml.length};
+}
+/* ══ 2026-12-30: 가격 · 이동평균 차트 사용자 지지선(Support Line) ══
+   종목별로 이 브라우저의 localStorage(sr_sup_v1:코드)에만 저장(DB·서버 변경 없음) · 없으면 메모리 배열로 폴백.
+   선 그리기·배지는 lineChart(opt.supLines·opt.supPick), 그리기 토글·칩·직접 입력은 이 블록과 #dSup* 요소가 맡는다. */
+const SUP_MAX=10;
+S.supMem=S.supMem||{};S.supOn=false;S.supCode=null;   // S.supOn: 지지선 그리기 모드, S.supCode: 지금 그리는 종목
+const supKey=c=>`sr_sup_v1:${c}`;
+function supTick(v){   /* KRX 호가단위로 반올림 */
+  const p=+v;if(!(p>0))return 0;
+  const u=p<2000?1:p<5000?5:p<20000?10:p<50000?50:p<200000?100:p<500000?500:1000;
+  return Math.max(u,Math.round(p/u)*u);
+}
+function supRead(code){
+  if(!code)return [];
+  if(S.supMem[code])return S.supMem[code];
+  let a=[];
+  try{const raw=localStorage.getItem(supKey(code));if(raw)a=JSON.parse(raw);}catch(e){}   /* 시크릿 모드 등 접근 실패 → 메모리 배열만 */
+  if(!Array.isArray(a))a=[];
+  a=[...new Set(a.map(Number).filter(v=>isFinite(v)&&v>0))].sort((x,y)=>x-y).slice(-SUP_MAX);
+  S.supMem[code]=a;return a;
+}
+function supWrite(code,a){
+  S.supMem[code]=a;
+  try{localStorage.setItem(supKey(code),JSON.stringify(a));}catch(e){}
+}
+function supAdd(code,raw){
+  const v=supTick(raw);if(!v)return {ok:false,msg:"가격이 올바르지 않아요"};
+  const a=supRead(code).slice();
+  if(a.includes(v))return {ok:false,dup:true,msg:"이미 있는 지지선이에요"};
+  if(a.length>=SUP_MAX)return {ok:false,msg:`지지선은 최대 ${SUP_MAX}개까지`};
+  a.push(v);a.sort((x,y)=>x-y);supWrite(code,a);return {ok:true};
+}
+/* 지지선 관련 요소는 DCTX(오늘의 종목 · KOSPI 복제 카드)와 무관하게 원래 #dSup* 를 직접 찾는다 */
+const supEl=id=>document.getElementById(id);
+function supOpt(code){
+  return {supLines:code?supRead(code).map(v=>({v})):[],
+    supPick:S.supOn&&code&&S.supCode===code?{add:v=>supAddAt(code,v)}:null};
+}
+let supMsgT=null;
+function supMsg(t){
+  const m=supEl("dSupMsg");if(!m)return;
+  clearTimeout(supMsgT);m.textContent=t||"";
+  if(t)supMsgT=setTimeout(()=>{if(m.textContent===t)m.textContent="";},2600);
+}
+function supBar(){   /* 그리기 토글·힌트와 지지선 관리 바(칩·직접 입력·전체 삭제) 상태 맞춤 */
+  const code=S.supCode,bar=supEl("dSupBar"),chips=supEl("dSupChips"),clr=supEl("dSupClr"),tg=supEl("dSupToggle"),hint=supEl("dSupHint"),ctl=supEl("dSupCtl"),host=supEl("dPrice");
+  if(!bar||!tg)return;
+  const arr=code?supRead(code):[];
+  if(ctl)ctl.style.display=code?"":"none";
+  tg.setAttribute("aria-pressed",String(!!S.supOn));
+  if(hint)hint.style.display=S.supOn?"":"none";
+  if(host)host.classList.toggle("sup-mode",!!S.supOn);
+  bar.classList.toggle("on",!!S.supOn||arr.length>0);
+  clr.style.display=arr.length>=2?"inline-flex":"none";
+  const rg=host&&host._srRange;
+  chips.innerHTML=arr.slice().sort((a,b)=>b-a).map(v=>{
+    const out=!!rg&&(v<rg.min||v>rg.max);   /* 현재 차트 Y 범위 밖: 흐리게 + (범위 밖) */
+    return `<button type="button" class="sup-chip${out?" off":""}" data-v="${v}" title="${out?"현재 차트 가격 범위 밖 — 누르면 이 지지선 삭제":"누르면 이 지지선 삭제"}">지지 ${N(v)}원${out?" (범위 밖)":""}<span class="x">×</span></button>`;
+  }).join("");
+}
+function supRefresh(){   /* 지지선이 바뀌면 차트를 같은 기간·같은 종류(일봉·월봉)로 다시 그리고 관리 바를 맞춘다 */
+  if(S._drawPrice){try{S._drawPrice();}catch(e){console.error("지지선 다시그리기",e);}}
+  try{supBar();}catch(e){console.error("지지선 바",e);}
+}
+function supAddAt(code,raw){
+  const r=supAdd(code,raw);
+  supMsg(r.msg||"");
+  supRefresh();
+}
+/* 관리 바 동작: 토글 · 칩 삭제 · 직접 입력 추가 · 전체 삭제 · Esc 해제 */
+if(supEl("dSupToggle")){
+  supEl("dSupToggle").addEventListener("click",()=>{if(!S.supCode)return;S.supOn=!S.supOn;supMsg("");supRefresh();});
+  supEl("dSupChips").addEventListener("click",e=>{
+    const b=e.target.closest(".sup-chip");if(!b||!S.supCode)return;
+    supWrite(S.supCode,supRead(S.supCode).filter(v=>v!==+b.dataset.v));supMsg("");supRefresh();
+  });
+  supEl("dSupAdd").addEventListener("click",()=>{
+    const inp=supEl("dSupInp"),v=+(String(inp.value).replace(/[^\d]/g,""));
+    if(!S.supCode)return;
+    if(!v){supMsg("가격을 입력해 주세요");inp.focus();return;}
+    inp.value="";supAddAt(S.supCode,v);
+  });
+  supEl("dSupInp").addEventListener("input",e=>{const el=e.target,p=el.value.replace(/[^\d]/g,"").slice(0,9);if(el.value!==p)el.value=p;});
+  supEl("dSupInp").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();supEl("dSupAdd").click();}});
+  supEl("dSupClr").addEventListener("click",()=>{if(!S.supCode||!supRead(S.supCode).length)return;supWrite(S.supCode,[]);supMsg("");supRefresh();});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.supOn){S.supOn=false;supRefresh();}});
 }
 function combMonthly(host,wt,rows,code,again){
   S.monMap=S.monMap||{};const mm=S.monMap[code];
