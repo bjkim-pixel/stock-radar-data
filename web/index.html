@@ -9136,7 +9136,7 @@ function wgInit(){
     const ps=b.dataset.v==="ps";$("#tdWgCard").classList.toggle("hide",ps);$("#wsCard").classList.toggle("hide",ps);$("#tdPsCard").classList.toggle("hide",!ps);$("#snWg").classList.toggle("hide",ps||!S._snWgOn);if(ps)ldOpen1("tdPsGo");});
   [["tdWgPer","per"],["tdWgMin","min"],["tdWgRk","rk"],["tdWgSig","sig"],["tdWgMa","ma"],["tdWgView","view"]].forEach(([id,k])=>$("#"+id).querySelectorAll(".fchip").forEach(b=>b.onclick=()=>{
     $$("#"+id+" .fchip").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));S.wg[k]=b.dataset.v;ldRun("tdWgGo");}));
-  $("#tdWgBody").closest("table").querySelector("thead").innerHTML=scrThead('<th class="g-g1" title="상장주식수 × 오늘 종가">시총(조)</th><th>신호</th><th>발생일</th><th>첫 신호 후</th><th>핵심 값</th><th>그날 등락</th><th title="신호일 종가">종가</th><th title="신호일 거래대금">거래대금(억)</th><th title="오늘 거래대금">오늘 거래대금(억)</th><th title="종가와 5·20·60·120일 이동평균선의 순서, 아래 작은 글씨는 20·60·120일선보다 몇 % 위(+)·아래(−)인지">이평선</th><th>시가→종가</th><th>전일종가→시가</th><th>구분</th><th title="신호일 하루 외국인 순매수">외국인(억)</th><th title="신호일 하루 기관 순매수">기관(억)</th><th title="신호일 하루 개인 순매수">개인(억)</th><th title="신호일 종가 → 5거래일 뒤 종가">5일 뒤</th><th title="신호일 종가 → 10거래일 뒤 종가">10일 뒤</th><th title="오늘 등락률">등락률</th>',SCR_ORD_WG,1);
+  $("#tdWgBody").closest("table").querySelector("thead").innerHTML=scrThead('<th>신호</th><th>발생일</th><th>첫 신호 후</th><th>핵심 값</th><th>그날 등락</th><th title="신호일 종가">종가</th><th title="신호일 거래대금">거래대금(억)</th><th title="오늘 거래대금">오늘 거래대금(억)</th><th class="g-g1" title="상장주식수 × 오늘 종가">시총(조)</th><th title="종가와 5·20·60·120일 이동평균선의 순서, 아래 작은 글씨는 20·60·120일선보다 몇 % 위(+)·아래(−)인지">이평선</th><th>시가→종가</th><th>전일종가→시가</th><th>구분</th><th title="신호일 하루 외국인 순매수">외국인(억)</th><th title="신호일 하루 기관 순매수">기관(억)</th><th title="신호일 하루 개인 순매수">개인(억)</th><th title="신호일 종가 → 5거래일 뒤 종가">5일 뒤</th><th title="신호일 종가 → 10거래일 뒤 종가">10일 뒤</th><th title="오늘 등락률">등락률</th>',SCR_ORD_WG,1);
   S._wgRawP=loadFlowRawData().then(raw=>{const by={};raw.forEach(r=>by[r.code]=r);return S._wgRaw=by;});
   S._wgRawP.catch(e=>{console.error("무게수·종가베팅 종합",e);S._wgRawP=null;});
 }
@@ -9208,11 +9208,11 @@ async function wgBuild(T,w,g,my){
     const ck=scrCellChunks(x.r),tds=t=>t.match(/<td[\s\S]*?<\/td>/g)||[],t11=tds(ck[11]),t12=tds(ck[12]),nd='<td class="dim">–</td>';   /* 11 = 종가·등락률, 12 = 시총·거래대금(오늘) */
     x.ev.forEach((e,i)=>{
       const first=i===0;
-      h+=`<tr${first?' style="border-top:2px solid var(--line-2,#bbb)"':""}><td class="l rank">${first?gi+1:""}</td>${scrSecCell(x.r)}${scrNameCell(x.r,1)}${t12[0]||nd}
+      h+=`<tr${first?' style="border-top:2px solid var(--line-2,#bbb)"':""}><td class="l rank">${first?gi+1:""}</td>${scrSecCell(x.r)}${scrNameCell(x.r,1)}
         <td class="l" style="white-space:nowrap"><b${e.rk==1?' style="color:#f26a00"':""}>${e.lb}</b></td><td>${e.d.slice(5)}</td>
         <td>${first?"첫 신호":"+"+dd(x.ev[0].d,e.d)+"일"}</td><td class="up">${e.val}</td>
         <td class="${sgn(e.chg)}">${e.chg==null||isNaN(e.chg)?"–":pm(e.chg,1)+"%"}</td>
-        <td${e.close==null||isNaN(e.close)?' class="dim"':` data-sort-val="${e.close}"`}>${e.close==null||isNaN(e.close)?"–":px(e.close)}</td><td>${e.amt==null?"–":N(e.amt,0)}</td>${t12[1]||nd}<td class="l wgma">${first?maNow(x.code,1):""}</td><td class="${e.oc==null?"":sgn(e.oc)}">${e.oc==null||isNaN(e.oc)?"–":pm(e.oc,1)+"%"}</td>
+        <td${e.close==null||isNaN(e.close)?' class="dim"':` data-sort-val="${e.close}"`}>${e.close==null||isNaN(e.close)?"–":px(e.close)}</td><td>${e.amt==null?"–":N(e.amt,0)}</td>${t12[1]||nd}${t12[0]||nd}<td class="l wgma">${first?maNow(x.code,1):""}</td><td class="${e.oc==null?"":sgn(e.oc)}">${e.oc==null||isNaN(e.oc)?"–":pm(e.oc,1)+"%"}</td>
         <td>${e.t==="G"?px(e.pc)+"→"+px(e.op):"–"}</td><td class="l" style="white-space:nowrap">${first?`<b>${kind(x)}</b>`:""}</td>${["foreign_net","inst_net","individual_net"].map(k=>{const v=wgEok(e.net&&e.net[k]);return `<td class="${v==null?"dim":sgn(v)}">${v==null?"–":pm(v,0)}</td>`;}).join("")}${[e.r5,e.r10].map(v=>`<td class="${v==null?"dim":sgn(v)}">${v==null?"–":pm(v,1)+"%"}</td>`).join("")}${t11[1]||nd}${scrCells(x.r,SCR_ORD_WG)}</tr>`;
     });
   });
@@ -11270,10 +11270,11 @@ const SCR_HD=[
   ["27E PER","g1","27E PER = 종가 ÷ 2027 연간 예상 EPS(KIS 1곳 추정) · 적자·예상치 없으면 –"],
   ["주체 순매수(억)","g4","선택한 거래주체(외국인·기관합계 등)가 이 종목을 순매수한 거래대금(억원) — +면 순매수, −면 순매도 · 선택 기간 누적"]
 ];
+const SCR_HCH=[[0,1,2,11],[3],[4],[5],[6],[7],[8],[9,10,12,13],[14],[15,16],[18,19],[0,1],[9,10],[2,11],[12,13],[10],[0],[1],[2],[9],[11],[17],[20]];   // scrThead 열 묶음(ord의 칸 번호) → SCR_HD(머리글) 인덱스
 function scrThead(extra,ord,sec){
   const rs=h=>(h||"").replace(/<th(?=[\s>])/g,'<th rowspan="2"');
   let r1='<th class="l g0" rowspan="2">#</th>'+(sec?'<th class="l g0" rowspan="2">업종</th>':'')+'<th class="l g0" rowspan="2">종목<span class="nmh" title="드래그: 종목명 폭 조절 · 탭: 6자→11자→전체 순환">↔</span></th>'+rs(extra),r2="";
-  const hch=[[0,1,2,11],[3],[4],[5],[6],[7],[8],[9,10,12,13],[14],[15,16],[18,19],[0,1],[9,10],[2,11],[12,13],[10],[0],[1],[2],[9],[11],[17],[20]];
+  const hch=SCR_HCH;
   (ord||(sec?SCR_ORD_TODAY:SCR_ORD_DEF)).flatMap(k=>hch[k]).map(i=>SCR_HD[i]).forEach(c=>{
     if(Array.isArray(c)){r1+=`<th rowspan="2" class="g-${c[1]}${c[3]?" "+c[3]:""}"${c[2]?` title="${c[2]}"`:""}>${c[0]}</th>`;return;}
     r1+=`<th class="gh g-${c.g}" colspan="${c.subs.length}"${c.title?` title="${c.title}"`:""}>${c.top}</th>`;
@@ -16419,6 +16420,10 @@ const SCR_COL_GROUP=SCR_ORD_DEF.flatMap(k=>SCR_COL_CH[k]);
 const SCR_COL_GROUP_TODAY=SCR_ORD_TODAY.flatMap(k=>k===11?SCR_COL_CH[0].slice(0,2):k===12?SCR_COL_CH[7].slice(0,2):k===13?[SCR_COL_CH[0][2],SCR_COL_CH[0][3]]:k===14?SCR_COL_CH[7].slice(2):SCR_COL_CH[k]);
 const SCR_COL_GROUP_FAV=SCR_ORD_FAV.flatMap(k=>SCR_COL_CH[k]);
 const SCR_COL_GROUP_TREND=SCR_COL_GROUP.concat(["g3"]);   // 종목 추세(#trWrap)·이동평균선 정배열(#muWrap): 종목 후보 38열 + 맨 끝 외+기 합계 열(2026-12-30)
+/* 무게수·종가베팅 종합(#tdWgBody) 표: 앞 22칸은 수동 열(#·업종·종목·신호…오늘 거래대금·시총(조)·이평선…등락률, 시총(조)만 기본 g1)이고 그 뒤 34칸은 SCR_ORD_WG — scrThead가 쓰는 hch 묶음 그대로 머리글 클래스와 짝지어 열 보기 토글이 머리글·행을 같은 열로 숨기게 한다 */
+const SCR_HD_GROUPS=SCR_HD.map(c=>Array.isArray(c)?[c[1]]:Array(c.subs.length).fill(c.g));
+const SCR_ORD_WG_GROUPS=SCR_ORD_WG.flatMap(k=>SCR_HCH[k].flatMap(i=>SCR_HD_GROUPS[i]));
+const SCR_COL_GROUP_WG=[null,null,null,null,null,null,null,null,null,null,null,"g1",null,null,null,null,null,null,null,null,null,null].concat(SCR_ORD_WG_GROUPS);
 function hgState(){try{return JSON.parse(localStorage.getItem("sr_hg")||"{}")||{};}catch(e){return {};}}
 function applyHg(){
   const st=hgState();
@@ -16430,9 +16435,9 @@ function tagScrTable(t){
   t.querySelectorAll("tr").forEach(tr=>{
     if(tr.dataset.gt)return;
     const c=tr.children;if(c.length<30||tr.querySelector("[colspan]"))return;
-    const td0=t.querySelector("thead tr.h1 th:nth-child(2)");const G=t.querySelector("#favBody")?SCR_COL_GROUP_FAV:(td0&&td0.textContent==="업종")?SCR_COL_GROUP_TODAY:t.querySelector("#trBody,#muBody")?SCR_COL_GROUP_TREND:SCR_COL_GROUP;
-    const base=c.length-G.length;
-    for(let i=0;i<G.length;i++)c[base+i].classList.add("g-"+G[i]);
+    const td0=t.querySelector("thead tr.h1 th:nth-child(2)");const G=t.querySelector("#favBody")?SCR_COL_GROUP_FAV:t.querySelector("#tdWgBody")?SCR_COL_GROUP_WG:(td0&&td0.textContent==="업종")?SCR_COL_GROUP_TODAY:t.querySelector("#trBody,#muBody")?SCR_COL_GROUP_TREND:SCR_COL_GROUP;
+    const base=c.length-G.length;if(base<0)return;
+    for(let i=0;i<G.length;i++)if(G[i])c[base+i].classList.add("g-"+G[i]);
     tr.dataset.gt="1";
   });
 }
