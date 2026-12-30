@@ -8,6 +8,7 @@
    · 승인하지 않은 후보도 auto_runs 에 남겨(그림자 기록) 점수와 내 판단을 나중에 비교한다 */
 
 const LTH = require('./live-theme');
+const REG = require('./auto-regime');   // ③ 시장 국면 연동 비중 조절(2026-12-30) — 국면 점수·VKOSPI → 신규 매수 비중 배수
 const FB = require('./fb');   // 외국인 매집 바스켓(국면 전략 ④)
 const ST = require('./auto-strategy'), XE = require('./auto-exec'), IG = require('./ignite'), PB = require('./pullback'), CH = require('./cuph'), INV = require('./inverse'), OH = require('./overhead'), NH = require('./newhigh'), LD = require('./leader'), JH = require('./jh'), TF = require('./tf'), RF = require('./rsflip'), RS = require('./rs20'), WL = require('./wl'), LBD = require('./lead-board');
 const DEFP = Object.freeze(ST.defaults('intraday'));   // 기본 장중 전략 조건값(= 1~3단계 확정값). 함수 인자를 안 주면 이 값
@@ -1717,6 +1718,39 @@ function createAuto(deps) {
     state.regime = { date, row, at: Date.now() };
     return row;
   }
+  /* VKOSPI(코스피200 변동성지수) 전날·전전날 종가: 10분 캐시, 테이블이 없거나 실패하면 null(보정 없음) */
+  async function vkospiOf(date) {
+    const c = state.vkospi;
+    if (c && c.date === date && Date.now() - c.at < 600e3) return c.row;
+    let row = null;
+    try {
+      const r = await D.sbGet(`vkospi_daily?select=trade_date,close&trade_date=lt.${date}&order=trade_date.desc&limit=2`);
+      if (r && r[0]) row = { date: r[0].trade_date, close: +r[0].close, prev: r[1] ? +r[1].close : null };
+    } catch (_) {}
+    state.vkospi = { date, row, at: Date.now() };
+    return row;
+  }
+  /* ③ 시장 국면 연동 비중 조절(2026-12-30): 전략의 신규 매수 금액(baseKrw)에 국면 배수를 적용한다.
+     · 인버스·사이드카·종가베팅·외국인 매집 바스켓(FB)은 제외(100% 또는 기존 로직 유지)
+     · 국면·VKOSPI 조회 실패·데이터 없음 → null(100% 안전 폴백, 매수를 막지 않음)
+     · AUTO_REGIME_SIZING=0 이면 끔. 배수는 auto-regime.js 참조 */
+  async function regimeSizeFor(sid, baseKrw, opt) {
+    try {
+      if (opt && opt.closing) return null;
+      let I = null; try { I = (await intraOf(sid)).I; } catch (_) {}
+      const p = (I && I.params) || {};
+      if (REG.isExempt({ sid, kind: I && I.kind, selector: p.selector, invMode: p.invMode })) return null;
+      const { date } = kstParts();
+      const rg = await regimeOf(date);
+      if (!rg) return null;
+      const vk = await vkospiOf(date).catch(() => null);
+      const z = REG.sizingFor({ score: rg.score, stage: rg.stage, vkospi: vk, env: process.env });
+      if (!z || z.off || z.fallback || !(z.mult < 1)) return null;
+      const krw = REG.roundPerStock(baseKrw, z.mult);
+      if (!(krw < baseKrw)) return null;
+      return { base: baseKrw, krw, mult: z.mult, tier: z.tier, label: z.label, score: z.score, vkStep: z.vkStep, note: REG.logLine({ ...z, base: baseKrw, krw }) };
+    } catch (_) { return null; }
+  }
   async function perStockOf(sid) {
     const { I } = await intraOf(sid);
     if (!store.isMissing()) {
@@ -1947,6 +1981,7 @@ function createAuto(deps) {
     broker: BR.of(sid), getQuote: D.getQuote, loadChart: D.loadChart, sendTelegram: tgFor(sid), now: D.now,
     mutateRun: (d, fn) => mutateRun(d, sid, fn), readRun: d => readRun(d, sid), perStock: () => perStockOf(sid), opt: () => execOpt(sid), optCb: () => cbOpt(sid), exposure: () => exposureFor(sid),
     sizeOne: (code, q, opt, cb) => sizeOne(sid, code, q, opt, cb), halt: () => haltReasonFor(sid), dryLog: e => dryLog(sid, e),
+    regimeSize: (baseKrw, opt) => regimeSizeFor(sid, baseKrw, opt),
   })) : null;
   /* 아침 보류 때 다시 걸 매도 계획: ① 넘기기 전에 저장해 둔 원래 계획 ② 산 날 주문의 계획 ③ 평균 매수가 기준으로 새로 계산(종가베팅 저녁 매수 종목) */
   async function restorePlan(it, p) {

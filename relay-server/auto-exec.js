@@ -313,12 +313,20 @@ function createExec(deps) {
       if (size && size.krw > 0) perStock = size.krw;
     }
     if (notice && notice.fb && notice.fb.krw > 0 && B.mode === 'paper') perStock = notice.fb.krw;   // 바스켓의 인버스는 바스켓 전체와 같은 금액(가상매매만)
+    /* 2026-12-30 ③ 시장 국면 연동 비중 조절: 신규 매수 금액만 국면 배수로 줄인다(기존 보유·매도계획은 그대로).
+       종목당 총 상한은 축소 전 금액(baseCapKrw) 기준 — 국면 축소로 상한이 쪼그라들지 않게 */
+    const baseCapKrw = perStock;
+    let regAdj = null;
+    if (D.regimeSize) {
+      try { regAdj = await D.regimeSize(perStock, opt || {}); } catch (_) { regAdj = null; }
+      if (regAdj && regAdj.krw > 0 && regAdj.krw < perStock) perStock = regAdj.krw;
+    }
     let rows; try { rows = await D.loadChart(code); } catch (e) { rows = []; }
     if (!rows || !rows.length) return { st: 'skipped', why: '일봉 자료 없음', snap };
     const ord = makeOrder({ q, rows, perStockKrw: perStock, opt });
-    if (ord.skip) return { st: 'skipped', why: ord.skip, snap };
+    if (ord.skip) return { st: 'skipped', why: regAdj ? `시장 국면 비중 축소 후 1주 미만 — ${regAdj.note} · ${ord.skip}` : ord.skip, snap };
     /* 2026-12-30 종목당 총 상한: 전략 전체를 합쳐 같은 종목에 이미 넣은 금액(보유 원가 + 미체결 매수 주문) + 이번 주문이 상한을 넘으면 사지 않는다 */
-    const capKrw = RISK.symbolCapOf(perStock);
+    const capKrw = RISK.symbolCapOf(baseCapKrw);
     if (capKrw > 0) {
       if (!S0) S0 = await B.state().catch(() => null);
       const ck = RISK.symbolCapCheck(capKrw, S0, code, ord.buy * ord.qty);
@@ -330,7 +338,7 @@ function createExec(deps) {
     // 1) 의도 먼저 저장(재시작 중복 방지)
     const at = now();
     let tn = 1;
-    await D.mutateRun(date, run => { run.payload.orders = run.payload.orders || {}; const prev = run.payload.orders[code]; tn = tryNo(prev); run.payload.orders[code] = keepTries(prev, { st: 'intent', at, buy: ord.buy, qty: ord.qty, plan: ord.plan, mode: ord.mode, pick: ord.pick, ...(ord.smartWhy ? { pickWhy: ord.smartWhy } : {}), target: ord.target, tinfo: ord.tinfo || null, snap }); });
+    await D.mutateRun(date, run => { run.payload.orders = run.payload.orders || {}; const prev = run.payload.orders[code]; tn = tryNo(prev); if (regAdj && regAdj.note) LOG.push(run.payload, 'regime', regAdj.note, { code }, at); run.payload.orders[code] = keepTries(prev, { st: 'intent', at, buy: ord.buy, qty: ord.qty, plan: ord.plan, mode: ord.mode, pick: ord.pick, ...(ord.smartWhy ? { pickWhy: ord.smartWhy } : {}), target: ord.target, tinfo: ord.tinfo || null, snap }); });
     // 2) 주문
     const r = await B.place({ code, name: notice.name, side: 'buy', ...(ord.market ? { type: 'market' } : { type: 'limit', price: ord.buy }), qty: ord.qty, plan: ord.plan, cid: `auto${date.replace(/-/g, '')}${code}${tn > 1 ? 't' + tn : ''}` });
     if (!r || !r.ok) {

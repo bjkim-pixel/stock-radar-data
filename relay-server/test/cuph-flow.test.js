@@ -7,7 +7,7 @@ const { createAuto } = require('../auto');
 const { fakeDb, boot } = require('./paper-harness');
 const MIN = 60e3, DAY = 86400e3;
 
-async function rig({ score = 60, price = 10100, vol = 1.2e6, amt = 5e10 } = {}) {
+async function rig({ score = 70, price = 10100, vol = 1.2e6, amt = 5e10 } = {}) {   // 70점(공격) = 국면 비중 100% — 여기선 매도계획 구조만 검증(2026-12-30 ③ 국면 비중: 중립 60점이면 70%로 줄어 수량이 달라진다)
   const db = fakeDb(); db.t.stocks.set('035420', { code: '035420', nxt_ok: false, security_type: 'STOCK' });
   const c = await boot(db, {});
   const runs = {}, cfg = { main: { on: true, liveOn: true, perStockKrw: 1000000 } }, sent = [];
