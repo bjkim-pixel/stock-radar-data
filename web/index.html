@@ -1384,7 +1384,7 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 .au-stgc.zero{opacity:.55}.au-stgc.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .au-stm{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin-top:8px;color:var(--ink-2)}
 .au-urgs{display:flex;flex-direction:column;gap:3px;margin-top:6px}.au-urg{font-size:12px;font-weight:700;color:var(--warn-ink)}
-.au-lt{border:0;background:none;padding:0;cursor:pointer}
+.au-lt{border:0;background:none;padding:0;cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;gap:2px;font:inherit;color:inherit;vertical-align:middle}.au-lt-b{display:inline-flex;flex-direction:column;align-items:center;gap:2px}.au-lt .au-letter{margin:0}.au-lt-nm{font-size:9px;line-height:1.15;font-weight:650;color:var(--ink-3);white-space:nowrap;letter-spacing:-.03em}.au-lt-no{font-size:12px;color:var(--ink-3)}.trd-tb td.au-ltc{width:1%;white-space:nowrap;text-align:center;vertical-align:middle;padding:6px 2px 6px 0}
 .au-stb{display:flex;gap:4px;overflow-x:auto;margin:2px 0 10px;border-bottom:1px solid var(--border);scrollbar-width:thin}
 .au-stb button{border:0;background:none;color:var(--ink-3);font:inherit;font-size:13px;font-weight:650;padding:8px 10px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;display:inline-flex;align-items:center;gap:2px;min-height:38px}
 .au-stb button.on{color:var(--ink);border-bottom-color:var(--ink)}
@@ -16292,6 +16292,23 @@ function auStageData(){
 }
 const auCTag=()=>{const cs=((TRD.aus||{}).active||{}).closing;return `<span class="au-letter">${trdEsc((cs&&auLetter(cs))||"N")}</span>`;};
 const auSidTag=sid=>sid?(auIsCSid(sid)?`<span class="au-letter" title="${trdEsc(auName(sid))}">${trdEsc(auLetter(sid)||"N")}</span>`:`<span class="au-letter" title="${trdEsc(auName(sid))}">${trdEsc(auLetter(sid)||"·")}</span>`):"";
+/* 거래 단계별 현황 왼쪽 배지 아래 2~4글자 전략 약칭(2026-12-30): 전략 id로 찾고, 목록에 없는 전략(사용자 추가·이름 변경)은 전략 이름 앞 낱말에서 최대 4글자 */
+const AU_SHORT={"intraday-default":"수급돌파","ignite-default":"장초","pullback-default":"눌림목","overhead-default":"매물대","newhigh-default":"52주","leader-default":"추세","cuph-default":"컵핸들","cuph2-default":"컵핸들2","jh-default":"전황","tfamt-default":"거래대금","wl-default":"주도주","lb-default":"상황판","fb-default":"외인매집","closing-default":"이월","inverse-regime":"인버스A","inverse-flow":"인버스B","sidecar-rebound":"사이드카"};
+const auIsClosing=sid=>sid==="closing"||auIsCSid(sid);
+const auShort=sid=>{
+  if(!sid)return"";
+  if(AU_SHORT[sid])return AU_SHORT[sid];
+  if(sid==="closing")return"이월";
+  const nm=String(auName(sid)||"").replace(/[（(][^)）]*[)）]/g," ").trim();
+  if(!nm||nm===sid)return"";
+  const w=nm.split(/[\s·,]+/)[0]||nm,raw=nm.replace(/\s+/g,"");
+  return (w.length>=2?w:raw).slice(0,4);
+};
+const auStageTag=sid=>{
+  if(!sid)return `<span class="au-lt-no">·</span>`;
+  const isC=auIsClosing(sid),lt=auLetter(sid)||(isC?"N":"·"),sh=auShort(sid),nm=auName(sid)||(isC?"종가베팅":"전략");
+  return `<span class="au-lt-b"><span class="au-letter" title="${trdEsc(nm)}">${trdEsc(lt)}</span>${sh?`<span class="au-lt-nm">${trdEsc(sh)}</span>`:""}</span>`;
+};
 /* 오늘 탭 맨 위 '지금 할 일' 한 줄(5단계, 가상만): 정지·감시 엔진 이상 → 승인 대기 → 체결 대기 → 다음 단계 */
 function auTodoHtml(R){
   const A=TRD.au,P=TRD.ps,st=TRD.st||{},it=[];
@@ -16311,7 +16328,7 @@ function auStageHtml(){
   if(R.appr.length)urg.push(`<span class="au-urg">⚠ 승인 대기 ${R.appr.length}종목 — ${[...new Set(R.appr.map(x=>auLetter(x.sid)||"·"))].join("·")} · ${trdEsc(R.appr[0].tx.replace("승인 대기 · ",""))}</span>`);
   if(R.fill.length)urg.push(`<span class="au-urg">체결 대기 ${R.fill.length}종목</span>`);
   const td=trdDeskCfg().uni?auTodoHtml(R):"";   // 5단계(2026-12-14): 가상은 맨 위 '지금 할 일' 한 줄로 모음
-  const list=open?(()=>{const L=R[open],ttl=(AU_STG.find(x=>x[0]===open)||[])[1];return `<div class="au-stl"><div class="au-h4" style="margin-top:8px">${trdEsc(ttl)} <span class="faint" style="font-weight:400">${L.length}종목 · 이름을 누르면 상세, 전략 글자를 누르면 그 전략 탭</span></div>${L.length?`<div class="trd-scroll"><table class="trd-tb"><tbody>${L.map(x=>`<tr><td style="width:34px"><button type="button" class="au-lt" data-austab="${trdEsc(x.sid||"all")}" title="전략 탭으로">${auSidTag(x.sid)||"·"}</button></td><td>${auNm(x.name,x.code)}</td><td class="n ${x.pc!=null?trdCls(x.pc):x.rz!=null?cl(x.rz):""}">${trdEsc(x.tx)}</td></tr>`).join("")}</tbody></table></div>`:'<div class="faint t12">이 단계에 해당하는 종목이 아직 없어요.</div>'}</div>`;})():"";
+  const list=open?(()=>{const L=R[open],ttl=(AU_STG.find(x=>x[0]===open)||[])[1];return `<div class="au-stl"><div class="au-h4" style="margin-top:8px">${trdEsc(ttl)} <span class="faint" style="font-weight:400">${L.length}종목 · 이름을 누르면 상세, 전략 글자를 누르면 그 전략 탭</span></div>${L.length?`<div class="trd-scroll"><table class="trd-tb"><tbody>${L.map(x=>`<tr><td class="au-ltc"><button type="button" class="au-lt" data-austab="${trdEsc(x.sid||"all")}" title="${trdEsc(auShort(x.sid)?(auName(x.sid)||"")+" · ":"")}전략 탭으로">${auStageTag(x.sid)}</button></td><td>${auNm(x.name,x.code)}</td><td class="n ${x.pc!=null?trdCls(x.pc):x.rz!=null?cl(x.rz):""}">${trdEsc(x.tx)}</td></tr>`).join("")}</tbody></table></div>`:'<div class="faint t12">이 단계에 해당하는 종목이 아직 없어요.</div>'}</div>`;})():"";
   return `<div class="card au-stgbox"><h3>거래 단계별 현황 <span class="r au-upd"><span class="faint t11">${trdEsc(A.date)}${A.tradingDay?"":" · 휴장일"} · ${trdEsc(auUpdTx())} 업데이트</span><button type="button" class="au-rf${TRD.auBusy?" spin":""}" data-aur="1" aria-label="새로고침" title="지금 새로고침"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button></span></h3>
     <div class="au-stg">${AU_STG.map(cell).join('<i class="au-arw">›</i>')}</div>
     ${td}<div class="au-stm"><span>오늘 실현 <b class="${cl(T.realized)}">${w(T.realized)}</b></span><span>평가 <b class="${cl(T.evalPl)}">${w(T.evalPl)}</b></span><span>합계 <b class="${cl(T.total)}">${w(T.total)}</b></span>${A.tradingDay&&!td?`<span class="faint">${trdEsc(auNext())}</span>`:""}</div>
