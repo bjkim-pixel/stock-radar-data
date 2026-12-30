@@ -11,9 +11,10 @@
    · 중복 방지: 주문 전에 auto_runs 에 '주문 의도(intent)'를 먼저 저장. 서버가 재시작돼 결과를 모르면 가상매매 주문 목록에서
      같은 종목 매수 주문을 찾아 이어받고, 못 찾으면 다시 내지 않고 '확인 불가'로 알린다 */
 
-const { capCheck } = require('./auto-risk');
+const RISK = require('./auto-risk'), capCheck = RISK.capCheck;
 const LOG = require('./auto-log');
 const SZ = require('./auto-size');
+const { sidOfOrigin } = require('./opt-col');
 const TICKS = [[2000, 1], [5000, 5], [20000, 10], [50000, 50], [200000, 100], [500000, 500]];
 const EOK = 1e8;
 const tickOf = p => { for (const [lim, t] of TICKS) if (p < lim) return t; return 1000; };
@@ -29,6 +30,33 @@ const PROFILE_DAYS = Infinity;
 const profWin = rows => rows || [];
 const DEF = Object.freeze({ noTape: false, closeStop: false, noTp: false, tag: '', stopAbs: 0, stopPct: 5, rr: 3, noSupplyPct: 30, minRr: 0, tpStyle: 'even', buyType: 'limit', runnerPct: 20, tp1Pct: 6, tp2Pct: 9, tp1Share: 50, tp2Fixed: false, ratchet: false, trail: 2, split: 5, minPct: 3, coef: 1, recheckPct: 1.5, openRiseMax: 8, cttrMin: 100, fillWaitMs: 180e3, cancelWaitMs: 180e3, repriceTo: 'bid1', smartBuy: false, smartCttr: 120, smartRise: 2, q1GapPct: 0.8, chaseAsk: false, chasePct: 1, chaseWaitMs: 180e3, rrSlack: 10, unfilledEnd: 'cancel', intentLostMs: 60e3 });
 const REPRICE_KO = { bid1: '최우선 매수 호가', ask1: '최우선 매도 호가(바로 체결)', none: '정정하지 않음' };
+
+/* ── 전략 간 포지션 병합 방지(SOLO) ── 2026-12-30 전면 확대(예전엔 JH·WL·LB·FB 만)
+   장부(가상·드라이런·실전)는 종목당 포지션이 하나뿐이라, 다른 전략이 이미 보유한 종목을 사면 엔진이 평단·손절·익절 계획을 다시 계산하며
+   먼저 산 전략의 손절선을 덮어쓴다(2026-12-29 아톤 158430: cuph2 손절 7,940 → pullback 병합 뒤 8,900 이 되어 조기 손절).
+   → 어느 전략이든(인버스·종가베팅 포함) 다른 전략이 보유 중이거나 다른 전략의 매수 주문이 대기 중인 종목은 병합하지 않고 건너뛴다.
+   같은 전략의 추가매수(피라미딩)는 예전처럼 허용한다. 예전 SOLO 꼬리표(JH·WL·LB·FB)는 같은 전략의 추가매수도 막던 동작을 그대로 둔다.
+   직접 매매(출처 없음)로 낸 미체결 매수 주문은 막지 않는다 — 보유 포지션은 소유자를 확인할 수 없으면 막는다 */
+const SOLO_TAGS = ['JH', 'WL', 'LB', 'FB'];
+const BUY_WAIT = new Set(['open', 'partial', 'unsure', 'pending', 'unknown']);
+const posOwner = p => (p && (p.sid || (p.plan && p.plan.sid))) || null;
+const ordOwner = o => (o && (sidOfOrigin(o.origin) || o.sid)) || null;
+function soloBlock(S, code, mySid, myTag) {
+  if (!S || S.ok === false) return null;   // 장부 상태를 못 읽으면 기존처럼 진행(주문 단계에서 다시 확인)
+  myTag = myTag || '';
+  const h = (S.positions || []).find(p => p && p.code === code && +p.qty > 0);
+  if (h) {
+    const owner = posOwner(h), t0 = (h.plan && h.plan.tag) || '';
+    const same = !!(owner && mySid && owner === mySid);
+    if (SOLO_TAGS.includes(t0)) return { why: same || (!owner && t0 === myTag) ? '이미 보유 중(이 전략)' : `타 전략 보유 중 — SOLO 보호(태그 ${t0} 보유 · 매도 규칙이 달라 겹쳐 사지 않음)`, owner: owner || t0 };
+    if (same) return null;   // 같은 전략의 추가매수(피라미딩) — 예전과 같음
+    const who = owner || (t0 ? `태그 ${t0}` : '보유 전략 확인 불가');
+    return { why: `타 전략 보유 중 — SOLO 보호(${who} 보유 · 전략 간 병합 금지)`, owner };
+  }
+  const o = (S.orders || []).find(x => { if (!x || x.code !== code || x.side !== 'buy' || !BUY_WAIT.has(x.status)) return false; const ow = ordOwner(x); return !!(ow && !(mySid && ow === mySid)); });
+  if (o) { const ow = ordOwner(o); return { why: `타 전략 매수 주문 대기 중 — SOLO 보호(${ow} · 전략 간 병합 금지)`, owner: ow }; }
+  return null;
+}
 
 /* 주문 시점 스냅샷(F1): 호가·시가·재확인 수치 — 화면·일지에서 '왜 이 가격에 샀는지/못 샀는지' 복기용 */
 function snapOf(q, notice, opt = {}) {
@@ -228,7 +256,7 @@ const keepTries = (prev, o) => (prev && prev.tries && prev.tries.length ? { ...o
 function retryable(o, maxTries) {
   if (!o || (o.filled || 0) > 0) return false;
   if (!['cancelled', 'skipped', 'failed'].includes(o.st)) return false;
-  if (/이미 보유|손익비/.test(o.why || '')) return false;   // 영구 사유: 다른 곳 보유·목표가가 낮아 손익비 미달
+  if (/이미 보유|손익비|SOLO 보호|종목당 총 상한/.test(o.why || '')) return false;   // 영구 사유: 다른 곳 보유·목표가가 낮아 손익비 미달·SOLO 병합 금지·종목당 총 상한
   return tryNo(o) < (+maxTries || 3);
 }
 /* 지난 시도를 이력(tries)으로 접고 'retry'(다시 승인·주문 대기) 상태로 바꾼 새 기록 */
@@ -259,13 +287,16 @@ function createExec(deps) {
     if (D.halt) { const h = await D.halt().catch(() => null); if (h) return { st: 'skipped', why: h }; }   // 정지 단계(신규 매수 정지·자동매매 전체 정지)
     if (gated()) { const r0 = await D.readRun(date).catch(() => null), w = SZ.gateCheck(r0 && r0.payload && r0.payload.gate, code, LIM(opt || {})); if (w) return { st: 'skipped', why: w }; }
     // 같은 종목은 한 포지션으로 합쳐지므로 겹쳐 사지 않음. 2026-11-18: 예전 코드는 Set 에 .includes 를 불러 늘 예외 → 무시되어 이 검사가 실제로는 돌지 않았음(수정)
-    if (B.mode !== 'paper') {   // 2026-12-01: 가상매매(mode paper)는 이미 보유한 종목도 추가매수(피라미딩) 허용 — 평균단가·매도계획은 가상 엔진이 다시 계산(paper.js pyramidPlan). 실전·드라이런은 그대로 겹쳐 사지 않음
+    const mySid = (B && B.sid) || (opt && opt.sid) || null, myTag = (opt && opt.tag) || '';
+    let S0 = null;   // 장부 상태(종목당 총 상한 점검에도 재사용)
+    if (B.mode !== 'paper') {   // 2026-12-01: 가상매매(mode paper)는 이미 보유한 종목도 추가매수(피라미딩) 허용 — 실전·드라이런은 그대로 겹쳐 사지 않음
     let held; try { held = await heldNow(); } catch (e) { return { st: 'skipped', why: '보유 종목 확인 실패 — ' + ((e && e.message) || '알 수 없음') }; }
     if (held && held.has(code)) return { st: 'skipped', why: '이미 보유·주문 중(다른 전략 또는 직접 매매)' };
     }
-    else {   // 2026-12-22: 자기 규칙(이동평균 이탈)으로만 파는 전략(전황 JH · 당일 주도주 WL)의 종목은 다른 전략과 합치지 않음 — 합쳐지면 매도 계획이 바뀐다
-      const SOLO = ['JH', 'WL', 'LB', 'FB'], S0 = await B.state().catch(() => null), h = S0 && (S0.positions || []).find(p => p.code === code && p.qty > 0), t0 = h && h.plan && h.plan.tag, t1 = opt && opt.tag;
-      if (h && (SOLO.includes(t0) || SOLO.includes(t1))) return { st: 'skipped', why: t0 === t1 ? '이미 보유 중(이 전략)' : '다른 전략이 보유 중 — 매도 규칙이 달라 겹쳐 사지 않음' };
+    else {   // 2026-12-30 SOLO 전면 확대: 다른 전략이 보유 중이거나 다른 전략의 매수 주문이 대기 중인 종목은 병합하지 않고 건너뛴다
+      S0 = await B.state().catch(() => null);
+      const sb = soloBlock(S0, code, mySid, myTag);
+      if (sb) return { st: 'skipped', why: sb.why, kind: 'solo', ...(sb.owner ? { owner: sb.owner } : {}) };
     }
     let q; try { q = await D.getQuote(code); } catch (e) { return { st: 'skipped', why: '시세 조회 실패: ' + e.message }; }
     /* 2026-12-29: 인버스·종가베팅을 뺀 일반 전략의 매도계획을 K(거래대금 신기록) 기준으로 통일 — 전략별 구조/안전선 손절(notice.*.stopPx → stopAbs)은 더 이상 쓰지 않고
@@ -286,6 +317,13 @@ function createExec(deps) {
     if (!rows || !rows.length) return { st: 'skipped', why: '일봉 자료 없음', snap };
     const ord = makeOrder({ q, rows, perStockKrw: perStock, opt });
     if (ord.skip) return { st: 'skipped', why: ord.skip, snap };
+    /* 2026-12-30 종목당 총 상한: 전략 전체를 합쳐 같은 종목에 이미 넣은 금액(보유 원가 + 미체결 매수 주문) + 이번 주문이 상한을 넘으면 사지 않는다 */
+    const capKrw = RISK.symbolCapOf(perStock);
+    if (capKrw > 0) {
+      if (!S0) S0 = await B.state().catch(() => null);
+      const ck = RISK.symbolCapCheck(capKrw, S0, code, ord.buy * ord.qty);
+      if (!ck.ok) return { st: 'skipped', why: ck.why, kind: 'cap', snap };
+    }
     const rrv = rrOf(ord), minRr = +opt.minRr || 0;   // 손익비 하한: 목표가가 낮아 (이익÷손실)이 기준 미만이면 사지 않음(수수료까지 빼면 손해)
     if (snap) snap.checks.rr = { v: rrv == null ? null : Math.round(rrv * 100) / 100, min: minRr || null, target: ord.target || null };
     if (minRr > 0 && (rrv == null || rrv < minRr)) return { st: 'skipped', why: rrv == null ? `목표가를 정하지 못해 손익비 계산 불가(기준 1:${minRr})` : `손익비 1:${(Math.floor(rrv * 10) / 10).toFixed(1)} — 기준(1:${minRr}) 미달, 목표가 ${fmt(ord.target)}원(${((ord.target / ord.buy - 1) * 100).toFixed(1)}%) · 손절 −${ord.plan.stopPct}%`, snap };
@@ -335,7 +373,17 @@ function createExec(deps) {
       }
       try { r = await placeOne(date, code, notice, perStock, opt); } catch (e) { r = { st: 'failed', why: e.message }; }
       if (r.st === 'skipped') {
-        await D.mutateRun(date, run => { run.payload.orders = run.payload.orders || {}; run.payload.orders[code] = keepTries(run.payload.orders[code], { st: 'skipped', why: r.why, at: now(), snap: r.snap || null }); LOG.push(run.payload, 'skip', `${notice.name}: 승인 후 재확인에서 매수 안 함 — ${r.why}`, { code }, now()); });
+        const guard = r.kind === 'solo' || r.kind === 'cap';
+        await D.mutateRun(date, run => {
+          run.payload.orders = run.payload.orders || {};
+          run.payload.orders[code] = keepTries(run.payload.orders[code], { st: 'skipped', why: r.why, at: now(), snap: r.snap || null, ...(r.kind ? { kind: r.kind } : {}) });
+          if (guard) {   // SOLO 병합 금지·종목당 총 상한으로 건너뛴 사유를 후보 탈락 목록에도 남긴다
+            const rj = run.payload.rejected = Array.isArray(run.payload.rejected) ? run.payload.rejected : [];
+            if (!rj.some(x => x && x.code === code && (x.fails || []).includes(r.why))) rj.push({ code, name: notice.name, changePct: null, fails: [r.why], stage: 'order' });
+            if (rj.length > 80) rj.splice(0, rj.length - 80);
+          }
+          LOG.push(run.payload, 'skip', `${notice.name}: ${guard ? '매수 안 함' : '승인 후 재확인에서 매수 안 함'} — ${r.why}`, { code }, now());
+        });
         lines.push(`· ${notice.name}: 매수 안 함 — ${r.why}`);
       } else if (r.st === 'failed') lines.push(`· ${notice.name}: 주문 실패 — ${r.why}`);
       else {
@@ -518,4 +566,4 @@ function createExec(deps) {
   return { approve, follow, userEdit };
 }
 
-module.exports = { fixedPlan, planFromAvg, tryNo, keepTries, retryable, foldTry, DEF, REPRICE_KO, snapOf, unfilledText, tickOf, floorTick, recBids, buildProfile, profWin, PROFILE_DAYS, calcTarget, splitPlan, stopPrice, makeOrder, recheck, rrOf, splitPlanR, createExec };
+module.exports = { fixedPlan, planFromAvg, tryNo, keepTries, retryable, foldTry, DEF, REPRICE_KO, snapOf, unfilledText, tickOf, floorTick, recBids, buildProfile, profWin, PROFILE_DAYS, calcTarget, splitPlan, stopPrice, makeOrder, recheck, rrOf, splitPlanR, createExec, soloBlock, SOLO_TAGS };

@@ -44,4 +44,34 @@ function exposureLine(exp, cap) {
   return `💼 총 노출 ${fmt(exp.total)}원(${exp.n}종목${exp.pending ? ` + 주문 ${fmt(exp.pending)}원` : ''}) · 모두 손절되면 −${fmt(exp.lossAtStop)}원${c}`;
 }
 
-module.exports = { exposureOf, capCheck, exposureLine };
+/* ── 종목당 총 상한(2026-12-30) ── 전략 전체를 합쳐 같은 종목에 넣은 금액(보유 원가 + 미체결 매수 주문) + 새 매수가 이 상한을 넘으면 사지 않는다.
+   기본 = 이번 주문 금액(종목당 금액)의 3배(종목당 100만 원이면 300만 원). 조정: 환경변수 AUTO_SYMBOL_CAP_KRW(절대 금액, 0 = 끔)
+   또는 AUTO_SYMBOL_CAP_X(배수, 기본 3 · 0 = 끔). 기존 보유·주문은 건드리지 않고 새 매수만 막는다 */
+const SYMBOL_CAP_X = 3;
+const envNum = k => { const v = process.env[k]; return v != null && String(v).trim() !== '' && Number.isFinite(+v) ? +v : null; };
+function symbolCapOf(perStockKrw) {
+  const abs = envNum('AUTO_SYMBOL_CAP_KRW');
+  if (abs != null) return Math.max(0, Math.round(abs));
+  const x = envNum('AUTO_SYMBOL_CAP_X');
+  const mult = x == null ? SYMBOL_CAP_X : Math.max(0, x);
+  return mult > 0 ? Math.round(Math.max(0, num(perStockKrw)) * mult) : 0;
+}
+/* 이 장부에서 이 종목에 이미 들어간 금액: 보유 원가(qty × avg) + 미체결 매수 주문의 남은 금액 */
+function symbolExposure(ps, code) {
+  const pos = ((ps && ps.positions) || []).filter(p => p && p.code === code && num(p.qty) > 0);
+  const cost = pos.reduce((a, p) => a + num(p.qty) * num(p.avg), 0);
+  const qty = pos.reduce((a, p) => a + num(p.qty), 0);
+  const pending = ((ps && ps.orders) || []).filter(o => o && o.code === code && o.side === 'buy' && (o.status === 'open' || o.status === 'partial' || o.status === 'unsure' || o.status === 'pending' || o.status === 'unknown'))
+    .reduce((a, o) => a + Math.max(0, num(o.qty) - num(o.filled)) * (num(o.price) || num(o.avg) || 0), 0);
+  return { cost: Math.round(cost), qty, pending: Math.round(pending), total: Math.round(cost + pending) };
+}
+/* 새 매수(addKrw 원)가 종목당 총 상한을 넘는지. cap<=0 이면 항상 통과 */
+function symbolCapCheck(cap, ps, code, addKrw) {
+  cap = num(cap);
+  if (!(cap > 0)) return { ok: true };
+  const e = symbolExposure(ps, code), add = Math.max(0, num(addKrw)), next = e.total + add;
+  if (next <= cap) return { ok: true, now: e.total, next, cap };
+  return { ok: false, now: e.total, next, cap, why: `종목당 총 상한 ${fmt(cap)}원 초과(보유·주문 ${fmt(e.total)}원 + 새 매수 ${fmt(add)}원 = ${fmt(next)}원)` };
+}
+
+module.exports = { exposureOf, capCheck, exposureLine, SYMBOL_CAP_X, symbolCapOf, symbolExposure, symbolCapCheck };
