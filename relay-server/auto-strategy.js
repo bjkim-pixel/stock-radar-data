@@ -373,7 +373,7 @@ function cbWatchTimes(C) {
 function timesOf(I, C) {
   const sel = tmin(I.selectAt), notice = sel + I.noticeAfter, deadline = notice + I.approveWindow;
   const judge = tmin(C.judgeAt), reply = judge + C.replyMin, njudge = tmin(C.nxtJudgeAt), nreply = njudge + C.nxtReplyMin;
-  const eve = I.selector === 'pullback' && I.pbEveOn !== false ? tmin(I.pbEveAt || '19:00') : (I.selector === 'tf' || I.selector === 'rsflip') && I.tfEveOn !== false ? tmin(I.tfEveAt || '19:40') : null;   // 눌림목 저녀 추가 검토(2026-12-03) · 오늘의 종목 추종 NXT 저녁 매수(2026-12-21) · R/S Flip 추종(2026-12-30)
+  const eve = I.selector === 'pullback' && I.pbEveOn !== false ? tmin(I.pbEveAt || '19:00') : (I.selector === 'tf' || I.selector === 'rsflip') && I.tfEveOn !== false ? tmin(I.tfEveAt || '19:40') : null;   // 눌림목 저녁 추가 검토(2026-12-03) · 오늘의 종목 추종 NXT 저녁 매수(2026-12-21) · R/S Flip 추종(2026-12-30)
   return { sel, notice, deadline, selEnd: deadline + 30, eve, judge, reply, njudge, nreply, cbWatch: cbWatchTimes(C), cbAt: tmin(C.closeBuyAt), cbEnd: tmin(C.closeBuyEnd), convert: tmin(C.convertAt), slices: C.slices.map(tmin) };
 }
 
