@@ -2630,7 +2630,7 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
     </div>
     <div class="note" style="margin-bottom:8px">종목상세의 이평선 조건과 같은 기준입니다. <b>이격</b> = 종가가 그 이동평균선보다 몇 % 위(+)·아래(−)인지. 표에서 <b>행을 누르면</b> 이동평균선(5·20·60·120일)이 그려진 캔들 차트가 펼쳐지고, <b>차트 카드</b>에서는 같은 순서로 차트가 이어집니다. 종목명을 누르면 종목상세로 이동합니다.</div>
     <div class="ldw"><button type="button" class="btn" id="muGo">불러오기</button></div>
-    <div class="tw scrlike" id="muWrap"><table><thead></thead><tbody id="muBody"><tr><td colspan="35" class="load sk"></td></tr></tbody></table></div>
+    <div class="tw scrlike" id="muWrap"><table><thead></thead><tbody id="muBody"><tr><td colspan="46" class="load sk"></td></tr></tbody></table></div>
     <div id="muCards" class="trcards hide"></div>
     <div style="text-align:center;margin-top:10px"><button type="button" class="btn ghost hide" id="muMore">더 보기</button></div>
   </div>
@@ -4830,11 +4830,10 @@ function trCards(rows,host0,T0,tagFn){   // 종목 추세·주식무게수 종�
   host.querySelectorAll(".trkc").forEach(el=>io.observe(el));
 }
 const trW=()=>Math.max(300,Math.min(760,window.innerWidth-28));
-/* 2026-12-30 bj: 종목 추세(#trWrap)만 1줄 단일 표 — 보조 행(tr.lv2)을 없애고 그 안의 스마트머니 진단(외+기 합계)을 표 맨 오른쪽 일반 열로 올림.
-   매집 8월·10월은 메인 행에 이미 있어 제거, 주도 1개월·1주일은 표 안(외+기 수급 고점)에 이미 있는 열을 그대로 씀. trLv2 는 이동평균선 정배열(#muWrap)이 그대로 쓴다. */
+/* 2026-12-30 bj: 종목 추세(#trWrap)·이동평균선 정배열(#muWrap)을 1줄 단일 표로 — 보조 행(tr.lv2)을 없애고 그 안의 스마트머니 진단(외+기 합계)을 표 맨 오른쪽 일반 열로 올림.
+   매집 8월·10월은 메인 행에 이미 있어 제거, 주도 1개월·1주일은 표 안(외+기 수급 고점)에 이미 있는 열을 그대로 씀. */
 const trThead=()=>scrThead().replace("</tr>",`<th rowspan="2" class="g-g3" title="외국인+기관합계 누적 순매수의 스마트머니 진단 — 조회 조건의 '매집·이탈 진단' 기간 기준 (매집 지속·고점 후 정체·이탈 진행·이탈 심화·순유출·매집 이력 없음) · 주도 세력 한 주체의 추세와 다를 수 있음">외+기 합계</th></tr>`);
 const trExCell=r=>`<td class="g-g3" data-smx="st" data-code="${r.code}" data-sort-val="">–</td>`;
-const trLv2=c=>`<tr class="lv2" data-code="${c}"><td colspan="30" class="l"><div style="position:sticky;left:8px;width:${trW()}px"><span class="lvs"><span class="lvl">외+기 합계</span><span data-smx="st" data-code="${c}">–</span></span><span class="lvs"><span class="lvl">주도</span><span data-ldn="${c}">–</span></span><span class="lvs"><span class="lvl">매집 8월</span><span class="kwc" data-kw="r6" data-kwc="${c}" style="${S.kwMap?kwStyle((S.kwMap[c]||{}).r6):""}">${S.kwMap?kwFmt((S.kwMap[c]||{}).r6):"–"}</span></span><span class="lvs"><span class="lvl">10월</span><span class="kwc" data-kw="r8" data-kwc="${c}" style="${S.kwMap?kwStyle((S.kwMap[c]||{}).r8):""}">${S.kwMap?kwFmt((S.kwMap[c]||{}).r8):"–"}</span></span></div></td></tr>`;
 function trToggle(code){const T=S.tr;T.open=T.open===code?null:code;trRender();if(T.open){trShow($('#trBody tr.trc'));}}
 /* 펼친 차트가 화면 아래로 넘칠 때 세로로만 이동(표가 넓어 가로로 밀리던 것 방지) */
 function trShow(x){if(!x)return;setTimeout(()=>{const r=x.getBoundingClientRect(),o=r.bottom-(window.innerHeight-70);if(o>0)window.scrollBy({top:Math.min(o,Math.max(0,r.top-120)),behavior:"smooth"});},350);}
@@ -4911,9 +4910,11 @@ const MU_NM={a5:"정배열 전체",a20:"정배열 20일 이상",a60:"정배열 6
 const muM=c=>(S.dMaMap||{})[c];
 const muGap=(c,n)=>{const m=muM(c),v=m&&m["ma"+n];return v?(maPx(m)/v-1)*100:null;};
 const muStep=c=>{const m=muM(c);return !m?"":MA_COND.a5(m)?"전체":MA_COND.a20(m)?"20일↑":MA_COND.a60(m)?"60일↑":"";};
+/* 2026-12-30 bj: 이동평균선 정배열(#muWrap) 머리글 — scrThead 의 정배열·이격 5열 뒤 맨 오른쪽에 외+기 합계(스마트머니 진단) 열을 종목 추세와 같은 방식으로 붙임 */
+const muThead=()=>scrThead('<th title="전체 = 종가>5>20>60>120일선 · 20일↑ = 종가>20>60>120 · 60일↑ = 종가>60>120">정배열</th>'+MU_LN.map(([n])=>`<th title="종가가 ${n}일 이동평균선보다 몇 % 위(+)·아래(−)인지">${n}일선<br>이격</th>`).join("")).replace("</tr>",`<th rowspan="2" class="g-g3" title="외국인+기관합계 누적 순매수의 스마트머니 진단 — 조회 조건의 '매집·이탈 진단' 기간 기준 (매집 지속·고점 후 정체·이탈 진행·이탈 심화·순유출·매집 이력 없음) · 주도 세력 한 주체의 추세와 다를 수 있음">외+기 합계</th></tr>`);
 async function muStart(){
   const T=S.mu;
-  {const th=$("#muWrap thead");if(!th.innerHTML.trim())th.innerHTML=scrThead('<th title="전체 = 종가>5>20>60>120일선 · 20일↑ = 종가>20>60>120 · 60일↑ = 종가>60>120">정배열</th>'+MU_LN.map(([n])=>`<th title="종가가 ${n}일 이동평균선보다 몇 % 위(+)·아래(−)인지">${n}일선<br>이격</th>`).join(""));}
+  {const th=$("#muWrap thead");if(!th.innerHTML.trim())th.innerHTML=muThead();}
   while(!S.etfMap){await new Promise(r=>setTimeout(r,400));if(S.curTab!=="maup")return;}
   fcBuild("muFc",T,muReset);
   try{lfBuild("mufRows","muf_","mf",()=>{document.querySelectorAll("#v-maup [data-smx]").forEach(e=>delete e.dataset.sw);muReset();});lfSyncSectors("muf_dSec");}catch(e){console.error("정배열 조건 UI",e);}
@@ -4921,7 +4922,7 @@ async function muStart(){
   if(!T.raw||T.rawDate!==S.date||!S.dMaMap){
     if(T.loading)return;T.loading=true;
     try{const [raw]=await Promise.all([trLoadRaw(),loadDetailMa()]);T.raw=raw;T.rawDate=S.date;}
-    catch(e){console.error("이동평균선 정배열",e);$("#muBody").innerHTML='<tr><td colspan="35" class="load">불러오지 못했습니다 — 잠시 후 다시 열어 주세요</td></tr>';$("#muStat").textContent="";T.loading=false;return;}
+    catch(e){console.error("이동평균선 정배열",e);$("#muBody").innerHTML='<tr><td colspan="46" class="load">불러오지 못했습니다 — 잠시 후 다시 열어 주세요</td></tr>';$("#muStat").textContent="";T.loading=false;return;}
     T.loading=false;
   }
   if(S.curTab==="maup")muRender();
@@ -4954,8 +4955,8 @@ function muRender(){
     trCards(rows,$("#muCards"),T,r=>`<div class="muc"><span><span class="lvl">정배열</span> ${muStep(r.code)||"–"}</span>${MU_LN.map(([n])=>`<span><span class="lvl">${n}일선</span> ${muPc(muGap(r.code,n))}</span>`).join("")}</div>`);
     smxFill();kwFill();return;}
   $("#muBody").innerHTML=rows.length?rows.map((r,i)=>{const c=r.code,st=muStep(c);
-    return `<tr class="trm${T.open===c?" open":""}" data-code="${c}"><td class="l rank">${i+1}</td>${scrNameCell(r)}<td data-sort-val="${st==="전체"?3:st==="20일↑"?2:st?1:0}">${st||'<span class="dim">–</span>'}</td>${MU_LN.map(([n])=>{const g=muGap(c,n);return `<td data-sort-val="${g==null?"":g.toFixed(3)}">${muPc(g)}</td>`;}).join("")}${scrCells(r)}</tr>${trLv2(c)}${T.open===c?`<tr class="trc" data-code="${c}"><td colspan="35"><div class="trcb" style="position:sticky;left:8px;width:${trW()}px"><div class="chart" id="muChart"><div class="load sk"></div></div></div></td></tr>`:""}`;}).join("")
-    :'<tr><td colspan="35" class="load">조건에 맞는 종목이 없습니다</td></tr>';
+    return `<tr class="trm${T.open===c?" open":""}" data-code="${c}"><td class="l rank">${i+1}</td>${scrNameCell(r)}<td data-sort-val="${st==="전체"?3:st==="20일↑"?2:st?1:0}">${st||'<span class="dim">–</span>'}</td>${MU_LN.map(([n])=>{const g=muGap(c,n);return `<td data-sort-val="${g==null?"":g.toFixed(3)}">${muPc(g)}</td>`;}).join("")}${scrCells(r)}${trExCell(r)}</tr>${T.open===c?`<tr class="trc" data-code="${c}"><td colspan="46"><div class="trcb" style="position:sticky;left:8px;width:${trW()}px"><div class="chart" id="muChart"><div class="load sk"></div></div></div></td></tr>`:""}`;}).join("")
+    :'<tr><td colspan="46" class="load">조건에 맞는 종목이 없습니다</td></tr>';
   $$("#muBody a.lk").forEach(a=>a.onclick=e=>{e.stopPropagation();go("detail",a.dataset.code);});
   $$("#muBody tr.trm").forEach(tr=>tr.onclick=e=>{if(e.target.closest("a,button,input,.fav,[data-fav]"))return;
     T.open=T.open===tr.dataset.code?null:tr.dataset.code;muRender();trShow($("#muBody tr.trc"));});
@@ -19502,7 +19503,7 @@ const SCR_COL_CH=(()=>{const L=[3,2,2,2,2,1,3,5,6,10,2],B=SCR_COL_GROUP_BASE.con
 const SCR_COL_GROUP=SCR_ORD_DEF.flatMap(k=>SCR_COL_CH[k]);
 const SCR_COL_GROUP_TODAY=SCR_ORD_TODAY.flatMap(k=>k===11?SCR_COL_CH[0].slice(0,2):k===12?SCR_COL_CH[7].slice(0,2):k===13?[SCR_COL_CH[0][2],SCR_COL_CH[0][3]]:k===14?SCR_COL_CH[7].slice(2):SCR_COL_CH[k]);
 const SCR_COL_GROUP_FAV=SCR_ORD_FAV.flatMap(k=>SCR_COL_CH[k]);
-const SCR_COL_GROUP_TREND=SCR_COL_GROUP.concat(["g3"]);   // 종목 추세(#trWrap): 종목 후보 38열 + 맨 끝 외+기 합계 열(2026-12-30)
+const SCR_COL_GROUP_TREND=SCR_COL_GROUP.concat(["g3"]);   // 종목 추세(#trWrap)·이동평균선 정배열(#muWrap): 종목 후보 38열 + 맨 끝 외+기 합계 열(2026-12-30)
 function hgState(){try{return JSON.parse(localStorage.getItem("sr_hg")||"{}")||{};}catch(e){return {};}}
 function applyHg(){
   const st=hgState();
@@ -19514,7 +19515,7 @@ function tagScrTable(t){
   t.querySelectorAll("tr").forEach(tr=>{
     if(tr.dataset.gt)return;
     const c=tr.children;if(c.length<30||tr.querySelector("[colspan]"))return;
-    const td0=t.querySelector("thead tr.h1 th:nth-child(2)");const G=t.querySelector("#favBody")?SCR_COL_GROUP_FAV:(td0&&td0.textContent==="업종")?SCR_COL_GROUP_TODAY:t.querySelector("#trBody")?SCR_COL_GROUP_TREND:SCR_COL_GROUP;
+    const td0=t.querySelector("thead tr.h1 th:nth-child(2)");const G=t.querySelector("#favBody")?SCR_COL_GROUP_FAV:(td0&&td0.textContent==="업종")?SCR_COL_GROUP_TODAY:t.querySelector("#trBody,#muBody")?SCR_COL_GROUP_TREND:SCR_COL_GROUP;
     const base=c.length-G.length;
     for(let i=0;i<G.length;i++)c[base+i].classList.add("g-"+G[i]);
     tr.dataset.gt="1";
