@@ -549,7 +549,6 @@ ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 .sup-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:650;font-variant-numeric:tabular-nums;padding:2px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--sup) 55%,var(--surface));background:color-mix(in srgb,var(--sup) 10%,var(--surface));color:var(--sup);cursor:pointer;font-family:inherit;line-height:1.5}
 .sup-chip .x{font-weight:700;color:var(--ink-3);margin-left:1px}
 .sup-chip:hover .x{color:var(--crit)}
-.sup-chip.off{opacity:.5;border-style:dashed}
 #dSupInp{width:116px;padding:4px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font:inherit;font-size:12px;font-variant-numeric:tabular-nums}
 #dSupInp:focus{outline:2px solid color-mix(in srgb,var(--sup) 45%,transparent);outline-offset:1px}
 #dSupAdd,#dSupClr{padding:3px 10px}
@@ -6002,7 +6001,7 @@ function markShape(shape,cx,cy,r,c){
   return el("rect",{...at,x:cx-r*.85,y:cy-r*.85,width:r*1.7,height:r*1.7});
 }
 function lineChart(host,series,labels,opt={}){
-  host.innerHTML="";host._srRange=null;   /* 2026-12-30: 이 차트의 가격 축 [min,max] — 지지선 칩의 범위 밖 표시에 씀 */
+  host.innerHTML="";host._srRange=null;   /* 2026-12-30: 이 차트의 가격 축 [min,max] (지지선이 있으면 지지선까지 포함) */
   if(!labels.length){host.innerHTML='<div class="load">자료 없음</div>';return;}
   const negH=(opt.opBars||[]).some(o=>o.g!=null&&o.g<0)?120:0;   // 감소 분기 막대를 가로축 아래로 내리기 위한 여백
   const W=opt.w||560,H=(opt.h||200)+negH,P={t:16,r:opt.pr??54,b:22+negH,l:opt.pl??48};
@@ -6012,6 +6011,9 @@ function lineChart(host,series,labels,opt={}){
   if(CDL)CDL.c.forEach((c,i)=>{if(c>0){const h=CDL.h[i]>0?CDL.h[i]:c,l=CDL.l[i]>0?CDL.l[i]:c;all.push(h,l);}});
   if(!all.length){host.innerHTML='<div class="load">자료 없음</div>';return;}
   let min=Math.min(...all),max=Math.max(...all);
+  /* 2026-12-30: 사용자 지지선(opt.supLines)은 기간과 상관없이 항상 차트 안에 보이도록 가격 축 [min,max]에 포함시킨다.
+     비어 있거나 지지선이 이미 데이터 범위 안이면 min·max가 그대로라 기존 축 계산과 100% 같다. 여백은 기존 패딩 그대로. */
+  if(opt.supLines&&opt.supLines.length)opt.supLines.forEach(o=>{const v=+o.v;if(v>0){min=Math.min(min,v);max=Math.max(max,v);}});
   const pad=(max-min)*0.12||Math.abs(max||1)*0.1;min-=pad;max+=pad;
   if(opt.zero)min=Math.min(min,0);
   host._srRange={min,max};
@@ -13178,11 +13180,10 @@ function supBar(){   /* 그리기 토글·힌트와 지지선 관리 바(칩·�
   if(host)host.classList.toggle("sup-mode",!!S.supOn);
   bar.classList.toggle("on",!!S.supOn||arr.length>0);
   clr.style.display=arr.length>=2?"inline-flex":"none";
-  const rg=host&&host._srRange;
-  chips.innerHTML=arr.slice().sort((a,b)=>b-a).map(v=>{
-    const out=!!rg&&(v<rg.min||v>rg.max);   /* 현재 차트 Y 범위 밖: 흐리게 + (범위 밖) */
-    return `<button type="button" class="sup-chip${out?" off":""}" data-v="${v}" title="${out?"현재 차트 가격 범위 밖 — 누르면 이 지지선 삭제":"누르면 이 지지선 삭제"}">지지 ${N(v)}원${out?" (범위 밖)":""}<span class="x">×</span></button>`;
-  }).join("");
+  /* 2026-12-30: 지지선은 항상 차트 Y축 안에 들어오므로( lineChart 가 축 범위에 포함 ) (범위 밖) 흐림 표시는 없앴다 */
+  chips.innerHTML=arr.slice().sort((a,b)=>b-a).map(v=>
+    `<button type="button" class="sup-chip" data-v="${v}" title="누르면 이 지지선 삭제">지지 ${N(v)}원<span class="x">×</span></button>`
+  ).join("");
 }
 function supRefresh(){   /* 지지선이 바뀌면 차트를 같은 기간·같은 종류(일봉·월봉)로 다시 그리고 관리 바를 맞춘다 */
   if(S._drawPrice){try{S._drawPrice();}catch(e){console.error("지지선 다시그리기",e);}}
