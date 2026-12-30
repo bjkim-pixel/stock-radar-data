@@ -1476,6 +1476,11 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 .au-ovh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:13px;margin-bottom:6px}.au-ovr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;padding:5px 0;border-top:1px dashed var(--border)}.au-ovr:first-of-type{border-top:0}.au-ovr .nm{font-weight:650}
 .au-ovk{font-size:11px;color:var(--ink-3);min-width:46px}.au-ovgo{margin-left:auto}
 .au-kind{font-size:11px;font-weight:650;border-radius:8px;padding:1px 6px;background:var(--surface-2);color:var(--ink-2)}
+/* 2026-12-30: K 기준 고정 배지·잠금 필드 */
+.au-klock{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px;padding:7px 10px;border-radius:8px;background:color-mix(in srgb,var(--pt) 9%,transparent);border:1px solid color-mix(in srgb,var(--pt) 28%,transparent);font-size:12px;line-height:1.5;color:var(--ink)}
+.au-klock-b{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;background:var(--ink);color:var(--surface);white-space:nowrap}
+.au-klk{font-size:10px;font-weight:650;border-radius:6px;padding:0 5px;margin-left:5px;background:var(--surface-2);color:var(--ink-3);vertical-align:middle;white-space:nowrap}
+.au-kv input:disabled,.au-kv select:disabled{opacity:.55;background:var(--surface-2);color:var(--ink-2);cursor:not-allowed}
 .au-g{margin-top:12px}.au-g h4{margin:0 0 6px;font-size:12px;color:var(--ink-3);font-weight:700}
 .au-kv{display:grid;grid-template-columns:minmax(150px,240px) 1fr;gap:6px 14px;font-size:13px;align-items:center}
 .au-k{color:var(--ink-2)}.au-v.chg{font-weight:700}.au-v input:not([type=checkbox]),.au-v select{font:inherit;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);max-width:220px}
@@ -16101,6 +16106,12 @@ document.addEventListener("click",e=>{
 function trdAutoRender(center){const b=$("#trdPaneAuto");if(b&&TRD.au&&TRD.aus){const x0=(b.querySelector(".au-stb")||{}).scrollLeft||0;b.innerHTML=trdAutoHtml();trdTsApply(b);auStbFix(b,x0,center===true);if(TRD.auRunK)b.querySelectorAll(".au-spin").forEach(x=>{const bt=x.closest("button");if(bt){bt.disabled=true;bt.classList.add("au-run");}});}trdRepStratRefresh();}
 const auStrat=id=>((TRD.aus&&TRD.aus.strategies)||[]).find(s=>s.id===id);
 const auFields=kind=>((TRD.aus&&TRD.aus.schema&&TRD.aus.schema.fields)||{})[kind]||[];
+/* 2026-12-30: 인버스·종가베팅을 뺀 일반 전략은 엔진이 매도 파라미터를 K(거래대금 신기록) 기준으로 고정한다(auto-strategy.js K_EXIT·applyK).
+   편집 화면에서도 같은 필드를 잠가, 바꿔 저장해도 엔진이 다시 덮어써 헛수고가 되지 않게 한다 */
+const AU_K_FIX={stopPct:5,rr:3,noSupplyPct:30,tpStyle:"r",tp1Pct:6,tp2Pct:9,tp1Share:50,tp2Fixed:false,runnerPct:20,ratchet:true,split:5,minPct:3,trail:2,flatOn:false};
+const auKGen=(kind,pr)=>kind!=="closing"&&!(pr&&pr.selector==="inverse");
+const auKNow=(s,E)=>!!s&&auKGen(s.kind,(E&&E.draft)||s.params);
+const auKPin=(E,s)=>{if(!E||!s||!auKNow(s,E))return;E.draft=E.draft||{};for(const k of Object.keys(AU_K_FIX))E.draft[k]=AU_K_FIX[k];};
 async function auPost(path,body,okText){
   if(TRD.auBusy)return null;TRD.auBusy=true;TRD.auMsg={t:"처리 중…"};trdAutoRender();
   let r=null;
@@ -16912,7 +16923,8 @@ function auStratCard(s){
   const fs=auFields(s.kind),groups=[...new Set(fs.map(f=>f.group))];
   let body="";
   if(open||E){
-    body=groups.map(g=>`<div class="au-g"><h4>${trdEsc(g)}</h4><div class="au-kv">${fs.filter(f=>f.group===g).map(f=>E?auInput(f,E):`<div class="au-k">${trdEsc(f.label)}</div><div class="au-v${JSON.stringify(s.params[f.key])!==JSON.stringify(f.def)?" chg":""}">${trdEsc(auShow(f,s.params[f.key]))}</div>`).join("")}</div></div>`).join("");
+    const KL=auKNow(s,E)?`<div class="au-klock" role="note"><span class="au-klock-b">K 거래대금 신기록 기준 고정</span><span>엔진에서 K 기준 매도계획을 자동 적용하므로 편집해도 무시됩니다</span></div>`:"";
+    body=KL+groups.map(g=>`<div class="au-g"><h4>${trdEsc(g)}</h4><div class="au-kv">${fs.filter(f=>f.group===g).map(f=>E?auInput(f,E):`<div class="au-k">${trdEsc(f.label)}</div><div class="au-v${JSON.stringify(s.params[f.key])!==JSON.stringify(f.def)?" chg":""}">${trdEsc(auShow(f,s.params[f.key]))}</div>`).join("")}</div></div>`).join("");
     if(E)body+=`<div id="auDiff">${auDiffHtml(s,E)}</div>${auWarnHtml(s,E)}<div class="au-btns"><button type="button" class="btn" data-ausave="${s.id}">${auArmTx("save-"+s.id,"변경 저장","한 번 더 누르면 저장")}</button><button type="button" class="btn ghost" data-aucancel="1">취소</button><button type="button" class="btn ghost" data-audef="${s.id}">기본값으로 채우기</button></div>`;
     else body+=`<div class="faint t11 mt6">굵게 표시된 값은 기본값과 다른 항목입니다.</div>`;
     const V=TRD.auVer[s.id];
@@ -16971,16 +16983,17 @@ async function auSetOn(on,pin){
 }
 function auInput(f,E){
   const v=E.draft[f.key],err=(E.errs||{})[f.key],id=`auf-${f.key}`;
+  const KLk=auKNow(auStrat(E.id),E)&&Object.prototype.hasOwnProperty.call(AU_K_FIX,f.key),dis=KLk?" disabled title=\"K 기준 고정값 — 엔진이 자동 적용\"":"";
   let inp;
-  if(f.type==="bool")inp=`<label class="au-tg"><input type="checkbox" id="${id}" data-auf="${f.key}"${v?" checked":""}> ${v?"켜기":"끄기"}</label>`;
-  else if(f.type==="enum")inp=`<select id="${id}" data-auf="${f.key}">${Object.entries(f.key==="execMode"&&(auStrat(E.id)||{}).kind!=="closing"?Object.fromEntries(Object.entries(f.opts).filter(([k])=>auReal()?k!=="paper":k==="paper")):f.opts).map(([k,t])=>`<option value="${k}"${k===v?" selected":""}>${trdEsc(t)}</option>`).join("")}</select>`;
-  else if(f.type==="time")inp=`<input id="${id}" type="time" step="60" data-auf="${f.key}" value="${trdEsc(v)}" min="${f.min}" max="${f.max}">`;
-  else if(f.type==="times")inp=`<input id="${id}" data-auf="${f.key}" value="${trdEsc((v||[]).join(", "))}" placeholder="09:05, 09:10, 09:15">`;
+  if(f.type==="bool")inp=`<label class="au-tg"><input type="checkbox" id="${id}" data-auf="${f.key}"${v?" checked":""}${dis}> ${v?"켜기":"끄기"}</label>`;
+  else if(f.type==="enum")inp=`<select id="${id}" data-auf="${f.key}"${dis}>${Object.entries(f.key==="execMode"&&(auStrat(E.id)||{}).kind!=="closing"?Object.fromEntries(Object.entries(f.opts).filter(([k])=>auReal()?k!=="paper":k==="paper")):f.opts).map(([k,t])=>`<option value="${k}"${k===v?" selected":""}>${trdEsc(t)}</option>`).join("")}</select>`;
+  else if(f.type==="time")inp=`<input id="${id}" type="time" step="60" data-auf="${f.key}" value="${trdEsc(v)}" min="${f.min}" max="${f.max}"${dis}>`;
+  else if(f.type==="times")inp=`<input id="${id}" data-auf="${f.key}" value="${trdEsc((v||[]).join(", "))}" placeholder="09:05, 09:10, 09:15"${dis}>`;
   else if(f.type==="weights")inp=`<div class="au-w">${Object.keys(f.parts).map(p=>`<label>${trdEsc(f.parts[p])}<input inputmode="numeric" data-auf="weights" data-wp="${p}" value="${v[p]}"></label>`).join("")}<span id="auWsum" class="faint">합계 ${Object.values(v).reduce((a,x)=>a+(+x||0),0)}</span></div>`;
-  else inp=`<span class="au-num"><input id="${id}" inputmode="decimal" data-auf="${f.key}" value="${trdEsc(v)}"><span class="faint">${trdEsc(f.unit||"")}</span></span>`;
+  else inp=`<span class="au-num"><input id="${id}" inputmode="decimal" data-auf="${f.key}" value="${trdEsc(v)}"${dis}><span class="faint">${trdEsc(f.unit||"")}</span></span>`;
   const rng=f.type==="num"?`${f.key==="perStockKrw"?N(f.min):f.min}~${f.key==="perStockKrw"?N(f.max):f.max}${f.unit||""}`:f.type==="time"||f.type==="times"?`${f.min}~${f.max}`:"";
   const mv=f.key==="execMode"&&(auStrat(E.id)||{}).kind==="closing"&&v!==auModeOf(auStrat(E.id))?`<div class="faint" style="font-size:11px;margin-top:3px">저장하면 이 전략은 ${v==="paper"?"가상매매":"실전매매"} › 자동매매로 옮겨 갑니다${v==="live"?"(거래 PIN 필요)":""}. 진행 중 주문·보유·이월이 있으면 바꿀 수 없어요.</div>`:"";
-  return `<label class="au-k" for="${id}">${trdEsc(f.label)}${rng?`<span class="faint"> ${rng}</span>`:""}</label><div class="au-v">${inp}${mv}${err?`<div class="au-err">${trdEsc(err)}</div>`:""}</div>`;
+  return `<label class="au-k" for="${id}">${trdEsc(f.label)}${KLk?'<span class="au-klk">고정</span>':""}${rng?`<span class="faint"> ${rng}</span>`:""}</label><div class="au-v">${inp}${mv}${err?`<div class="au-err">${trdEsc(err)}</div>`:""}</div>`;
 }
 function auNorm(f,v){
   if(f.type==="num"){const n=+String(v).replace(/,/g,"");return isFinite(n)&&String(v).trim()!==""?n:v;}
@@ -17000,6 +17013,7 @@ function auWarnHtml(s,E){
 }
 async function auSave(id,confirm,pin){
   const s=auStrat(id),E=TRD.auEdit;if(!s||!E)return;
+  const KF=auKNow(s,E);for(const k of Object.keys(AU_K_FIX))if(KF&&E.draft[k]!==AU_K_FIX[k])E.draft[k]=AU_K_FIX[k];
   const params={};for(const f of auFields(s.kind))params[f.key]=auNorm(f,E.draft[f.key]);
   const r=await auPost("/trade/auto/strategy",{id,params,...(confirm?{confirm:true}:{}),...(pin?{pin}:{})},r=>r.unchanged?"바뀐 항목이 없습니다.":`저장했습니다 — v${r.strategy.version} (${r.changed.map(c=>c.label).join(", ")})`);
   if(r){TRD.auEdit=null;TRD.auOpen[id]=true;delete TRD.auVer[id];
@@ -17359,9 +17373,9 @@ function auClick(t){
   if((el=t.closest("[data-auston]"))){const s=auStrat(el.dataset.auston);if(!s)return true;const on=!s.enabled;
     auPost("/trade/auto/strategy",{id:s.id,enabled:on},r=>`${s.name}: ${on?"켰습니다":"껐습니다"}${r.turnedOff&&r.turnedOff.length?` (종가베팅은 하나만 — ${r.turnedOff.join(", ")} 꺼짐)`:""}`).then(r=>{if(r){delete TRD.auVer[s.id];trdLoadAuto();}else trdAutoRender();});return true;}
   if((el=t.closest("[data-auopen]"))){const id=el.dataset.auopen;TRD.auOpen[id]=!TRD.auOpen[id];trdAutoRender();return true;}
-  if((el=t.closest("[data-auedit]"))){const s=auStrat(el.dataset.auedit);if(s){TRD.auEdit={id:s.id,draft:JSON.parse(JSON.stringify(s.params)),errs:{}};TRD.auMsg=null;trdAutoRender();}return true;}
+  if((el=t.closest("[data-auedit]"))){const s=auStrat(el.dataset.auedit);if(s){TRD.auEdit={id:s.id,draft:JSON.parse(JSON.stringify(s.params)),errs:{}};auKPin(TRD.auEdit,s);TRD.auMsg=null;trdAutoRender();}return true;}
   if(t.closest("[data-aucancel]")){TRD.auEdit=null;TRD.auMsg=null;trdAutoRender();return true;}
-  if((el=t.closest("[data-audef]"))){const s=auStrat(el.dataset.audef);if(s&&TRD.auEdit){TRD.auEdit.draft=Object.fromEntries(auFields(s.kind).map(f=>[f.key,JSON.parse(JSON.stringify(f.def))]));TRD.auEdit.errs={};trdAutoRender();}return true;}
+  if((el=t.closest("[data-audef]"))){const s=auStrat(el.dataset.audef);if(s&&TRD.auEdit){TRD.auEdit.draft=Object.fromEntries(auFields(s.kind).map(f=>[f.key,JSON.parse(JSON.stringify(f.def))]));auKPin(TRD.auEdit,s);TRD.auEdit.errs={};trdAutoRender();}return true;}
   if((el=t.closest("[data-ausavec]"))){auSave(el.dataset.ausavec,true);return true;}
   if(t.closest("[data-auwarnx]")){if(TRD.auEdit)TRD.auEdit.warn=null;trdAutoRender();return true;}
   if((el=t.closest("[data-ausave]"))){const id=el.dataset.ausave;if(!auArmed("save-"+id))return true;auSave(id);return true;}
@@ -17380,7 +17394,9 @@ function auInputEv(t){
   else if(t.type==="checkbox"){E.draft[k]=t.checked;const l=t.parentElement;if(l&&l.lastChild)l.lastChild.textContent=" "+(t.checked?"켜기":"끄기");}
   else E.draft[k]=t.value;
   if(E.errs&&E.errs[k])delete E.errs[k];
-  const s=auStrat(E.id),d=$("#auDiff");if(s&&d)d.innerHTML=auDiffHtml(s,E);{const w=$("#auWarn");if(w){w.remove();E.warn=null;}}
+  const s=auStrat(E.id);
+  if(k==="selector"&&s){const wantK=auKGen(s.kind,{selector:String(E.draft.selector||"")});if(wantK){for(const kk of Object.keys(AU_K_FIX))E.draft[kk]=AU_K_FIX[kk];}trdAutoRender();return true;}   // 인버스 ↔ 일반 전환 시 잠금 상태를 다시 그림
+  const d=$("#auDiff");if(s&&d)d.innerHTML=auDiffHtml(s,E);{const w=$("#auWarn");if(w){w.remove();E.warn=null;}}
   return true;
 }
 /* ── 수익률 · 주문·체결 내역 (5단계) ── */
