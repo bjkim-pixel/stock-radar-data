@@ -36,8 +36,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // app.js?v=… · app.css?v=… (tools/build_web.mjs): 내용이 바뀌면 주소(v)가 바뀌므로 저장본을 바로 씀. 새 버전을 저장할 때 옛 버전은 지움
-  if (url.searchParams.has('v') && /\/app\.(js|css)$/.test(url.pathname)) {
+  // app.js?v=… · app.css?v=… · chunks/*.js?v=… (tools/build_web.mjs): 내용이 바뀌면 주소(v)가 바뀌므로 저장본을 바로 씀. 새 버전을 저장할 때 옛 버전은 지움
+  if (url.searchParams.has('v') && /\/(app\.(js|css)|chunks\/[\w-]+\.js)$/.test(url.pathname)) {
     event.respondWith(caches.open(CACHE_NAME).then((cache) => cache.match(event.request).then((hit) => hit || fetch(event.request).then((res) => {
       if (res.ok) {
         const c = res.clone();
