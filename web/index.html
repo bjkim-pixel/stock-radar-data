@@ -1663,6 +1663,20 @@ html.wide #trdPanePlan .card{overflow:visible;min-width:498px;box-sizing:border-
 #s2 th small{display:block;font-size:9.5px;font-weight:400;color:var(--ink-3);line-height:1.1}
 #s2 .sbdg{font-size:10px;margin-left:4px;white-space:nowrap}
 @media(max-width:700px){#s2 th.opt,#s2 td.opt{display:none}}
+/* 2026-12-30: 교차 신호 배지(다관왕) — 종목명 옆 9px 배지. 행 높이를 키우지 않게 line-height 1.15·상하 여백 없음 */
+.xsb{display:inline-flex;align-items:center;justify-content:center;flex:none;font-style:normal;font-size:9px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;padding:0 3px;margin-left:3px;border-radius:999px;background:#f59e0b;color:#fff;vertical-align:middle;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.xsb.x3{background:#ea580c}.xsb.x4{background:#dc2626}
+.xsb:focus-visible{outline:2px solid var(--pt);outline-offset:1px}
+#xsPop{position:fixed;z-index:9500;width:min(300px,calc(100vw - 16px));background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.22);padding:8px 10px 7px;font-size:12px;line-height:1.5}
+#xsPop .xh{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+#xsPop .xh b{font-size:13px}
+#xsPop .xh button{margin-left:auto;border:0;background:none;color:var(--ink-3);font-size:13px;cursor:pointer;padding:2px 4px;line-height:1}
+#xsPop ul{margin:0;padding-left:16px}#xsPop li{margin:1px 0}
+#xsPop .xf{margin-top:4px;font-size:10.5px;color:var(--ink-3)}
+/* 2026-12-30: 복기 › 진입 신호 성적표 */
+.scp-t td,.scp-t th{padding-left:7px;padding-right:7px}
+.scp-t td.num{font-variant-numeric:tabular-nums}
+.scp-t th .dim{white-space:nowrap}
 </style>
 <style id="ds">
 /*ds-inline*//* ══ 디자인 기준(2026-12-22) — 이 블록이 화면 공통 모양의 기준. 규칙:
@@ -3333,8 +3347,9 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
   </div>
 </section>
 <section id="v-review" class="hide">
-  <div class="qf seg" id="rvTabs" style="display:inline-flex;margin-top:14px"><button class="fchip" data-v="day" aria-pressed="true">오늘 복기</button><button class="fchip" data-v="lab" aria-pressed="false">전략 검증실</button></div>
+  <div class="qf seg" id="rvTabs" style="display:inline-flex;margin-top:14px;max-width:calc(100vw - 24px);flex-wrap:wrap"><button class="fchip" data-v="day" aria-pressed="true">오늘 복기</button><button class="fchip" data-v="lab" aria-pressed="false">전략 검증실</button><button class="fchip" data-v="score" aria-pressed="false">진입 신호 성적표</button></div>
   <div id="labBody" class="hide"><div class="load sk" style="height:80px;margin-top:12px"></div></div>
+  <div id="rvScore" class="hide"></div>
   <div id="rvDay">
   <div class="card" style="margin-top:16px"><h3>복기 <span class="r" id="rvStat">장 마감 후(16시·18시) 자동 생성</span></h3>
     <div class="note" style="margin-bottom:8px">오늘 10% 이상 오른 종목(DB 종목 전체)과 자동매매 A·C·D(가상)가 산 종목을 비교하고, 못 잡은 종목은 전략별로 <b>어느 조건에서 걸렸는지</b> 보여줍니다. 탈락 값은 장 마감 값이 아니라 <b>장중 선정 회차에서 통과에 가장 가까웠던 시점</b>의 값입니다(2026-12-01부터 기록).</div>
@@ -4150,7 +4165,7 @@ function laRender(){
   const rowH=(r,i)=>{const etf=r.kind==="ETF"&&S.etfMap&&S.etfMap[r.code],has=etf||stk.has(r.code),
     nm=(has?`<a class="lk" data-code="${r.code}" data-etf="${etf?1:0}">${escH(r.name)}</a>`:escH(r.name))+(laIsNew(r,has)?` <b title="전 거래일 거래대금 상위 70에 없던 종목" style="color:#e5484d;font-size:11px">N</b>`:""),
     rt=r.cap&&r.amt?r.amt/r.cap*100:null;
-    return `<tr><td>${H?r._i:(L.kind||L.sort==="hot"?i+1:r.rank)}</td><td class="l" style="max-width:50px;overflow:hidden;text-overflow:ellipsis;color:var(--mute,#888)" title="${escH(r._sec||"")}">${escH(r._sec||"–")}</td><td class="l"><div style="width:var(--laNm,120px);max-width:var(--laNm,120px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nm}</div></td><td>${r.amt?N(r.amt/EOK,0):"–"}</td><td class="${sgn(r.changePct)}">${pm(r.changePct,1)}%</td><td>${rt==null?"–":N(rt,1)+"%"}</td><td class="${sgn(r._vp)}">${r._vp==null?"–":pm(r._vp*100,0)+"%"}</td><td class="${sgn(r._v4)}">${r._v4==null?"–":pm(r._v4*100,0)+"%"}</td><td>${N(r.price,0)}</td><td>${r.cap?N(r.cap/EOK,0):"–"}</td>${laExCells(r,liveDay)}</tr>`;};
+    return `<tr><td>${H?r._i:(L.kind||L.sort==="hot"?i+1:r.rank)}</td><td class="l" style="max-width:50px;overflow:hidden;text-overflow:ellipsis;color:var(--mute,#888)" title="${escH(r._sec||"")}">${escH(r._sec||"–")}</td><td class="l"><span style="display:inline-flex;align-items:center;width:var(--laNm,120px);max-width:var(--laNm,120px);vertical-align:middle"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${nm}</span>${xsBadge(r.code)}</span></td><td>${r.amt?N(r.amt/EOK,0):"–"}</td><td class="${sgn(r.changePct)}">${pm(r.changePct,1)}%</td><td>${rt==null?"–":N(rt,1)+"%"}</td><td class="${sgn(r._vp)}">${r._vp==null?"–":pm(r._vp*100,0)+"%"}</td><td class="${sgn(r._v4)}">${r._v4==null?"–":pm(r._v4*100,0)+"%"}</td><td>${N(r.price,0)}</td><td>${r.cap?N(r.cap/EOK,0):"–"}</td>${laExCells(r,liveDay)}</tr>`;};
   const G=L.grp&&!L.etf&&L.kind!=="ETF",tn={};
   $("#laGrp").setAttribute("aria-pressed",L.grp?"true":"false");$("#laGrp").classList.toggle("hide",!!(L.etf||L.kind==="ETF"));
   if(G)thList().forEach(t=>(t.codes||[]).forEach(c=>{if(!tn[c])tn[c]=t.name;}));   // 내 단체상승 테마(이 브라우저에 저장된 것) 우선
@@ -4705,7 +4720,7 @@ function liveRender(){
   const mt=c=>{const m=S.liveMeta[c];return m?`${m.mk?`<span class="cd" title="${m.mk}">${m.mk==="KOSPI"?"피":m.mk==="KOSDAQ"?"닥":m.mk}</span> `:""}${m.sc?`<span class="cd sc">[${escH(m.sc)}]</span> `:""}`:"";};
   $("#liveBody").innerHTML=top.map((x,i)=>{
     const d=oldRank[x.code]?oldRank[x.code]-(i+1):null,mins=Math.floor((now-(L.since[x.code]||now))/60000);
-    return `<tr${!oldRank[x.code]&&Object.keys(oldRank).length?' style="background:color-mix(in srgb,var(--${L.side==="down"?"down":"up"}) 8%,transparent)"':""}><td>${i+1}</td><td class="l"><input type="checkbox" class="tchk" data-tc="${x.code}" title="매매로 보낼 종목 선택"${TSEL.has(x.code)?" checked":""}> ${mt(x.code)}${known.has(x.code)?`<a class="lk nm" data-code="${x.code}">${escH(x.name)}</a>`:escH(x.name)}${nxTag(x.code)} <span class="faint" style="font-size:11px">${x.code}</span>${x.changePct>=29?' <span class="tg">상한가권</span>':x.changePct<=-29?' <span class="tg">하한가권</span>':""}</td>${kwCell(x.code,"r6",false,true)}${kwCell(x.code,"r8",false,true)}
+    return `<tr${!oldRank[x.code]&&Object.keys(oldRank).length?' style="background:color-mix(in srgb,var(--${L.side==="down"?"down":"up"}) 8%,transparent)"':""}><td>${i+1}</td><td class="l"><input type="checkbox" class="tchk" data-tc="${x.code}" title="매매로 보낼 종목 선택"${TSEL.has(x.code)?" checked":""}> ${mt(x.code)}${known.has(x.code)?`<a class="lk nm" data-code="${x.code}">${escH(x.name)}</a>`:escH(x.name)}${nxTag(x.code)}${xsBadge(x.code)} <span class="faint" style="font-size:11px">${x.code}</span>${x.changePct>=29?' <span class="tg">상한가권</span>':x.changePct<=-29?' <span class="tg">하한가권</span>':""}</td>${kwCell(x.code,"r6",false,true)}${kwCell(x.code,"r8",false,true)}
       <td class="num ${sgn(x.changePct)}">${N(x.price,0)}${x.liveAt&&now-x.liveAt<15000?(S.subPolled&&S.subPolled.has(x.code)?' <span class="faint" title="구독 한도 초과 — 멀티시세 7초 폴링">○</span>':' <span class="up" title="KIS 실시간 체결가">●</span>'):""}</td><td class="num ${x.open>0?sgn(x.price-x.open):"dim"}" title="${x.open>0?"시가 "+N(x.open,0):""}">${x.open>0?pm((x.price/x.open-1)*100,2)+"%":"–"}</td>
       <td class="num ${sgn(x.changePct)}">${pm(x.changePct,2)}%</td>
       ${liveHiCell(x)}
@@ -7104,6 +7119,7 @@ function go(v,detailCode){
   if(v==="journal")jrOpen();
   if(v==="review")rvOpen();
   if(v==='today')tdFitSoon();
+  if(v==="live"||v==="lall"||v==="today"){try{xsEnsure();}catch(e){}}   // 교차 신호 배지: 캐시된 당일 맵이 없으면 가볍게 한 번만 만들어 둠
   if(v==="live")liveStart();
   ldOpen(v);   // 표 화면: 처음 열면 자동으로 한 번 불러오기
   if(v==="lall"&&!S.la.rows.length&&!S.la.busy)laLoad();   /* 노필터 종목 탭: 열면 거래대금 상위를 자동으로 한 번 불러옴 */
@@ -10574,6 +10590,87 @@ const TD_TOP_LISTS=[["#tdTopBody",r=>+r.market_cap||0],["#tdTopBody2",r=>+r.trad
 ["#tdTopBody11",r=>+r.trade_amount||0,{f:r=>r._sc&&r._sc.amt_hi20,n:15,v:r=>"<b>"+N((+r.trade_amount||0)/EOK,0)+"억</b>"}],
 ["#tdTopBody12",r=>r._sc&&r._sc.flip_pct!=null?+r._sc.flip_pct:-1e9,{f:r=>r._sc&&r._sc.rs_flip,n:15,v:r=>"<b class=\"up\">"+pm(+r._sc.flip_pct,1)+"%</b> <small class=\"dim\">저항 "+N(+r._sc.flip_lvl,0)+" · "+String(r._sc.flip_date||"").slice(5).replace("-","/")+" 돌파</small>"}]];
 function tdTopListOf(pool,li){const [,fn,o]=TD_TOP_LISTS[li];return [...pool].filter(r=>!o||o.f(r)).sort((a,b)=>fn(b)-fn(a)||(o&&o.t?o.t(a,b):0)).slice(0,o?o.n:10);}
+/* ══ 교차 신호 배지 (2026-12-30 bj 요청): 종목명 옆에 오늘 동시 포착된 신호 수를 작은 배지로 표시 ══
+   기준 신호 = 오늘의 종목 「기준별 강한 종목 Top 10」 13개 표(XS_SIGS, TD_TOP_LISTS 순서) + 스마트머니 매집 지속(smx_state: 6개월→3개월→1개월→전체 중 하나라도 CONT) + (불러온 경우만) 외+기 순매수 상위.
+   새 무거운 호출 없이 이미 있는 자료(S.tdDayRows·S._scan·S.tdFlowCur·S.smxMap)를 재사용하고, 맵은 하루 5분 TTL 로 캐시해 오늘의 종목·실시간 종목·노필터 종목이 함께 씀. */
+const XS_SIGS=["시총 상위","거래대금 상위","상승률 상위","무게/주식수 상위","RS20 상위","52주 신고가","52주 신고가 근처","위쪽 매물대 적음","역사적 신고가 돌파","20일선 돌파","52주 최고거래대금","20영업일 최고거래대금 돌파","R/S Flip"];
+const XS_TTL=5*60e3;
+S.xsig=null;   // {date, pre:[code…][], map:{code:[신호명…]}, at, smx}
+function xsBadge(code){
+  const X=S.xsig&&S.xsig.map&&S.xsig.map[code],n=X?X.length:0;
+  if(n<2)return "";
+  const t="교차 신호 "+n+"건: "+X.join(" · ")+" — 누르면 자세히";
+  return `<span class="xsb${n>=4?" x4":n===3?" x3":""}" role="button" tabindex="0" data-xs="${escH(code)}" title="${escH(t)}">${n}</span>`;
+}
+function xsNameInject(cell,code){
+  const b=xsBadge(code);if(!b)return cell;
+  const i=cell.indexOf("</a>");
+  return i>=0?cell.slice(0,i+4)+b+cell.slice(i+4):cell.replace(/<\/td>$/,b+"</td>");
+}
+function xsBuildMap(codeLists){
+  const map={},add=(c,s)=>{if(!c||!s)return;const a=map[c]||(map[c]=[]);if(!a.includes(s))a.push(s);};
+  (codeLists||[]).forEach((codes,li)=>(codes||[]).forEach(c=>add(c,XS_SIGS[li])));
+  const fc=S.tdFlowCur;
+  if(fc&&fc.buy&&/외국인\s*\+\s*기관/.test(fc.subj||""))fc.buy.forEach(r=>add(r.code,"외+기 순매수 상위"));
+  const sm=S.smxMap;
+  if(sm)Object.keys(sm).forEach(c=>{const o=sm[c];for(const w of ["126","63","21","all"]){const x=o&&o[w];if(x&&x.st==="CONT"){add(c,"매집 지속");break;}}});
+  return map;
+}
+let _xsSmxP=null,_xsP=null;
+function xsSetFromLists(lists){
+  if(!S.date)return;
+  const pre=(lists||[]).map(l=>(l||[]).map(r=>r.code));
+  S.xsig={date:S.date,pre,map:xsBuildMap(pre),at:Date.now(),smx:!!S.smxMap};
+  if(!S.smxMap)xsSmxLater();
+}
+function xsSmxLater(){
+  if(S.smxMap||_xsSmxP)return;
+  _xsSmxP=smxLoadMap().then(()=>{_xsSmxP=null;const X=S.xsig;if(!X||X.smx)return;X.map=xsBuildMap(X.pre);X.smx=true;X.at=Date.now();xsPaint();}).catch(()=>{_xsSmxP=null;});
+}
+async function xsBuild(){
+  const d=S.date;if(!d)return null;
+  try{
+    let univ=(S.tdDayRows&&S.tdDayRows[d])||null;
+    if(!univ){const raw=await loadFlowRawData();univ=(raw||[]).filter(todayLiqOk);if(!univ.length)return null;}
+    const sc=(S._scan&&S._scanDate===d)?S._scan:await loadTodayScan();
+    univ.forEach(r=>{r._sc=sc[r.code]||null;});
+    const pre=TD_TOP_LISTS.map((_,li)=>tdTopListOf(univ,li).map(r=>r.code));
+    let sm=S.smxMap;if(!sm){try{sm=await smxLoadMap();}catch(e){}}
+    S.xsig={date:d,pre,map:xsBuildMap(pre),at:Date.now(),smx:!!sm};
+    return S.xsig;
+  }catch(e){console.warn("교차 신호",e);return null;}
+}
+function xsEnsure(force){
+  const d=S.date;if(!d)return Promise.resolve(null);
+  const X=S.xsig;
+  if(!force&&X&&X.date===d&&X.smx!==false&&Date.now()-X.at<XS_TTL)return Promise.resolve(X);
+  if(_xsP)return _xsP;
+  _xsP=xsBuild().catch(()=>null).finally(()=>{_xsP=null;});
+  return _xsP.then(X2=>{if(X2)xsPaint();return X2;});
+}
+function xsPaint(){
+  if(S.curTab==="live"&&S.live&&S.live.on)liveRender();
+  else if(S.curTab==="lall")laRender();
+  else if(S.curTab==="today"&&S.tdUniverse)renderTodayTop(S.tdUniverse);
+}
+function xsPopShow(el){
+  const X=S.xsig,code=el.dataset.xs,sigs=(X&&X.map&&X.map[code])||[];if(!sigs.length)return;
+  const old=document.getElementById("xsPop");if(old)old.remove();
+  const nm=(typeof codeName==="function"&&codeName(code))||code;
+  const p=document.createElement("div");p.id="xsPop";
+  p.innerHTML=`<div class="xh"><b>${escH(nm)}</b><span class="faint">교차 신호 ${sigs.length}건</span><button type="button" aria-label="닫기">✕</button></div><ul>${sigs.map(s=>`<li>${escH(s)}</li>`).join("")}</ul><div class="xf">${escH(String(X.date||"").slice(5).replace("-","/"))} 기준 · 오늘의 종목 「기준별 강한 종목 Top 10」 목록과 스마트머니 매집 지속에서 겹친 신호</div>`;
+  document.body.appendChild(p);
+  const r=el.getBoundingClientRect(),pr=p.getBoundingClientRect();
+  let left=Math.min(innerWidth-pr.width-8,Math.max(8,r.left-6));
+  let top=r.bottom+6;if(top+pr.height>innerHeight-8)top=Math.max(8,r.top-pr.height-6);
+  p.style.left=left+"px";p.style.top=top+"px";
+  p.querySelector("button").onclick=()=>p.remove();
+}
+document.addEventListener("click",e=>{const t=e.target,b=t.closest&&t.closest(".xsb");
+  if(b){e.preventDefault();e.stopPropagation();const open=document.getElementById("xsPop");if(open&&open._src===b){open.remove();return;}xsPopShow(b);const p=document.getElementById("xsPop");if(p)p._src=b;return;}
+  const p=document.getElementById("xsPop");if(p&&!(t.closest&&t.closest("#xsPop")))p.remove();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){const p=document.getElementById("xsPop");if(p)p.remove();}
+  else if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.classList&&e.target.classList.contains("xsb")){e.preventDefault();e.target.click();}});
 async function tdTopLoadDays(){
   if(S.tdTopDays||!S.date)return;
   try{
@@ -10626,6 +10723,8 @@ async function renderTodayTop(universe){
   if(date===S.date){const sc=await loadTodayScan(); if(tok!==_tdTopTok)return; univ.forEach(r=>{r._sc=sc[r.code]||null;});}
   $("#tdTopDayNote").textContent=isCum?"5일 누적 — 등락률은 5일 복리 누적, 거래대금·무게/주식수는 5일 합계, 시총은 최근일 기준 (NEW 표시는 하루 기준 보기에서만)":(idx?`${date} 기준 — 그날 종가·지표로 계산`:"");
   const pool=univ;
+  let xsPre=null;
+  if(date===S.date&&!isCum){xsPre=TD_TOP_LISTS.map((_,li)=>tdTopListOf(pool,li));xsSetFromLists(xsPre);}
   /* NEW: 전 거래일 같은 표 Top 10에 없던 종목 (전 거래일 자료가 있을 때만) */
   let prevTop=null;
   const pd=isCum?null:days[idx+1];
@@ -10635,12 +10734,12 @@ async function renderTodayTop(universe){
     tdDayUniv(pd).then(()=>{if(tok===_tdTopTok)renderTodayTop(universe);}).catch(()=>{});
   }
   const NEWB=TD_NEWB;
-  const rowsOf=(list,li)=>list.map((r,i)=>{let nm=scrNameCell(r,1);{const o=TD_TOP_LISTS[li][2],sub=o&&o.s?o.s(r):"";if(sub)nm=nm.replace(/<\/td>$/,`<div class="dim" style="font-size:10px;line-height:1.35;font-weight:400">${sub}</div></td>`);}return `<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${prevTop&&!prevTop[li].has(r.code)?nm.replace(/<\/td>$/,NEWB+"</td>"):nm}${TD_TOP_LISTS[li][0]==="#tdTopBody12"?`<td>${TD_TOP_LISTS[li][2].v(r)}</td>`:""}${scrCells(r,SCR_ORD_TODAY_NEW)}</tr>`;}).join("");
+  const rowsOf=(list,li)=>list.map((r,i)=>{let nm=scrNameCell(r,1);{const o=TD_TOP_LISTS[li][2],sub=o&&o.s?o.s(r):"";if(sub)nm=nm.replace(/<\/td>$/,`<div class="dim" style="font-size:10px;line-height:1.35;font-weight:400">${sub}</div></td>`);}nm=xsNameInject(nm,r.code);return `<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${prevTop&&!prevTop[li].has(r.code)?nm.replace(/<\/td>$/,NEWB+"</td>"):nm}${TD_TOP_LISTS[li][0]==="#tdTopBody12"?`<td>${TD_TOP_LISTS[li][2].v(r)}</td>`:""}${scrCells(r,SCR_ORD_TODAY_NEW)}</tr>`;}).join("");
   const emptyTx='<tr><td colspan="30" class="load">해당 종목 없음</td></tr>';
   const SCAN_IDS=["#tdTopBody9","#tdTopBody10","#tdTopBody11","#tdTopBody12"];   // 스캔 표(20일선·거래대금·R/S Flip)는 오늘 기준에서만
   const lists=[],msgs=[];
   TD_TOP_LISTS.forEach(([id,fn,o],li)=>{
-    const list=tdTopListOf(pool,li);
+    const list=xsPre?xsPre[li]:tdTopListOf(pool,li);
     const noScan=SCAN_IDS.includes(id)&&date!==S.date&&!list.length;
     $(id).innerHTML=list.length?rowsOf(list,li):noScan?'<tr><td colspan="30" class="load">이 표는 오늘 기준에서만 보여줍니다</td></tr>':emptyTx;
     $$(id+" a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
@@ -13814,8 +13913,134 @@ function labRender(){
    +C("개선판 당일 주도주, 시가총액별","2025.12부터",caps);
   $$("#labBody a.lk").forEach(a=>a.onclick=e=>{e.preventDefault();e.stopPropagation();go("detail",a.dataset.code);});
 }
-function rvTab(t){S.rvTab=t;$$("#rvTabs .fchip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===t?"true":"false"));$("#rvDay").classList.toggle("hide",t!=="day");$("#labBody").classList.toggle("hide",t!=="lab");if(t==="lab")labOpen();else rvDayOpen();}
+function rvTab(t){S.rvTab=t;$$("#rvTabs .fchip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===t?"true":"false"));$("#rvDay").classList.toggle("hide",t!=="day");$("#labBody").classList.toggle("hide",t!=="lab");const sc=$("#rvScore");if(sc)sc.classList.toggle("hide",t!=="score");if(t==="lab")labOpen();else if(t==="score")rvScoreOpen();else rvDayOpen();}
 function rvOpen(){if(!$("#rvTabs").dataset.b){$("#rvTabs").dataset.b=1;$$("#rvTabs .fchip").forEach(b=>b.addEventListener("click",()=>rvTab(b.dataset.v)));}rvTab(S.rvTab||"day");}
+/* ══ 복기 › 진입 신호 성적표 (2026-12-30 bj 요청) — 가상매매 체결(paper_fills)을 전략(진입 신호)별 왕복 거래로 다시 묶어 비교 ══
+   자료 = 릴레이 /report(가상매매 전체 체결 · 체결마다 전략 sid) + /trade/auto/strategies(전략 이름·글자).
+   왕복 거래 = 보유 0 → 다시 0(분할 매수·분할 매도는 한 거래 · 종목별). 순손익 = 실현손익 − 수수료·세금 추정. 직접 매매(sid 없음)·실전매매는 뺐습니다.
+   K 기준 통일(2026-12-29 저녁 배포) 이후 첫 거래일 2026-12-30에 산 거래부터 '통일 이후'로 셈(첫 매수일 기준). */
+const SCP_K_FROM="2026-12-30";
+S.rvScore=S.rvScore||{filter:"all",sort:{k:"trades",dir:-1},data:null,at:0,busy:false,err:null};
+const scpDay=ts=>new Date(ts+9*3600e3).toISOString().slice(0,10);
+function scpShort(id,name){
+  if(AU_SHORT[id])return AU_SHORT[id];
+  const nm=String(name||id||"").replace(/[（(][^)）]*[)）]/g," ").trim(),w=nm.split(/[\s·,]+/)[0]||nm;
+  return (w.length>=2?w:nm.replace(/\s+/g,"")).slice(0,4);
+}
+function scpTrips(fills){
+  const by=new Map(),out=[];
+  for(const f of (fills||[]).slice().sort((a,b)=>a.ts-b.ts)){if(!by.has(f.code))by.set(f.code,[]);by.get(f.code).push(f);}
+  for(const [code,list] of by){
+    let qty=0,cur=null;
+    for(const f of list){
+      const q=+f.qty||0;
+      if(f.side==="buy"){
+        if(!cur||qty<=0){cur={code,name:f.name||code,sid:f.sid||null,openTs:f.ts,closeTs:null,buyAmt:0,sellAmt:0,realized:0,fee:0,bq:0,sq:0,closed:false};qty=0;}
+        if(!cur.sid&&f.sid)cur.sid=f.sid;
+        qty+=q;cur.bq+=q;cur.buyAmt+=+f.amount||0;cur.fee+=+f.fee||0;
+      }else{
+        if(!cur)continue;
+        if(!cur.sid&&f.sid)cur.sid=f.sid;
+        qty-=q;cur.sq+=q;cur.sellAmt+=+f.amount||0;cur.realized+=+f.realized||0;cur.fee+=+f.fee||0;cur.closeTs=f.ts;
+        if(qty<=0){cur.closed=true;out.push(cur);cur=null;qty=0;}
+      }
+    }
+    if(cur&&qty>0)out.push(cur);
+  }
+  return out;
+}
+function scpAgg(trips){
+  const closed=trips.filter(t=>t.closed),open=trips.filter(t=>!t.closed),net=t=>t.realized-t.fee,n=closed.length;
+  const wins=closed.filter(t=>net(t)>0),losses=closed.filter(t=>net(t)<0);
+  const mean=a=>a.length?a.reduce((s,t)=>s+net(t),0)/a.length:null;
+  const cumNet=closed.reduce((s,t)=>s+net(t),0),cumCost=closed.reduce((s,t)=>s+t.buyAmt,0);
+  const avgHold=n?closed.reduce((s,t)=>s+(t.closeTs-t.openTs)/864e5,0)/n:null;
+  let mdd=null;
+  if(n){let cum=0,peak=0;mdd=0;for(const t of closed.slice().sort((a,b)=>a.closeTs-b.closeTs||a.openTs-b.openTs)){cum+=net(t);if(cum>peak)peak=cum;if(peak-cum>mdd)mdd=peak-cum;}}
+  const ts=trips.map(t=>t.openTs).filter(Boolean);
+  return {closed:n,holding:open.length,trades:n+open.length,wins:wins.length,losses:losses.length,
+    wr:n?wins.length/n*100:null,avgWin:mean(wins),avgLoss:mean(losses),
+    payoff:wins.length&&losses.length?mean(wins)/Math.abs(mean(losses)):null,
+    cumNet,cumCost,pct:cumCost>0?cumNet/cumCost*100:null,avgHold,mdd,
+    from:ts.length?Math.min(...ts):null,to:closed.length?Math.max(...closed.map(t=>t.closeTs)):null};
+}
+function scpStrats(sg,hasSid){
+  const byId={},letters=(sg&&sg.active&&sg.active.letters)||{};
+  for(const s of ((sg&&sg.strategies)||[])){
+    if(!s||!s.id)continue;
+    const em=s.params&&s.params.execMode;
+    if(em&&em!=="paper")continue;   // 실전·드라이런 전용 전략은 가상매매 성적에 없음
+    byId[s.id]={id:s.id,name:s.name||s.id,archived:!!s.archived,kind:s.kind||"",letter:letters[s.id]||(s.kind==="closing"?"N":"")};
+  }
+  for(const sid of hasSid) if(!byId[sid]) byId[sid]={id:sid,name:sid,archived:false,kind:"",letter:letters[sid]||""};
+  return Object.values(byId).filter(s=>!s.archived||hasSid.has(s.id));
+}
+function rvScoreOpen(){
+  const ST=S.rvScore;
+  if(!ST.data&&!ST.busy){rvScoreLoad(false);return;}
+  rvScoreRender();
+  if(!ST.busy&&Date.now()-(ST.at||0)>180e3)rvScoreLoad(true);
+}
+async function rvScoreLoad(force){
+  const ST=S.rvScore,B=$("#rvScore");if(!B||ST.busy)return;
+  if(ST.data&&!force){rvScoreRender();return;}
+  ST.busy=true;ST.err=null;
+  if(!ST.data)B.innerHTML='<div class="card" style="margin-top:12px"><div class="load">불러오는 중…</div></div>';
+  try{
+    const [rep,sg]=await Promise.all([trdApi(DESKS.paper.base+"/report"),trdApi("/trade/auto/strategies").catch(()=>null)]);
+    if(!rep||rep.ok===false)throw new Error((rep&&rep.error)||"report");
+    ST.data={rep,sg:sg&&sg.strategies?sg:{strategies:[],active:{letters:{}}}};ST.at=Date.now();
+  }catch(e){
+    ST.err=(e&&(e.message==="login"||e.status===401))?"로그인이 필요합니다":String((e&&e.message)||e);
+  }
+  ST.busy=false;
+  if(S.rvTab==="score")rvScoreRender();
+}
+function rvScoreRender(){
+  const B=$("#rvScore");if(!B)return;
+  const ST=S.rvScore,D0=ST.data;
+  if(!D0){if(ST.err)B.innerHTML=`<div class="card" style="margin-top:12px"><div class="load">성적표를 불러오지 못했습니다 — ${escH(ST.err)}</div></div>`;return;}
+  const rep=D0.rep||{},fills=rep.fills||[],all=scpTrips(fills).filter(t=>t.sid),hasSid=new Set(all.map(t=>t.sid));
+  const fl=ST.filter||"all",isAfter=t=>scpDay(t.openTs)>=SCP_K_FROM;
+  const trips=all.filter(t=>fl==="all"||(fl==="after"?isAfter(t):!isAfter(t)));
+  const rows=scpStrats(D0.sg,hasSid).map(s=>{const tr=trips.filter(t=>t.sid===s.id);return {...s,a:scpAgg(tr)};});
+  const S1=ST.sort||{k:"trades",dir:-1};
+  const val=r=>S1.k==="trades"?r.a.trades:S1.k==="wr"?r.a.wr:S1.k==="payoff"?r.a.payoff:S1.k==="net"?r.a.cumNet:S1.k==="hold"?r.a.avgHold:S1.k==="mdd"?r.a.mdd:null;
+  const byLetter=(x,y)=>String(x.letter||"~").localeCompare(String(y.letter||"~"))||String(x.name).localeCompare(String(y.name),"ko");
+  rows.sort((x,y)=>{
+    if(S1.k==="name")return (S1.dir<0?-1:1)*byLetter(x,y);
+    const a=val(x),b=val(y),an=a==null||isNaN(a),bn=b==null||isNaN(b);
+    if(an&&bn)return byLetter(x,y);if(an)return 1;if(bn)return -1;return (S1.dir<0?b-a:a-b)||byLetter(x,y);
+  });
+  const TH=[["name","전략","글자 · 한글 약칭 · 이름"],["trades","거래 수","청산 / 보유"],["wr","승률","청산 거래 기준"],["payoff","손익비","평균 이익 ÷ 평균 손실"],["net","누적 손익","원 / 매수금액 대비 %"],["hold","평균 보유일","청산 거래의 (마지막 매도 − 첫 매수)"],["mdd","최대낙폭(MDD)","원 · 청산 순서의 누적 손익 고점 대비"]];
+  const head=TH.map(([k,t,sub])=>`<th class="sortable${S1.k===k?" active":""}${k==="name"?" l":""}" data-sk="${k}"${S1.k===k?` data-sort-dir="${S1.dir<0?"desc":"asc"}"`:''}${sub?` title="${sub}"`:''}>${t}<div class="dim" style="font-size:9.5px;font-weight:400;line-height:1.2">${sub}</div></th>`).join("");
+  const body=rows.map(s=>{
+    const a=s.a,sh=scpShort(s.id,s.name);
+    const holdTx=a.from?` title="거래 기간 ${scpDay(a.from).slice(5)}${a.to?" ~ "+scpDay(a.to).slice(5):" ~ 보유 중"}"`:"";
+    return `<tr data-sid="${escH(s.id)}"><td class="l" style="white-space:normal;min-width:118px"><span class="au-letter" title="${escH(s.name)}">${escH(s.letter||"·")}</span><b>${escH(sh)}</b>${s.archived?' <span class="faint" style="font-size:10px">보관</span>':""}<div class="faint" style="font-size:10px;line-height:1.25">${escH(s.name)}</div></td>
+      <td class="num"><b>${N(a.closed)}</b> <span class="faint">/ ${N(a.holding)}</span></td>
+      <td class="num">${a.wr==null?"–":N(a.wr,1)+"%"}</td>
+      <td class="num">${a.payoff==null?"–":N(a.payoff,2)}</td>
+      <td class="num">${a.closed?`<b class="${trdCls(a.cumNet)}">${trdWon(Math.round(a.cumNet))}</b><div class="faint" style="font-size:10px">${a.pct==null?"–":(a.pct>0?"+":"")+N(a.pct,1)+"%"}</div>`:'<span class="dim">–</span>'}</td>
+      <td class="num"${holdTx}>${a.avgHold==null?"–":N(a.avgHold,1)+"일"}</td>
+      <td class="num">${a.mdd==null?"–":"−"+N(Math.round(a.mdd))+"원"}</td></tr>`;
+  }).join("");
+  const nClosed=trips.filter(t=>t.closed).length,nHold=trips.length-nClosed;
+  const sum=rep.summary||{},trunc=sum.fills!=null&&+sum.fills>fills.length;
+  const chips=[["all","전체"],["before","K 통일 이전"],["after","K 통일 이후 (12/30~)"]].map(([k,t])=>`<button type="button" class="fchip" data-scpf="${k}" aria-pressed="${fl===k}">${t}</button>`).join("");
+  B.innerHTML=`<div class="card" style="margin-top:12px"><h3>진입 신호별 순수 성적표 <span class="r">가상매매 · 전략(진입 신호)별 왕복 거래 ${N(trips.length)}건</span></h3>
+    <div class="note" style="margin-bottom:8px">전략(진입 신호)마다 한 줄 — 같은 매도 규칙 아래에서 <b>진입 조건만</b>의 성과를 비교합니다. 가상매매 체결(paper_fills)을 <b>왕복 거래(보유 0 → 다시 0)</b>로 다시 묶어 계산했고, 손익은 실현손익 − 수수료·세금 추정(원)입니다. 직접 매매(전략 없음)와 실전매매는 뺐습니다.</div>
+    <div class="dfrow" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><span class="qf seg" id="scpFilter" style="display:inline-flex">${chips}</span>
+      <span class="faint" id="scpMeta" style="font-size:11px">체결 ${N(fills.length)}건 · 왕복 ${N(trips.length)}건(청산 ${N(nClosed)} · 보유 ${N(nHold)})${ST.at?" · "+new Date(ST.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",hour12:false})+" 불러옴":""}</span>
+      <button type="button" class="btn ghost" id="scpRefresh" style="padding:4px 10px;font-size:11px;margin-left:auto"${ST.busy?" disabled":""}>${ST.busy?"불러오는 중…":"새로고침"}</button></div>
+    <div class="tw"><table class="scp-t"><thead><tr>${head}</tr></thead><tbody>${body||'<tr><td colspan="7" class="load">거래 기록이 없습니다</td></tr>'}</tbody></table></div>
+    <div class="note" style="margin-top:8px;line-height:1.7"><b>거래 수</b> = 청산 완료 / 보유 중 · <b>승률</b> = 청산 거래 중 순손익 &gt; 0 비율 · <b>손익비</b> = 평균 이익 ÷ 평균 손실(원, 청산 거래; 이익·손실이 둘 다 있을 때만) · <b>누적 손익</b> = 청산 거래 순손익 합, 아래 작은 숫자는 그 ÷ 매수금액 합계(%) · <b>평균 보유일</b> = 청산 거래의 (마지막 매도 − 첫 매수) 평균(마우스를 올리면 거래 기간) · <b>최대낙폭(MDD)</b> = 청산 순서로 누적한 순손익이 고점에서 가장 많이 내려간 폭(원). 보유 중 거래의 평가손익은 넣지 않습니다.<br><b>K 통일 이전/이후</b> — 2026-12-29 저녁 일반 전략의 매도계획을 K(거래대금 신기록) 기준으로 통일했고, 그 뒤 첫 거래일 <b>2026-12-30에 산 거래(첫 매수일)</b>부터 '이후'입니다. 인버스·종가베팅은 통일 대상에서 빠졌습니다. '이후'는 거래가 쌓일수록 의미가 생깁니다.<br>표본이 적은 전략(수십 건 미만)은 우연일 수 있으니 조건 변경 판단에 단독으로 쓰지 마세요.${trunc?`<br><b>주의</b> — 전체 체결이 ${N(sum.fills)}건이라 서버가 준 최근 ${N(fills.length)}건만 계산에 들어갔습니다(1,500건 한도). 오래된 거래가 일부 빠져 있습니다.`:''}</div></div>`;
+}
+document.addEventListener("click",e=>{const t=e.target;if(!t.closest||!t.closest("#rvScore"))return;
+  const fb=t.closest("#scpFilter .fchip");if(fb){S.rvScore.filter=fb.dataset.scpf;rvScoreRender();return;}
+  if(t.closest("#scpRefresh")){rvScoreLoad(true);return;}
+  const th=t.closest("#rvScore thead th[data-sk]");if(th){const k=th.dataset.sk,cur=S.rvScore.sort||{k:"trades",dir:-1};S.rvScore.sort=cur.k===k?{k,dir:-(cur.dir||-1)}:{k,dir:-1};rvScoreRender();}
+});
 async function rvDayOpen(){
   const R=S.rv;
   if(!R.dates){
