@@ -47,6 +47,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Python 의존성 설치 (requests — tests/test_kis_connect_abort.py)
+        run: pip install requests
+
       - name: PGlite 설치 (tests/node_modules — 테스트 전용)
         working-directory: tests
         run: npm ci
