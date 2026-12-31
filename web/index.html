@@ -2611,6 +2611,8 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
   #v-cgrs .cg-lg i{width:8px;height:8px;border-radius:2px;flex:none}
   #v-cgrs .cg-lg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
   #v-cgrs .cg-lg b{font-weight:600;font-variant-numeric:tabular-nums}
+  #v-cgrs .cg-lg a.cg-lgl{display:flex;align-items:center;gap:5px;min-width:0;flex:1;color:inherit;text-decoration:none;cursor:pointer}
+  #v-cgrs .cg-lg a.cg-lgl span{text-decoration:underline dotted var(--ink-3);text-underline-offset:2px}
   #v-cgrs .cg-sec-h{font-size:12px;font-weight:650;margin:12px 0 5px;color:var(--ink-2)}
   #v-cgrs .cg-tw{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
   #v-cgrs .cg-t th{position:static}   /* 스크롤 상자 안에서 sticky 머리글이 첫 행을 덮던 문제 → 고정 안 함 */
@@ -15560,12 +15562,27 @@ function ovsCharts(){
 
 // ── 미국 13F 공시(2026-11-28): f13_fund / f13_filing / f13_holding / v_f13_change
 /* ── 미국 의회 보유주식(#v-cgrs): docs/data/congress/us_house_holdings.json (GitHub Actions 가 매일 아침 갱신, 461_congress_holdings.py) ── */
-const CG=S.cg={d:null,open:{},loading:false};
+const CG=S.cg={d:null,open:{},loading:false,known:null,kbMap:null,ovsReq:0};
 const CG_URL="data/congress/us_house_holdings.json";
+const CG_KNOWN_URL="data/congress/us_master_tickers.json";   /* Supabase를 못 읽을 때(402 등) 링크 대상 폴백 — 462_us_master_tickers.py */
 const CG_COL=["#2f6fed","#eb6834","#1baf7a","#4a3aa7","#c03887","#d9930f","#0f766e","#a3a299"];
 const CG_OWNER={"":"본인",SP:"배우자",JT:"공동",DC:"자녀"};
 const CG_TYPE={P:"매수",S:"매도","S (partial)":"부분매도",E:"교환"};
 const CG_PARTY={D:"민주당",R:"공화당"};
+function cgKnowFromFallback(kb){const m=new Map();if(!kb)return m;const add=(s,v)=>{String(s||"").split(",").forEach(c=>{c=c.trim();if(c)m.set(c.toUpperCase(),v);});};add(kb.stocks,false);add(kb.etfs,true);return m;}
+function cgKnowFromOvs(){const L=S.ovs&&S.ovs.list;if(!Array.isArray(L)||!L.length)return null;const m=new Map();L.forEach(x=>{if(x&&x.code)m.set(String(x.code).toUpperCase(),!!x.is_etf);});return m;}
+function cgKnowMap(){return CG.known||CG.kbMap||new Map();}
+function cgKnow(code){if(!code)return null;const c=String(code).toUpperCase(),m=cgKnowMap();return m.has(c)?{code:c,etf:!!m.get(c)}:null;}
+function cgCell(tk,nm){   /* 우리 DB(us_master)에 있는 종목·ETF만 해외 종목·ETF 상세로 가는 링크 */
+  const body=(tk?`<span class="cg-tk">${escH(tk)}</span> `:"")+`<span class="cg-tt">${escH(nm)}</span>`;
+  const k=tk&&cgKnow(tk);if(!k)return body;
+  return `<a class="lk" data-cgo="${escH(k.code)}" href="#ovs/${encodeURIComponent(k.code)}" title="${escH((nm||tk)+" — "+(k.etf?"해외 ETF 상세":"해외 종목 상세")+" 보기")}">${body}</a>`;
+}
+function cgUpdateKnown(){const m=cgKnowFromOvs();if(!m)return false;const cur=CG.known;if(cur&&cur.size===m.size){let same=true;for(const [c,e] of m){if(cur.get(c)!==e){same=false;break;}}if(same)return false;}CG.known=m;return true;}
+function cgKickOvs(){   /* 런타임 us_master(ovsList)를 먼저 기다리지 않고 병렬로 당겨 온다 — 실패(402 등)해도 정적 폴백 유지 */
+  if(CG.known||CG.ovsReq)return;if(S.ovs&&Array.isArray(S.ovs.list)&&S.ovs.list.length)return;
+  CG.ovsReq=1;Promise.resolve().then(()=>ovsList()).then(()=>{CG.ovsReq=0;if(CG.d&&cgUpdateKnown())cgRender();}).catch(()=>{CG.ovsReq=0;});
+}
 function cgM(v){if(v==null||isNaN(v))return "–";const a=Math.abs(v);return a>=1e9?"$"+N(v/1e9,2)+"B":a>=1e6?"$"+N(v/1e6,a>=1e8?0:1)+"M":a>=1e3?"$"+N(v/1e3,0)+"K":"$"+N(v,0);}
 function cgD(s){return s?s.slice(2).replace(/-/g,"/"):"–";}   /* 26/11/16 */
 function cgDonut(p){
@@ -15577,19 +15594,22 @@ function cgDonut(p){
   return `<div class="cg-donut"><svg viewBox="0 0 120 120" role="img" aria-label="주식·ETF·펀드 보유 비중">${ring}</svg><div class="cg-dc"><b>${cgM(p.securities_est)}</b><span>주식·ETF·펀드</span></div></div>`;
 }
 function cgLegend(p){
-  return (p.donut||[]).map((x,i)=>`<div title="${escH(x.name||x.label)}"><i style="background:${CG_COL[i%CG_COL.length]}"></i><span>${escH(x.label)}</span><b>${N(x.pct,1)}%</b></div>`).join("");
+  return (p.donut||[]).map((x,i)=>{
+    const k=x.ticker&&cgKnow(x.ticker),sw=`<i style="background:${CG_COL[i%CG_COL.length]}"></i>`,lb=`<span>${escH(x.label)}</span>`;
+    return `<div title="${escH(x.name||x.label)}">${k?`<a class="cg-lgl" data-cgo="${escH(k.code)}" href="#ovs/${encodeURIComponent(k.code)}" title="${escH((x.name||x.label||k.code)+" — "+(k.etf?"해외 ETF 상세":"해외 종목 상세")+" 보기")}">${sw}${lb}</a>`:`${sw}${lb}`}<b>${N(x.pct,1)}%</b></div>`;
+  }).join("");
 }
 function cgHoldTable(p){
   const H=p.holdings||[];
   if(!H.length)return '<div class="faint t11" style="margin-top:6px">연간 공시에 주식·ETF·펀드 항목이 없습니다.</div>';
   return `<div class="tw cg-tw"><table class="cg-t"><thead><tr><th class="l">#</th><th class="l">종목</th><th class="l">종류</th><th>추정액</th><th>비중</th></tr></thead><tbody>${
-    H.map((h,i)=>`<tr><td class="l faint">${i+1}</td><td class="l cg-nmw" title="${escH(h.name)}">${h.ticker?`<span class="cg-tk">${escH(h.ticker)}</span> `:""}<span class="cg-tt">${escH(h.name)}</span></td><td class="l">${escH(h.cat)}</td><td>${cgM(h.est)}</td><td>${N(h.pct,1)}%</td></tr>`).join("")
+    H.map((h,i)=>`<tr><td class="l faint">${i+1}</td><td class="l cg-nmw" title="${escH(h.name)}">${cgCell(h.ticker,h.name)}</td><td class="l">${escH(h.cat)}</td><td>${cgM(h.est)}</td><td>${N(h.pct,1)}%</td></tr>`).join("")
   }</tbody></table></div>`;
 }
 function cgTradeRow(t){
   const ty=t.t||"", typ=CG_TYPE[ty]||ty, cls=/^P/.test(ty)?"buy":/^S/.test(ty)?"sell":"ex";
   const own=CG_OWNER[t.o]!=null?CG_OWNER[t.o]:t.o;
-  return `<tr><td class="nw">${cgD(t.d)}</td><td class="nw"><span class="cg-b ${cls}">${escH(typ)}</span></td><td class="l cg-nmw" title="${escH(t.n)}">${t.k?`<span class="cg-tk">${escH(t.k)}</span> `:""}<span class="cg-tt">${escH(t.n)}</span></td><td class="nw">${escH(t.a)}</td><td class="nw">${escH(own)}</td><td class="nw"><a class="lk" href="https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/${t.y}/${t.id}.pdf" target="_blank" rel="noopener" title="공시 ${escH(t.f)} · 원문 PDF">${cgD(t.f)}</a></td></tr>`;
+  return `<tr><td class="nw">${cgD(t.d)}</td><td class="nw"><span class="cg-b ${cls}">${escH(typ)}</span></td><td class="l cg-nmw" title="${escH(t.n)}">${cgCell(t.k,t.n)}</td><td class="nw">${escH(t.a)}</td><td class="nw">${escH(own)}</td><td class="nw"><a class="lk" href="https://disclosures-clerk.house.gov/public_disc/ptr-pdfs/${t.y}/${t.id}.pdf" target="_blank" rel="noopener" title="공시 ${escH(t.f)} · 원문 PDF">${cgD(t.f)}</a></td></tr>`;
 }
 function cgPerson(p){
   const open=!!CG.open[p.id], tr=p.trades||[], show=open?tr:tr.slice(0,8);
@@ -15615,19 +15635,24 @@ function cgPerson(p){
   </div>`;
 }
 async function cgLoad(){
-  if(CG.d){cgRender();return;}
-  const r=await fetch(CG_URL+"?t="+Date.now(),{cache:"no-store"});
+  if(CG.d){cgUpdateKnown();cgRender();cgKickOvs();return;}
+  cgKickOvs();
+  const [r,kb]=await Promise.all([
+    fetch(CG_URL+"?t="+Date.now(),{cache:"no-store"}),
+    fetch(CG_KNOWN_URL+"?t="+Date.now(),{cache:"no-store"}).then(x=>x.ok?x.json():null).catch(()=>null)
+  ]);
   if(!r.ok)throw new Error("HTTP "+r.status);
-  CG.d=await r.json();
+  CG.d=await r.json();CG.kbMap=cgKnowFromFallback(kb);
+  cgUpdateKnown();
   cgRender();
 }
 function cgRender(){
   const D=CG.d;if(!D)return;
   $("#cgSub").textContent=`기준 ${D.as_of} · ${D.people.length}명`;
   $("#cgBody").innerHTML=`<div class="cg-sum">하원 공시 인덱스 최신 PTR 제출 <b>${escH((D.source&&D.source.latest_ptr_filing_in_index)||"–")}</b> · 정렬: 2026년 PTR 거래대금 추정 순 · 출처 <a class="lk" href="${escH(D.source.index)}" target="_blank" rel="noopener">U.S. House Clerk Financial Disclosures</a></div>`+D.people.map(cgPerson).join("");
-  $("#cgNote").innerHTML=`${escH(D.disclaimer||"")}<br><b>도넛</b>은 주식·ETF·뮤추얼펀드·리츠·비상장주식 같은 증권성 자산(Schedule A)을 금액 구간 중점으로 추정한 비중이고, 부동산·채권·현금·옵션 등은 위의 <b>Est. Net Worth</b> 추정에만 들어갑니다. 공시 서식에 따라 같은 종목이 여러 계좌·신탁에 나뉘어 있으면 합쳐서 셉니다. 스캔본(텍스트 없음) 공시와 상원 의원은 넣지 않았습니다.`;
+  $("#cgNote").innerHTML=`${escH(D.disclaimer||"")}<br><b>도넛</b>은 주식·ETF·뮤추얼펀드·리츠·비상장주식 같은 증권성 자산(Schedule A)을 금액 구간 중점으로 추정한 비중이고, 부동산·채권·현금·옵션 등은 위의 <b>Est. Net Worth</b> 추정에만 들어갑니다. 공시 서식에 따라 같은 종목이 여러 계좌·신탁에 나뉘어 있으면 합쳐서 셉니다. 스캔본(텍스트 없음) 공시와 상원 의원은 넣지 않았습니다.${cgKnowMap().size?`<br><b>링크</b>: 종목·ETF 이름에 밑줄이 있는 것은 우리 DB(<b>us_master</b>)에 있는 종목이고, 누르면 <b>해외 종목 상세</b>(ETF는 <b>해외 ETF 상세</b>)로 이동합니다.`:''}`;
 }
-$("#cgBody").addEventListener("click",e=>{const b=e.target.closest("[data-cgmore]");if(!b)return;const id=b.dataset.cgmore;CG.open[id]=!CG.open[id];cgRender();});
+$("#cgBody").addEventListener("click",e=>{const a=e.target.closest("a[data-cgo]");if(a){e.preventDefault();e.stopPropagation();go("ovs",a.dataset.cgo);return;}const b=e.target.closest("[data-cgmore]");if(!b)return;const id=b.dataset.cgmore;CG.open[id]=!CG.open[id];cgRender();});
 const F13=S.f13={tab:"fund",funds:null,filings:null,open:null,det:{},net:null,loading:false};
 const F13_ACT={new:["신규","up"],add:["비중↑","up"],cut:["비중↓","down"],exit:["청산","down"],hold:["유지","dim"],base:["기준","dim"]};
 const usd=v=>v==null||isNaN(v)?"–":Math.abs(v)>=1e9?"$"+N(v/1e9,2)+"B":Math.abs(v)>=1e6?"$"+N(v/1e6,0)+"M":"$"+N(v/1e3,0)+"K";
