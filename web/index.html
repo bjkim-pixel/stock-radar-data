@@ -6604,7 +6604,7 @@ function volumeBars(host,vals,labels,opt={}){
     svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:y,y2:y,stroke:((opt.baseAxis||opt.bipolarFit)&&v===0)?css("--axis"):css("--grid"),"stroke-width":((opt.baseAxis||opt.bipolarFit)&&v===0)?1.4:1}));
     const t=el("text",{x:P.l-7,y:y+3.5,"text-anchor":"end","font-size":10,fill:css("--ink-3")});
     t.textContent=opt.fy?opt.fy(v):N(v,0);svg.appendChild(t);});
-  let lastTk=-1e9;(opt.monthTicks?monthTicks(labels):[0,Math.floor(labels.length/2),labels.length-1]).forEach(i=>{
+  let lastTk=-1e9;(opt.tickIdx||(opt.monthTicks?monthTicks(labels):[0,Math.floor(labels.length/2),labels.length-1])).forEach(i=>{
     if(opt.tickGap&&X(i)-lastTk<opt.tickGap)return;lastTk=X(i);
     const t=el("text",{x:X(i),y:H-6,"text-anchor":i===0?"start":i===labels.length-1?"end":"middle",
       "font-size":10,fill:css("--ink-3")});t.textContent=opt.tickFmt?opt.tickFmt(labels[i]):opt.monthTicks?monthLabel(labels[i]):labels[i];svg.appendChild(t);});
@@ -20606,6 +20606,10 @@ const t20Stocks=()=>{
   return l;
 };
 const t20SecList=()=>{const I=t20Idx(),T=S.t20;return I.sectors.map((s,i)=>({...s,si:i})).filter(s=>!T.sector||s.name===T.sector);};
+/* 화면에 보여 줄 월: 기간 시작일(기준일)의 다음 거래일부터 — 6/30 기준이면 6월 칸은 없다 */
+const t20Months=()=>{const I=t20Idx(),P=t20Per();const i0=I.dates.indexOf(P.from)+1,i1=I.dates.indexOf(P.to);const a=I.months.indexOf(I.dates[i0].slice(0,7)),b=I.months.indexOf(I.dates[i1].slice(0,7));return I.months.slice(a,b+1);};
+/* 기간 첫날이 월말(기준일)이라 첫 달 눈금이 둘째 달과 붙는 경우(예: 6/30→7/1)는 기준일 눈금을 뺀다 */
+const t20Ticks=lb=>{const t=monthTicks(lb);if(t.length>2&&t[1]-t[0]<=2&&lb.length>40)return t.slice(1);return t;};
 
 /* ── 진입: go("top20") → 지연 청크 로드 뒤 여기서 처음 한 번만 불러옴 ── */
 async function top20Open(){
@@ -20662,8 +20666,7 @@ function t20Head(){
 /* ── 월별 시계열 히트맵 (업종별 묶음) ── */
 function t20Heat(){
   const T=S.t20,I=T.idx,P=t20Per();
-  const mi0=I.months.indexOf(P.from.slice(0,7)),mi1=I.months.indexOf(P.to.slice(0,7));
-  const months=I.months.slice(mi0,mi1+1);
+  const months=t20Months();
   const hr=$("#t20HeatR");if(hr)hr.textContent=months.length+"개월 ("+months[0]+"~"+months[months.length-1]+") · 셀 색 = 월 수익률";
   const sts=t20Stocks(),secs=t20SecList();
   let h='<table class="t20-heat"><tbody><tr><th class="t20-nm">종목</th>';
@@ -20799,7 +20802,7 @@ function t20ActsHtml(si){
 function t20MonHtml(si){
   const I=t20Idx(),P=t20Per(),sec=I.sectors[si],name=sec.name;
   const all=I.sectorMonthly[name]||[];
-  const ml=all.filter(m=>m.ym>=P.from.slice(0,7)&&m.ym<=P.to.slice(0,7));
+  const ml=all.filter(m=>t20Months().includes(m.ym));
   const retOf=m=>{const mi=I.months.indexOf(m.ym);const r=sec.codes.map(c=>t20Stock(c).monthly[mi]).filter(v=>v!=null);return r.length?r.reduce((a,b)=>a+b,0)/r.length:null;};
   const sum=k=>ml.reduce((a,m)=>a+(m[k]||0),0);
   const cols=[["f","외국인"],["inst","기관합계"],["fin","금융투자"],["inv","투신"],["pen","연기금"],["pe","사모"],["corp","기타법인"],["ind","개인"],["pg","프로그램"]];
@@ -20821,18 +20824,18 @@ function t20Overlay(si){
   const T=S.t20,I=T.idx,P=t20Per(),sec=I.sectors[si];if(!sec)return;
   const host=$("#t20ov-"+si);if(!host)return;
   const i0=I.dates.indexOf(P.from),i1=I.dates.indexOf(P.to);
-  const lb=I.dates.slice(i0,i1+1).map(t20Md2);
+  const lb=I.dates.slice(i0+1,i1+1).map(t20Md2);
   const hide=T.hide[sec.name]||{};
   const codes=sec.codes.slice().sort((a,b)=>(t20Stock(b).per[P.key].ret||0)-(t20Stock(a).per[P.key].ret||0));
   const series=[],lg=[];
   codes.forEach((c,ci)=>{
     const s=t20Stock(c),base=s.c[i0],col=T20_PAL[ci%T20_PAL.length];
-    const v=s.c.slice(i0,i1+1).map(x=>Math.round(x/base*1000)/10);
+    const v=s.c.slice(i0+1,i1+1).map(x=>Math.round(x/base*1000)/10);
     if(!hide[c])series.push({n:s.name,v,c:col});
     lg.push(`<span class="t20-lg${hide[c]?" off":""}" data-t20lg="${si}:${c}" title="눌러서 ${escH(s.name)} ${hide[c]?"켜기":"끄기"}"><i style="background:var(${col})"></i>${escH(s.name)} <b class="${t20Cls(s.per[P.key].ret)}">${pm(s.per[P.key].ret,1)}%</b></span>`);
   });
   const lh=$("#t20lg-"+si);if(lh)lh.innerHTML=lg.join("");
-  lineChart(host,series,lb,{h:390,w:1180,pr:92,pl:50,labelEnds:true,marks:false,monthTicks:true,tickGap:34,fy:v=>N(v,0),fm:v=>N(v,1),ft:v=>N(v,1),refLine:100,refLabel:"기준일 100"});
+  lineChart(host,series,lb,{h:390,w:1180,pr:92,pl:50,labelEnds:true,marks:false,monthTicks:true,tickIdx:t20Ticks(lb),tickGap:34,fy:v=>N(v,0),fm:v=>N(v,1),ft:v=>N(v,1),refLine:100,refLabel:"기준일 100"});
 }
 
 /* ── 종목 카드 ── */
@@ -20889,10 +20892,10 @@ function t20DrawChart(code,d,pane){
   const k2=d.crit2?ds.indexOf(d.crit2):-1;if(k2>=0)vl.push({i:k2,c:"--t20c5",t:"2차 기준봉 "+t20Md(d.crit2)});
   const c=sl(d.c),o=sl(d.o),h=sl(d.h),l=sl(d.l);
   lineChart(host,[{n:"종가",v:c,c:"--ink",hide:true},{n:"MA20",v:sl(d.ma20),c:"--mac2"},{n:"MA60",v:sl(d.ma60),c:"--mac1"},{n:"MA120",v:sl(d.ma120),c:"--mac3"}],
-    lb,{h:430,w:1180,pr:96,pl:62,labelEnds:false,marks:true,monthTicks:true,tickGap:34,candles:{o,h,l,c},fy:v=>N(v,0),fm:v=>N(v)+"원",ft:v=>N(v)+"원",vlines:vl});
+    lb,{h:430,w:1180,pr:96,pl:62,labelEnds:false,marks:true,monthTicks:true,tickIdx:t20Ticks(lb),tickGap:34,candles:{o,h,l,c},fy:v=>N(v,0),fm:v=>N(v)+"원",ft:v=>N(v)+"원",vlines:vl});
   const amt=sl(d.amt),chg=sl(d.chg),ar=sl(d.ar);
   const avg20=amt.map((a,j)=>ar[j]>0?Math.round(a/(ar[j]/100)):null);
-  volumeBars(hostA,amt,lb,{h:150,w:1180,pr:96,pl:62,monthTicks:true,tickGap:34,colors:chg.map(v=>v>=0?"--up":"--down"),
+  volumeBars(hostA,amt,lb,{h:150,w:1180,pr:96,pl:62,monthTicks:true,tickIdx:t20Ticks(lb),tickGap:34,colors:chg.map(v=>v>=0?"--up":"--down"),
     fy:v=>N(v,0),ft:v=>N(v,0)+" 억",line:{v:avg20,c:"--warn",n:"20일 평균",ft:v=>N(v,0)+"억"},
     evMarks:vl.map(v=>({i:v.i,t:v.t,col:css(v.c)}))});
 }
@@ -20926,7 +20929,7 @@ function t20DrawFlow(code,d,pane){
     +`<div class="faint" style="font-size:12px;margin:12px 0 4px"><b>월별 주체별 순매수</b> (억원 · 기간 합계 = ${P.from}~${P.to} · 종목상세의 수급주체별 순매수와 같은 daily_flow 값)</div><div class="tw tw-scroll">${tbl}</div>`
     +`<div class="note">외+기 = 외국인 + 기관합계(금융투자+투신+연기금+사모+기타기관). 프로그램은 외국인 순매수와 대부분 겹치는 별도 집계라 합계에 더하지 않습니다. 누적선은 기간 시작일 = 0 기준입니다.</div>`;
   lineChart($("#t20f-"+code),[{n:"외국인",v:cf,c:"--s1"},{n:"기관",v:ci,c:"--s2"},{n:"외+기",v:fw,c:"--up"},{n:"개인",v:cind,c:"--s3"},{n:"기타법인",v:ccorp,c:"--s4"}],
-    lb,{h:420,w:1180,pr:96,pl:64,zero:true,monthTicks:true,tickGap:34,marks:false,labelEnds:true,fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억"});
+    lb,{h:420,w:1180,pr:96,pl:64,zero:true,monthTicks:true,tickIdx:t20Ticks(lb),tickGap:34,marks:false,labelEnds:true,fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억"});
 }
 
 /* 이벤트 탭: 기준봉·무게수 기록·거래대금 급증·시가갭·주체 교체를 한 표에 */
