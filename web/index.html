@@ -9450,14 +9450,14 @@ async function renderTodayFlow(raw0){
   const rows=raw.filter(r=>+r.market_cap>=TODAY_FLOW_CAP).map(r=>{
     const v=flowVal(r,key,S.tdFlowPeriod||"1d");
     const cap=+r.cap1d||+r.market_cap,ratio=cap>0?v/cap*100:null;
-    return {...r,v,ratio};
+    return {...r,v,ratio,subj_amt:v};   // subj_amt = 선택한 주체·기간의 순매수(원) → '주체 순매수(억)' 열(낱개 조각 22)이 그대로 씀
   }).filter(r=>r.v);   // 2026-12-23: 순매수(+)·순매도(−) 둘 다 남겨 각 15위 표로 나눔(bj 요청)
   const plb=(typeof FLOW_PERIOD!=="undefined"&&FLOW_PERIOD[S.tdFlowPeriod||"1d"])||"오늘";
   const sub=$("#tdFlowSub");if(sub)sub.textContent=`${p1?(day.date!==S.date?flowDayTx(day.date)+"(오늘 수급은 마감 뒤 집계)":"오늘 1일"):plb+" 누적"} 기준 · 시가총액 1천억원 이상 · 순매수·순매도 각 15위`;
   const byR=S.tdFlowSort==="ratio",kv=r=>byR?(r.ratio==null?0:r.ratio):r.v;
   const buy=rows.filter(r=>r.v>0).sort((a,b)=>kv(b)-kv(a)).slice(0,TD_FLOW_N);
   const sell=rows.filter(r=>r.v<0).sort((a,b)=>kv(a)-kv(b)).slice(0,TD_FLOW_N);   // 가장 많이 판 종목이 1위
-  const html=l=>l.length?l.map((r,i)=>`<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${scrNameCell(r,1)}${scrCells(r,SCR_ORD_TODAY_NEW)}</tr>`).join("")
+  const html=l=>l.length?l.map((r,i)=>`<tr><td class="l rank">${i+1}</td>${scrSecCell(r)}${scrNameCell(r,1)}${scrCells(r,SCR_ORD_FLOW_SUBJ)}</tr>`).join("")
     :`<tr><td colspan="30" class="load">해당 없음</td></tr>`;
   $("#tdFlowBody").innerHTML=html(buy);$("#tdFlowBodySell").innerHTML=html(sell);
   $$("#tdFlowBody a.lk,#tdFlowBodySell a.lk").forEach(a=>a.onclick=()=>{go("detail",a.dataset.code);});
@@ -11357,7 +11357,7 @@ function scrThead(extra,ord,sec){
   return `<tr class="h1">${r1}</tr><tr class="h2">${r2}</tr>`;
 }
 
-["#tdFlowBody","#tdFlowBodySell"].forEach(id=>{$(id).closest("table").querySelector("thead").innerHTML=scrThead('',SCR_ORD_TODAY_NEW,1);});
+["#tdFlowBody","#tdFlowBodySell"].forEach(id=>{$(id).closest("table").querySelector("thead").innerHTML=scrThead('',SCR_ORD_FLOW_SUBJ,1);});
 ["#tdTopBody","#tdTopBody2","#tdTopBody3","#tdTopBody4","#tdTopBody5","#tdTopBody6","#tdTopBody7"].forEach(id=>{$(id).closest("table").querySelector("thead").innerHTML=scrThead('',SCR_ORD_TODAY_NEW,1);});
 ["#tdTopBody13","#tdTopBody8","#tdTopBody9","#tdTopBody10","#tdTopBody11"].forEach(id=>{$(id).closest("table").querySelector("thead").innerHTML=scrThead('',SCR_ORD_TODAY_NEW,1);});
 $("#tdTopBody12").closest("table").querySelector("thead").innerHTML=scrThead("<th>기준값</th>",SCR_ORD_TODAY_NEW,1);   // R/S Flip 표만 기준값 머리글 유지
