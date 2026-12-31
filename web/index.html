@@ -2069,7 +2069,7 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
 #v-top20 #t20PeerLg{font-size:11px;margin:6px 0 2px}
 
 @media(max-width:1100px){
-  #v-top20 .t20-charts{grid-template-columns:1fr}
+  #v-top20 .t20-charts{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:860px){
   #v-top20 .t20-indgrid{grid-template-columns:minmax(0,1fr);gap:8px}
@@ -21100,13 +21100,14 @@ function t20IndDraw(s,d,segs,i0,i1){
 
   /* 기준봉 세로선 */
   const vl=[];
+  const shortMd=dt=>t20Md(dt).replace(/^0/,"").replace(/\/0/,"/");
   const k1=d.firstCrit?ds.indexOf(d.firstCrit):-1;
-  if(k1>=0)vl.push({i:k1,c:"--t20c1",t:`1차 ${t20Md(d.firstCrit)} · 대금 ${N(d.ar[i0+k1],0)}%`,ts:`1차 ${t20Md(d.firstCrit)}`});
+  if(k1>=0)vl.push({i:k1,c:"--t20c1",t:`1차 ${t20Md(d.firstCrit)} · 대금 ${N(d.ar[i0+k1],0)}%`,ts:`1차 ${shortMd(d.firstCrit)}`});
   const k2=d.crit2?ds.indexOf(d.crit2):-1;
   if(k2>=0){
     const wt=(d.wtTop||[]).find(x=>x.d===d.crit2);
     const rk=wt?wt.rk:(d.wr[i0+k2]<=10?d.wr[i0+k2]:null);
-    vl.push({i:k2,c:"--t20c5",t:`2차 ${t20Md(d.crit2)}${rk?` · 무게 ${rk}위`:""}`,ts:`2차 ${t20Md(d.crit2)}`});
+    vl.push({i:k2,c:"--t20c5",t:`2차 ${t20Md(d.crit2)}${rk?` · 무게 ${rk}위`:""}`,ts:`2차 ${shortMd(d.crit2)}`});
   }
   /* 국면 배경 */
   const PHC={prep:"--t20ph0",ph1:"--t20ph1",ph2:"--t20ph2",end:"--t20ph3"};
@@ -21118,7 +21119,7 @@ function t20IndDraw(s,d,segs,i0,i1){
   lineChart(priceHost,[{n:"종가",v:sl(d.c),c:"--ink",hide:true},{n:"MA20",v:sl(d.ma20),c:"--mac2"},{n:"MA60",v:sl(d.ma60),c:"--mac1"},{n:"MA120",v:sl(d.ma120),c:"--mac3"}],
     lb,{h:ph,w,pr:sm?10:16,pl:sm?50:64,labelEnds:false,marks:false,monthTicks:true,tickIdx:t20Ticks(lb),tickGap:sm?28:40,
       candles:{o:sl(d.o),h:sl(d.h),l:sl(d.l),c:sl(d.c)},phaseBands:bands,
-      fy:v=>N(v,0),fm:v=>N(v)+"원",ft:v=>N(v)+"원",vlines:vl});
+      fy:v=>N(v,0),fm:v=>N(v)+"원",ft:v=>N(v)+"원",vlines:vl.map(v=>({i:v.i,c:v.c,t:sm?v.ts:v.t}))});
 
   const amt=sl(d.amt),chg=sl(d.chg),ar=sl(d.ar);
   let maxAmt=0,maxAR=0;
