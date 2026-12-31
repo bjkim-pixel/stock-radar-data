@@ -1,0 +1,55 @@
+name: "🧪 05_compute 스냅샷 회귀 테스트 | 05_compute.py·05_metrics.sql·tests 변경 시"
+# PR #4(9c63298)에서 추가된 스냅샷 회귀 테스트(tests/)를 GitHub Actions에서 자동 실행합니다(2026-12-31).
+# · 합성 픽스처 + 메모리 안 PGlite(PostgreSQL WASM)만 씁니다 — Supabase·KIS·운영 DB·Render 같은
+#   외부에는 절대 접근하지 않습니다(시크릿도 쓰지 않음, 권한 contents: read).
+# · 실행: tests/ 의존성 설치(cd tests && npm ci — @electric-sql/pglite) → python -m unittest discover -s tests -v
+# · 관련 파일(05_compute.py, 05_metrics.sql, tests/**, 이 워크플로)이 바뀔 때만 push(main)·pull_request에서
+#   돌고, Actions 탭에서 수동(workflow_dispatch)으로도 돌릴 수 있습니다.
+# · README: tests/README_snapshot_tests.md (골든 파일은 tests/fixtures/compute_snapshot.json)
+on:
+  push:
+    branches: [main]
+    paths:
+      - "05_compute.py"
+      - "05_metrics.sql"
+      - "tests/**"
+      - ".github/workflows/compute_snapshot_test.yml"
+  pull_request:
+    paths:
+      - "05_compute.py"
+      - "05_metrics.sql"
+      - "tests/**"
+      - ".github/workflows/compute_snapshot_test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compute-snapshot-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  snapshot-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 (PGlite 실행기)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: PGlite 설치 (tests/node_modules — 테스트 전용)
+        working-directory: tests
+        run: npm ci
+
+      - name: 스냅샷 회귀 테스트 (python -m unittest discover -s tests -v)
+        run: python -m unittest discover -s tests -v
