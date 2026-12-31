@@ -6354,11 +6354,15 @@ function lineChart(host,series,labels,opt={}){
     svg.appendChild(el("rect",{x:X(b.from),y:P.t,width:X(b.to)-X(b.from),height:H-P.t-P.b,fill:c,"fill-opacity":.08}));
     if(b.t){const t=el("text",{x:X(b.from)+4,y:P.t+11,"text-anchor":"start","font-size":9.5,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});t.textContent=b.t;svg.appendChild(t);}}
   /* opt.phaseBands=[{from,to,c,o,tc,t}]: 국면 구간 배경 음영(여러 개) + 아래쪽 구간 이름 */
-  if(opt.phaseBands)opt.phaseBands.forEach(b=>{if(!(b.to>b.from))return;const c=css(b.c||"--grid");
+  if(opt.phaseBands){const pbPlaced=[[],[]];
+    const pbW=s=>[...s].reduce((a,ch)=>a+(/[\uac00-\ud7a3]/.test(ch)?9.7:5.6),0)+3;
+    opt.phaseBands.forEach(b=>{if(!(b.to>b.from))return;const c=css(b.c||"--grid");
     const px0=X(b.from),px1=X(b.to);
     svg.appendChild(el("rect",{x:px0,y:P.t,width:Math.max(1,px1-px0),height:H-P.t-P.b,fill:c,"fill-opacity":b.o??.12,"pointer-events":"none"}));
-    if(b.t){const near=(W-P.r)-px0<Math.min(120,b.t.length*11),tx=near?px1-4:px0+4;
-      const t=el("text",{x:tx,y:H-P.b-5,"text-anchor":near?"end":"start","font-size":9.5,"font-weight":700,fill:css(b.tc||"--ink-2"),stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke","pointer-events":"none"});t.textContent=b.t;svg.appendChild(t);}});
+    if(b.t){const tw=pbW(b.t),near=(W-P.r)-px0<Math.min(120,tw),tx=near?px1-4:px0+4,anc=near?"end":"start";
+      const x0b=anc==="end"?tx-tw:tx,x1b=x0b+tw,hit=r=>pbPlaced[r].some(q=>!(x1b<q.x0-4||x0b>q.x1+4));
+      const row=hit(0)?(hit(1)?(x0b+tw*0.5>W*0.5?0:1):1):0;pbPlaced[row].push({x0:x0b,x1:x1b});
+      const t=el("text",{x:tx,y:H-P.b-5-row*12,"text-anchor":anc,"font-size":9.5,"font-weight":700,fill:css(b.tc||"--ink-2"),stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke","pointer-events":"none"});t.textContent=b.t;svg.appendChild(t);}});}
   (opt.vlines||[]).forEach(v=>{const c=css(v.c||"--up"),x=X(v.i);
     svg.appendChild(el("line",{x1:x,x2:x,y1:P.t,y2:H-P.b,stroke:c,"stroke-width":1.2,"stroke-dasharray":"4 3",opacity:.8}));
     if(v.t){const lf=x>W-P.r-140,t=el("text",{x:x+(lf?-5:5),y:P.t+(opt.band?24:11),"text-anchor":lf?"end":"start","font-size":9.5,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});t.textContent=v.t;svg.appendChild(t);}});
