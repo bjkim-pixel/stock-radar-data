@@ -1,52 +1,38 @@
 # -*- coding: utf-8 -*-
-"""읽기 전용 점검(2026-12-31, egress 원인 파악용): pg_stat_statements가 있으면
-반환 행이 많은 SQL 상위 30개(호출 수·총 행·평균 행·총 시간)를 _probe_egress.md로 남긴다.
-없으면 확장 목록과 함께 안내만 남긴다. 쓰기·삭제 없음."""
+"""읽기 전용 점검(2026-12-31, egress 원인 파악용). 쓰기·삭제 없음."""
 import os, psycopg2
 
 out = []
 c = psycopg2.connect(os.environ["SUPABASE_DB_URL"])
 c.set_session(readonly=True, autocommit=True)
 cur = c.cursor()
+S = "extensions.pg_stat_statements"
 
-cur.execute("select extname from pg_extension order by 1")
-exts = [r[0] for r in cur.fetchall()]
-out.append("## extensions\n- " + ", ".join(exts))
+try:
+    cur.execute(f"select stats_reset, dealloc from extensions.pg_stat_statements_info")
+    out.append("stats_reset / dealloc: " + str(cur.fetchall()))
+except Exception as e:
+    out.append("info 실패: " + str(e))
 
-def try_stat():
-    cur.execute("select n.nspname from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relname='pg_stat_statements' limit 1")
-    r = cur.fetchone()
-    if not r:
-        out.append("\npg_stat_statements 뷰 없음 — 사용 불가")
-        return
-    sch = r[0]
-    out.append(f"\npg_stat_statements schema = {sch}")
-    try:
-        cur.execute(f"""select calls, rows, round(rows::numeric/nullif(calls,0),1) avg_rows,
-                              round(total_exec_time::numeric,0) tot_ms, round((total_exec_time::numeric)/nullif(calls,0),1) avg_ms,
-                              left(regexp_replace(query, '\\s+', ' ', 'g'), 220) q
-                       from {sch}.pg_stat_statements where dbid=(select oid from pg_database where datname=current_database())
-                       order by rows desc limit 40""")
-        out.append("\n## pg_stat_statements — 반환 행 상위 40 (calls / rows / avg_rows / tot_ms / avg_ms / query)")
-        for calls, rows, avg_rows, tot, avg, q in cur.fetchall():
-            out.append(f"- {calls} calls · {rows} rows · avg {avg_rows} · {tot}ms (avg {avg}ms) — {q}")
-        cur.execute(f"""select calls, rows, round(total_exec_time::numeric,0) tot_ms, left(regexp_replace(query, '\\s+', ' ', 'g'), 200)
-                       from {sch}.pg_stat_statements where dbid=(select oid from pg_database where datname=current_database())
-                       order by total_exec_time desc limit 20""")
-        out.append("\n## 실행 시간 상위 20 (calls / rows / tot_ms / query)")
-        for calls, rows, tot, q in cur.fetchall():
-            out.append(f"- {calls} calls · {rows} rows · {tot}ms — {q}")
-    except Exception as e:
-        out.append(f"\npg_stat_statements 조회 실패: {type(e).__name__}: {e}")
+cur.execute(f"""select count(*) calls, sum(rows) rows, round(sum(total_exec_time)::numeric,0) ms
+  from {S} where dbid=(select oid from pg_database where datname=current_database())""")
+out.append("전체 합계 calls/rows/ms: " + str(cur.fetchall()))
 
-try_stat()
+cur.execute(f"""select count(*) calls, sum(rows) rows from {S}
+  where query ilike '%pgrst_source%' and dbid=(select oid from pg_database where datname=current_database())""")
+out.append("PGRST 계열 calls/rows: " + str(cur.fetchall()));
 
-# 오늘 하루 각 스크립트가 건드린 행 수 추정용: 최근 갱신 시각이 있는 표 (무거운 쓰기 확인)
-cur.execute("""select relname, n_live_tup, n_dead_tup, last_autoanalyze
-  from pg_stat_user_tables where n_live_tup > 50000 order by n_live_tup desc limit 20""")
-out.append("\n## 큰 표 행 수")
-for r in cur.fetchall():
-    out.append("- " + " | ".join(str(x) for x in r))
+for title, where, order in (
+    ("호출 수 상위 40 (전체)", "true", "calls desc"),
+    ("PGRST(웹·릴레이) 반환 행 상위 20", "query ilike '%pgrst_source%'", "rows desc"),
+):
+    cur.execute(f"""select calls, rows, round(rows::numeric/nullif(calls,0),1) avg_rows,
+                           round(total_exec_time::numeric,0) tot_ms, left(regexp_replace(query,'\\s+',' ','g'), 190) q
+                    from {S} where dbid=(select oid from pg_database where datname=current_database()) and {where}
+                    order by {order} limit {40 if '40' in title else 20}""")
+    out.append("\n## " + title)
+    for calls, rows, avg, tot, q in cur.fetchall():
+        out.append(f"- {calls} calls · {rows} rows · avg {avg} · {tot}ms — {q}")
 
 open("_probe_egress.md", "w", encoding="utf-8").write("\n".join(out) + "\n")
 print("\n".join(out))
