@@ -218,7 +218,7 @@ def parse_ptr(path):
         for k in range(li + 1, end):
             _, wsk = all_lines[k]
             joined = " ".join(w[4] for w in wsk)
-            if any(j in joined for j in PTR_JUNK):
+            if any(j in joined for j in PTR_JUNK) or ("Notification" in joined and "Amount" in joined) or (joined.startswith("ID ") and "Owner" in joined):
                 continue
             ab = band(wsk, *PTR_COLS["asset"]).strip()
             am = band(wsk, *PTR_COLS["amount"]).strip()
@@ -327,11 +327,19 @@ def parse_fd(path):
                         re.sub(r"\s+", " ", val), num(lo), num(hi)])
         cur = None
 
+    def val_complete(rec):
+        txt = " ".join(rec["val"]).strip()
+        if not txt:
+            return False
+        if txt.startswith("None"):
+            return True
+        lo, hi = parse_amount_str(txt)
+        return lo is not None and hi is not None
+
     def cur_open_val():
         if not cur or cur["meta"]:
             return False
-        lo, hi = parse_amount_str(" ".join(cur["val"]))
-        return lo is None and hi is None and bool(cur["val"])
+        return bool(cur["val"]) and not val_complete(cur) and any("$" in v for v in cur["val"])
 
     def is_anchor(r):
         if not r["starts_val"]:
@@ -344,8 +352,7 @@ def parse_fd(path):
             return True
         if cur is None or cur["meta"]:
             return True
-        lo, hi = parse_amount_str(" ".join(cur["val"]))
-        return lo is not None and hi is not None
+        return val_complete(cur)
 
     n = len(rows)
     for i, r in enumerate(rows):
@@ -368,7 +375,22 @@ def parse_fd(path):
             finalize()
             pre = []
             meta_wrap = False
-            initial = pre_asset + ([r["ab"]] if r["ab"] else [])
+            # 기준줄의 자산 칸에 새 자산명이 있으면, 앞서 코드 [XX] 로 끝난 '금액 칸이 비어 있던 레코드' 는
+            # 따로 기록으로 남긴다. 기준줄의 자산 칸이 비었거나 코드뿐이면 앞 줄들은 이 레코드의 자산명 이어쓰기다.
+            if r["ab"] and not FD_CODE_ONLY.match(r["ab"]):
+                grp = []
+                for part in pre_asset:
+                    grp.append(part)
+                    if FD_CODE_RE.search(part):
+                        nm = re.sub(r"\s+", " ", " ".join(grp)).strip()
+                        cd = FD_CODE_RE.search(part).group(1)
+                        tk = re.findall(r"\(([A-Z][A-Z0-9.\-]{0,7})\)", nm)
+                        records.append([r["pg"], nm, cd, (tk[-1] if tk else None), "", "", None, None])
+                        grp = []
+                rest = grp
+            else:
+                rest = pre_asset
+            initial = rest + ([r["ab"]] if r["ab"] else [])
             code = None
             for part in initial:
                 mc = FD_CODE_RE.search(part)
@@ -471,16 +493,22 @@ def clean_asset(asset, code=None):
 
 
 def display_name(asset, ticker=None):
-    """하위 보유(⇒) 사슬에서 화면에 보여 줄 자산명 한 토막을 고른다 — 티커가 있으면 티커가 붙은 토막, 없으면 가장 긴 토막"""
-    s = clean_asset(asset)
+    """하위 보유(⇒) 사슬에서 화면에 보여 줄 자산명 한 토막을 고른다.
+    티커가 있으면 '(티커)' 가 붙은 토막, 없으면 자산 코드 '[XX]' 가 붙은 토막(없으면 가장 긴 토막)을 고르고
+    코드 뒤에 이어 붙은 계좌·신탁 이름은 잘라 낸다(예: 'Microsoft … (MSFT) [ST] Morgan Stanley - Select UMA' → 'Microsoft … (MSFT)')."""
+    s = asset or ""
     parts = [p.strip() for p in s.split("⇒") if p.strip()]
     if not parts:
-        return s
+        return clean_asset(s)
+    pick = None
     if ticker:
-        for p in parts:
-            if f"({ticker})" in p:
-                return p
-    return max(parts, key=len) if len(parts) > 1 else parts[0]
+        pick = next((p for p in parts if f"({ticker})" in p), None)
+    if pick is None:
+        pick = next((p for p in parts if re.search(r"\[[A-Z0-9]{2}\]", p)), None)
+    if pick is None:
+        pick = max(parts, key=len)
+    pick = re.sub(r"\s*\[[A-Z0-9]{2}\].*$", "", pick).strip()
+    return pick or clean_asset(s)
 
 
 def person_data(cfg, rows_all, cache, store, years, today):
@@ -689,8 +717,10 @@ def main():
     people = [person_data(cfg, rows_all, cache, store, years, today) for cfg in PEOPLE]
     people.sort(key=lambda p: -p["ptr_2026_amount_est"])
 
-    # 캐시 정리 — 지금 대상에게 쓰는 DocID 만 남긴다
+    # 캐시 정리 — 지금 대상에게 쓰는 DocID 만 남긴다(ptr_index 는 캐시 정리용 내부 값이라 JSON 에는 넣지 않는다)
     used_ptr = {d["docid"] for p in people for d in p["ptr_index"]}
+    for p in people:
+        p.pop("ptr_index", None)
     used_ann = {p["annual"]["docid"] for p in people if p["annual"]}
     cache["ptr"] = {k: v for k, v in cache["ptr"].items() if k in used_ptr}
     cache["annual"] = {k: v for k, v in cache["annual"].items() if k in used_ann}
