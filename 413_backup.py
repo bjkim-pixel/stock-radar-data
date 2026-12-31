@@ -15,10 +15,11 @@
 import os, sys, csv, gzip, io, json, tarfile, tempfile, subprocess, datetime, shutil
 
 EXCLUDE = {"daily_metrics", "kis_token"}
-# 2026-12-20 Supabase 전송량 절감(bj 승인): 2027-01-09까지는 다시 모을 수 있는 시세·수집 표를 빼고 백업(한 번에 약 150MB → 약 45MB).
-#   이 표들의 마지막 전체 사본은 2026-12-19 백업(stock-radar-backup-4, 90일 보관). 2027-01-10부터 자동으로 전체 백업으로 돌아감.
+# 2026-12-20 Supabase 전송량 절감(bj 승인): 2027-04-29까지는 다시 모을 수 있는 시세·수집 표를 빼고 백업(한 번에 약 150MB → 약 45MB).
+#   이 표들의 마지막 전체 사본은 2026-12-19 백업(stock-radar-backup-4, 90일 보관). 2027-04-30부터 자동으로 전체 백업으로 돌아감.
+#   2026-12-31 bj 승인(A안): 전송량 절감 기간을 4월 말까지 연장(2027-01-10 → 2027-04-30). 거래 기록·전략·일지 등은 기존대로 매주 백업.
 #   거래 기록·전략·일지·G 기록·키움 계좌·시간봉 등 다시 받을 수 없는 표는 그대로 백업. BACKUP_FULL=1 이면 기간 안에도 전체.
-LIGHT_UNTIL = datetime.date(2027, 1, 10)
+LIGHT_UNTIL = datetime.date(2027, 4, 30)
 LIGHT_EXCLUDE = {"daily_price", "daily_flow", "us_daily", "daily_program", "signals", "etf_daily", "sector_surge_daily",
                  "gap_open", "stock_monthly", "us_master", "kis_short_daily", "f13_holding",
                  "etf_holdings_daily", "sector_daily", "global_series_daily", "etf_investor_daily"}
