@@ -23,7 +23,7 @@ def try_stat():
     out.append(f"\npg_stat_statements schema = {sch}")
     try:
         cur.execute(f"""select calls, rows, round(rows::numeric/nullif(calls,0),1) avg_rows,
-                              round(total_exec_time::numeric,0) tot_ms, round(total_exec_time/nullif(calls,0),1) avg_ms,
+                              round(total_exec_time::numeric,0) tot_ms, round((total_exec_time::numeric)/nullif(calls,0),1) avg_ms,
                               left(regexp_replace(query, '\\s+', ' ', 'g'), 220) q
                        from {sch}.pg_stat_statements where dbid=(select oid from pg_database where datname=current_database())
                        order by rows desc limit 40""")
