@@ -167,7 +167,7 @@ def simulate(global_idx, stop_kind, stop_pct=None, tp_mode="half", use_rotation=
         first_dec = p0 + 1
     if not entry_raw or entry_raw <= 0: return None
     stop_px = entry_raw * (1 - stop_pct) if stop_pct is not None else None
-    stop_label = f"손절(고정 −{int(round(stop_pct*100))}%{' 종가' if stop_kind=='fixed_close' else ''})"
+    stop_label = f"손절(고정 −{int(round(stop_pct*100))}%{' 종가' if stop_kind=='fixed_close' else ''})" if stop_pct is not None else "손절"
     legs = []
     remaining = 1.0
     tp_done = False
