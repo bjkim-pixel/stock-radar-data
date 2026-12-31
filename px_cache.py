@@ -277,3 +277,58 @@ def read_df(conn, key, sql, params=None, date_col="trade_date"):
     finally:
         cur.close()
     return pd.DataFrame.from_records(rows, columns=cols, coerce_float=True)
+
+
+# ---------------------------------------------------------------------------
+# 날짜 열이 없는 작은 참조표(stocks·v_stock_sector·etf_holdings 등)용: 결과 전체를 한 지문으로 비교한다.
+#   지문이 같으면 DB에서 행을 받지 않고 저장본을 그대로 돌려준다(2026-12-31, 전송량 절감).
+#   지문은 DB 안에서 결과 전체로 계산하므로 표가 바뀌면(종목 추가·업종 변경) 지문이 달라져 다시 받는다.
+#   캐시를 쓸 수 없거나 오류가 나면 원래 조회(cur.execute(sql, params); cur.fetchall())와 똑같이 실행한다.
+# ---------------------------------------------------------------------------
+def _static_fp(cur, sql, params):
+    cur.execute(f"select count(*), md5(coalesce(string_agg(t::text, chr(1) order by t::text), '')) from ({sql}) t", params)
+    n, h = cur.fetchone()
+    return [int(n), h]
+
+
+def fetch_static(cur, key, sql, params=None, sort_key=None):
+    """원래의 `cur.execute(sql, params); cur.fetchall()` 대신 쓰는 참조표 캐시. (열 이름 목록, 줄 목록)을 돌려줌."""
+    params = tuple(params or ())
+    if not _enabled():
+        return _plain(cur, sql, params)
+    sp = not getattr(cur.connection, "autocommit", True)
+    try:
+        if sp:
+            cur.execute("savepoint px_cache")
+        sig = _sig(sql, params, "-")
+        cache = _load(key, sig)
+        fp = _static_fp(cur, sql, params)
+        if cache is not None and cache.get("fp") == fp:
+            kinds = cache["kinds"]
+            rows = _decode(kinds, [list(r) for r in cache["rows"]])
+            if sp:
+                cur.execute("release savepoint px_cache")
+            if sort_key is not None:
+                rows = sorted(rows, key=sort_key)
+            _log(f"{key}: 참조표 그대로 재사용({len(rows):,}줄)")
+            return cache["cols"], rows
+        cols, rows = _plain(cur, sql, params)
+        kinds = _kinds(rows, len(cols))
+        _save(key, {"format": FORMAT, "sig": sig, "fp": fp, "cols": cols, "kinds": kinds, "rows": _encode_with(kinds, rows)})
+        if sp:
+            cur.execute("release savepoint px_cache")
+        if sort_key is not None:
+            rows = sorted(rows, key=sort_key)
+        _log(f"{key}: 참조표 받아 저장({len(rows):,}줄)")
+        return cols, rows
+    except Exception as e:
+        _log(f"{key}: 참조표 캐시 실패({type(e).__name__}: {e}) — 원래 조회로 받음")
+        if sp:
+            try:
+                cur.execute("rollback to savepoint px_cache")
+            except Exception:
+                pass
+        cols, rows = _plain(cur, sql, params)
+        if sort_key is not None:
+            rows = sorted(rows, key=sort_key)
+        return cols, rows

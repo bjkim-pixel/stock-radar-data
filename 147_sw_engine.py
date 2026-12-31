@@ -17,8 +17,9 @@ exec(src.split('P("# 절대수익 전략 백테스트')[0])          # 데이터
 START = pd.Timestamp("2026-08-03"); LIVE = pd.Timestamp("2026-11-10"); VER = 2
 N, EVERY, CHG_MAX, COST = 15, 5, 28.0, 0.0025
 wconn = psycopg2.connect(os.environ["SUPABASE_DB_URL"]); wconn.autocommit = False; wc = wconn.cursor()
-wc.execute("select s.code, s.first_seen, s.nxt_ok, s.name, v.sector from stocks s left join v_stock_sector v on v.code=s.code where s.security_type='STOCK'")
-META = {r[0]: r[1:] for r in wc.fetchall()}
+from px_cache import fetch_static
+_, _meta_rows = fetch_static(wc, "sw_meta", "select s.code, s.first_seen, s.nxt_ok, s.name, v.sector from stocks s left join v_stock_sector v on v.code=s.code where s.security_type='STOCK'")
+META = {r[0]: r[1:] for r in _meta_rows}
 
 def reg_mask(index, codes, first_seen):
     """그날 이미 등록돼 있던 종목만 True (first_seen 이 비어 있으면 처음부터 있던 종목)"""

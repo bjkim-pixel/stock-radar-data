@@ -171,7 +171,7 @@ def board(s, allr, trips, bought, final):
 
 def main():
     import psycopg2, psycopg2.extras
-    from px_cache import fetch_rows
+    from px_cache import fetch_rows, fetch_static
     here = os.path.dirname(os.path.abspath(__file__)); con = psycopg2.connect(os.environ["SUPABASE_DB_URL"]); cur = con.cursor(); cur.execute("set statement_timeout='180s'")
     cur.execute(open(os.path.join(here, "448_lab.sql"), encoding="utf-8").read()); con.commit()
     from ddl_once import setup_needed
@@ -179,7 +179,7 @@ def main():
     if setup_needed(cur, q410):   # 비용(fee) 칸이 없을 때 한 번만: 왕복 거래·전략 비교 함수 교체
         cur.execute(q410); cur.execute(open(os.path.join(here, "441_auto_compare.sql"), encoding="utf-8").read())
     cur.execute("select refresh_auto_trips()"); con.commit()
-    cur.execute("select s.code, s.name, coalesce(o.sector_override, s.sector_krx) from stocks s left join sector_override o using(code) where s.security_type='STOCK' and s.code in (select code from daily_price where trade_date > current_date - 20)"); R = cur.fetchall()
+    _, R = fetch_static(cur, "lab_stocks", "select s.code, s.name, coalesce(o.sector_override, s.sector_krx) from stocks s left join sector_override o using(code) where s.security_type='STOCK' and s.code in (select code from daily_price where trade_date > current_date - 20)")
     _, px = fetch_rows(cur, "lab_px", "select p.trade_date, p.code, p.open, p.high, p.low, p.close, p.change_pct, p.volume, p.trade_amount, p.market_cap from daily_price p join stocks s on s.code=p.code and s.security_type='STOCK' where p.trade_date >= '2025-09-01'")
     _, fl = fetch_rows(cur, "lab_flow", "select f.trade_date, f.code, f.foreign_net, f.inst_net from daily_flow f join stocks s on s.code=f.code and s.security_type='STOCK' where f.trade_date >= '2025-09-01'")
     _, pg = fetch_rows(cur, "lab_prog", "select p.trade_date, p.code from daily_program p join stocks s on s.code=p.code and s.security_type='STOCK' where p.trade_date >= '2025-09-01' and p.pgtr_net_amt > 0")

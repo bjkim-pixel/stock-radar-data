@@ -39,8 +39,9 @@ _, _px = fetch_rows(cur, "prep_signal_price", """select p.code, p.trade_date, p.
 byc = defaultdict(list)
 for code, d, o, h, c, cap, wps in _px:
     if d in ix: byc[code].append((ix[d], float(o), float(h or c), float(c), float(cap or 0), float(wps)))
-cur.execute("select s.code, s.name, vs.sector from stocks s left join v_stock_sector vs on vs.code=s.code where s.security_type='STOCK'")
-meta = {code: (name, sec) for code, name, sec in cur.fetchall()}
+from px_cache import fetch_static
+_, _meta_rows = fetch_static(cur, "prep_stocks", "select s.code, s.name, vs.sector from stocks s left join v_stock_sector vs on vs.code=s.code where s.security_type='STOCK'")
+meta = {code: (name, sec) for code, name, sec in _meta_rows}
 
 # 1) 종목·날짜별 값: 신기록 여부, 진입가, 미래 종가
 U = {}                       # (i, code) -> dict  (비교 대상 유니버스: 시총 1000억 이상, 120일 이력)

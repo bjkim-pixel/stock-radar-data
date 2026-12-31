@@ -206,12 +206,13 @@ def main():
     by = load(cur)
     # 2026-12-22: 수급(daily_flow)이 아직 없는 날(장중 잠정 시세만 들어온 날)은 빼고 판정 — 빈 수급을 0으로 넣어 국면이 흔들리던 문제
     by = drop_days_without_flow(cur, by)
-    cur.execute("select code, name, market from stocks")
-    meta = {c: (n, m) for c, n, m in cur.fetchall()}
-    cur.execute("select code, sector from v_stock_sector")
-    sector = dict(cur.fetchall())
-    cur.execute("select trade_date, regime from market_daily where market = 'KOSPI'")
-    regime = {d: (g or "?") for d, g in cur.fetchall()}
+    from px_cache import fetch_static
+    _, _st = fetch_static(cur, "sm_stocks", "select code, name, market from stocks")
+    meta = {c: (n, m) for c, n, m in _st}
+    _, _sc = fetch_static(cur, "sm_sector", "select code, sector from v_stock_sector")
+    sector = dict(_sc)
+    _, _rg = fetch_static(cur, "sm_market_regime", "select trade_date, regime from market_daily where market = 'KOSPI'")
+    regime = {d: (g or "?") for d, g in _rg}
     last_day = max(r[-1]["date"] for r in by.values())
     series = compute_all(by, smc.DEFAULT_SUBJ, 120)
     state = build_state(by, series, meta, sector, last_day)

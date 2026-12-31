@@ -883,19 +883,23 @@ def load_all(conn):
     except Exception as ex:
         conn.rollback(); log(f"- ⚠ 시장 시총 단계 실패: {str(ex)[:100]}")
     with conn.cursor() as cur:
-        cur.execute("select symbol, trade_date, close from global_series_daily where trade_date >= %s order by trade_date",
-                    (BACKFILL_FROM - datetime.timedelta(days=15),))
+        # 2026-12-31 전송량 절감: 글로벌 시계열(3.9만 줄)은 바뀐 날짜만 받는다(px_cache). 저장본은 global_collect.yml 의 .px_cache 캐시에 보관.
+        from px_cache import fetch_rows as _px_fetch, fetch_static as _px_static
+        _, _g_rows = _px_fetch(cur, "global_series_load",
+                               "select symbol, trade_date, close from global_series_daily where trade_date >= %s order by trade_date",
+                               (BACKFILL_FROM - datetime.timedelta(days=15),), date_col="trade_date")
         S = {}
-        for s, d, c in cur.fetchall():
+        for s, d, c in _g_rows:
             S.setdefault(s, {})[d] = float(c)
-        cur.execute("""select market, trade_date, index_close from market_daily
+        _, _m_rows = _px_fetch(cur, "global_market_daily", """select market, trade_date, index_close from market_daily
                        where trade_date >= %s and index_close is not null and extract(isodow from trade_date) between 1 and 5
-                       order by trade_date""", (BACKFILL_FROM - datetime.timedelta(days=15),))
-        for mk, d, c in cur.fetchall():
+                       order by trade_date""", (BACKFILL_FROM - datetime.timedelta(days=15),), date_col="trade_date")
+        for mk, d, c in _m_rows:
             S.setdefault("IDX:" + mk, {})[d] = float(c)
-        cur.execute("select etf_symbol, rank, stock_code, stock_name, weight, change_pct, exch from etf_holdings order by etf_symbol, rank")
+        _, _h_rows = _px_static(cur, "global_etf_holdings",
+                                "select etf_symbol, rank, stock_code, stock_name, weight, change_pct, exch from etf_holdings order by etf_symbol, rank")
         H = {}
-        for e, r, sc, sn, w, ch, ex in cur.fetchall():
+        for e, r, sc, sn, w, ch, ex in _h_rows:
             H.setdefault(e, []).append({"c": sc, "n": sn, "w": float(w) if w is not None else None,
                                         "ch": float(ch) if ch is not None else None, "x": ex})
         # KOSPI·KOSDAQ 인덱스 카드: 시가총액 상위 5종목 (DB 최신일 기준)

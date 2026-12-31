@@ -225,8 +225,9 @@ def load(cur, back):
     for k in D.columns[2:]: D[k] = pd.to_numeric(D[k])
     P = {k: D.pivot_table(index="d", columns="code", values=k, dropna=False) for k in D.columns[2:]}
     P = {k: v.reindex(columns=P["c"].columns, index=P["c"].index) for k, v in P.items()}
-    cur.execute("select s.code, s.name, coalesce(o.sector_override, s.sector_krx) from stocks s left join sector_override o using(code) where s.security_type='STOCK'")
-    rows = cur.fetchall(); names = {c: n for c, n, _ in rows}; sec = {c: s or "-" for c, _, s in rows}
+    from px_cache import fetch_static
+    _, rows = fetch_static(cur, "lead_stocks", "select s.code, s.name, coalesce(o.sector_override, s.sector_krx) from stocks s left join sector_override o using(code) where s.security_type='STOCK'")
+    names = {c: n for c, n, _ in rows}; sec = {c: s or "-" for c, _, s in rows}
     cur.execute("select payload from my_themes where id='all'")           # 내 테마 이름이 업종 이름과 같으면 내 테마 우선
     r = cur.fetchone()
     for t in ((r[0] or {}).get("themes") or []) if r else []:

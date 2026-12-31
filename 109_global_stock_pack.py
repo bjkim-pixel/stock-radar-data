@@ -22,19 +22,20 @@ BENCH = "426020"   # 상대강도 기준: TIME 미국S&P500액티브
 
 def main():
     conn = G.db()
+    from px_cache import fetch_rows, fetch_static
     with conn.cursor() as cur:
         codes = [c for _, l in SECTIONS for c in l]
         cur.execute("select code, name, mgmt, flags, mcap_eok from etf_master where code = any(%s)", (codes,))
         M = {r[0]: r for r in cur.fetchall()}
-        cur.execute("select code, trade_date, close from etf_daily where code = any(%s) and trade_date >= %s order by trade_date",
-                    (codes, G.BACKFILL_FROM))
+        _, _etf_rows = fetch_rows(cur, "gl_etf_pack_px", "select code, trade_date, close from etf_daily where code = any(%s) and trade_date >= %s order by trade_date",
+                                  (codes, G.BACKFILL_FROM), date_col="trade_date")
         S = {}
-        for c, d, x in cur.fetchall():
+        for c, d, x in _etf_rows:
             S.setdefault(c, {})[d] = float(x)
     with conn.cursor() as cur:   # 대리 미국 ETF의 구성종목 상위 5 (21_collect_global.py가 etf_holdings에 저장)
-        cur.execute("select etf_symbol, stock_code, stock_name, weight, change_pct, exch from etf_holdings where etf_symbol like 'US:%%' order by etf_symbol, rank")
+        _, _h_rows = fetch_static(cur, "gl_etf_holdings_us", "select etf_symbol, stock_code, stock_name, weight, change_pct, exch from etf_holdings where etf_symbol like 'US:%%' order by etf_symbol, rank")
         H = {}
-        for e, sc, sn, w, ch, ex in cur.fetchall():
+        for e, sc, sn, w, ch, ex in _h_rows:
             H.setdefault(e[3:], []).append({"c": sc, "n": sc, "f": sn, "k": G.US_KO.get(sc) or G.short_en(sn),
                                             "x": G.exch_label(sc, ex), "w": float(w) if w is not None else None,
                                             "ch": float(ch) if ch is not None else None})

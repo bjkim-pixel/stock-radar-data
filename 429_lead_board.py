@@ -57,8 +57,8 @@ def main():
     D = pd.DataFrame(px_rows(cur, days), columns="code d c chg amt cap f i".split())
     for k in D.columns[2:]: D[k] = pd.to_numeric(D[k])
     T = {k: D.pivot_table(index="d", columns="code", values=k, dropna=False).reindex(days) for k in D.columns[2:]}
-    cur.execute("select s.code, s.name, coalesce(o.sector_override, s.sector_krx) from stocks s left join sector_override o using(code) where s.security_type='STOCK'")
-    R = cur.fetchall()
+    from px_cache import fetch_static
+    _, R = fetch_static(cur, "lead_board_stocks", "select s.code, s.name, coalesce(o.sector_override, s.sector_krx) from stocks s left join sector_override o using(code) where s.security_type='STOCK'")
     pl = build(T, {"f": T["f"], "i": T["i"]}, {a: b for a, b, _ in R}, {a: s or "-" for a, _, s in R}, days)
     cur.execute("select payload from my_themes where id='all'"); r = cur.fetchone()
     pl["themes"] = [dict(name=t.get("name"), codes=t.get("codes") or []) for t in ((r[0] or {}).get("themes") or [])] if r else []
