@@ -1940,6 +1940,47 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
   #trdPaneOrder.slim #trdObarS{font-size:14px}#trdPaneOrder.slim #trdObarS:not(:has(b)){display:none}
 }
 </style>
+<style id="top20">
+/* 2026 상승 TOP 20 — 업종별 시계열 (#top20, 2026-12-31) */
+:root{--t20c1:#2f6fed;--t20c2:#e8590c;--t20c3:#0f9d6e;--t20c4:#8b3ad1;--t20c5:#c0388b;--t20c6:#b8860b;--t20c7:#0e7490;--t20c8:#c62828}
+:root[data-theme="dark"]{--t20c1:#7aa7ff;--t20c2:#ff9b52;--t20c3:#4fd3a4;--t20c4:#b98cff;--t20c5:#f08ac4;--t20c6:#e7b84e;--t20c7:#5fc2d9;--t20c8:#ff7b7b}
+#v-top20 .t20-kpi{display:flex;flex-wrap:wrap;gap:6px}
+#v-top20 .t20-kpi .k{display:inline-flex;align-items:baseline;gap:5px;padding:4px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);font-size:12px;color:var(--ink-2);white-space:nowrap}
+#v-top20 .t20-kpi .k b{font-size:13.5px;color:var(--ink);font-weight:700}
+#v-top20 .t20-kpi .k b.up{color:var(--up)}#v-top20 .t20-kpi .k b.down{color:var(--down)}
+#t20HeatWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+table.t20-heat{border-collapse:separate;border-spacing:3px;font-size:11px;width:max-content;min-width:100%}
+table.t20-heat th{background:transparent!important;color:var(--ink-3)!important;font-weight:650;padding:2px 4px;font-size:10.5px;text-align:center;white-space:nowrap}
+table.t20-heat td{padding:3px 4px;text-align:center;white-space:nowrap;border-radius:4px;line-height:1.2;font-variant-numeric:tabular-nums}
+table.t20-heat td.t20-nm{position:sticky;left:0;z-index:2;text-align:left;min-width:94px;background:var(--surface);padding-right:8px;font-weight:600}
+table.t20-heat th.t20-nm{position:sticky;left:0;z-index:3;text-align:left;background:var(--surface)!important}
+table.t20-heat td.t20-hc{min-width:58px;font-weight:600}
+table.t20-heat tr.t20-sec td{background:var(--surface-2)!important;text-align:left;font-weight:700;color:var(--ink-2);padding:4px 8px}
+table.t20-heat .t20-bd{display:block;font-size:9px;line-height:1.05;letter-spacing:-.02em;font-weight:700;opacity:.95}
+table.t20-heat .t20-bd .bc{color:var(--accent)}table.t20-heat .t20-bd .bw{color:var(--s1)}table.t20-heat .t20-bd .bj{color:#8a5a00}table.t20-heat td.t20-hc.dk .t20-bd .bc,table.t20-heat td.t20-hc.dk .t20-bd .bw,table.t20-heat td.t20-hc.dk .t20-bd .bj{color:#fff}
+table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;color:var(--ink)}
+.t20-lg{cursor:pointer;user-select:none}
+.t20-lg.off{opacity:.35;text-decoration:line-through}
+.t20-sc{border:1px solid var(--border);border-radius:10px;margin-top:8px;background:var(--surface)}
+.t20-sc.on{border-color:var(--accent)}
+.t20-sc-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:8px 10px}
+.t20-sc-h .nm{font-size:14px;font-weight:700}
+.t20-sc-k{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--ink-2);flex:1 1 300px;min-width:0}
+.t20-sc-k b{color:var(--ink);font-weight:650}
+.t20-sc-k b.up{color:var(--up)}.t20-sc-k b.down{color:var(--down)}
+.t20-sc-b{padding:2px 10px 10px;border-top:1px solid var(--border)}
+.t20-pane{display:none}.t20-pane.on{display:block}
+#v-top20 .tw{margin-top:6px}
+#v-top20 table.t20-ev-t td,#v-top20 table.t20-ev-t th,#v-top20 table.t20-act-t td,#v-top20 table.t20-act-t th,#v-top20 table.t20-mon-t td,#v-top20 table.t20-mon-t th{padding:3px 5px;font-size:11px;white-space:nowrap}
+#v-top20 th.l,#v-top20 td.l{text-align:left}
+.t20-chip{display:inline-block;padding:0 4px;border-radius:5px;font-size:10px;font-weight:700;border:1px solid currentColor;margin-right:2px}
+@media(max-width:700px){
+  #v-top20 .t20-kpi .k{font-size:11px;padding:3px 8px}
+  table.t20-heat td.t20-nm,table.t20-heat th.t20-nm{min-width:76px;font-size:11px}
+  table.t20-heat td.t20-hc{min-width:50px;font-size:10.5px}
+  .t20-sc-h{padding:7px 8px}.t20-sc-b{padding:2px 8px 8px}
+}
+</style>
 </head>
 <body>
 
@@ -2010,7 +2051,8 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
       <button data-v="ovse">해외 ETF 상세</button>
       <button data-v="dart">공시 동향</button>
       <button data-v="f13">미국 13F 공시</button>
-      <button data-v="cgrs">미 의회 보유주식</button></div></div>
+      <button data-v="cgrs">미 의회 보유주식</button>
+      <button data-v="top20">2026 상승 TOP 20</button></div></div>
     <div class="ng" data-g="g4log"><div class="ngh" role="button" tabindex="0" aria-expanded="true">기록 · 관리</div><div class="ngi">
       <button data-v="journal">투자일지</button>
       <button data-v="review">복기</button>
@@ -3338,6 +3380,35 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
   <div style="margin:16px 0 40px"><button class="btn ghost" id="dBack">← 이전 화면으로</button></div>
 </section>
 
+
+<!-- ═══════════ 2026 상승 TOP 20 — 업종별 시계열 (#top20, 2026-12-31) ═══════════
+     정적 JSON(data/top20/)만 읽는 별도 분석 화면 — 매매 전략·가상매매 엔진과 무관. 코드는 지연 청크 chunks/top20.js -->
+<section id="v-top20" class="hide">
+  <div class="card" id="t20Top">
+    <h3>2026 상승 TOP 20 — 업종별 시계열 <span class="r" id="t20Asof"></span></h3>
+    <div class="faint" style="font-size:12px;line-height:1.55">2026년 하반기 상승률 상위 20종목을 업종별로 묶어 <b>같은 업종이 같이 움직인 날</b>(동반 급등·기준봉·수급)과 <b>종목별 차트·수급·이벤트</b>를 한 화면에서 봅니다. 사실 데이터만 표시하며 매매 전략은 없습니다.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px">
+      <span class="qf-lb">기간</span><div class="qf seg" id="t20Period"></div>
+      <span class="qf-lb">업종</span><div class="qf seg" id="t20Sector" style="flex-wrap:wrap"></div>
+    </div>
+    <div class="t20-kpi" id="t20Kpi" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card" id="t20HeatCard" style="margin-top:10px">
+    <h3>월별 시계열 히트맵 — 업종별 <span class="r" id="t20HeatR"></span></h3>
+    <div id="t20HeatWrap"><div id="t20Heat"><div class="load">불러오는 중…</div></div></div>
+    <div class="legend" style="margin-top:6px"><span><i class="bx" style="background:rgba(198,40,40,.75)"></i>상승</span><span><i class="bx" style="background:rgba(28,92,171,.7)"></i>하락</span><span>셀 색 = 그 달 수익률</span><span><b style="color:var(--accent)">▲</b> 기준봉</span><span><b style="color:var(--s1)">●</b> 무게수 1·2·3위 기록</span><span><b style="color:#8a5a00">★</b> +10%↑ 급등 일수</span></div>
+    <div id="t20Overall"></div>
+    <div class="note">기준봉 = 거래대금이 20일 평균의 4~19배로 터지고 무게/주식수 상위·20일선 돌파가 함께 나온 날(리포트 2026-top20-supply-analysis.md 기준, 종목별 첫 날 1일) · 2차 기준봉은 조정 뒤 재점화일. 무게/주식수 = 등락률(%)×거래량÷상장주식수. 셀에 마우스를 올리면 그 달 기록 날짜가 보입니다.</div>
+  </div>
+
+  <div class="card" id="t20SumCard" style="margin-top:10px">
+    <h3>20종목 핵심 요약 <span class="r" id="t20SumR"></span></h3>
+    <div class="tw tw-scroll" id="t20SumWrap"><div class="load">불러오는 중…</div></div>
+  </div>
+
+  <div id="t20Sectors"></div>
+</section>
 
 <!-- ═══════════ 전략 성과 ═══════════ -->
 
@@ -7218,6 +7289,10 @@ function go(v,detailCode){
     const c=SR_CHUNK.trade,again=()=>go(vOrig,detailCode);
     if(c.st!=="fail"){srChunkLoad("trade").then(again,()=>{c.st="fail";again();});return;}
   }
+  if(v==="top20"&&!srChunkReady("top20")){   // 2026-12-31: 2026 상승 TOP 20 화면 코드도 처음 들어갈 때 지연 청크로 한 번만 받는다
+    const c=SR_CHUNK.top20,again=()=>go(vOrig,detailCode);
+    if(c.st!=="fail"){srChunkLoad("top20").then(again,()=>{c.st="fail";again();});return;}
+  }
   const cur=$$("#tabs button").find(x=>x.getAttribute("aria-selected")==="true")?.dataset.v;
   let cur2=cur;if(!cur2&&!$("#v-etf").classList.contains("hide"))cur2="etf";if(!cur2&&!$("#v-ovs").classList.contains("hide"))cur2="ovs";
   if(cur2&&cur2!==v)S.prevView=cur2;
@@ -7234,7 +7309,7 @@ function go(v,detailCode){
    if(typeof navCount==="function")navCount(sel);}
   if(typeof navSync==="function")navSync();
   ghaClose();updPaint();
-  ["proc","gm","today","pe","acc","scr","fav","pair","sector","detail","journal","sw","live","lall","pushlog","fw","semi","trade","trend","maup","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","ldr","f13","cgrs","divinv","lt","etfhub","seclog","review"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
+  ["proc","gm","today","pe","acc","scr","fav","pair","sector","detail","journal","sw","live","lall","pushlog","fw","semi","trade","trend","maup","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","ldr","f13","cgrs","divinv","lt","etfhub","seclog","review","top20"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
   sgLoad(v);
   wideSet(v==="scr"||v==="trend"||v==="maup"||v==="allinfo"||v==="wtrec"||v==="dart"||v==="today"||v==="fav"||v==="pe"||v==="acc"||(v==="trade"&&(TRD.pane==="plan"||TRD_ORDER_P.includes(TRD.pane))));setPageW();setTimeout(setPageW,400);   // 폭 넓은 표 화면에서만 가로 숨김 해제
   scrollTo(0,0);
@@ -7281,6 +7356,7 @@ function go(v,detailCode){
   if(v==="live"||v==="lall"||v==="today"){try{xsEnsure();}catch(e){}}   // 교차 신호 배지: 캐시된 당일 맵이 없으면 가볍게 한 번만 만들어 둠
   if(v==="live")liveStart();
   ldOpen(v);   // 표 화면: 처음 열면 자동으로 한 번 불러오기
+  if(v==="top20"){if(typeof top20Open==="function")top20Open();else{const k=$("#t20Kpi");if(k)k.innerHTML='<div class="load">TOP 20 화면 코드를 불러오지 못했습니다 — 네트워크 상태를 확인하고 새로고침해 주세요.</div>';}}
   if(v==="lall"&&!S.la.rows.length&&!S.la.busy)laLoad();   /* 노필터 종목 탭: 열면 거래대금 상위를 자동으로 한 번 불러옴 */
   if(v==="trade"){if(typeof trdEnter==="function")trdEnter();else srChunkFailUi();}
   if(typeof tcBar==="function")tcBar();
@@ -14786,7 +14862,7 @@ function trdCheckOrder({price,qty,upper,lower}){
    web/index.html 아래쪽의 data-chunk="trade" 스크립트 블록을 build_web.mjs 가 docs/chunks/trade.js(압축)로 만들고
    아래 주소의 ?v= 에 내용 해시를 채운다. 매매 화면에 처음 들어갈 때 한 번만 받아 실행(전역 스크립트라 기존 전역 이름 그대로),
    받은 뒤에는 메모리에서 즉시, 받는 중이면 같은 약속을 기다림, 실패하면 매매 화면에 안내 + 다시 시도 버튼 */
-const SR_CHUNK={trade:{name:"trade",src:"chunks/trade.js?v=__SR_CHUNK_TRADE__",st:"idle",wait:[]}};
+const SR_CHUNK={trade:{name:"trade",src:"chunks/trade.js?v=__SR_CHUNK_TRADE__",st:"idle",wait:[]},top20:{name:"top20",src:"chunks/top20.js?v=__SR_CHUNK_TOP20__",st:"idle",wait:[]}};
 const srChunkReady=n=>!!(SR_CHUNK[n]&&SR_CHUNK[n].st==="done");
 function srChunkLoad(n){
   const c=SR_CHUNK[n];if(!c||c.st==="done")return Promise.resolve();
@@ -16117,7 +16193,7 @@ document.addEventListener("click",e=>{
   const tr=t.closest("tr.ltr");if(tr){LT.open=LT.open===tr.dataset.c?null:tr.dataset.c;ltRender();}
 });
 document.addEventListener("input",e=>{if(e.target.id==="ltQ"){LT.q=e.target.value;LT.open=null;ltRender();}});
-const VIEW_IDS=["lall","pushlog","review","semi","seclog","etfhub","etf","ovs","grk","ldr","lb","f13","cgrs","divinv","lt","trend","maup","allinfo","wtrec","gapbet","wtgap","dart","proc","gm","today","pe","acc","scr","fav","pair","sector","detail","journal","trade","trplan","trhold","trhist","trauto"];
+const VIEW_IDS=["lall","pushlog","review","semi","seclog","etfhub","etf","ovs","grk","ldr","lb","f13","cgrs","divinv","lt","trend","maup","allinfo","wtrec","gapbet","wtgap","dart","proc","gm","today","pe","acc","scr","fav","pair","sector","detail","journal","trade","trplan","trhold","trhist","trauto","top20"];
 function setHash(v,code){
   const h="#"+(DESK_V.test(v)?v.replace("-","/"):v)+(code?"/"+code:"");   // 매매 화면: #paper/order · #real/auto
   if(location.hash!==h)history.pushState(null,"",h);
@@ -16125,6 +16201,7 @@ function setHash(v,code){
 function navFromHash(){
   const m=location.hash.replace(/^#/,"").split("/");
   let v=m[0]||"proc";
+  if(v==="stk")v="detail";   // 2026-12-31: #stk/<코드> 별칭 — 2026 상승 TOP 20 화면의 종목 링크용(실제 화면은 기존 종목상세 #detail/<코드>)
   if(DESKS[v])v=v+"-"+(DESK_V.test(v+"-"+m[1])?m[1]:"order");   // #real/auto → real-auto
   if(!VIEW_IDS.includes(v)&&!DESK_V.test(v))return;
   _hashNav=true;
@@ -20503,6 +20580,429 @@ document.addEventListener("change",later);document.addEventListener("focusin",la
 addEventListener("resize",later);addEventListener("hashchange",later);
 pass();
 })();
+</script>
+
+<script data-chunk="top20">
+/* ══ 2026 상승 TOP 20 — 업종별 시계열 (#top20, 2026-12-31) ═══════════════════════════════
+   · data/top20/index.json          요약·월별 히트맵·업종 집계(한 번만 받음, 정적 JSON)
+   · data/top20/s/<코드>.json       종목별 일별 시계열(카드를 펼칠 때만 받음)
+   · 차트는 기존 종목상세와 같은 렌더러(lineChart·volumeBars)와 색·범례를 그대로 씁니다.
+   · 매매 전략·가상매매 엔진과 무관한 사실 데이터 화면입니다. */
+S.t20=S.t20||{period:"h2",sector:"",open:{},tab:{},data:{},load:{},hide:{},drawn:{},idx:null,busy:false,err:null};
+const T20_BASE="data/top20";
+const T20_PAL=["--t20c1","--t20c2","--t20c3","--t20c4","--t20c5","--t20c6","--t20c7","--t20c8"];
+const t20st=()=>S.t20;
+const t20Idx=()=>S.t20.idx;
+const t20Stock=c=>(S.t20.idx.stocks.find(s=>s.code===c)||{});
+const t20Per=()=>{const I=S.t20.idx;return I.periods.find(p=>p.key===S.t20.period)||I.periods[0];};
+const t20Md=d=>String(d||"").slice(5).replace("-","/");
+const t20Md2=d=>String(d||"").slice(2).replace(/-/g,"/");
+const t20Cls=v=>v>0?"up":v<0?"down":"dim";
+const t20Sgn=(v,d=1)=>v==null||isNaN(v)?"–":pm(v,d)+"억";
+const t20Stocks=()=>{
+  const T=S.t20,I=T.idx,P=t20Per();
+  const l=I.stocks.filter(s=>!T.sector||s.sector===T.sector);
+  l.sort((a,b)=>(b.per[P.key].ret||0)-(a.per[P.key].ret||0));
+  return l;
+};
+const t20SecList=()=>{const I=t20Idx(),T=S.t20;return I.sectors.map((s,i)=>({...s,si:i})).filter(s=>!T.sector||s.name===T.sector);};
+
+/* ── 진입: go("top20") → 지연 청크 로드 뒤 여기서 처음 한 번만 불러옴 ── */
+async function top20Open(){
+  const T=S.t20;
+  if(T.idx){t20Paint();return;}
+  if(T.busy)return;
+  T.busy=true;T.err=null;
+  try{
+    const r=await fetch(T20_BASE+"/index.json",{cache:"no-cache"});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    T.idx=await r.json();
+    T.busy=false;
+    t20Paint();
+  }catch(e){
+    T.busy=false;T.err=String((e&&e.message)||e);
+    console.error("top20 index",e);
+    const k=$("#t20Kpi");if(k)k.innerHTML='<div class="load">TOP 20 데이터를 불러오지 못했습니다 ('+escH(T.err)+') — 잠시 후 다시 열어 주세요.</div>';
+    const h=$("#t20Heat");if(h)h.innerHTML="";
+  }
+}
+
+function t20Paint(){
+  const T=S.t20,I=T.idx;if(!I)return;
+  const asof=$("#t20Asof");if(asof)asof.textContent="기준일 "+I.asof+" · 2026 하반기 상승률 TOP 20 · 스냅샷 "+I.generatedAt;
+  t20Head();t20Heat();t20Sum();t20Sectors();
+  try{setPageW();}catch(e){}
+}
+
+/* ── 상단: 기간·업종 필터 + KPI ── */
+function t20Head(){
+  const T=S.t20,I=T.idx,P=t20Per();
+  const pd=$("#t20Period");
+  if(pd)pd.innerHTML=I.periods.map(p=>`<button type="button" class="fchip" data-t20p="${p.key}" aria-pressed="${p.key===P.key}">${escH(p.label)} <span class="faint">${t20Md(p.from)}~${t20Md(p.to)}</span></button>`).join("");
+  const sd=$("#t20Sector");
+  if(sd)sd.innerHTML=`<button type="button" class="fchip" data-t20s="" aria-pressed="${!T.sector}">전체 ${I.stocks.length}</button>`+I.sectors.map(s=>`<button type="button" class="fchip" data-t20s="${escH(s.name)}" aria-pressed="${T.sector===s.name}">${escH(s.name)} ${s.count}</button>`).join("");
+  const kp=$("#t20Kpi");if(!kp)return;
+  const l=t20Stocks();if(!l.length){kp.innerHTML="";return;}
+  const rets=l.map(s=>s.per[P.key].ret),avg=rets.reduce((a,b)=>a+b,0)/rets.length,sr=rets.slice().sort((a,b)=>a-b),med=sr[Math.floor(sr.length/2)],top=l[0];
+  const sum=k=>l.reduce((a,s)=>a+(s.per[P.key][k]||0),0);
+  const items=[
+    ["종목",`<b>${l.length}${T.sector?" / 20":""}</b> · ${t20SecList().length}개 업종`],
+    ["기간",`<b>${P.from} ~ ${P.to}</b>`],
+    ["평균 수익률",`<b class="${t20Cls(avg)}">${pm(avg,1)}%</b>`],
+    ["중앙값",`<b class="${t20Cls(med)}">${pm(med,1)}%</b>`],
+    ["최고",`<b>${escH(top.name)}</b> <b class="up">${pm(top.per[P.key].ret,1)}%</b>`],
+    ["급등(+10%↑)",`<b>${N(sum("n10"))}일</b>`],
+    ["기준봉",`<b>${N(sum("ncrit"))}일</b>`],
+    ["무게수 기록",`<b>${N(sum("nwt"))}일</b>`],
+    ["거래대금 300%↑",`<b>${N(sum("nsurge"))}일</b>`],
+  ];
+  kp.innerHTML=items.map(([k,v])=>`<span class="k">${k} ${v}</span>`).join("");
+}
+
+/* ── 월별 시계열 히트맵 (업종별 묶음) ── */
+function t20Heat(){
+  const T=S.t20,I=T.idx,P=t20Per();
+  const mi0=I.months.indexOf(P.from.slice(0,7)),mi1=I.months.indexOf(P.to.slice(0,7));
+  const months=I.months.slice(mi0,mi1+1);
+  const hr=$("#t20HeatR");if(hr)hr.textContent=months.length+"개월 ("+months[0]+"~"+months[months.length-1]+") · 셀 색 = 월 수익률";
+  const sts=t20Stocks(),secs=t20SecList();
+  let h='<table class="t20-heat"><tbody><tr><th class="t20-nm">종목</th>';
+  h+=months.map(ym=>`<th>${escH(ym.slice(5))}월</th>`).join("")+'<th>기간</th></tr>';
+  secs.forEach(sec=>{
+    const mem=sts.filter(s=>s.sector===sec.name);if(!mem.length)return;
+    const avg=mem.reduce((a,s)=>a+s.per[P.key].ret,0)/mem.length;
+    h+=`<tr class="t20-sec"><td colspan="${months.length+2}">${escH(sec.name)} · ${mem.length}종목 · 기간 평균 <span class="${t20Cls(avg)}">${pm(avg,1)}%</span></td></tr>`;
+    mem.forEach(s=>{
+      h+=`<tr><td class="t20-nm"><a class="lk" href="#stk/${s.code}" data-t20go="${s.code}">${escH(s.name)}</a></td>`;
+      months.forEach(ym=>{
+        const mi=I.months.indexOf(ym),v=s.monthly[mi],ev=s.mev[mi]||{crit:0,wt:0,jump:0,lim:0,surge:0};
+        const a=v==null?0:Math.min(.88,.05+Math.abs(v)/60);
+        const bg=v==null?"":(v>=0?`background:rgba(198,40,40,${a.toFixed(2)})`:`background:rgba(28,92,171,${a.toFixed(2)})`);
+        const dk=a>.5;
+        const bd=[ev.crit?`<span class="bc">▲${ev.crit}</span>`:"",ev.wt?`<span class="bw">●${ev.wt}</span>`:"",ev.jump?`<span class="bj">★${ev.jump}</span>`:""].join(" ");
+        const tip=`${s.name} · ${ym} ${v==null?"–":pm(v,1)+"%"} · 기준봉 ${ev.crit} · 무게기록 ${ev.wt} · 급등(+10%↑) ${ev.jump}일${ev.lim?` (상한가 ${ev.lim}일)`:""} · 거래대금 300%↑ ${ev.surge}일`;
+        h+=`<td class="t20-hc${dk?" dk":""}" style="${bg}${dk?";color:#fff":""}" title="${escH(tip)}">${v==null?"–":pm(v,1)+"%"}<span class="t20-bd">${bd||"&nbsp;"}</span></td>`;
+      });
+      const r=s.per[P.key].ret;
+      h+=`<td class="t20-per"><span class="${t20Cls(r)}">${pm(r,1)}%</span></td></tr>`;
+    });
+  });
+  h+="</tbody></table>";
+  const hh=$("#t20Heat");if(hh)hh.innerHTML=h;
+  t20Overall();
+}
+
+/* 전체 20종목 동반 급등일 (전체 업종 보기일 때만) */
+function t20Overall(){
+  const T=S.t20,I=T.idx,P=t20Per(),el0=$("#t20Overall");if(!el0)return;
+  if(T.sector){el0.innerHTML="";return;}
+  const rows=I.overallActions.filter(a=>a.d>=P.from&&a.d<=P.to);
+  if(!rows.length){el0.innerHTML="";return;}
+  let h=`<div class="faint" style="font-size:12px;margin:10px 0 4px"><b>20종목 전체 동반 급등일</b> — 하루에 4종목 이상 +10%↑(또는 기준봉·상한가 조합)이 겹친 날</div><div class="tw tw-scroll"><table class="t20-act-t"><thead><tr><th class="l">날짜</th><th>+10%↑</th><th>+20%↑</th><th>상한가</th><th class="l">업종별(+10%↑ 종목 수)</th><th>평균 등락</th><th>외+기 합산</th><th>개인 합산</th></tr></thead><tbody>`;
+  rows.forEach(a=>{
+    h+=`<tr><td class="l"><b>${a.d}</b></td><td class="num">${a.n10}종목</td><td class="num">${a.n20}</td><td class="num">${a.n30}</td><td class="l">${Object.entries(a.secs).map(([k,v])=>escH(k)+" "+v).join(" · ")}</td><td class="num ${t20Cls(a.avg)}">${pm(a.avg,1)}%</td><td class="num ${t20Cls(a.f+a.inst)}">${pm(a.f+a.inst,1)}억</td><td class="num ${t20Cls(a.ind)}">${pm(a.ind,1)}억</td></tr>`;
+  });
+  h+="</tbody></table></div>";
+  el0.innerHTML=h;
+}
+
+/* ── 20종목 핵심 요약 표 ── */
+function t20Sum(){
+  const T=S.t20,P=t20Per(),l=t20Stocks();
+  const r=$("#t20SumR");if(r)r.textContent=l.length+"종목 · "+P.from+"~"+P.to+" · 기간 수익률 순";
+  let h='<table class="t20-ev-t" style="width:100%"><thead><tr><th>#</th><th class="l">업종</th><th class="l">종목</th><th>12/30 종가</th><th>12/30 등락</th><th>시총(억)</th><th>기간 수익률</th><th title="기간 안 최저가 → 최고가 배수">저점→고점</th><th title="종목별 첫 기준봉 / 2차 기준봉(리포트 기준)">기준봉(첫/2차)</th><th>기간 외+기(억)</th><th>기간 개인(억)</th><th title="RS20 백분위 — 상위 N% (100=그날 유니버스 최상위)">RS20 상위</th><th title="종가 > MA20 > MA60 > MA120">정배열</th></tr></thead><tbody>';
+  l.forEach((s,i)=>{
+    const k=s.per[P.key],L=s.last;
+    h+=`<tr><td class="num">${i+1}</td><td class="l">${escH(s.sector)}</td><td class="l"><a class="lk" href="#stk/${s.code}" data-t20go="${s.code}">${escH(s.name)}</a> <span class="faint">${s.code}</span></td>`
+      +`<td class="num">${N(L.close)}</td><td class="num ${t20Cls(L.chg)}">${pm(L.chg,1)}%</td><td class="num">${N(L.mcap)}</td>`
+      +`<td class="num" style="font-weight:700"><span class="${t20Cls(k.ret)}">${pm(k.ret,1)}%</span></td>`
+      +`<td class="num" title="${k.loD} 저점 ${N(k.lo)}원 → ${k.hiD} 고점 ${N(k.hi)}원">${k.mult==null?"–":N(k.mult,2)+"배"}</td>`
+      +`<td class="num">${t20Md(s.firstCrit)}${s.crit2?` <span class="faint">/ ${t20Md(s.crit2)}</span>`:""}</td>`
+      +`<td class="num ${t20Cls(k.fw)}">${pm(k.fw,1)}</td><td class="num ${t20Cls(k.ind)}">${pm(k.ind,1)}</td>`
+      +`<td class="num" title="RS20 ${pm(L.rs20,1)}p · ${N(L.rs20p,1)}백분위">상위 ${N(100-L.rs20p,0)}%</td>`
+      +`<td class="num">${L.aligned?'<span class="up">○</span>':"–"}</td></tr>`;
+  });
+  h+="</tbody></table>";
+  const w=$("#t20SumWrap");if(w)w.innerHTML=h;
+}
+
+/* ── 업종별 섹션 ── */
+function t20Sectors(){
+  const T=S.t20,l=t20Stocks(),secs=t20SecList(),host=$("#t20Sectors");if(!host)return;
+  T.drawn={};   // 카드 DOM을 새로 그리므로 이전에 그린 차트 표시도 초기화
+  let h="";
+  secs.forEach(sec=>{const mem=l.filter(s=>s.sector===sec.name);if(mem.length)h+=t20SectorHtml(sec,mem);});
+  host.innerHTML=h;
+  secs.forEach(sec=>{if(sec.count>=2)t20Overlay(sec.si);});
+  Object.keys(T.open).forEach(code=>{
+    if(!T.open[code])return;
+    const b=$("#t20b-"+code);if(!b)return;
+    t20DrawPane(code).catch(()=>{});
+  });
+  try{setPageW();}catch(e){}
+}
+
+function t20SectorHtml(sec,mem){
+  const P=t20Per(),si=sec.si;
+  const avg=mem.reduce((a,s)=>a+s.per[P.key].ret,0)/mem.length;
+  const sfw=mem.reduce((a,s)=>a+s.per[P.key].fw,0),sind=mem.reduce((a,s)=>a+s.per[P.key].ind,0);
+  let h=`<div class="card t20-sec" data-sec-i="${si}" style="margin-top:10px">`;
+  h+=`<h3>${escH(sec.name)} <span class="faint" style="font-weight:500;font-size:12px">${mem.length}종목</span> <span class="r">기간 평균 <b class="${t20Cls(avg)}">${pm(avg,1)}%</b> · 외+기 <b class="${t20Cls(sfw)}">${pm(sfw,1)}억</b> · 개인 <b class="${t20Cls(sind)}">${pm(sind,1)}억</b></span></h3>`;
+  if(sec.count>=2){
+    h+=`<div class="faint" style="font-size:12px;margin:0 0 3px"><b>① 정규화 주가 (${P.from} 종가 = 100)</b> — 겹쳐 비교 · 범례를 누르면 종목을 끄고 켭니다</div>`;
+    h+=`<div class="legend" id="t20lg-${si}"></div>`;
+    h+=`<div class="chart" id="t20ov-${si}"></div>`;
+    h+=t20ActsHtml(si);
+    h+=t20MonHtml(si);
+  }
+  h+=`<div style="font-size:12px;font-weight:700;margin:14px 0 2px;color:var(--ink-2)">${sec.count>=2?"④":"①"} 종목별 차트 · 수급 · 이벤트 <span class="faint" style="font-weight:400">— 종목명을 누르면 종목상세(#detail/코드)로 이동</span></div>`;
+  mem.forEach(s=>{h+=t20CardHtml(s);});
+  h+=`</div>`;
+  return h;
+}
+
+/* ①-2 단체 액션 타임라인 표 */
+function t20ActsHtml(si){
+  const I=t20Idx(),P=t20Per(),sec=I.sectors[si],name=sec.name;
+  const acts=(I.sectorActions[name]||[]).filter(a=>a.d>=P.from&&a.d<=P.to);
+  const nm=c=>escH(t20Stock(c).name||c);
+  let h=`<div class="faint" style="font-size:12px;margin:12px 0 4px"><b>② 단체 액션 타임라인</b> — 같은 날 2종목 이상 +10%↑이거나 기준봉·무게 기록이 겹친 날 (${acts.length}일)</div>`;
+  if(!acts.length)return h+`<div class="faint" style="font-size:12px">선택 기간에는 조건에 맞는 동반 급등일이 없습니다.</div>`;
+  h+=`<div class="tw tw-scroll"><table class="t20-act-t"><thead><tr><th class="l">날짜</th><th>동시 급등</th><th>업종 평균</th><th>합산 거래대금</th><th>외+기 합산</th><th>개인 합산</th><th class="l">기준봉 · 무게 기록</th><th class="l">종목별 (등락률 · 표시)</th></tr></thead><tbody>`;
+  acts.forEach(a=>{
+    const cp=[];
+    if(a.crit.length)cp.push("기준봉 "+a.crit.map(nm).join("·"));
+    if(a.crit2.length)cp.push("2차 기준봉 "+a.crit2.map(nm).join("·"));
+    if(a.wt.length)cp.push("무게 "+a.wt.map(c=>{const w=(t20Stock(c).wtTop||[]).find(x=>x.d===a.d);return nm(c)+(w?`(${w.rk}위)` : "");}).join("·"));
+    const fw=a.f+a.inst;
+    const mem=a.mem.map(m=>{
+      const chips=[];
+      if(m.m.includes("crit"))chips.push('<span class="t20-chip" style="color:var(--accent)">기준봉</span>');
+      if(m.m.includes("crit2"))chips.push('<span class="t20-chip" style="color:var(--t20c5)">2차</span>');
+      if(m.m.includes("wt"))chips.push('<span class="t20-chip" style="color:var(--s1)">무게</span>');
+      if(m.m.includes("lim"))chips.push('<span class="t20-chip" style="color:var(--up)">상한</span>');
+      else if(m.m.includes("jump"))chips.push('<span class="t20-chip" style="color:var(--warn-ink)">+10%↑</span>');
+      if(m.m.includes("surge"))chips.push(`<span class="faint" style="font-size:10px">대금 ${N(m.ar)}%</span>`);
+      return `<span style="white-space:nowrap">${escH(t20Stock(m.c).name||m.c)} <b class="${t20Cls(m.chg)}">${pm(m.chg,1)}%</b>${chips.join("")}</span>`;
+    }).join(" ");
+    const hot=(a.n30>=1||a.n10>=4)?' style="background:color-mix(in srgb,var(--up) 6%,transparent)"':"";
+    h+=`<tr${hot}><td class="l"><b>${a.d}</b></td><td class="num"><b>${a.n10}종목</b>${a.n20?` <span class="faint">+20%↑ ${a.n20}</span>`:""}${a.n30?` <span class="up">상한 ${a.n30}</span>`:""}</td>`
+      +`<td class="num ${t20Cls(a.avg)}">${pm(a.avg,1)}%</td><td class="num">${N(a.amt)}억</td>`
+      +`<td class="num ${t20Cls(fw)}">${pm(fw,1)}억</td><td class="num ${t20Cls(a.ind)}">${pm(a.ind,1)}억</td>`
+      +`<td class="l">${cp.length?cp.join("<br>"):'<span class="faint">–</span>'}</td><td class="l">${mem||'<span class="faint">–</span>'}</td></tr>`;
+  });
+  h+="</tbody></table></div>";
+  return h;
+}
+
+/* ①-3 월별 업종 흐름 표 */
+function t20MonHtml(si){
+  const I=t20Idx(),P=t20Per(),sec=I.sectors[si],name=sec.name;
+  const all=I.sectorMonthly[name]||[];
+  const ml=all.filter(m=>m.ym>=P.from.slice(0,7)&&m.ym<=P.to.slice(0,7));
+  const retOf=m=>{const mi=I.months.indexOf(m.ym);const r=sec.codes.map(c=>t20Stock(c).monthly[mi]).filter(v=>v!=null);return r.length?r.reduce((a,b)=>a+b,0)/r.length:null;};
+  const sum=k=>ml.reduce((a,m)=>a+(m[k]||0),0);
+  const cols=[["f","외국인"],["inst","기관합계"],["fin","금융투자"],["inv","투신"],["pen","연기금"],["pe","사모"],["corp","기타법인"],["ind","개인"],["pg","프로그램"]];
+  const mem=sec.codes.map(t20Stock);
+  const pavg=mem.reduce((a,s)=>a+s.per[P.key].ret,0)/mem.length;
+  let h=`<div class="faint" style="font-size:12px;margin:12px 0 4px"><b>③ 월별 업종 흐름</b> — 업종 평균 수익률(종목 등가중) · 합산 거래대금·주체별 순매수(억원)</div>`;
+  h+=`<div class="tw tw-scroll"><table class="t20-mon-t"><thead><tr><th class="l">월</th><th>업종 평균 수익률</th><th>합산 거래대금</th>${cols.map(([,n])=>`<th>${n}</th>`).join("")}<th>급등(+10%↑)</th><th>기준봉</th><th>무게기록</th></tr></thead><tbody>`;
+  h+=`<tr style="font-weight:700"><td class="l">기간 합계</td><td class="num ${t20Cls(pavg)}">${pm(pavg,1)}%</td><td class="num">${N(sum("amt"))}억</td>${cols.map(([k])=>`<td class="num ${t20Cls(sum(k))}">${pm(sum(k),1)}</td>`).join("")}<td class="num">${N(sum("n10"))}일</td><td class="num">${N(sum("crit"))}</td><td class="num">${N(sum("wt"))}</td></tr>`;
+  ml.forEach(m=>{
+    const r=retOf(m);
+    h+=`<tr><td class="l">${escH(m.ym)}</td><td class="num ${t20Cls(r)}">${r==null?"–":pm(r,1)+"%"}</td><td class="num">${N(m.amt)}</td>${cols.map(([k])=>`<td class="num ${t20Cls(m[k])}">${pm(m[k],1)}</td>`).join("")}<td class="num">${m.n10||"–"}</td><td class="num">${m.crit||"–"}</td><td class="num">${m.wt||"–"}</td></tr>`;
+  });
+  h+="</tbody></table></div>";
+  return h;
+}
+
+/* ── 정규화(기준일=100) 단체 오버레이 차트 ── */
+function t20Overlay(si){
+  const T=S.t20,I=T.idx,P=t20Per(),sec=I.sectors[si];if(!sec)return;
+  const host=$("#t20ov-"+si);if(!host)return;
+  const i0=I.dates.indexOf(P.from),i1=I.dates.indexOf(P.to);
+  const lb=I.dates.slice(i0,i1+1).map(t20Md2);
+  const hide=T.hide[sec.name]||{};
+  const codes=sec.codes.slice().sort((a,b)=>(t20Stock(b).per[P.key].ret||0)-(t20Stock(a).per[P.key].ret||0));
+  const series=[],lg=[];
+  codes.forEach((c,ci)=>{
+    const s=t20Stock(c),base=s.c[i0],col=T20_PAL[ci%T20_PAL.length];
+    const v=s.c.slice(i0,i1+1).map(x=>Math.round(x/base*1000)/10);
+    if(!hide[c])series.push({n:s.name,v,c:col});
+    lg.push(`<span class="t20-lg${hide[c]?" off":""}" data-t20lg="${si}:${c}" title="눌러서 ${escH(s.name)} ${hide[c]?"켜기":"끄기"}"><i style="background:var(${col})"></i>${escH(s.name)} <b class="${t20Cls(s.per[P.key].ret)}">${pm(s.per[P.key].ret,1)}%</b></span>`);
+  });
+  const lh=$("#t20lg-"+si);if(lh)lh.innerHTML=lg.join("");
+  lineChart(host,series,lb,{h:390,w:1180,pr:92,pl:50,labelEnds:true,marks:false,monthTicks:true,tickGap:34,fy:v=>N(v,0),fm:v=>N(v,1),ft:v=>N(v,1),refLine:100,refLabel:"기준일 100"});
+}
+
+/* ── 종목 카드 ── */
+function t20CardHtml(s){
+  const T=S.t20,P=t20Per(),k=s.per[P.key],L=s.last,op=!!T.open[s.code],tab=T.tab[s.code]||"chart";
+  let h=`<div class="t20-sc${op?" on":""}" data-code="${s.code}">`;
+  h+=`<div class="t20-sc-h"><div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap"><a class="lk nm" href="#stk/${s.code}" data-t20go="${s.code}">${escH(s.name)}</a><span class="faint" style="font-size:11px">${s.code} · ${escH(s.market)}</span></div>`;
+  h+=`<div class="t20-sc-k"><span>기간 <b class="${t20Cls(k.ret)}">${pm(k.ret,1)}%</b></span><span>저→고 <b>${k.mult==null?"–":N(k.mult,2)+"배"}</b></span><span>12/30 <b>${N(L.close)}원</b> <b class="${t20Cls(L.chg)}">${pm(L.chg,1)}%</b></span><span>시총 <b>${N(L.mcap)}억</b></span><span>기간 외+기 <b class="${t20Cls(k.fw)}">${pm(k.fw,1)}억</b></span><span>개인 <b class="${t20Cls(k.ind)}">${pm(k.ind,1)}억</b></span><span>첫 기준봉 <b>${t20Md(s.firstCrit)}</b>${s.crit2?` <span class="faint">2차 ${t20Md(s.crit2)}</span>`:""}</span></div>`;
+  h+=`<button type="button" class="btn ghost" data-t20toggle="${s.code}" aria-expanded="${op}">${op?"접기 ▴":"차트 보기 ▾"}</button></div>`;
+  h+=`<div class="t20-sc-b" id="t20b-${s.code}"${op?"":" hidden"}>`;
+  if(s.ov&&s.ov.length)h+=`<div class="faint" style="font-size:11.5px;line-height:1.55;margin:6px 0 2px">${escH(s.ov.join(" "))}</div>`;
+  h+=`<div class="qf seg" style="margin-top:6px;flex-wrap:wrap;display:inline-flex"><button type="button" class="fchip" data-t20tab="${s.code}:chart" aria-pressed="${tab==="chart"}">차트 (캔들·MA·거래대금)</button><button type="button" class="fchip" data-t20tab="${s.code}:flow" aria-pressed="${tab==="flow"}">수급 시계열</button><button type="button" class="fchip" data-t20tab="${s.code}:ev" aria-pressed="${tab==="ev"}">주요 이벤트</button></div>`;
+  h+=`<div class="t20-pane${tab==="chart"?" on":""}" data-t20pane="${s.code}:chart"><div class="legend"><span><i style="background:linear-gradient(90deg,var(--up) 50%,var(--down) 50%)"></i>일봉 캔들</span><span><i style="background:var(--mac2)"></i>MA20</span><span><i style="background:var(--mac1)"></i>MA60</span><span><i style="background:var(--mac3)"></i>MA120</span><span>세로 점선 = 기준봉 · 2차 기준봉</span></div><div class="chart" id="t20c-${s.code}"><div class="load sk"></div></div><div class="faint" style="font-size:12px;margin:10px 0 2px"><b>거래대금</b> (억원 · 막대색 = 상승 빨강 / 하락 파랑 · 노란 선 = 20일 평균 · 세로선 = 기준봉)</div><div class="chart" id="t20a-${s.code}"></div></div>`;
+  h+=`<div class="t20-pane${tab==="flow"?" on":""}" data-t20pane="${s.code}:flow"><div class="load sk" style="padding:10px">불러오는 중…</div></div>`;
+  h+=`<div class="t20-pane${tab==="ev"?" on":""}" data-t20pane="${s.code}:ev"><div class="load sk" style="padding:10px">불러오는 중…</div></div>`;
+  h+=`</div></div>`;
+  return h;
+}
+
+function t20Ensure(code){
+  const T=S.t20;
+  if(T.data[code])return Promise.resolve(T.data[code]);
+  if(T.load[code])return T.load[code];
+  T.load[code]=fetch(T20_BASE+"/s/"+code+".json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(j=>{T.data[code]=j;return j;}).catch(e=>{delete T.load[code];throw e;});
+  return T.load[code];
+}
+
+function t20DrawPane(code,force){
+  const T=S.t20;if(!T.idx||!T.open[code])return Promise.resolve();
+  const tab=T.tab[code]||"chart",key=code+"|"+T.period+"|"+tab;
+  if(!force&&T.drawn[key])return Promise.resolve();
+  const pane=document.querySelector('.t20-pane[data-t20pane="'+code+":"+tab+'"]');if(!pane)return Promise.resolve();
+  return t20Ensure(code).then(d=>{
+    if(tab==="chart")t20DrawChart(code,d,pane);
+    else if(tab==="flow")t20DrawFlow(code,d,pane);
+    else t20DrawEvents(code,d,pane);
+    T.drawn[key]=1;
+    try{setPageW();}catch(e){}
+  }).catch(e=>{
+    console.error("top20 stock",code,e);
+    pane.innerHTML='<div class="load" style="padding:10px">시계열 데이터를 불러오지 못했습니다 — 잠시 후 다시 열어 주세요.</div>';
+  });
+}
+
+/* 차트 탭: 종목상세와 같은 캔들+이동평균선(lineChart) + 거래대금(volumeBars) */
+function t20DrawChart(code,d,pane){
+  const I=t20Idx(),P=t20Per(),i0=I.dates.indexOf(P.from),i1=I.dates.indexOf(P.to);
+  const sl=a=>a.slice(i0,i1+1);
+  const ds=sl(d.d),lb=ds.map(t20Md2);
+  const host=pane.querySelector("#t20c-"+code),hostA=pane.querySelector("#t20a-"+code);
+  if(!host||!hostA)return;
+  const vl=[];
+  const k1=ds.indexOf(d.firstCrit);if(k1>=0)vl.push({i:k1,c:"--accent",t:"기준봉 "+t20Md(d.firstCrit)});
+  const k2=d.crit2?ds.indexOf(d.crit2):-1;if(k2>=0)vl.push({i:k2,c:"--t20c5",t:"2차 기준봉 "+t20Md(d.crit2)});
+  const c=sl(d.c),o=sl(d.o),h=sl(d.h),l=sl(d.l);
+  lineChart(host,[{n:"종가",v:c,c:"--ink",hide:true},{n:"MA20",v:sl(d.ma20),c:"--mac2"},{n:"MA60",v:sl(d.ma60),c:"--mac1"},{n:"MA120",v:sl(d.ma120),c:"--mac3"}],
+    lb,{h:430,w:1180,pr:96,pl:62,labelEnds:false,marks:true,monthTicks:true,tickGap:34,candles:{o,h,l,c},fy:v=>N(v,0),fm:v=>N(v)+"원",ft:v=>N(v)+"원",vlines:vl});
+  const amt=sl(d.amt),chg=sl(d.chg),ar=sl(d.ar);
+  const avg20=amt.map((a,j)=>ar[j]>0?Math.round(a/(ar[j]/100)):null);
+  volumeBars(hostA,amt,lb,{h:150,w:1180,pr:96,pl:62,monthTicks:true,tickGap:34,colors:chg.map(v=>v>=0?"--up":"--down"),
+    fy:v=>N(v,0),ft:v=>N(v,0)+" 억",line:{v:avg20,c:"--warn",n:"20일 평균",ft:v=>N(v,0)+"억"},
+    evMarks:vl.map(v=>({i:v.i,t:v.t,col:css(v.c)}))});
+}
+
+/* 수급 탭: 주체별 누적 순매수(lineChart, 종목상세 #dFlow와 같은 색) + 월별 주체별 순매수 표 */
+function t20DrawFlow(code,d,pane){
+  const I=t20Idx(),P=t20Per(),i0=I.dates.indexOf(P.from),i1=I.dates.indexOf(P.to);
+  const ds=d.d.slice(i0,i1+1),lb=ds.map(t20Md2);
+  const cum=k=>{let s=0;return d[k].slice(i0,i1+1).map((v,j)=>{if(j===0)return 0;s+=(v||0);return Math.round(s*10)/10;});};
+  const cf=cum("f"),ci=cum("inst"),ccorp=cum("corp"),cind=cum("ind");
+  const fw=cf.map((v,j)=>Math.round((v+ci[j])*10)/10);
+  const keys=[["f","외국인"],["inst","기관합계"],["fw","외+기 합계"],["fin","금융투자"],["inv","투신"],["pen","연기금"],["pe","사모"],["corp","기타법인"],["ind","개인"],["pg","프로그램"]];
+  // 월별 집계
+  const rows=[];let cur=null;
+  for(let j=0;j<ds.length;j++){
+    const ym=ds[j].slice(0,7);
+    if(!cur||cur.ym!==ym){cur={ym,base:j===0?d.c[i0]:d.c[i0+j-1],close:d.c[i0+j],amt:0,vals:{}};rows.push(cur);}
+    cur.close=d.c[i0+j];cur.amt+=(d.amt[i0+j]||0);
+    for(const [k] of keys)if(k!=="fw")cur.vals[k]=(cur.vals[k]||0)+(d[k][i0+j]||0);
+  }
+  rows.forEach(r=>{r.vals.fw=(r.vals.f||0)+(r.vals.inst||0);r.ret=(r.close/r.base-1)*100;});
+  const totVals={},totAmt=rows.reduce((a,r)=>a+r.amt,0);
+  for(const [k] of keys)totVals[k]=rows.reduce((a,r)=>a+(r.vals[k]||0),0);
+  const totRet=d.c[i1]/d.c[i0]-1;
+  const fmt=v=>`<td class="num ${t20Cls(v)}">${pm(v,1)}</td>`;
+  let tbl='<table class="t20-mon-t"><thead><tr><th class="l">월</th><th>월 수익률</th>'+keys.map(([,n])=>`<th>${n}</th>`).join("")+'<th>거래대금</th></tr></thead><tbody>';
+  tbl+=`<tr style="font-weight:700"><td class="l">기간 합계</td><td class="num ${t20Cls(totRet*100)}">${pm(totRet*100,1)}%</td>${keys.map(([k])=>fmt(totVals[k])).join("")}<td class="num">${N(totAmt)}억</td></tr>`;
+  rows.forEach(r=>{tbl+=`<tr><td class="l">${escH(r.ym)}</td><td class="num ${t20Cls(r.ret)}">${pm(r.ret,1)}%</td>${keys.map(([k])=>fmt(r.vals[k]||0)).join("")}<td class="num">${N(r.amt)}억</td></tr>`;});
+  tbl+="</tbody></table>";
+  pane.innerHTML=`<div class="legend"><span><i style="background:var(--s1)"></i>외국인</span><span><i style="background:var(--s2)"></i>기관합계</span><span><i style="background:var(--up)"></i>외국인+기관 합계</span><span><i style="background:var(--s3)"></i>개인</span><span><i style="background:var(--s4)"></i>기타법인</span></div><div class="chart" id="t20f-${code}"></div>`
+    +`<div class="faint" style="font-size:12px;margin:12px 0 4px"><b>월별 주체별 순매수</b> (억원 · 기간 합계 = ${P.from}~${P.to} · 종목상세의 수급주체별 순매수와 같은 daily_flow 값)</div><div class="tw tw-scroll">${tbl}</div>`
+    +`<div class="note">외+기 = 외국인 + 기관합계(금융투자+투신+연기금+사모+기타기관). 프로그램은 외국인 순매수와 대부분 겹치는 별도 집계라 합계에 더하지 않습니다. 누적선은 기간 시작일 = 0 기준입니다.</div>`;
+  lineChart($("#t20f-"+code),[{n:"외국인",v:cf,c:"--s1"},{n:"기관",v:ci,c:"--s2"},{n:"외+기",v:fw,c:"--up"},{n:"개인",v:cind,c:"--s3"},{n:"기타법인",v:ccorp,c:"--s4"}],
+    lb,{h:420,w:1180,pr:96,pl:64,zero:true,monthTicks:true,tickGap:34,marks:false,labelEnds:true,fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억"});
+}
+
+/* 이벤트 탭: 기준봉·무게수 기록·거래대금 급증·시가갭·주체 교체를 한 표에 */
+function t20DrawEvents(code,d,pane){
+  const I=t20Idx(),P=t20Per(),i0=I.dates.indexOf(P.from),i1=I.dates.indexOf(P.to);
+  const ds=d.d.slice(i0,i1+1);
+  const ix=dt=>ds.indexOf(dt);
+  const ev=new Map();
+  const add=(dt,t)=>{if(ix(dt)<0)return;const o=ev.get(dt)||[];if(!o.includes(t))o.push(t);ev.set(dt,o);};
+  if(d.firstCrit)add(d.firstCrit,"기준봉");
+  if(d.crit2)add(d.crit2,"2차 기준봉");
+  (d.wtTop||[]).forEach(w=>{if(ix(w.d)>=0)add(w.d,"무게 "+w.rk+"위 기록");});
+  let surgeN=0;
+  for(let j=0;j<ds.length;j++)if((d.ar[i0+j]||0)>=300){add(ds[j],"거래대금 급증");surgeN++;}
+  const gaps=(d.gap||[]).filter(g=>ix(g.d)>=0);
+  gaps.slice().sort((a,b)=>b.g-a.g).slice(0,6).forEach(g=>add(g.d,"시가갭 +"+N(g.g,1)+"%"));
+  const swaps=[];
+  for(let j=0;j<ds.length;j++){const k=i0+j,fw=(d.f[k]||0)+(d.inst[k]||0),ind=d.ind[k]||0;if(fw<=-10&&ind>=10)swaps.push({d:ds[j],fw,ind,sc:Math.min(ind,-fw)});}
+  swaps.sort((a,b)=>b.sc-a.sc).slice(0,3).forEach(s=>add(s.d,"주체 교체(외+기 "+N(s.fw,0)+"억·개인 +"+N(s.ind,0)+"억)"));
+  const nh=ds.filter(x=>d.nh[i0+ix(x)]),al=ds.filter(x=>d.al[i0+ix(x)]);
+  const wtN=(d.wtTop||[]).filter(w=>ix(w.d)>=0).length;
+  let h=`<div class="faint" style="font-size:12px;line-height:1.6;margin:6px 0 4px">신고가 종가 <b>${nh.length}일</b>${nh.length?` (첫 ${t20Md(nh[0])})`:""} · 정배열(종가&gt;MA20&gt;MA60&gt;MA120) <b>${al.length}일</b>${al.length?` (첫 ${t20Md(al[0])})`:""} · 시가갭 3%↑ <b>${gaps.length}회</b> · 거래대금 300%↑ <b>${surgeN}회</b> · 무게수 기록 <b>${wtN}회</b></div>`;
+  const dates=[...ev.keys()].sort();
+  if(!dates.length){pane.innerHTML=h+'<div class="faint" style="font-size:12px">선택 기간에 표시할 이벤트가 없습니다.</div>';return;}
+  h+='<div class="tw tw-scroll"><table class="t20-ev-t"><thead><tr><th class="l">날짜</th><th class="l">구분</th><th>종가</th><th>등락</th><th>거래대금</th><th title="당일 거래대금 ÷ 20일 평균 (100%=평균)">대금 배수</th><th title="등락률×거래량÷상장주식수">무게/주식수(순위)</th><th>외국인</th><th>기관합계</th><th>개인</th></tr></thead><tbody>';
+  dates.forEach(dt=>{
+    const k=i0+ix(dt),chg=d.chg[k],wr=d.wr[k];
+    h+=`<tr><td class="l"><b>${dt}</b></td><td class="l">${ev.get(dt).map(t=>`<span class="t20-chip">${escH(t)}</span>`).join("")}</td>`
+      +`<td class="num">${N(d.c[k])}</td><td class="num ${t20Cls(chg)}">${pm(chg,1)}%</td><td class="num">${N(d.amt[k],1)}억</td>`
+      +`<td class="num" title="20일 평균의 ${N(d.ar[k],0)}%">${N(d.ar[k],0)}%</td>`
+      +`<td class="num">${N(d.wps[k],1)}%${wr?` <span class="faint">(${N(wr)}위)</span>`:""}</td>`
+      +`<td class="num ${t20Cls(d.f[k])}">${pm(d.f[k],1)}</td><td class="num ${t20Cls(d.inst[k])}">${pm(d.inst[k],1)}</td><td class="num ${t20Cls(d.ind[k])}">${pm(d.ind[k],1)}</td></tr>`;
+  });
+  h+="</tbody></table></div>";
+  h+='<div class="note">구분: 기준봉(첫 기준봉, 리포트 기준) · 2차 기준봉(재점화일) · 무게 N위 기록(2025-09 이후 전체 이력의 주식무게수 1·2·3위) · 거래대금 급증(20일 평균 300%↑, 2026-09-29 이전 포함 시가갭은 일봉으로 직접 계산) · 시가갭(전일 종가 대비 시가 +3%↑, 큰 6일만) · 주체 교체(외+기 −10억 이하 & 개인 +10억 이상, 큰 3일만). 금액 단위 억원.</div>';
+  pane.innerHTML=h;
+}
+
+/* ── 클릭 처리 (위임) ── */
+function t20Toggle(code){
+  const T=S.t20,op=!T.open[code];T.open[code]=op;
+  const b=$("#t20b-"+code);if(!b)return;
+  b.hidden=!op;
+  const card=b.closest(".t20-sc");if(card)card.classList.toggle("on",op);
+  const btn=document.querySelector('[data-t20toggle="'+code+'"]');
+  if(btn){btn.textContent=op?"접기 ▴":"차트 보기 ▾";btn.setAttribute("aria-expanded",String(op));}
+  if(op)t20DrawPane(code).catch(()=>{});
+}
+function t20SetTab(code,tab){
+  const T=S.t20;T.tab[code]=tab;
+  document.querySelectorAll('[data-t20tab^="'+code+':"]').forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.t20tab===code+":"+tab)));
+  document.querySelectorAll('.t20-pane[data-t20pane^="'+code+':"]').forEach(p=>p.classList.toggle("on",p.dataset.t20pane===code+":"+tab));
+  t20DrawPane(code).catch(()=>{});
+}
+function t20ToggleSeries(si,code){
+  const T=S.t20,I=T.idx,sec=I.sectors[si];if(!sec)return;
+  const h=T.hide[sec.name]=T.hide[sec.name]||{};
+  h[code]=!h[code];
+  t20Overlay(si);
+}
+function t20Click(e){
+  const t=e.target;if(!t||!t.closest||!t.closest("#v-top20"))return;
+  const g=t.closest("a[data-t20go]");
+  if(g){e.preventDefault();go("detail",g.dataset.t20go);return;}
+  const p=t.closest("[data-t20p]");
+  if(p){const T=S.t20;if(T.period!==p.dataset.t20p){T.period=p.dataset.t20p;T.drawn={};t20Paint();}return;}
+  const sc=t.closest("[data-t20s]");
+  if(sc){const T=S.t20;if(T.sector!==sc.dataset.t20s){T.sector=sc.dataset.t20s;T.drawn={};t20Paint();}return;}
+  const tg=t.closest("[data-t20toggle]");
+  if(tg){t20Toggle(tg.dataset.t20toggle);return;}
+  const tb=t.closest("[data-t20tab]");
+  if(tb){const a=tb.dataset.t20tab.split(":");t20SetTab(a[0],a[1]);return;}
+  const lg=t.closest("[data-t20lg]");
+  if(lg){const a=lg.dataset.t20lg.split(":");t20ToggleSeries(+a[0],a[1]);return;}
+}
+if(!window.__t20Click){window.__t20Click=1;document.addEventListener("click",t20Click);}
 </script>
 </body>
 </html>
