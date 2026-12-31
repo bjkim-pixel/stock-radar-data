@@ -14,23 +14,24 @@ exts = [r[0] for r in cur.fetchall()]
 out.append("## extensions\n- " + ", ".join(exts))
 
 def try_stat():
-    cur.execute("select to_regclass('public.pg_stat_statements') is not null or to_regclass('pg_catalog.pg_stat_statements') is not null")
-    if not cur.fetchone()[0]:
-        cur.execute("select to_regprocedure('pg_stat_statements_reset()') is not null")
-        if not cur.fetchone()[0]:
-            out.append("\npg_stat_statements 없음 — 사용 불가")
-            return
+    cur.execute("select n.nspname from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relname='pg_stat_statements' limit 1")
+    r = cur.fetchone()
+    if not r:
+        out.append("\npg_stat_statements 뷰 없음 — 사용 불가")
+        return
+    sch = r[0]
+    out.append(f"\npg_stat_statements schema = {sch}")
     try:
-        cur.execute("""select calls, rows, round(rows::numeric/nullif(calls,0),1) avg_rows,
+        cur.execute(f"""select calls, rows, round(rows::numeric/nullif(calls,0),1) avg_rows,
                               round(total_exec_time::numeric,0) tot_ms, round(total_exec_time/nullif(calls,0),1) avg_ms,
                               left(regexp_replace(query, '\\s+', ' ', 'g'), 220) q
-                       from pg_stat_statements where dbid=(select oid from pg_database where datname=current_database())
+                       from {sch}.pg_stat_statements where dbid=(select oid from pg_database where datname=current_database())
                        order by rows desc limit 40""")
         out.append("\n## pg_stat_statements — 반환 행 상위 40 (calls / rows / avg_rows / tot_ms / avg_ms / query)")
         for calls, rows, avg_rows, tot, avg, q in cur.fetchall():
             out.append(f"- {calls} calls · {rows} rows · avg {avg_rows} · {tot}ms (avg {avg}ms) — {q}")
-        cur.execute("""select calls, rows, round(total_exec_time::numeric,0) tot_ms, left(regexp_replace(query, '\\s+', ' ', 'g'), 200)
-                       from pg_stat_statements where dbid=(select oid from pg_database where datname=current_database())
+        cur.execute(f"""select calls, rows, round(total_exec_time::numeric,0) tot_ms, left(regexp_replace(query, '\\s+', ' ', 'g'), 200)
+                       from {sch}.pg_stat_statements where dbid=(select oid from pg_database where datname=current_database())
                        order by total_exec_time desc limit 20""")
         out.append("\n## 실행 시간 상위 20 (calls / rows / tot_ms / query)")
         for calls, rows, tot, q in cur.fetchall():
