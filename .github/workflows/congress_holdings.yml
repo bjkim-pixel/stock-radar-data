@@ -1,0 +1,39 @@
+name: "[자동] 미 의회 보유주식 | 매일 07:00 KST | 하원 공시(PTR·연간 Schedule A) → docs JSON"
+# 사이트 「미 의회 보유주식」 탭(#v-cgrs)이 읽는 docs/data/congress/us_house_holdings.json 을 갱신합니다(2026-12-31 신규).
+# · 수집 스크립트: 461_congress_holdings.py — U.S. House Clerk 공개 공시(연도별 FD 인덱스 zip + PTR/연간 PDF)
+# · 이미 읽은 DocID 결과는 data/congress_cache.json 캐시에 있어, 매일 새 DocID(보통 0~3건)만 PDF 를 받습니다.
+# · Supabase·비밀값 없음(GitHub Pages 정적 JSON만). 스캔본(텍스트 레이어 없음) PDF·상원은 다루지 않습니다.
+# · GitHub cron 은 UTC 기준: "0 22 * * *" = 매일 07:00 KST. 예약이 늦어지면 Actions 에서 Run workflow 로 직접 실행.
+on:
+  schedule:
+    - cron: "0 22 * * *"   # 매일 07:00 KST (전날 22:00 UTC)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: congress-holdings
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install pymupdf
+      - name: 수집·갱신
+        run: python 461_congress_holdings.py
+        env:
+          CONGRESS_PDF_DIR: ${{ runner.temp }}/congress_pdfs
+      - name: 변경 커밋·푸시
+        run: |
+          git config user.name "stock-radar-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/data/congress/us_house_holdings.json data/congress_cache.json
+          if git diff --cached --quiet; then
+            echo "변경 없음 — 커밋 생략"
+          else
+            git commit -m "미 의회 보유주식 갱신 ($(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M') KST)"
+            git pull --rebase -q origin main && git push
+          fi
