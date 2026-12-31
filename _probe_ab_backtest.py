@@ -61,10 +61,10 @@ df["w_hist_rank"] = g["weight_per_share"].transform(wrank)
 
 df["smart_net"] = df["foreign_net"].fillna(0) + df["inst_net"].fillna(0)
 df["above_ma20_pct"] = df["close"]/df["ma20"] - 1
-# 주체 교체: 외+기 순매도 & 개인 순매수 대량 전환 (거래대금의 3% 이상, 개인이 순매도분의 80% 이상 흡수)
-df["rotation"] = (df["smart_net"] < 0) & (df["individual_net"] > 0) & \
-                 (df["individual_net"] >= 0.8 * df["smart_net"].abs()) & \
-                 (df["smart_net"].abs() >= 0.03 * df["trade_amount"])
+# 주체 교체(고점 대량 전환): 외+기 순매도 < 0 & 개인이 그 순매도분 이상 흡수 & |외+기| >= 거래대금 8% & MA20 이격 +20% 이상(고점 맥락)
+df["rotation"] = (df["smart_net"] < 0) & (df["individual_net"] >= df["smart_net"].abs()) & \
+                 (df["smart_net"].abs() >= 0.08 * df["trade_amount"]) & \
+                 (df["close"] / df["ma20"] - 1 >= 0.20)
 
 df["T"] = (df["amt_ratio20"] >= 500) & (df["weight_rank"] <= 5) & (df["rs20_pctl"] >= 90) & \
           (df["close"] > df["ma20"]) & (df["close"] > df["ma60"]) & (df["ma20"] >= df["ma60"])
@@ -185,11 +185,13 @@ def simulate(global_idx, stop_type, tp_mode="half", max_hold=40, entry_mode="nex
         entry_raw = arr["open"][e]
         first_dec = e
     else:
+        if p0 + 1 >= n: return None
         e = p0
         entry_raw = sig_close
-        first_dec = p0 + 1 if p0 + 1 < n else n
+        first_dec = p0 + 1
     if not entry_raw or entry_raw <= 0: return None
     stop = sig_low if stop_type == "base_low" else None
+    stop_start = e if entry_mode == "next_open" else e + 1
     legs = []          # (date, frac, raw_price, reason)
     remaining = 1.0
     tp_done = False
@@ -208,7 +210,7 @@ def simulate(global_idx, stop_type, tp_mode="half", max_hold=40, entry_mode="nex
                 legs.append((d_ts, remaining, arr["open"][d], pending_reason)); remaining = 0.0; last_d = d
             pending = None; pending_reason = None
         # 2) hard stop intraday
-        if stop is not None and remaining > 1e-9 and arr["low"][d] <= stop:
+        if stop is not None and d >= stop_start and remaining > 1e-9 and arr["low"][d] <= stop:
             px = min(arr["open"][d], stop)
             legs.append((d_ts, remaining, px, "손절(기준봉 저가)")); remaining = 0.0; last_d = d
         if remaining <= 1e-9:
@@ -443,7 +445,7 @@ w("| 진입 | 신호일 종가 판정 → **다음 거래일 시가** 진입 (�
 w("| 손절 A | 장중 **기준봉 당일 저가** 이탈 → `min(당일 시가, 기준봉 저가)`에 청산 |")
 w("| 손절 B | 종가 < MA20 → 다음 거래일 시가 청산 |")
 w("| 익절(과열) | 종가 기준 **RSI14 ≥ 75 또는 종가/MA20−1 ≥ +30%** → 다음 거래일 시가에 **1/2 분할**(기본) · 전량(S1·S11·B 익절 전량 변형) · 없음(S2·S12) |")
-w("| 주체교체 | 외+기 순매도 < 0 & 개인 순매수 > 0 & 개인 ≥ |외+기|×0.8 & |외+기| ≥ 당일 거래대금×3% → 다음 시가 전량 청산 |")
+w("| 주체교체(고점 대량 전환) | 외+기 순매도 < 0 & 개인 순매수 ≥ |외+기| & |외+기| ≥ 당일 거래대금×8% & 종가/MA20−1 ≥ +20% → 다음 시가 전량 청산 |")
 w("| 잔량 추세이탈 | A: 분할익절 후 **잔량은 종가 < MA20**이면 다음 시가 청산. B: 처음부터 종가<MA20 손절 |")
 w("| 최대 보유 | **40거래일**(기본) · 20거래일 변형(S3·S10) → 다음 시가 청산 |")
 w("| 기간말 | 2026-12-30까지 청산 안 되면 12-30 종가로 평가(기간말 보유) |")
@@ -576,7 +578,8 @@ def trade_rows(trades, reverse=False, n=5):
     return out
 
 w("## 5. 대표 성공·실패 거래 (A1·B1·B4 전체 신호 합산)")
-allmain = results["A1"]["trades"] + results["B1"]["trades"] + results["B4"]["trades"]
+allmain = results["A1"]["trades"] + results["B1"]["trades"]
+w("*(A1·B1 거래 합산, 동일 종목·날짜 중복 없음)*")
 w("### 5-1. 성공 TOP 5")
 w("| 코드 | 종목 | 신호일 | 진입일 | 진입가 | 청산 로그(일·가격·사유·비중) | 순수익률 | 보유(거래일) |")
 w("|---|---|---|---|---:|---|---:|---:|")
@@ -602,6 +605,10 @@ for vid in ["A1","A2","B1","B2","B4"]:
         sub = [t["net"]*100 for t in tr if cc in t["final_reason"]]
         cells.append(f"{len(sub)}건 / {np.mean(sub):+.2f}%" if sub else "0건")
     w(f"| {vid} | " + " | ".join(cells) + " |")
+w()
+
+w()
+w("*(주체교체 발동 건수는 최종 청산 사유 기준이며, 분할 익절 후 잔량이 다른 사유로 청산된 경우는 그 사유로 집계됨)*")
 w()
 
 # --- top20 note
