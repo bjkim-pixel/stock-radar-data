@@ -1941,9 +1941,14 @@ table:has(thead) tbody th,tbody tr:not(:first-child) th{background:var(--surface
 }
 </style>
 <style id="top20">
-/* 2026 상승 TOP 20 — 업종별 시계열 (#top20, 2026-12-31) */
-:root{--t20c1:#2f6fed;--t20c2:#e8590c;--t20c3:#0f9d6e;--t20c4:#8b3ad1;--t20c5:#c0388b;--t20c6:#b8860b;--t20c7:#0e7490;--t20c8:#c62828}
-:root[data-theme="dark"]{--t20c1:#7aa7ff;--t20c2:#ff9b52;--t20c3:#4fd3a4;--t20c4:#b98cff;--t20c5:#f08ac4;--t20c6:#e7b84e;--t20c7:#5fc2d9;--t20c8:#ff7b7b}
+/* 2026 상승 TOP 20 — 개별 분석 중심 (#top20, 2026-12-31 개편) */
+:root{--t20c1:#2f6fed;--t20c2:#e8590c;--t20c3:#0f9d6e;--t20c4:#8b3ad1;--t20c5:#c0388b;--t20c6:#b8860b;--t20c7:#0e7490;--t20c8:#c62828;
+  --t20-f-inst:#dc2626;--t20-f-pe:#ea580c;--t20-f-pen:#9333ea;--t20-f-inv:#0d9488;--t20-f-for:#2563eb;--t20-f-ind:#64748b;
+  --t20-ph0:#94a3b8;--t20-ph1:#eab308;--t20-ph2:#ef4444;--t20-ph3:#8b5cf6}
+:root[data-theme="dark"]{--t20c1:#7aa7ff;--t20c2:#ff9b52;--t20c3:#4fd3a4;--t20c4:#b98cff;--t20c5:#f08ac4;--t20c6:#e7b84e;--t20c7:#5fc2d9;--t20c8:#ff7b7b;
+  --t20-f-inst:#ef5350;--t20-f-pe:#ff9b52;--t20-f-pen:#c084fc;--t20-f-inv:#2dd4bf;--t20-f-for:#5598e7;--t20-f-ind:#94a3b8;
+  --t20-ph0:#94a3b8;--t20-ph1:#eab308;--t20-ph2:#ef4444;--t20-ph3:#a78bfa}
+/* ── 기존 업종 단체 참고 탭(월별 히트맵·요약 표·업종 섹션) 스타일 ── */
 #v-top20 .t20-kpi{display:flex;flex-wrap:wrap;gap:6px}
 #v-top20 .t20-kpi .k{display:inline-flex;align-items:baseline;gap:5px;padding:4px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);font-size:12px;color:var(--ink-2);white-space:nowrap}
 #v-top20 .t20-kpi .k b{font-size:13.5px;color:var(--ink);font-weight:700}
@@ -1974,11 +1979,130 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
 #v-top20 table.t20-ev-t td,#v-top20 table.t20-ev-t th,#v-top20 table.t20-act-t td,#v-top20 table.t20-act-t th,#v-top20 table.t20-mon-t td,#v-top20 table.t20-mon-t th{padding:3px 5px;font-size:11px;white-space:nowrap}@media(min-width:701px){#v-top20 table.t20-act-t{width:100%}#v-top20 table.t20-act-t td:nth-child(7),#v-top20 table.t20-act-t td:last-child{white-space:normal}#v-top20 table.t20-act-t td:nth-child(7){min-width:90px}#v-top20 table.t20-act-t td:last-child{min-width:240px}}
 #v-top20 th.l,#v-top20 td.l{text-align:left}
 .t20-chip{display:inline-block;padding:0 4px;border-radius:5px;font-size:10px;font-weight:700;border:1px solid currentColor;margin-right:2px}
+
+/* ── 위쪽 보기 전환 탭 ── */
+#v-top20 .card.t20-topcard{padding:13px 18px}
+#v-top20 .t20-vbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+#v-top20 .t20-vbar>h3{font-size:16px;font-weight:750;color:var(--ink);letter-spacing:-.015em;margin:0;flex:1 1 300px;display:block}
+#v-top20 .t20-vbar>h3 .r{font-weight:400;font-size:11px;color:var(--ink-3);margin-left:6px;letter-spacing:0}
+#v-top20 .t20-vtabs{display:inline-flex;gap:2px;padding:3px;background:var(--surface-3);border-radius:10px;flex:0 0 auto}
+#v-top20 .t20-vtabs button{border:0;background:transparent;color:var(--ink-2);font:inherit;font-size:12.5px;font-weight:650;padding:6px 14px;border-radius:8px;cursor:pointer;white-space:nowrap;line-height:1.3}
+#v-top20 .t20-vtabs button[aria-pressed="true"]{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+#v-top20 .t20-subnote{font-size:12px;color:var(--ink-3);line-height:1.55;margin-top:5px}
+
+/* ── 개별 분석: 좌측 레일 + 우측 메인 ── */
+#v-top20 .t20-indgrid{display:grid;grid-template-columns:212px minmax(0,1fr);gap:12px;margin-top:10px;align-items:start}
+#v-top20 .card.t20-rail{padding:10px 10px 12px;margin-bottom:0;position:sticky;top:calc(var(--stick-top,56px) + 8px);max-height:calc(100vh - var(--stick-top,56px) - 22px);overflow:auto}
+#v-top20 .t20-rail-h{font-size:12.5px;font-weight:700;color:var(--ink);margin:0 2px 6px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+#v-top20 .t20-sel{width:100%;font:inherit;font-size:12px;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--ink);margin:0 0 8px;min-height:30px}
+#v-top20 .t20-rgrp{margin:9px 2px 2px;font-size:10.5px;font-weight:700;color:var(--ink-3);letter-spacing:.02em}
+#v-top20 .t20-ritem{display:flex;align-items:baseline;justify-content:space-between;gap:6px;width:100%;border:1px solid transparent;background:transparent;color:var(--ink-2);font:inherit;font-size:12.5px;padding:5px 7px;border-radius:7px;cursor:pointer;text-align:left;line-height:1.35}
+#v-top20 .t20-ritem:hover{background:var(--surface-2)}
+#v-top20 .t20-ritem.on{background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-color:color-mix(in srgb,var(--accent) 45%,var(--surface));color:var(--accent);font-weight:700}
+#v-top20 .t20-ritem .r{font-variant-numeric:tabular-nums;font-size:11.5px;white-space:nowrap}
+#v-top20 .t20-ritem.on .r.up{color:var(--up)}#v-top20 .t20-ritem.on .r.down{color:var(--down)}
+#v-top20 .t20-mob-only{display:none}
+#v-top20 .t20-mobchips{display:none}
+
+#v-top20 .t20-main{min-width:0;display:flex;flex-direction:column;gap:10px}
+#v-top20 .t20-main>.card{margin-bottom:0}
+
+/* ① 히어로 카드 */
+#v-top20 .card.t20-hero{padding:14px 18px}
+#v-top20 .t20-hero-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+#v-top20 .t20-hero-nm{font-size:20px;font-weight:800;margin:0;letter-spacing:-.015em;line-height:1.3}
+#v-top20 .t20-hero-nm .code{font-size:13.5px;font-weight:600;color:var(--ink-3)}
+#v-top20 .t20-badge{display:inline-flex;align-items:center;padding:2px 11px;border-radius:999px;background:color-mix(in srgb,var(--accent) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 38%,var(--surface));color:var(--accent);font-size:12px;font-weight:650;white-space:nowrap}
+#v-top20 .t20-stklink{color:var(--accent);font-size:12.5px;font-weight:650;text-decoration:none;white-space:nowrap}
+#v-top20 .t20-stklink:hover{text-decoration:underline}
+#v-top20 .t20-hero-row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:8px}
+#v-top20 .t20-hero-sum{font-size:12.5px;color:var(--ink-2);line-height:1.6;flex:1 1 380px;min-width:0;word-break:keep-all}
+#v-top20 .t20-hero-sum b{color:var(--ink);font-weight:650}
+#v-top20 .t20-hero-sum b.up{color:var(--up)}#v-top20 .t20-hero-sum b.down{color:var(--down)}
+#v-top20 .t20-kp5{display:flex;flex-wrap:wrap;gap:6px;flex:0 0 auto}
+#v-top20 .t20-kp{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:84px;padding:5px 10px;border:1px solid var(--border);border-radius:9px;background:var(--surface-2)}
+#v-top20 .t20-kp .t{font-size:10.5px;color:var(--ink-3);white-space:nowrap;line-height:1.3}
+#v-top20 .t20-kp .v{font-size:14.5px;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.35}
+
+/* ②③ 차트 */
+#v-top20 .t20-charts{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:10px;align-items:stretch}
+#v-top20 .card.t20-chc{padding:12px 14px;display:flex;flex-direction:column;min-width:0}
+#v-top20 .t20-chc>h4{margin:0 0 4px;font-size:13px;font-weight:750;color:var(--ink);letter-spacing:-.01em}
+#v-top20 .t20-chc .legend{font-size:11px;gap:4px 11px;margin-bottom:2px}
+#v-top20 .t20-volt{font-size:11.5px;color:var(--ink-2);margin:5px 0 0;line-height:1.45}
+#v-top20 .t20-flowlg{display:flex;flex-wrap:wrap;gap:2px 11px;font-size:11.5px;margin:1px 0 3px;color:var(--ink-2)}
+#v-top20 .t20-flowlg span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#v-top20 .t20-flowlg i{display:inline-block;width:14px;height:3px;border-radius:2px;flex:0 0 auto}
+#v-top20 .t20-flowlg b{font-weight:700;font-variant-numeric:tabular-nums}
+#v-top20 .t20-flowlg b.up{color:var(--up)}#v-top20 .t20-flowlg b.down{color:var(--down)}
+
+/* ④ 하단 표 */
+#v-top20 .card.t20-tblcard{padding:12px 14px}
+#v-top20 .t20-tbltabs{display:flex;flex-wrap:wrap;gap:2px;padding:3px;background:var(--surface-3);border-radius:10px;width:fit-content;max-width:100%}
+#v-top20 .t20-tbltabs button{border:0;background:transparent;color:var(--ink-2);font:inherit;font-size:12px;font-weight:650;padding:5px 12px;border-radius:8px;cursor:pointer;white-space:nowrap;line-height:1.3}
+#v-top20 .t20-tbltabs button[aria-pressed="true"]{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+#v-top20 #t20TblBody{margin-top:8px}
+#v-top20 table.t20-ph-t{width:100%;font-size:12px}
+#v-top20 table.t20-ph-t th{font-size:11px;color:var(--ink-3);font-weight:650;text-align:right;padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--surface-2)}
+#v-top20 table.t20-ph-t th.l,#v-top20 table.t20-ph-t td.l{text-align:left}
+#v-top20 table.t20-ph-t td{padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap}
+#v-top20 table.t20-ph-t td.num{text-align:right;font-variant-numeric:tabular-nums}
+#v-top20 table.t20-ph-t td.flow{white-space:normal;min-width:96px;line-height:1.4}
+#v-top20 table.t20-ph-t td.ch{white-space:normal;min-width:230px;line-height:1.45;color:var(--ink-2)}
+#v-top20 table.t20-ph-t tr:last-child td{border-bottom:0}
+#v-top20 .t20-ph-note{font-size:11.5px;color:var(--ink-3);line-height:1.55;margin-top:6px}
+#v-top20 .t20-sub{font-size:11px;color:var(--ink-3);line-height:1.35;margin-top:1px}
+
+/* ⑤ 같은 업종 보조 칩 */
+#v-top20 .card.t20-peer{padding:12px 14px;border-color:color-mix(in srgb,var(--accent) 30%,var(--border));background:color-mix(in srgb,var(--accent) 5%,var(--surface))}
+#v-top20 .t20-peer-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12.5px;color:var(--ink-2)}
+#v-top20 .t20-peer-h b{color:var(--accent);font-weight:700}
+#v-top20 .t20-sp{flex:1 1 20px}
+#v-top20 .t20-pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#v-top20 .t20-pchip{border:1px solid color-mix(in srgb,var(--accent) 40%,var(--border));background:var(--surface);color:var(--ink);font:inherit;font-size:12px;padding:4px 10px;border-radius:999px;cursor:pointer;white-space:nowrap;line-height:1.4}
+#v-top20 .t20-pchip:hover{background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+#v-top20 .t20-pchip b{font-weight:700}
+#v-top20 .t20-pchip b.up{color:var(--up)}#v-top20 .t20-pchip b.down{color:var(--down)}
+#v-top20 .t20-pchip.on{border-color:var(--accent);color:var(--accent)}
+#v-top20 .t20-pchip.ovbtn{border-style:dashed}
+#v-top20 #t20PeerOv{margin-top:6px}
+#v-top20 #t20PeerLg{font-size:11px;margin:6px 0 2px}
+
+@media(max-width:1100px){
+  #v-top20 .t20-charts{grid-template-columns:1fr}
+}
+@media(max-width:860px){
+  #v-top20 .t20-indgrid{grid-template-columns:1fr;gap:8px}
+  #v-top20 .card.t20-rail{position:static;max-height:none;overflow:visible;padding:10px 10px 8px}
+  #v-top20 .t20-rlist{display:none}
+  #v-top20 .t20-mob-only{display:block}
+  #v-top20 .t20-mobchips{display:flex;gap:5px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:1px 0 4px}
+  #v-top20 .t20-mchip{flex:0 0 auto;border:1px solid var(--border);background:var(--surface);color:var(--ink-2);font:inherit;font-size:12px;padding:4px 10px;border-radius:999px;white-space:nowrap;cursor:pointer;line-height:1.4}
+  #v-top20 .t20-mchip.on{background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-color:var(--accent);color:var(--accent);font-weight:700}
+  #v-top20 .t20-mchip .up{color:var(--up)}#v-top20 .t20-mchip .down{color:var(--down)}
+}
 @media(max-width:700px){
   #v-top20 .t20-kpi .k{font-size:11px;padding:3px 8px}
   table.t20-heat td.t20-nm,table.t20-heat th.t20-nm{min-width:76px;font-size:11px}
   table.t20-heat td.t20-hc{min-width:50px;font-size:10.5px}
   .t20-sc-h{padding:7px 8px}.t20-sc-b{padding:2px 8px 8px}
+  #v-top20 .card.t20-topcard{padding:11px 12px}
+  #v-top20 .t20-vbar>h3{font-size:14.5px;flex-basis:100%}
+  #v-top20 .t20-vtabs button{font-size:12px;padding:5px 12px}
+  #v-top20 .card.t20-hero{padding:12px}
+  #v-top20 .t20-hero-nm{font-size:18px}
+  #v-top20 .t20-hero-row{gap:8px}
+  #v-top20 .t20-kp5{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%}
+  #v-top20 .t20-kp{min-width:0;padding:5px 4px}
+  #v-top20 .t20-kp .v{font-size:13px}
+  #v-top20 .card.t20-chc{padding:10px 10px}
+  #v-top20 .t20-chc>h4{font-size:12px}
+  #v-top20 .card.t20-tblcard{padding:10px 10px}
+  #v-top20 .t20-tbltabs{width:100%}
+  #v-top20 .t20-tbltabs button{flex:1 1 auto;padding:5px 6px;font-size:11px}
+  #v-top20 .card.t20-peer{padding:10px 10px}
+  #v-top20 table.t20-ph-t th,#v-top20 table.t20-ph-t td{padding:5px 6px;font-size:11px}
+  #v-top20 table.t20-ph-t td.ch{min-width:180px}
 }
 </style>
 </head>
@@ -3381,33 +3505,80 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
 </section>
 
 
-<!-- ═══════════ 2026 상승 TOP 20 — 업종별 시계열 (#top20, 2026-12-31) ═══════════
-     정적 JSON(data/top20/)만 읽는 별도 분석 화면 — 매매 전략·가상매매 엔진과 무관. 코드는 지연 청크 chunks/top20.js -->
+<!-- ═══════════ 2026 상승 TOP 20 — 개별 분석 (#top20, 2026-12-31 개편) ═══════════
+     정적 JSON(data/top20/)만 읽는 별도 분석 화면 — 매매 전략·가상매매 엔진과 무관. 코드는 지연 청크 chunks/top20.js
+     · 개별 분석(기본): 좌측 레일에서 종목 선택 → 히어로 카드 · 일봉/수급 차트 · 국면별/월별/이벤트 표 · 같은 업종 보조 칩
+     · 업종 단체 참고(보조 탭): 기존 업종 오버레이·월별 히트맵·동반 급등일·20종목 요약·단체 액션 타임라인·월별 업종 흐름 -->
 <section id="v-top20" class="hide">
-  <div class="card" id="t20Top">
-    <h3>2026 상승 TOP 20 — 업종별 시계열 <span class="r" id="t20Asof"></span></h3>
-    <div class="faint" style="font-size:12px;line-height:1.55">2026년 하반기 상승률 상위 20종목을 업종별로 묶어 <b>같은 업종이 같이 움직인 날</b>(동반 급등·기준봉·수급)과 <b>종목별 차트·수급·이벤트</b>를 한 화면에서 봅니다. 사실 데이터만 표시하며 매매 전략은 없습니다.</div>
-    <div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px">
-      <span class="qf-lb">기간</span><div class="qf seg" id="t20Period"></div>
-      <span class="qf-lb">업종</span><div class="qf seg" id="t20Sector" style="flex-wrap:wrap"></div>
+  <div class="card t20-topcard" id="t20Top">
+    <div class="t20-vbar">
+      <h3>2026 상승 TOP 20 — 개별 분석 <span class="r" id="t20Asof"></span></h3>
+      <div class="t20-vtabs" id="t20ViewTabs" role="tablist" aria-label="보기 전환">
+        <button type="button" data-t20view="ind" aria-pressed="true">개별 분석</button>
+        <button type="button" data-t20view="group" aria-pressed="false">업종 단체 참고</button>
+      </div>
     </div>
-    <div class="t20-kpi" id="t20Kpi" style="margin-top:10px"></div>
+    <div class="t20-subnote">2026년 하반기 상승률 상위 20종목을 종목별로 하나씩 풀어 보는 화면입니다. 왼쪽(모바일은 위쪽 선택 상자)에서 종목을 고르면 일봉 차트·국면 구간·수급 주체별 누적 순매수·국면별 표가 바뀝니다. 사실 데이터만 표시하며 매매 전략은 없습니다.</div>
   </div>
 
-  <div class="card" id="t20HeatCard" style="margin-top:10px">
-    <h3>월별 시계열 히트맵 — 업종별 <span class="r" id="t20HeatR"></span></h3>
-    <div id="t20HeatWrap"><div id="t20Heat"><div class="load">불러오는 중…</div></div></div>
-    <div class="legend" style="margin-top:6px"><span><i class="bx" style="background:rgba(198,40,40,.75)"></i>상승</span><span><i class="bx" style="background:rgba(28,92,171,.7)"></i>하락</span><span>셀 색 = 그 달 수익률</span><span><b style="color:var(--accent)">▲</b> 기준봉</span><span><b style="color:var(--s1)">●</b> 무게수 1·2·3위 기록</span><span><b style="color:#8a5a00">★</b> +10%↑ 급등 일수</span></div>
-    <div id="t20Overall"></div>
-    <div class="note">기준봉 = 거래대금이 20일 평균의 4~19배로 터지고 무게/주식수 상위·20일선 돌파가 함께 나온 날(리포트 2026-top20-supply-analysis.md 기준, 종목별 첫 날 1일) · 2차 기준봉은 조정 뒤 재점화일. 무게/주식수 = 등락률(%)×거래량÷상장주식수. 셀에 마우스를 올리면 그 달 기록 날짜가 보입니다.</div>
+  <div id="t20Ind">
+    <div class="t20-indgrid">
+      <aside class="card t20-rail" id="t20Rail" aria-label="종목 선택"></aside>
+      <div class="t20-main">
+        <div class="card t20-hero" id="t20Hero"></div>
+        <div class="t20-charts">
+          <div class="card t20-chc">
+            <h4>① 일봉 캔들 · 이동평균선 · 국면 구간</h4>
+            <div class="legend" id="t20PriceLg"></div>
+            <div class="chart" id="t20Price"></div>
+            <div class="t20-volt" id="t20VolT">거래대금 (억 원)</div>
+            <div class="chart" id="t20Vol"></div>
+          </div>
+          <div class="card t20-chc">
+            <h4>② 수급 주체별 누적 순매수 (억 원)</h4>
+            <div class="t20-flowlg" id="t20FlowLg"></div>
+            <div class="chart" id="t20Flow"></div>
+          </div>
+        </div>
+        <div class="card t20-tblcard">
+          <div class="t20-tbltabs" id="t20TblTabs" role="tablist" aria-label="종목 분석 표">
+            <button type="button" data-t20tbl="phase" aria-pressed="true">국면별 시계열 &amp; 수급 주체</button>
+            <button type="button" data-t20tbl="month" aria-pressed="false">월별 수급 표</button>
+            <button type="button" data-t20tbl="ev" aria-pressed="false">주요 이벤트</button>
+          </div>
+          <div id="t20TblBody"></div>
+        </div>
+        <div class="card t20-peer" id="t20Peer"></div>
+      </div>
+    </div>
   </div>
 
-  <div class="card" id="t20SumCard" style="margin-top:10px">
-    <h3>20종목 핵심 요약 <span class="r" id="t20SumR"></span></h3>
-    <div class="tw tw-scroll" id="t20SumWrap"><div class="load">불러오는 중…</div></div>
-  </div>
+  <div id="t20Grp" class="hide">
+    <div class="card" id="t20GrpTop" style="margin-top:10px">
+      <h3>업종 단체 참고 — 같은 업종이 같이 움직인 날 <span class="r" id="t20GrpR">기존 업종별 시계열 화면</span></h3>
+      <div class="faint" style="font-size:12px;line-height:1.55">2026년 하반기 상승률 상위 20종목을 업종별로 묶어 <b>같은 업종이 같이 움직인 날</b>(동반 급등·기준봉·수급)을 봅니다. 업종 오버레이 차트·월별 히트맵·전체 동반 급등일·20종목 요약·단체 액션 타임라인·월별 업종 흐름을 이 탭에 모아 두었습니다. 사실 데이터만 표시하며 매매 전략은 없습니다.</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px">
+        <span class="qf-lb">기간</span><div class="qf seg" id="t20Period"></div>
+        <span class="qf-lb">업종</span><div class="qf seg" id="t20Sector" style="flex-wrap:wrap"></div>
+      </div>
+      <div class="t20-kpi" id="t20Kpi" style="margin-top:10px"></div>
+    </div>
 
-  <div id="t20Sectors"></div>
+    <div class="card" id="t20HeatCard" style="margin-top:10px">
+      <h3>월별 시계열 히트맵 — 업종별 <span class="r" id="t20HeatR"></span></h3>
+      <div id="t20HeatWrap"><div id="t20Heat"><div class="load">불러오는 중…</div></div></div>
+      <div class="legend" style="margin-top:6px"><span><i class="bx" style="background:rgba(198,40,40,.75)"></i>상승</span><span><i class="bx" style="background:rgba(28,92,171,.7)"></i>하락</span><span>셀 색 = 그 달 수익률</span><span><b style="color:var(--accent)">▲</b> 기준봉</span><span><b style="color:var(--s1)">●</b> 무게수 1·2·3위 기록</span><span><b style="color:#8a5a00">★</b> +10%↑ 급등 일수</span></div>
+      <div id="t20Overall"></div>
+      <div class="note">기준봉 = 거래대금이 20일 평균의 4~19배로 터지고 무게/주식수 상위·20일선 돌파가 함께 나온 날(리포트 2026-top20-supply-analysis.md 기준, 종목별 첫 날 1일) · 2차 기준봉은 조정 뒤 재점화일. 무게/주식수 = 등락률(%)×거래량÷상장주식수. 셀에 마우스를 올리면 그 달 기록 날짜가 보입니다.</div>
+    </div>
+
+    <div class="card" id="t20SumCard" style="margin-top:10px">
+      <h3>20종목 핵심 요약 <span class="r" id="t20SumR"></span></h3>
+      <div class="tw tw-scroll" id="t20SumWrap"><div class="load">불러오는 중…</div></div>
+    </div>
+
+    <div id="t20Sectors"></div>
+  </div>
 </section>
 
 <!-- ═══════════ 전략 성과 ═══════════ -->
@@ -6181,6 +6352,10 @@ function lineChart(host,series,labels,opt={}){
   if(opt.band&&opt.band.to>opt.band.from){const b=opt.band,c=css(b.c||"--up");
     svg.appendChild(el("rect",{x:X(b.from),y:P.t,width:X(b.to)-X(b.from),height:H-P.t-P.b,fill:c,"fill-opacity":.08}));
     if(b.t){const t=el("text",{x:X(b.from)+4,y:P.t+11,"text-anchor":"start","font-size":9.5,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});t.textContent=b.t;svg.appendChild(t);}}
+  /* opt.phaseBands=[{from,to,c,o,tc,t}]: 국면 구간 배경 음영(여러 개) + 아래쪽 구간 이름 */
+  if(opt.phaseBands)opt.phaseBands.forEach(b=>{if(!(b.to>b.from))return;const c=css(b.c||"--grid");
+    svg.appendChild(el("rect",{x:X(b.from),y:P.t,width:Math.max(1,X(b.to)-X(b.from)),height:H-P.t-P.b,fill:c,"fill-opacity":b.o??.12,"pointer-events":"none"}));
+    if(b.t){const t=el("text",{x:X(b.from)+4,y:H-P.b-5,"text-anchor":"start","font-size":9.5,"font-weight":700,fill:css(b.tc||"--ink-3"),stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke","pointer-events":"none"});t.textContent=b.t;svg.appendChild(t);}});
   (opt.vlines||[]).forEach(v=>{const c=css(v.c||"--up"),x=X(v.i);
     svg.appendChild(el("line",{x1:x,x2:x,y1:P.t,y2:H-P.b,stroke:c,"stroke-width":1.2,"stroke-dasharray":"4 3",opacity:.8}));
     if(v.t){const lf=x>W-P.r-140,t=el("text",{x:x+(lf?-5:5),y:P.t+(opt.band?24:11),"text-anchor":lf?"end":"start","font-size":9.5,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});t.textContent=v.t;svg.appendChild(t);}});
@@ -20583,12 +20758,13 @@ pass();
 </script>
 
 <script data-chunk="top20">
-/* ══ 2026 상승 TOP 20 — 업종별 시계열 (#top20, 2026-12-31) ═══════════════════════════════
+/* ══ 2026 상승 TOP 20 — 개별 분석 (#top20, 2026-12-31 개편) ═══════════════════════════════
    · data/top20/index.json          요약·월별 히트맵·업종 집계(한 번만 받음, 정적 JSON)
-   · data/top20/s/<코드>.json       종목별 일별 시계열(카드를 펼칠 때만 받음)
+   · data/top20/s/<코드>.json       종목별 일별 시계열(선택한 종목만 받음)
+   · 위쪽 보기 전환: 「개별 분석」(기본) / 「업종 단체 참고」(기존 업종별 시계열 화면을 보조 탭으로 보존)
    · 차트는 기존 종목상세와 같은 렌더러(lineChart·volumeBars)와 색·범례를 그대로 씁니다.
    · 매매 전략·가상매매 엔진과 무관한 사실 데이터 화면입니다. */
-S.t20=S.t20||{period:"h2",sector:"",open:{},tab:{},data:{},load:{},hide:{},drawn:{},idx:null,busy:false,err:null};
+S.t20=S.t20||{view:"ind",sel:"263860",ptbl:"phase",peerOv:false,period:"h2",sector:"",open:{},tab:{},data:{},load:{},hide:{},drawn:{},idx:null,busy:false,err:null,req:0};
 const T20_BASE="data/top20";
 const T20_PAL=["--t20c1","--t20c2","--t20c3","--t20c4","--t20c5","--t20c6","--t20c7","--t20c8"];
 const t20st=()=>S.t20;
@@ -20599,6 +20775,8 @@ const t20Md=d=>String(d||"").slice(5).replace("-","/");
 const t20Md2=d=>String(d||"").slice(2).replace(/-/g,"/");
 const t20Cls=v=>v>0?"up":v<0?"down":"dim";
 const t20Sgn=(v,d=1)=>v==null||isNaN(v)?"–":pm(v,d)+"억";
+/* 억 단위 짧은 표기: 10억 이상은 정수(+451), 그 아래는 소수 1자리(+0.2), 소수점 끝 0은 뺌 */
+const t20A=v=>{if(v==null||isNaN(v))return "–";const r=Math.abs(v)>=10?Math.round(v):Math.round(v*10)/10;return (r>0?"+":"")+r;};
 const t20Stocks=()=>{
   const T=S.t20,I=T.idx,P=t20Per();
   const l=I.stocks.filter(s=>!T.sector||s.sector===T.sector);
@@ -20626,18 +20804,468 @@ async function top20Open(){
   }catch(e){
     T.busy=false;T.err=String((e&&e.message)||e);
     console.error("top20 index",e);
+    const h=$("#t20Hero");
+    if(h)h.innerHTML='<div class="load">TOP 20 데이터를 불러오지 못했습니다 ('+escH(T.err)+') — 잠시 후 다시 열어 주세요.</div>';
     const k=$("#t20Kpi");if(k)k.innerHTML='<div class="load">TOP 20 데이터를 불러오지 못했습니다 ('+escH(T.err)+') — 잠시 후 다시 열어 주세요.</div>';
-    const h=$("#t20Heat");if(h)h.innerHTML="";
+    const hh=$("#t20Heat");if(hh)hh.innerHTML="";
   }
 }
 
+/* ── 전체 다시 그리기: 보기(개별 분석 / 업종 단체 참고)에 따라 나눠 그림 ── */
 function t20Paint(){
   const T=S.t20,I=T.idx;if(!I)return;
-  const asof=$("#t20Asof");if(asof)asof.textContent="기준일 "+I.asof+" · 2026 하반기 상승률 TOP 20 · 스냅샷 "+I.generatedAt;
-  t20Head();t20Heat();t20Sum();t20Sectors();
+  const asof=$("#t20Asof");if(asof)asof.textContent="기준일 "+I.asof+" · 스냅샷 "+I.generatedAt;
+  if(!T.sel||!t20Stock(T.sel).code)T.sel="263860";
+  if(!t20Stock(T.sel).code)T.sel=I.stocks[0].code;
+  const ind=$("#t20Ind"),grp=$("#t20Grp");
+  if(ind)ind.classList.toggle("hide",T.view!=="ind");
+  if(grp)grp.classList.toggle("hide",T.view!=="group");
+  document.querySelectorAll("#v-top20 [data-t20view]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.t20view===T.view)));
+  if(T.view==="group"){t20Head();t20Heat();t20Sum();t20Sectors();}
+  else t20IndPaint(false);
   try{setPageW();}catch(e){}
+  setTimeout(()=>{try{setPageW();}catch(e){}},250);
 }
 
+/* ══════════════════ 보기 전환: 개별 분석 (기본) ══════════════════ */
+function t20Rank(code){
+  const I=t20Idx(),P=t20Per();
+  const l=I.stocks.slice().sort((a,b)=>(b.per[P.key].ret||0)-(a.per[P.key].ret||0));
+  return l.findIndex(s=>s.code===code)+1;
+}
+function t20PerLb(key){return key==="h2"?"H2 수익률":key==="full"?"연간 수익률":key==="m3"?"3개월 수익률":"1개월 수익률";}
+function t20ShortOv(s){
+  if(!s.ov||!s.ov.length)return "";
+  let t=String(s.ov[0]).replace(/\s+/g," ").replace(/^동사는\s*/,"").trim();
+  if(t.length>64)t=t.slice(0,62).trim()+"…";
+  return t;
+}
+
+/* 좌측 레일: 기간 선택 + 업종별 배치 20종목 (모바일: 종목 드롭다운·가로 칩) */
+function t20RailBtn(s,sel,single){
+  const P=t20Per(),r=s.per[P.key].ret||0;
+  return `<button type="button" class="t20-ritem${s.code===sel?" on":""}" data-t20sel="${s.code}" aria-pressed="${s.code===sel}"><span class="nm">${escH(s.name)}${single?` <span class="faint" style="font-size:10px">· ${escH(s.sector)}</span>`:""}</span><span class="r ${t20Cls(r)}">${pm(r,1)}%</span></button>`;
+}
+function t20RailBuild(sel){
+  const T=S.t20,I=T.idx,P=t20Per(),rail=$("#t20Rail");if(!rail)return;
+  const retOf=x=>x.per[P.key].ret||0;
+  const perOpts=I.periods.map(p=>`<option value="${p.key}"${p.key===P.key?" selected":""}>${escH(p.label)} (${t20Md(p.from)}~${t20Md(p.to)})</option>`).join("");
+  const multi=[],single=[];
+  I.sectors.forEach(sec=>{if(sec.count>=2)multi.push(sec);else single.push(sec);});
+  const grpHtml=multi.map(sec=>{
+    const mem=sec.codes.map(t20Stock).filter(x=>x.code).sort((a,b)=>retOf(b)-retOf(a));
+    return `<div class="t20-rgrp">${escH(sec.name)} (${mem.length})</div>`+mem.map(x=>t20RailBtn(x,sel)).join("");
+  }).join("");
+  const singleMem=single.map(sec=>t20Stock(sec.codes[0])).filter(x=>x.code).sort((a,b)=>retOf(b)-retOf(a));
+  const singleHtml=singleMem.length?`<div class="t20-rgrp">단독 업종 (${singleMem.length})</div>`+singleMem.map(x=>t20RailBtn(x,sel,true)).join(""):"";
+  const all=I.stocks.slice().sort((a,b)=>retOf(b)-retOf(a));
+  const selOpts=all.map(x=>`<option value="${x.code}"${x.code===sel?" selected":""}>${t20Rank(x.code)}. ${escH(x.name)} (${x.code}) · ${escH(x.sector)}</option>`).join("");
+  const chips=all.map(x=>`<button type="button" class="t20-mchip${x.code===sel?" on":""}" data-t20sel="${x.code}">${escH(x.name)} <span class="${t20Cls(retOf(x))}">${pm(retOf(x),0)}%</span></button>`).join("");
+  rail.innerHTML=`<div class="t20-rail-h">종목 선택 <span class="faint" style="font-weight:500;font-size:11px">업종별 배치 · ${I.stocks.length}</span></div>`
+    +`<select id="t20StockSel" class="t20-sel t20-mob-only" aria-label="종목 선택">${selOpts}</select>`
+    +`<select id="t20PeriodSel" class="t20-sel" aria-label="기간 선택">${perOpts}</select>`
+    +`<div class="t20-mobchips">${chips}</div>`
+    +`<div class="t20-rlist">${grpHtml}${singleHtml}</div>`;
+}
+
+/* ① 히어로 카드 */
+function t20IndHero(s){
+  const P=t20Per(),k=s.per[P.key],L=s.last;
+  const rank=t20Rank(s.code);
+  const ov=t20ShortOv(s);
+  const fcIn=s.firstCrit&&s.firstCrit>=P.from&&s.firstCrit<=P.to?s.firstCrit:"";
+  const c2In=s.crit2&&s.crit2>=P.from&&s.crit2<=P.to?s.crit2:"";
+  const critTx=[fcIn?"1차 "+t20Md(fcIn):"",c2In?"2차 "+t20Md(c2In):""].filter(Boolean).join(" → ");
+  const kp=[
+    [t20PerLb(P.key),`${pm(k.ret,1)}%`,t20Cls(k.ret)],
+    ["저→고 배수",k.mult==null?"–":N(k.mult,2)+"배",""],
+    ["기관합계",t20A(k.inst)+"억",t20Cls(k.inst)],
+    ["외국인",t20A(k.f)+"억",t20Cls(k.f)],
+    ["개인",t20A(k.ind)+"억",t20Cls(k.ind)]
+  ];
+  const el=$("#t20Hero");if(!el)return;
+  el.innerHTML=`<div class="t20-hero-top">`
+    +`<h3 class="t20-hero-nm">${rank}. ${escH(s.name)} <span class="code">(${s.code})</span></h3>`
+    +`<span class="t20-badge">${escH(s.market)} · ${escH(s.sector)}</span>`
+    +`<a class="t20-stklink" href="#stk/${s.code}" data-t20go="${s.code}">종목상세 열기 →</a>`
+    +`</div>`
+    +`<div class="t20-hero-row">`
+    +`<div class="t20-hero-sum">${ov?`<span title="${escH((s.ov||[]).join(" "))}">${escH(ov)}</span> · `:""}종가 <b>${N(L.close)}원</b>${L.chg!=null?` <b class="${t20Cls(L.chg)}">${pm(L.chg,1)}%</b>`:""} | 시총 <b>${N(L.mcap)}억</b> | 정배열 ${L.aligned?'<b class="up">○</b>':"×"}${critTx?` | ${critTx}`:""}</div>`
+    +`<div class="t20-kp5">${kp.map(([t,v,c])=>`<div class="t20-kp"><span class="t">${t}</span><span class="v ${c}">${v}</span></div>`).join("")}</div>`
+    +`</div>`;
+}
+
+/* 자동 국면 구간(20종목 공통 규칙)
+   준비·바닥기(기간 시작 ~ 1차 기준봉 전날) → 1차 상승·소화(1차 기준봉 ~ 2차 기준봉 전날)
+   → 2차 가속기(2차 기준봉 ~ 마지막 4거래일 전날, 2차 기준봉 없으면 생략) → 연말 고점·교체(마지막 4거래일) */
+function t20PhaseSegs(d,i0,i1){
+  const n=i1-i0+1;
+  const fc=d.firstCrit?d.d.indexOf(d.firstCrit):-1;
+  const c2=d.crit2?d.d.indexOf(d.crit2):-1;
+  const f=fc<0?-1:(fc<=i0?i0:(fc<=i1?fc:-1));
+  const s=(f>=0&&c2>f&&c2<=i1)?c2:-1;
+  const lastCrit=Math.max(f,s<0?f:s);
+  let endA=n>=15?i1-3:-1;
+  if(endA>0&&endA<=lastCrit)endA=-1;
+  if(f<0){
+    if(endA>i0+2)return [{key:"prep",name:"기간 흐름",a:i0,b:endA-1},{key:"end",name:"연말 고점·교체",a:endA,b:i1}];
+    return [{key:"ph1",name:"기간 흐름",a:i0,b:i1}];
+  }
+  const fcBefore=fc>=0&&fc<i0,c2Before=c2>=0&&c2<i0;
+  const st=[];
+  if(f>i0)st.push({key:"prep",name:"준비·바닥기",a:i0});
+  st.push({key:"ph1",name:fcBefore?(c2Before?"2차 가속 이어짐":"1차 상승 이어짐"):"1차 상승·소화",a:f});
+  if(s>f&&(!endA||s<endA))st.push({key:"ph2",name:"2차 가속기",a:s});
+  if(endA>0)st.push({key:"end",name:"연말 고점·교체",a:endA});
+  for(let i=0;i<st.length;i++)st[i].b=(i+1<st.length?st[i+1].a:i1+1)-1;
+  return st.filter(x=>x.b>=x.a);
+}
+function t20PhaseStat(d,g){
+  const sum=k=>{let t=0;for(let i=g.a;i<=g.b;i++)t+=(d[k][i]||0);return t;};
+  const len=g.b-g.a+1;
+  let hi=-1,lo=-1,hiI=-1,loI=-1,amt=0,arMax=0,acrSum=0,n10=0,nh=0;
+  for(let i=g.a;i<=g.b;i++){
+    const h=d.h[i],l=d.l[i];
+    if(hi<0||h>hi){hi=h;hiI=i;}
+    if(lo<0||l<lo){lo=l;loI=i;}
+    amt+=d.amt[i]||0;if((d.ar[i]||0)>arMax)arMax=d.ar[i]||0;acrSum+=d.acr[i]||0;
+    if((d.chg[i]||0)>=10)n10++;
+    if(d.nh[i])nh++;
+  }
+  const c0=d.c[g.a],c1=d.c[g.b];
+  const out={g,len,c0,c1,hi,lo,hiI,loI,amt,amtAvg:amt/len,arMax,acrAvg:acrSum/len,n10,nh,ret:(c1/c0-1)*100};
+  ["f","inst","inv","pe","pen","ind"].forEach(k=>out[k]=sum(k));
+  return out;
+}
+function t20FlowTxt(d,st,i0){
+  const g=st.g,k=g.key;
+  const firstIn=d.firstCrit&&d.d[g.a]===d.firstCrit;
+  const secondIn=d.crit2&&d.d[g.a]===d.crit2;
+  if(k==="prep")return [`${N(st.lo)}원 저점`,(st.loI===g.a?"":t20Md(d.d[st.loI])+" · ")+`${pm(st.ret,1)}%`];
+  if(k==="end")return [`${N(st.c1)}원 마감`,`${pm(st.ret,1)}%`];
+  if(k==="ph2"){
+    let prevHi=0;for(let i=i0;i<g.a;i++)if(d.h[i]>prevHi)prevHi=d.h[i];
+    const nh=st.hi>prevHi;
+    return [secondIn?(nh?"신고가 랠리":"재돌파 랠리"):"가속 구간",`${N(st.hi)}원 고점 · ${pm(st.ret,1)}%`];
+  }
+  if(k==="ph1"){
+    return [firstIn?"1차 기준봉 돌파":(st.ret>=0?"상승 이어가기":"조정·소화"),`${N(st.c0)}→${N(st.c1)}원 · ${pm(st.ret,1)}%`];
+  }
+  return [`${N(st.c1)}원`,`${pm(st.ret,1)}%`];
+}
+function t20CharTxt(d,st){
+  const g=st.g,k=g.key;
+  if(k==="prep"){
+    const fw=st.f+st.inst;
+    let s=`거래대금 말림(일평균 ${N(st.amtAvg,1)}억 · 회전율 ${N(st.acrAvg,2)}%)`;
+    if(fw>0.5)s+=", 조용한 선매집";else if(fw<-0.5&&Math.abs(fw)>st.amt*0.01)s+=", 수급 이탈";
+    return s;
+  }
+  if(k==="ph1"){
+    const firstIn=d.firstCrit&&d.d[g.a]===d.firstCrit;
+    let s=firstIn?`${t20Md(d.firstCrit)} 대금 ${N(d.ar[g.a],0)}%`:`${t20Md(d.d[g.a])} 시작 · 최대 대금 ${N(st.arMax,0)}%`;
+    if(st.f<0&&st.inst>=1)s+=" · 외인 차익실현 소화";
+    else if(st.inst>=1&&st.f>=0)s+=" · 외인·기관 동반 매수";
+    else if(st.f>=1)s+=" · 외국인 선매집";
+    else if(st.inst<=-1&&st.f<0)s+=" · 외인·기관 순매도";
+    else s+=" · 개인 주도";
+    return s;
+  }
+  if(k==="ph2"){
+    const wts=(d.wtTop||[]).filter(w=>w.d>=d.d[g.a]&&w.d<=d.d[g.b]);
+    let s=wts.length?`무게 ${[...new Set(wts.map(w=>w.rk))].sort((a,b)=>a-b).join("·")}위 재점화`:d.crit2&&d.d[g.a]===d.crit2?`${t20Md(d.crit2)} 2차 기준봉 점화`:`${t20Md(d.d[g.a])} 가속`;
+    const three=[st.inv,st.pe,st.pen].filter(v=>v>5).length;
+    if(three>=3)s+=" · 기관 3주체 총동원";
+    else if(st.inst>=1)s+=` · 기관 ${t20A(st.inst)}억`;
+    else if(st.inst<=-1)s+=` · 기관 ${t20A(st.inst)}억 차익실현`;
+    if(st.n10>=3)s+=` · +10%↑ ${st.n10}일`;
+    return s;
+  }
+  if(k==="end"){
+    const i=g.b,inst=d.inst[i]||0,pe=d.pe[i]||0,chg=d.chg[i]||0;
+    let s;
+    if(Math.abs(inst)>=1){
+      s=`${t20Md(d.d[i])} 기 ${t20A(inst)}억`;
+      if(inst<0&&pe<0)s+=`(사모 ${t20A(pe)}) 전환 주의`;
+      else if(inst<0)s+=" 기관 매도 전환";
+      else s+=chg>=10?` · ${pm(chg,1)}% 급등 마감`:` · ${pm(chg,1)}% 마감`;
+    }else s=`${t20Md(d.d[i])} ${chg>=10?`${pm(chg,1)}% 급등 마감`:`${pm(chg,1)}% 마감`}`;
+    if(st.f<0&&st.inst>=1)s+=" · 외인 매도";
+    else if(st.f>10)s+=` · 외인 ${t20A(st.f)}억`;
+    return s;
+  }
+  return `${pm(st.ret,1)}%`;
+}
+function t20SubTxt(st){
+  const parts=[];
+  [["투신",st.inv],["사모",st.pe],["연기금",st.pen]].forEach(([n,v])=>{if(Math.abs(v)>=0.1)parts.push(`${n}${t20A(v)}`);});
+  return parts.length?parts.join(" · "):"–";
+}
+
+/* ④ 국면별 시계열 & 수급 주체 표 */
+function t20PhaseHtml(d,segs,i0){
+  let h='<div class="tw tw-scroll"><table class="t20-ph-t"><thead><tr>'
+    +'<th class="l">국면</th><th>기간</th><th class="l">주가 흐름</th><th>외국인</th><th>기관합계</th><th class="l">투신·사모·연기금</th><th class="l">핵심 특징</th>'
+    +'</tr></thead><tbody>';
+  segs.forEach(g=>{
+    const st=t20PhaseStat(d,g);
+    const ft=t20FlowTxt(d,st,i0);
+    h+=`<tr><td class="l"><b>${escH(g.name)}</b></td>`
+      +`<td class="num">${t20Md(d.d[g.a])} ~ ${t20Md(d.d[g.b])}</td>`
+      +`<td class="l flow"><b>${escH(ft[0])}</b><div class="t20-sub">${escH(ft[1])}</div></td>`
+      +`<td class="num ${t20Cls(st.f)}">${t20A(st.f)}억</td>`
+      +`<td class="num ${t20Cls(st.inst)}">${t20A(st.inst)}억</td>`
+      +`<td class="l flow">${escH(t20SubTxt(st))}</td>`
+      +`<td class="l ch">${escH(t20CharTxt(d,st))}</td></tr>`;
+  });
+  h+='</tbody></table></div><div class="t20-ph-note">구간 자동 기준(20종목 공통): <b>준비·바닥기</b>(기간 시작 ~ 첫 기준봉 전날) → <b>1차 상승·소화</b>(첫 기준봉 ~ 2차 기준봉 전날) → <b>2차 가속기</b>(2차 기준봉 ~ 마지막 4거래일 전날, 2차 기준봉이 없으면 생략) → <b>연말 고점·교체</b>(마지막 4거래일). 값은 구간 합계 순매수(억원), 빨강 = 순매수 / 파랑 = 순매도.</div>';
+  return h;
+}
+
+/* ④-2 월별 수급 표 */
+function t20IndMonthHtml(s,d,i0,i1){
+  const P=t20Per();
+  const rows=[];let cur=null;
+  for(let j=1;j<=i1-i0;j++){
+    const idx=i0+j,ym=d.d[idx].slice(0,7);
+    if(!cur||cur.ym!==ym){cur={ym,base:d.c[idx-1],amt:0,f:0,inst:0,inv:0,pe:0,pen:0,ind:0};rows.push(cur);}
+    cur.close=d.c[idx];cur.amt+=d.amt[idx]||0;
+    for(const k of ["f","inst","inv","pe","pen","ind"])cur[k]+=(d[k][idx]||0);
+  }
+  rows.forEach(r=>r.ret=(r.close/r.base-1)*100);
+  const totRet=(d.c[i1]/d.c[i0]-1)*100;
+  const sum=k=>rows.reduce((a,r)=>a+(r[k]||0),0);
+  const cols=[["f","외국인"],["inst","기관합계"],["inv","투신"],["pe","사모"],["pen","연기금"],["ind","개인"]];
+  const cell=(v)=>`<td class="num ${t20Cls(v)}">${t20A(v)}</td>`;
+  let h=`<div class="faint" style="font-size:12px;margin:0 0 6px"><b>월별 수급 표</b> (억원 · ${P.from}~${P.to} · 월 등락률은 전월 말 종가 대비, 첫 달은 기간 시작일 종가 대비)</div>`
+    +`<div class="tw tw-scroll"><table class="t20-mon-t"><thead><tr><th class="l">월</th><th>월말 주가</th><th>월 등락률</th><th>거래대금</th>${cols.map(([,n])=>`<th>${n}</th>`).join("")}</tr></thead><tbody>`;
+  h+=`<tr style="font-weight:700"><td class="l">기간 합계</td><td class="num">${N(d.c[i1])}원</td><td class="num ${t20Cls(totRet)}">${pm(totRet,1)}%</td><td class="num">${N(sum("amt"))}억</td>${cols.map(([k])=>cell(sum(k))).join("")}</tr>`;
+  rows.forEach(r=>{
+    h+=`<tr><td class="l">${escH(r.ym)}</td><td class="num">${N(r.close)}원</td><td class="num ${t20Cls(r.ret)}">${pm(r.ret,1)}%</td><td class="num">${N(r.amt)}억</td>${cols.map(([k])=>cell(r[k])).join("")}</tr>`;
+  });
+  h+="</tbody></table></div>";
+  return h;
+}
+
+/* ④-3 주요 이벤트 표 (그룹 탭 종목 카드의 '주요 이벤트'와 같은 계산) */
+function t20EventsHtml(d){
+  const I=t20Idx(),P=t20Per(),i0=I.dates.indexOf(P.from),i1=I.dates.indexOf(P.to);
+  const ds=d.d.slice(i0,i1+1);
+  const ix=dt=>ds.indexOf(dt);
+  const ev=new Map();
+  const add=(dt,t)=>{if(ix(dt)<0)return;const o=ev.get(dt)||[];if(!o.includes(t))o.push(t);ev.set(dt,o);};
+  if(d.firstCrit)add(d.firstCrit,"기준봉");
+  if(d.crit2)add(d.crit2,"2차 기준봉");
+  (d.wtTop||[]).forEach(w=>{if(ix(w.d)>=0)add(w.d,"무게 "+w.rk+"위 기록");});
+  let surgeN=0;
+  for(let j=0;j<ds.length;j++)if((d.ar[i0+j]||0)>=300){add(ds[j],"거래대금 급증");surgeN++;}
+  const gaps=(d.gap||[]).filter(g=>ix(g.d)>=0);
+  gaps.slice().sort((a,b)=>b.g-a.g).slice(0,6).forEach(g=>add(g.d,"시가갭 +"+N(g.g,1)+"%"));
+  const swaps=[];
+  for(let j=0;j<ds.length;j++){const k=i0+j,fw=(d.f[k]||0)+(d.inst[k]||0),ind=d.ind[k]||0;if(fw<=-10&&ind>=10)swaps.push({d:ds[j],fw,ind,sc:Math.min(ind,-fw)});}
+  swaps.sort((a,b)=>b.sc-a.sc).slice(0,3).forEach(s=>add(s.d,"주체 교체(외+기 "+N(s.fw,0)+"억·개인 +"+N(s.ind,0)+"억)"));
+  const nh=ds.filter(x=>d.nh[i0+ix(x)]),al=ds.filter(x=>d.al[i0+ix(x)]);
+  const wtN=(d.wtTop||[]).filter(w=>ix(w.d)>=0).length;
+  let h=`<div class="faint" style="font-size:12px;line-height:1.6;margin:0 0 4px">신고가 종가 <b>${nh.length}일</b>${nh.length?` (첫 ${t20Md(nh[0])})`:""} · 정배열(종가&gt;MA20&gt;MA60&gt;MA120) <b>${al.length}일</b>${al.length?` (첫 ${t20Md(al[0])})`:""} · 시가갭 3%↑ <b>${gaps.length}회</b> · 거래대금 300%↑ <b>${surgeN}회</b> · 무게수 기록 <b>${wtN}회</b></div>`;
+  const dates=[...ev.keys()].sort();
+  if(!dates.length)return h+'<div class="faint" style="font-size:12px">선택 기간에 표시할 이벤트가 없습니다.</div>';
+  h+='<div class="tw tw-scroll"><table class="t20-ev-t"><thead><tr><th class="l">날짜</th><th class="l">구분</th><th>종가</th><th>등락</th><th>거래대금</th><th title="당일 거래대금 ÷ 20일 평균 (100%=평균)">대금 배수</th><th title="등락률×거래량÷상장주식수">무게/주식수(순위)</th><th>외국인</th><th>기관합계</th><th>개인</th></tr></thead><tbody>';
+  dates.forEach(dt=>{
+    const k=i0+ix(dt),chg=d.chg[k],wr=d.wr[k];
+    h+=`<tr><td class="l"><b>${dt}</b></td><td class="l">${ev.get(dt).map(t=>`<span class="t20-chip">${escH(t)}</span>`).join("")}</td>`
+      +`<td class="num">${N(d.c[k])}</td><td class="num ${t20Cls(chg)}">${pm(chg,1)}%</td><td class="num">${N(d.amt[k],1)}억</td>`
+      +`<td class="num" title="20일 평균의 ${N(d.ar[k],0)}%">${N(d.ar[k],0)}%</td>`
+      +`<td class="num">${N(d.wps[k],1)}%${wr?` <span class="faint">(${N(wr)}위)</span>`:""}</td>`
+      +`<td class="num ${t20Cls(d.f[k])}">${pm(d.f[k],1)}</td><td class="num ${t20Cls(d.inst[k])}">${pm(d.inst[k],1)}</td><td class="num ${t20Cls(d.ind[k])}">${pm(d.ind[k],1)}</td></tr>`;
+  });
+  h+="</tbody></table></div>";
+  h+='<div class="t20-ph-note">구분: 기준봉(첫 기준봉, 리포트 기준) · 2차 기준봉(재점화일) · 무게 N위 기록(2025-09 이후 전체 이력의 주식무게수 1·2·3위) · 거래대금 급증(20일 평균 300%↑, 시가갭은 일봉으로 직접 계산) · 시가갭(전일 종가 대비 시가 +3%↑, 큰 6일만) · 주체 교체(외+기 −10억 이하 & 개인 +10억 이상, 큰 3일만). 금액 단위 억원.</div>';
+  return h;
+}
+
+/* ②③ 차트 + ④ 표를 선택 종목 데이터로 그림 */
+function t20IndDraw(s,d,segs,i0,i1){
+  const P=t20Per();
+  const ds=d.d.slice(i0,i1+1),lb=ds.map(t20Md2);
+  const win=lb.length;
+  const sl=a=>a.slice(i0,i1+1);
+  const priceHost=$("#t20Price"),volHost=$("#t20Vol"),flowHost=$("#t20Flow");
+  if(!priceHost||!volHost||!flowHost)return;
+  const w=Math.max(280,Math.round(priceHost.clientWidth||620));
+  const sm=w<520;
+  const ph=sm?290:380,vh=sm?118:150;
+
+  /* 기준봉 세로선 */
+  const vl=[];
+  const k1=d.firstCrit?ds.indexOf(d.firstCrit):-1;
+  if(k1>=0)vl.push({i:k1,c:"--t20c1",t:`1차 ${t20Md(d.firstCrit)} · 대금 ${N(d.ar[i0+k1],0)}%`,ts:`1차 ${t20Md(d.firstCrit)}`});
+  const k2=d.crit2?ds.indexOf(d.crit2):-1;
+  if(k2>=0){
+    const wt=(d.wtTop||[]).find(x=>x.d===d.crit2);
+    const rk=wt?wt.rk:(d.wr[i0+k2]<=10?d.wr[i0+k2]:null);
+    vl.push({i:k2,c:"--t20c5",t:`2차 ${t20Md(d.crit2)}${rk?` · 무게 ${rk}위`:""}`,ts:`2차 ${t20Md(d.crit2)}`});
+  }
+  /* 국면 배경 */
+  const PHC={prep:"--t20ph0",ph1:"--t20ph1",ph2:"--t20ph2",end:"--t20ph3"};
+  const bands=segs.map(g=>({from:g.a-i0,to:Math.min(win-1,(g.b-i0)+1),c:PHC[g.key]||"--t20ph0",tc:PHC[g.key]||"--ink-3",o:g.key==="end"?.09:(g.key==="ph1"?.12:.14),t:g.name}));
+
+  const lg=$("#t20PriceLg");
+  if(lg)lg.innerHTML='<span><i style="background:linear-gradient(90deg,var(--up) 50%,var(--down) 50%)"></i>일봉 캔들</span><span><i style="background:var(--mac2)"></i>MA20</span><span><i style="background:var(--mac1)"></i>MA60</span><span><i style="background:var(--mac3)"></i>MA120</span><span>세로 점선 = 1차/2차 기준봉 · 배경색 = 국면 구간</span>';
+
+  lineChart(priceHost,[{n:"종가",v:sl(d.c),c:"--ink",hide:true},{n:"MA20",v:sl(d.ma20),c:"--mac2"},{n:"MA60",v:sl(d.ma60),c:"--mac1"},{n:"MA120",v:sl(d.ma120),c:"--mac3"}],
+    lb,{h:ph,w,pr:sm?10:16,pl:sm?50:64,labelEnds:false,marks:false,monthTicks:true,tickIdx:t20Ticks(lb),tickGap:sm?28:40,
+      candles:{o:sl(d.o),h:sl(d.h),l:sl(d.l),c:sl(d.c)},phaseBands:bands,
+      fy:v=>N(v,0),fm:v=>N(v)+"원",ft:v=>N(v)+"원",vlines:vl});
+
+  const amt=sl(d.amt),chg=sl(d.chg),ar=sl(d.ar);
+  let maxAmt=0,maxAR=0;
+  amt.forEach((a,j)=>{if(a>maxAmt)maxAmt=a;if((ar[j]||0)>maxAR)maxAR=ar[j]||0;});
+  const avg20=amt.map((a,j)=>ar[j]>0?Math.round(a/(ar[j]/100)):null);
+  const vt=$("#t20VolT");
+  if(vt)vt.innerHTML=`<b>거래대금</b> (억 원) — 막대색 = 상승 빨강 / 하락 파랑 · 노란 선 = 20일 평균 · 세로 점선 = 1차·2차 기준봉 · 최대 ${N(maxAmt,0)}억(20일 평균의 ${N(maxAR,0)}%)`;
+  volumeBars(volHost,amt,lb,{h:vh,w,pr:sm?10:16,pl:sm?50:64,monthTicks:true,tickIdx:t20Ticks(lb),tickGap:sm?28:40,
+    colors:chg.map(v=>v>=0?"--up":"--down"),fy:v=>N(v,0),ft:v=>N(v,0)+" 억",
+    line:{v:avg20,c:"--warn",n:"20일 평균",ft:v=>N(v,0)+"억"},
+    evMarks:vl.map(v=>({i:v.i,t:sm?"":v.ts,col:css(v.c)}))});
+
+  /* 수급 주체별 누적 순매수 (기간 시작일 = 0) */
+  const cum=k=>{let s=0;return sl(d[k]).map((v,j)=>{if(j===0)return 0;s+=(v||0);return Math.round(s*10)/10;});};
+  const series=[
+    {n:"기관합계",v:cum("inst"),c:"--t20-f-inst"},
+    {n:"사모",v:cum("pe"),c:"--t20-f-pe"},
+    {n:"연기금",v:cum("pen"),c:"--t20-f-pen"},
+    {n:"투신",v:cum("inv"),c:"--t20-f-inv"},
+    {n:"외국인",v:cum("f"),c:"--t20-f-for"},
+    {n:"개인",v:cum("ind"),c:"--t20-f-ind",dash:"4 3"}
+  ];
+  const k=s.per[P.key];
+  const flg=[["기관합계","--t20-f-inst",k.inst],["사모","--t20-f-pe",k.pe],["연기금","--t20-f-pen",k.pen],["투신","--t20-f-inv",k.inv],["외국인","--t20-f-for",k.f],["개인","--t20-f-ind",k.ind]];
+  const fl=$("#t20FlowLg");
+  if(fl)fl.innerHTML=flg.map(([n,c,v])=>`<span><i style="background:var(${c})"></i>${n} <b class="${t20Cls(v)}">${t20A(v)}억</b></span>`).join("");
+  const fw=Math.max(280,Math.round(flowHost.clientWidth||420));
+  const fsm=fw<520;
+  const fh=fsm?380:(ph+vh);
+  lineChart(flowHost,series,lb,{h:fh,w:fw,pr:fsm?10:18,pl:fsm?46:58,zero:true,monthTicks:true,tickIdx:t20Ticks(lb),tickGap:fsm?28:40,marks:false,labelEnds:false,
+    fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억",vlines:vl.map(v=>({i:v.i,c:v.c,t:""}))});
+}
+
+function t20IndTableRender(s,d,segs,i0,i1){
+  const T=S.t20,host=$("#t20TblBody");if(!host)return;
+  if(T.ptbl==="month")host.innerHTML=t20IndMonthHtml(s,d,i0,i1);
+  else if(T.ptbl==="ev")host.innerHTML=t20EventsHtml(d);
+  else host.innerHTML=t20PhaseHtml(d,segs,i0);
+}
+
+/* ⑤ 같은 업종 보조 칩 (+ 겹쳐 비교) */
+function t20Peers(s){
+  const I=t20Idx(),P=t20Per();
+  const sec=I.sectors.find(x=>x.name===s.sector);
+  const codes=sec?sec.codes:[];
+  return codes.filter(c=>c!==s.code).map(t20Stock).filter(x=>x.code).sort((a,b)=>b.per[P.key].ret-a.per[P.key].ret);
+}
+function t20PeerRender(s){
+  const T=S.t20,I=T.idx,P=t20Per(),host=$("#t20Peer");if(!host)return;
+  const peers=t20Peers(s);
+  const single=!peers.length;
+  const alt=single?I.stocks.filter(x=>x.code!==s.code).slice().sort((a,b)=>b.per[P.key].ret-a.per[P.key].ret).slice(0,4):[];
+  const list=single?alt:peers;
+  const title=single?`업종 단독(${escH(s.sector)}) — 다른 대표 종목으로 바로 이동`:`같은 업종(${escH(s.sector)}) 보조 참고 — 눌러서 바로 이동`;
+  const chips=list.map(x=>{
+    const r=x.per[P.key].ret||0;
+    const ds=[x.firstCrit,x.crit2].filter(dd=>dd&&dd>=P.from&&dd<=P.to).map(t20Md).join(", ");
+    return `<button type="button" class="t20-pchip" data-t20sel="${x.code}">${escH(x.name)} <b class="${t20Cls(r)}">${pm(r,1)}%</b>${ds?` <span class="faint">· ${ds}</span>`:""}</button>`;
+  }).join("");
+  host.innerHTML=`<div class="t20-peer-h"><b>${title}</b><span class="t20-sp"></span>`
+    +`<button type="button" class="t20-pchip ovbtn${T.peerOv?" on":""}" data-t20ov="1" aria-pressed="${!!T.peerOv}">${T.peerOv?"겹쳐 비교 끄기":"겹쳐 비교 (기준=100)"}</button></div>`
+    +`<div class="t20-pchips">${chips}</div>`
+    +`<div class="legend" id="t20PeerLg" style="display:${T.peerOv?"flex":"none"}"></div>`
+    +`<div class="chart" id="t20PeerOv" style="display:${T.peerOv?"block":"none"}"></div>`;
+  if(T.peerOv)t20PeerOverlay(s,list);
+}
+async function t20PeerOverlay(s,list){
+  const T=S.t20,I=T.idx,P=t20Per();
+  const my=T.req;
+  try{
+    const codes=[s.code].concat(list.map(x=>x.code));
+    const ds=await Promise.all(codes.map(c=>t20Ensure(c)));
+    if(my!==T.req||T.sel!==s.code||!T.peerOv)return;
+    const host=$("#t20PeerOv");if(!host)return;
+    const i0=I.dates.indexOf(P.from),i1=I.dates.indexOf(P.to);
+    const lb=I.dates.slice(i0+1,i1+1).map(t20Md2);
+    const series=[],lg=[];
+    codes.forEach((c,ci)=>{
+      const d=ds[ci],base=d.c[i0],col=T20_PAL[ci%T20_PAL.length];
+      const v=d.c.slice(i0+1,i1+1).map(x=>Math.round(x/base*1000)/10);
+      series.push({n:t20Stock(c).name,v,c:col});
+      lg.push(`<span><i style="background:var(${col})"></i>${escH(t20Stock(c).name)} <b class="${t20Cls(t20Stock(c).per[P.key].ret)}">${pm(t20Stock(c).per[P.key].ret,1)}%</b></span>`);
+    });
+    const lgE=$("#t20PeerLg");if(lgE){lgE.innerHTML=lg.join("");lgE.style.display="flex";}
+    const w=Math.max(280,Math.round(host.clientWidth||600));
+    lineChart(host,series,lb,{h:w<520?230:290,w,pr:w<520?10:16,pl:w<520?44:54,labelEnds:true,marks:false,monthTicks:true,
+      tickIdx:t20Ticks(lb),tickGap:w<520?28:40,fy:v=>N(v,0),fm:v=>N(v,1),ft:v=>N(v,1),refLine:100,refLabel:"기준일 100"});
+  }catch(e){console.error("top20 peer",e);}
+}
+
+/* 개별 분석 다시 그리기 */
+function t20IndPaint(keepRail){
+  const T=S.t20,I=T.idx;if(!I)return;
+  const s=t20Stock(T.sel);if(!s.code)return;
+  if(!keepRail)t20RailBuild(T.sel);
+  t20IndHero(s);
+  const priceHost=$("#t20Price"),volHost=$("#t20Vol"),flowHost=$("#t20Flow");
+  [priceHost,volHost,flowHost].forEach(h=>{if(h)h.innerHTML='<div class="load sk" style="min-height:120px"></div>';});
+  const tbody=$("#t20TblBody");if(tbody)tbody.innerHTML='<div class="load" style="padding:10px">불러오는 중…</div>';
+  const peer=$("#t20Peer");if(peer)peer.innerHTML="";
+  const my=++T.req;
+  t20Ensure(s.code).then(d=>{
+    if(my!==T.req||T.sel!==s.code||T.view!=="ind")return;
+    const I2=T.idx,P=t20Per(),i0=I2.dates.indexOf(P.from),i1=I2.dates.indexOf(P.to);
+    const segs=t20PhaseSegs(d,i0,i1);
+    t20IndDraw(s,d,segs,i0,i1);
+    t20IndTableRender(s,d,segs,i0,i1);
+    t20PeerRender(s);
+    try{setPageW();}catch(e){}
+  }).catch(e=>{
+    console.error("top20 stock",s.code,e);
+    const tb=$("#t20TblBody");if(tb)tb.innerHTML='<div class="load" style="padding:10px">시계열 데이터를 불러오지 못했습니다 ('+escH(String((e&&e.message)||e))+') — 잠시 후 다시 열어 주세요.</div>';
+    [priceHost,volHost,flowHost].forEach(h=>{if(h)h.innerHTML='<div class="load" style="padding:10px">불러오지 못했습니다</div>';});
+  });
+}
+
+function t20Select(code){
+  const T=S.t20;if(!code||!t20Stock(code).code)return;
+  if(T.sel===code)return;
+  T.sel=code;T.peerOv=T.peerOv;
+  document.querySelectorAll("#v-top20 [data-t20sel]").forEach(b=>{
+    if(b.classList.contains("t20-ritem")||b.classList.contains("t20-mchip")){
+      const on=b.dataset.t20sel===code;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));
+    }
+  });
+  const ss=$("#t20StockSel");if(ss)ss.value=code;
+  t20IndPaint(true);
+}
+function t20SetTbl(tab){
+  const T=S.t20;if(T.ptbl===tab)return;T.ptbl=tab;
+  document.querySelectorAll("#v-top20 [data-t20tbl]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.t20tbl===tab)));
+  const s=t20Stock(T.sel),d=T.data[T.sel];if(!s.code||!d)return;
+  const I=T.idx,P=t20Per(),i0=I.dates.indexOf(P.from),i1=I.dates.indexOf(P.to);
+  t20IndTableRender(s,d,t20PhaseSegs(d,i0,i1),i0,i1);
+  try{setPageW();}catch(e){}
+}
+function t20SetView(v){
+  const T=S.t20;if(T.view===v)return;
+  T.view=v;
+  const ind=$("#t20Ind"),grp=$("#t20Grp");
+  if(ind)ind.classList.toggle("hide",v!=="ind");
+  if(grp)grp.classList.toggle("hide",v!=="group");
+  document.querySelectorAll("#v-top20 [data-t20view]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.t20view===v)));
+  if(v==="group"){t20Head();t20Heat();t20Sum();t20Sectors();}
+  else t20IndPaint(false);
+  try{setPageW();}catch(e){}
+  setTimeout(()=>{try{setPageW();}catch(e){}},250);
+}
+
+/* ══════════════════ 보조 탭: 업종 단체 참고 (기존 업종별 시계열 화면 보존) ══════════════════ */
 /* ── 상단: 기간·업종 필터 + KPI ── */
 function t20Head(){
   const T=S.t20,I=T.idx,P=t20Per();
@@ -20932,43 +21560,10 @@ function t20DrawFlow(code,d,pane){
     lb,{h:420,w:1180,pr:96,pl:64,zero:true,monthTicks:true,tickIdx:t20Ticks(lb),tickGap:34,marks:false,labelEnds:true,fy:v=>N(v,0),ft:v=>pm(v,0)+"억",fm:v=>pm(v,0)+"억"});
 }
 
-/* 이벤트 탭: 기준봉·무게수 기록·거래대금 급증·시가갭·주체 교체를 한 표에 */
-function t20DrawEvents(code,d,pane){
-  const I=t20Idx(),P=t20Per(),i0=I.dates.indexOf(P.from),i1=I.dates.indexOf(P.to);
-  const ds=d.d.slice(i0,i1+1);
-  const ix=dt=>ds.indexOf(dt);
-  const ev=new Map();
-  const add=(dt,t)=>{if(ix(dt)<0)return;const o=ev.get(dt)||[];if(!o.includes(t))o.push(t);ev.set(dt,o);};
-  if(d.firstCrit)add(d.firstCrit,"기준봉");
-  if(d.crit2)add(d.crit2,"2차 기준봉");
-  (d.wtTop||[]).forEach(w=>{if(ix(w.d)>=0)add(w.d,"무게 "+w.rk+"위 기록");});
-  let surgeN=0;
-  for(let j=0;j<ds.length;j++)if((d.ar[i0+j]||0)>=300){add(ds[j],"거래대금 급증");surgeN++;}
-  const gaps=(d.gap||[]).filter(g=>ix(g.d)>=0);
-  gaps.slice().sort((a,b)=>b.g-a.g).slice(0,6).forEach(g=>add(g.d,"시가갭 +"+N(g.g,1)+"%"));
-  const swaps=[];
-  for(let j=0;j<ds.length;j++){const k=i0+j,fw=(d.f[k]||0)+(d.inst[k]||0),ind=d.ind[k]||0;if(fw<=-10&&ind>=10)swaps.push({d:ds[j],fw,ind,sc:Math.min(ind,-fw)});}
-  swaps.sort((a,b)=>b.sc-a.sc).slice(0,3).forEach(s=>add(s.d,"주체 교체(외+기 "+N(s.fw,0)+"억·개인 +"+N(s.ind,0)+"억)"));
-  const nh=ds.filter(x=>d.nh[i0+ix(x)]),al=ds.filter(x=>d.al[i0+ix(x)]);
-  const wtN=(d.wtTop||[]).filter(w=>ix(w.d)>=0).length;
-  let h=`<div class="faint" style="font-size:12px;line-height:1.6;margin:6px 0 4px">신고가 종가 <b>${nh.length}일</b>${nh.length?` (첫 ${t20Md(nh[0])})`:""} · 정배열(종가&gt;MA20&gt;MA60&gt;MA120) <b>${al.length}일</b>${al.length?` (첫 ${t20Md(al[0])})`:""} · 시가갭 3%↑ <b>${gaps.length}회</b> · 거래대금 300%↑ <b>${surgeN}회</b> · 무게수 기록 <b>${wtN}회</b></div>`;
-  const dates=[...ev.keys()].sort();
-  if(!dates.length){pane.innerHTML=h+'<div class="faint" style="font-size:12px">선택 기간에 표시할 이벤트가 없습니다.</div>';return;}
-  h+='<div class="tw tw-scroll"><table class="t20-ev-t"><thead><tr><th class="l">날짜</th><th class="l">구분</th><th>종가</th><th>등락</th><th>거래대금</th><th title="당일 거래대금 ÷ 20일 평균 (100%=평균)">대금 배수</th><th title="등락률×거래량÷상장주식수">무게/주식수(순위)</th><th>외국인</th><th>기관합계</th><th>개인</th></tr></thead><tbody>';
-  dates.forEach(dt=>{
-    const k=i0+ix(dt),chg=d.chg[k],wr=d.wr[k];
-    h+=`<tr><td class="l"><b>${dt}</b></td><td class="l">${ev.get(dt).map(t=>`<span class="t20-chip">${escH(t)}</span>`).join("")}</td>`
-      +`<td class="num">${N(d.c[k])}</td><td class="num ${t20Cls(chg)}">${pm(chg,1)}%</td><td class="num">${N(d.amt[k],1)}억</td>`
-      +`<td class="num" title="20일 평균의 ${N(d.ar[k],0)}%">${N(d.ar[k],0)}%</td>`
-      +`<td class="num">${N(d.wps[k],1)}%${wr?` <span class="faint">(${N(wr)}위)</span>`:""}</td>`
-      +`<td class="num ${t20Cls(d.f[k])}">${pm(d.f[k],1)}</td><td class="num ${t20Cls(d.inst[k])}">${pm(d.inst[k],1)}</td><td class="num ${t20Cls(d.ind[k])}">${pm(d.ind[k],1)}</td></tr>`;
-  });
-  h+="</tbody></table></div>";
-  h+='<div class="note">구분: 기준봉(첫 기준봉, 리포트 기준) · 2차 기준봉(재점화일) · 무게 N위 기록(2025-09 이후 전체 이력의 주식무게수 1·2·3위) · 거래대금 급증(20일 평균 300%↑, 2026-09-29 이전 포함 시가갭은 일봉으로 직접 계산) · 시가갭(전일 종가 대비 시가 +3%↑, 큰 6일만) · 주체 교체(외+기 −10억 이하 & 개인 +10억 이상, 큰 3일만). 금액 단위 억원.</div>';
-  pane.innerHTML=h;
-}
+/* 이벤트 탭(그룹 탭 종목 카드): 기준봉·무게수 기록·거래대금 급증·시가갭·주체 교체를 한 표에 */
+function t20DrawEvents(code,d,pane){pane.innerHTML=t20EventsHtml(d);}
 
-/* ── 클릭 처리 (위임) ── */
+/* ── 클릭·변경 처리 (위임) ── */
 function t20Toggle(code){
   const T=S.t20,op=!T.open[code];T.open[code]=op;
   const b=$("#t20b-"+code);if(!b)return;
@@ -20994,6 +21589,14 @@ function t20Click(e){
   const t=e.target;if(!t||!t.closest||!t.closest("#v-top20"))return;
   const g=t.closest("a[data-t20go]");
   if(g){e.preventDefault();go("detail",g.dataset.t20go);return;}
+  const vw=t.closest("[data-t20view]");
+  if(vw){t20SetView(vw.dataset.t20view);return;}
+  const sb=t.closest("[data-t20sel]");
+  if(sb){t20Select(sb.dataset.t20sel);return;}
+  const tb2=t.closest("[data-t20tbl]");
+  if(tb2){t20SetTbl(tb2.dataset.t20tbl);return;}
+  const ovb=t.closest("[data-t20ov]");
+  if(ovb){const T=S.t20;T.peerOv=!T.peerOv;const s=t20Stock(T.sel);if(s.code)t20PeerRender(s);return;}
   const p=t.closest("[data-t20p]");
   if(p){const T=S.t20;if(T.period!==p.dataset.t20p){T.period=p.dataset.t20p;T.drawn={};t20Paint();}return;}
   const sc=t.closest("[data-t20s]");
@@ -21006,6 +21609,17 @@ function t20Click(e){
   if(lg){const a=lg.dataset.t20lg.split(":");t20ToggleSeries(+a[0],a[1]);return;}
 }
 if(!window.__t20Click){window.__t20Click=1;document.addEventListener("click",t20Click);}
+if(!window.__t20Change){window.__t20Change=1;document.addEventListener("change",e=>{
+  const t=e.target;if(!t||!t.id)return;const T=S.t20;if(!T.idx)return;
+  if(t.id==="t20PeriodSel"&&T.period!==t.value){T.period=t.value;T.drawn={};t20Paint();}
+  else if(t.id==="t20StockSel"){t20Select(t.value);}
+});}
+if(!window.__t20Resize){window.__t20Resize=1;let tm=null;addEventListener("resize",()=>{clearTimeout(tm);tm=setTimeout(()=>{
+  const T=S.t20;if(!T.idx||T.view!=="ind")return;const v=$("#v-top20");if(!v||v.classList.contains("hide"))return;
+  const s=t20Stock(T.sel),d=s.code&&T.data[s.code];if(!d)return;
+  const I=T.idx,P=t20Per(),i0=I.dates.indexOf(P.from),i1=I.dates.indexOf(P.to);
+  t20IndDraw(s,d,t20PhaseSegs(d,i0,i1),i0,i1);if(T.peerOv)t20PeerRender(s);
+},260);});}
 </script>
 </body>
 </html>
