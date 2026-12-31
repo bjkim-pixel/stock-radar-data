@@ -5,3 +5,6 @@ flowcap_report.md
 sectorflow_report.md
 sector_report.md
 .px_cache/
+
+# 테스트 전용 Node 의존성 (cd tests && npm ci 로 설치)
+tests/node_modules/
