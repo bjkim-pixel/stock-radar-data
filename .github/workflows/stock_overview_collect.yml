@@ -1,12 +1,16 @@
-name: "[수동] 종목상세 기업개요(3줄 요약, WISEreport)"
+name: "[수동·주1회] 종목상세 기업개요(3줄 요약, WISEreport)"
 # 종목상세 상단 기업개요 카드가 읽는 public.stock_overview 를 채우는 수집 작업입니다(2026-12-29).
 # · 수집 스크립트: 458_stock_overview_collect.py — 네이버증권 WISEreport 기업개요(<li class="dot_cmp">) 3줄 요약
 # · 대상: stocks 중 is_active & security_type='STOCK'. ETF·스팩은 요약이 없어 건너뜁니다(기존 값 유지).
 # · 기본은 최근 7일 안에 갱신한 종목을 건너뛰므로, 같은 날 여러 번 눌러도 새로 긁는 종목만 늘어납니다.
 # · 처음 한 번은 Supabase SQL Editor 에서 458_stock_overview.sql 을 먼저 실행해야 합니다(표 생성).
-# · 예약(cron) 없이 수동 workflow_dispatch 전용입니다. 정기 실행이 필요하면 Supabase pg_cron(432_gh_dispatch.sql)
-#   또는 Render gh-cron.js 에 'stock_overview_collect.yml' 호출을 추가하면 됩니다.
+# · 2026-12-31: 주 1회 자동 스케줄(schedule)을 추가했습니다 — 매주 일요일 04:00 KST
+#   (GitHub cron 은 UTC 기준이라 "0 19 * * 6" = 토요일 19:00 UTC). 다른 워크플로 cron 과 겹치지 않는 시간대입니다.
+#   스케줄은 최근 7일 안에 갱신한 종목을 건너뛰므로, 매주 한 번 오래된 종목만 새로 채웁니다.
+# · 수동 실행(workflow_dispatch)은 그대로 쓸 수 있습니다.
 on:
+  schedule:
+    - cron: "0 19 * * 6"   # 매주 일요일 04:00 KST (토요일 19:00 UTC) — 주 1회
   workflow_dispatch:
     inputs:
       codes:
