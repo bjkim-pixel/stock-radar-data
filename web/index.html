@@ -1992,7 +1992,7 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
 
 /* ── 개별 분석: 좌측 레일 + 우측 메인 ── */
 #v-top20 .t20-indgrid{display:grid;grid-template-columns:212px minmax(0,1fr);gap:12px;margin-top:10px;align-items:start}
-#v-top20 .card.t20-rail{padding:10px 10px 12px;margin-bottom:0;position:sticky;top:calc(var(--stick-top,56px) + 8px);max-height:calc(100vh - var(--stick-top,56px) - 22px);overflow:auto}
+#v-top20 .card.t20-rail{padding:10px 10px 12px;margin-bottom:0;position:sticky;top:calc(var(--stick-top,56px) + 8px);max-height:calc(100vh - var(--stick-top,56px) - 22px);overflow:auto;min-width:0}
 #v-top20 .t20-rail-h{font-size:12.5px;font-weight:700;color:var(--ink);margin:0 2px 6px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
 #v-top20 .t20-sel{width:100%;font:inherit;font-size:12px;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--ink);margin:0 0 8px;min-height:30px}
 #v-top20 .t20-rgrp{margin:9px 2px 2px;font-size:10.5px;font-weight:700;color:var(--ink-3);letter-spacing:.02em}
@@ -2072,11 +2072,12 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
   #v-top20 .t20-charts{grid-template-columns:1fr}
 }
 @media(max-width:860px){
-  #v-top20 .t20-indgrid{grid-template-columns:1fr;gap:8px}
-  #v-top20 .card.t20-rail{position:static;max-height:none;overflow:visible;padding:10px 10px 8px}
+  #v-top20 .t20-indgrid{grid-template-columns:minmax(0,1fr);gap:8px}
+  #v-top20 .card.t20-rail{position:static;max-height:none;overflow:visible;padding:10px 10px 8px;min-width:0}
+  #v-top20 .t20-main{min-width:0}
   #v-top20 .t20-rlist{display:none}
   #v-top20 .t20-mob-only{display:block}
-  #v-top20 .t20-mobchips{display:flex;gap:5px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:1px 0 4px}
+  #v-top20 .t20-mobchips{display:flex;gap:5px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:1px 0 4px;max-width:100%;min-width:0}
   #v-top20 .t20-mchip{flex:0 0 auto;border:1px solid var(--border);background:var(--surface);color:var(--ink-2);font:inherit;font-size:12px;padding:4px 10px;border-radius:999px;white-space:nowrap;cursor:pointer;line-height:1.4}
   #v-top20 .t20-mchip.on{background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-color:var(--accent);color:var(--accent);font-weight:700}
   #v-top20 .t20-mchip .up{color:var(--up)}#v-top20 .t20-mchip .down{color:var(--down)}
@@ -6354,8 +6355,10 @@ function lineChart(host,series,labels,opt={}){
     if(b.t){const t=el("text",{x:X(b.from)+4,y:P.t+11,"text-anchor":"start","font-size":9.5,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});t.textContent=b.t;svg.appendChild(t);}}
   /* opt.phaseBands=[{from,to,c,o,tc,t}]: 국면 구간 배경 음영(여러 개) + 아래쪽 구간 이름 */
   if(opt.phaseBands)opt.phaseBands.forEach(b=>{if(!(b.to>b.from))return;const c=css(b.c||"--grid");
-    svg.appendChild(el("rect",{x:X(b.from),y:P.t,width:Math.max(1,X(b.to)-X(b.from)),height:H-P.t-P.b,fill:c,"fill-opacity":b.o??.12,"pointer-events":"none"}));
-    if(b.t){const t=el("text",{x:X(b.from)+4,y:H-P.b-5,"text-anchor":"start","font-size":9.5,"font-weight":700,fill:css(b.tc||"--ink-3"),stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke","pointer-events":"none"});t.textContent=b.t;svg.appendChild(t);}});
+    const px0=X(b.from),px1=X(b.to);
+    svg.appendChild(el("rect",{x:px0,y:P.t,width:Math.max(1,px1-px0),height:H-P.t-P.b,fill:c,"fill-opacity":b.o??.12,"pointer-events":"none"}));
+    if(b.t){const near=(W-P.r)-px0<Math.min(120,b.t.length*11),tx=near?px1-4:px0+4;
+      const t=el("text",{x:tx,y:H-P.b-5,"text-anchor":near?"end":"start","font-size":9.5,"font-weight":700,fill:css(b.tc||"--ink-2"),stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke","pointer-events":"none"});t.textContent=b.t;svg.appendChild(t);}});
   (opt.vlines||[]).forEach(v=>{const c=css(v.c||"--up"),x=X(v.i);
     svg.appendChild(el("line",{x1:x,x2:x,y1:P.t,y2:H-P.b,stroke:c,"stroke-width":1.2,"stroke-dasharray":"4 3",opacity:.8}));
     if(v.t){const lf=x>W-P.r-140,t=el("text",{x:x+(lf?-5:5),y:P.t+(opt.band?24:11),"text-anchor":lf?"end":"start","font-size":9.5,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});t.textContent=v.t;svg.appendChild(t);}});
@@ -21107,7 +21110,7 @@ function t20IndDraw(s,d,segs,i0,i1){
   }
   /* 국면 배경 */
   const PHC={prep:"--t20ph0",ph1:"--t20ph1",ph2:"--t20ph2",end:"--t20ph3"};
-  const bands=segs.map(g=>({from:g.a-i0,to:Math.min(win-1,(g.b-i0)+1),c:PHC[g.key]||"--t20ph0",tc:PHC[g.key]||"--ink-3",o:g.key==="end"?.09:(g.key==="ph1"?.12:.14),t:g.name}));
+  const bands=segs.map(g=>({from:g.a-i0,to:Math.min(win-1,(g.b-i0)+1),c:PHC[g.key]||"--t20ph0",tc:"--ink-2",o:g.key==="prep"?.10:(g.key==="ph1"?.17:(g.key==="ph2"?.15:.11)),t:g.name}));
 
   const lg=$("#t20PriceLg");
   if(lg)lg.innerHTML='<span><i style="background:linear-gradient(90deg,var(--up) 50%,var(--down) 50%)"></i>일봉 캔들</span><span><i style="background:var(--mac2)"></i>MA20</span><span><i style="background:var(--mac1)"></i>MA60</span><span><i style="background:var(--mac3)"></i>MA120</span><span>세로 점선 = 1차/2차 기준봉 · 배경색 = 국면 구간</span>';
