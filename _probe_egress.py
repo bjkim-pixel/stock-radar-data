@@ -1,28 +1,25 @@
 # -*- coding: utf-8 -*-
-"""읽기 전용 점검(2026-12-31): pg_stat_statements 핵심 SQL 호출/행 수와 pg_cron 예약."""
+"""읽기 전용 점검(2026-12-31): 용량 상위 표의 기간·행 수·크기 — 정리 옵션 산정용."""
 import os, psycopg2
-out = []
 c = psycopg2.connect(os.environ["SUPABASE_DB_URL"]); c.set_session(readonly=True, autocommit=True); cur = c.cursor()
-S = "extensions.pg_stat_statements"
-pats = [
-  ("portfolio_old", "s.security_type = $1 and p.close > $2%"),
-  ("portfolio_old_upper", "%s.security_type = $1 AND p.close > $2%"),
-  ("global_series_load", "%from global_series_daily where trade_date >= $1%"),
-  ("regime_px", "%from daily_price p join stocks s on s.code = p.code where s.security_type = $1 and s.market in%"),
-  ("sm_load", "%select p.code, p.trade_date, p.open, p.close, p.high, p.low, p.volume, p.trade_amount, p.market_cap, coalesce(f.foreign_net%"),
-  ("etf_pack", "%from etf_daily where code = any(ARRAY%"),
-  ("stocks_name", "SELECT code, name FROM stocks"),
-  ("sector", "select code, sector from v_stock_sector"),
-  ("stocks_all", "select code, name, market from stocks"),
-]
-for name, pat in pats:
-    cur.execute(f"select sum(calls), sum(rows) from {S} where dbid=(select oid from pg_database where datname=current_database()) and query like %s", (pat,))
-    out.append(f"{name}: {cur.fetchone()}")
-cur.execute("""select jobid, jobname, schedule, active, left(command,90) from cron.job order by jobid""")
-out.append("\n## cron.job")
+out = []
+for t, dc in [("daily_metrics","trade_date"),("daily_price","trade_date"),("daily_flow","trade_date"),("daily_program","trade_date"),
+              ("us_daily","trade_date"),("intraday_hourly","trade_date"),("gap_open","trade_date"),("etf_daily","trade_date"),
+              ("sector_surge_daily","trade_date"),("stock_monthly","ym"),("etf_holdings_daily","d"),("f13_holding","period"),
+              ("signals","trade_date"),("auto_diag","trade_date"),("global_series_daily","trade_date"),("flow_rank_daily","trade_date"),
+              ("ovs_earnings","period"),("etf_investor_daily","d"),("sector_daily","trade_date")]:
+    try:
+        cur.execute(f"select count(*), min({dc})::text, max({dc})::text, pg_size_pretty(pg_total_relation_size('public.{t}')) from public.{t}")
+        out.append(f"{t}: {cur.fetchone()}")
+    except Exception as e:
+        out.append(f"{t}: ERR {e}")
+# daily_metrics 월별 행수(대략)
+cur.execute("""select to_char(trade_date,'YYYY-MM') m, count(*), pg_size_pretty((pg_total_relation_size('public.daily_metrics')*count(*)/nullif((select count(*) from public.daily_metrics),0))::bigint) from public.daily_metrics group by 1 order by 1""")
+out.append("\n## daily_metrics 월별 (행수·비례 크기 추정)")
 for r in cur.fetchall(): out.append("- " + " | ".join(map(str, r)))
-cur.execute("""select jobid, status, start_time, left(return_message,60) from cron.job_run_details order by start_time desc limit 15""")
-out.append("\n## 최근 cron 실행 15")
-for r in cur.fetchall(): out.append("- " + " | ".join(map(str, r)))
-open("_probe_egress.md","w",encoding="utf-8").write("\n".join(out)+"\n")
+cur.execute("select pg_size_pretty(pg_relation_size('public.daily_metrics')), pg_size_pretty(pg_indexes_size('public.daily_metrics')), pg_size_pretty(pg_total_relation_size('public.daily_metrics'))")
+out.append("daily_metrics table/index/total: " + str(cur.fetchone()))
+cur.execute("select pg_size_pretty(pg_database_size(current_database()))")
+out.append("DB: " + str(cur.fetchone()))
 print("\n".join(out))
+open("_probe_egress.md","w",encoding="utf-8").write("\n".join(out)+"\n")
