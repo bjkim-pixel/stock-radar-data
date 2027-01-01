@@ -1,4 +1,4 @@
-<!doctype html><meta charset="utf-8"><title>triad probe</title>
+<!doctype html><meta charset="utf-8"><title>triad probe 2</title>
 <pre id="out" style="white-space:pre-wrap;font:12px monospace">loading…</pre>
 <script>
 const U="https://frurnmrwuopvttoqdvgj.supabase.co";
@@ -10,22 +10,19 @@ async function token(){
   if(s.expires_at-60<Date.now()/1000){
     const r=await fetch(U+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:K,"content-type":"application/json"},body:JSON.stringify({refresh_token:s.refresh_token})});
     const j=await r.json();
-    if(!r.ok){log("REFRESH FAIL",r.status,JSON.stringify(j).slice(0,200));return s.access_token;}
+    if(!r.ok){log("REFRESH FAIL",r.status);return s.access_token;}
     s={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:+j.expires_at||Math.floor(Date.now()/1000)+3600,email:s.email};
     localStorage.setItem("sr_auth",JSON.stringify(s));
   }
   return s.access_token;
 }
-async function get(path,params,count){
+async function get(path,params){
   const t=await token();
-  const headers={apikey:K,Authorization:"Bearer "+t};
-  if(count)headers.Prefer="count=exact";
-  const r=await fetch(U+"/rest/v1/"+path+"?"+params,{headers});
+  const r=await fetch(U+"/rest/v1/"+path+"?"+params,{headers:{apikey:K,Authorization:"Bearer "+t}});
   if(!r.ok){const x=await r.text();return {__err:path+" "+r.status+" "+x.slice(0,180)};}
-  const j=await r.json();
-  return count?{rows:j,total:+(r.headers.get("content-range")||"").split("/")[1]||null}:j;
+  return await r.json();
 }
-async function all(path,params,cap=30000){
+async function all(path,params,cap=40000){
   let out=[],off=0;const n=1000;
   for(;;){
     const r=await get(path,params+"&limit="+n+"&offset="+off);
@@ -36,65 +33,128 @@ async function all(path,params,cap=30000){
   }
   return out;
 }
+const num=v=>v==null||v===""||isNaN(v)?null:+v;
 (async()=>{
  try{
-  log("has session:",!!s);
-  const st=await get("stocks","select=code&security_type=eq.STOCK&is_active=eq.true&limit=1",true);
-  const st2=await get("stocks","select=code&security_type=eq.STOCK&limit=1",true);
-  log("stocks active STOCK:",st.total," all STOCK:",st2.total);
-  const secs=await all("v_stock_sector","select=code,sector&order=code.asc");
-  if(secs.__err){log("sec err",secs.__err);}else{
-    const c={};for(const r of secs)c[r.sector||"(null)"]=(c[r.sector||"(null)"]||0)+1;
-    log("v_stock_sector rows",secs.length,"counts",c);
-  }
-  const lp=await get("daily_price","select=trade_date&order=trade_date.desc&limit=1");
-  log("latest daily_price date",lp);
-  const dates=await all("market_daily","select=trade_date&order=trade_date.desc&limit=20");
-  log("market_daily last 20:",dates.__err||dates.map(r=>r.trade_date).join(","));
-  const dp=await get("daily_price","select=code&trade_date=eq."+lp[0].trade_date+"&limit=1",true);
-  log("daily_price rows on latest:",dp.total);
-  const dm=await get("daily_metrics","select=code&trade_date=eq."+lp[0].trade_date+"&limit=1",true);
-  log("daily_metrics rows on latest:",dm.total);
+  const DATE="2026-12-30";
+  const stocks=await all("stocks","select=code,name,market,listed_shares&security_type=eq.STOCK&is_active=eq.true&order=code.asc");
+  const codes=new Set(stocks.map(r=>r.code));
+  const secs=await all("v_stock_sector","select=code,sector");
+  const secMap={};for(const r of secs)if(codes.has(r.code))secMap[r.code]=r.sector;
+  const sc={};for(const c of codes){const k=secMap[c]||"(null)";sc[k]=(sc[k]||0)+1;}
+  log("universe",stocks.length,"sector counts",sc);
+  for(const k of ["금융","증권","보험","기타금융","지주사"])log(" members of",k,":",stocks.filter(x=>(secMap[x.code]||"")===k).map(x=>x.name).join(", "));
+
+  const dp=await all("daily_price","select=code,close,market_cap,trade_amount,change_pct&trade_date=eq."+DATE);
+  const pm={};for(const r of dp)pm[r.code]=r;
+
+  // trading dates (unique)
+  const md=await all("market_daily","select=trade_date&order=trade_date.desc&limit=40");
+  const dates=[...new Set(md.map(r=>r.trade_date))].filter(d=>d<=DATE).slice(0,13);
+  log("hist dates",dates.join(","));
+  const dmH=await all("daily_metrics","select=code,trade_date,ma5,ma20,ma60,ma120,amt_avg20,amt_ratio20,is_new_high,near_high,pct_from_high&trade_date=in.("+dates.join(",")+")&order=trade_date.desc");
+  const dmT={},dmBy={};for(const r of dmH){(dmBy[r.code]=dmBy[r.code]||{})[r.trade_date]=r;if(r.trade_date===DATE)dmT[r.code]=r;}
+  log("dmH rows",dmH.length,"today codes",Object.keys(dmT).length);
+  const dpH=await all("daily_price","select=code,trade_date,close&trade_date=in.("+dates.join(",")+")&order=trade_date.desc");
+  const clBy={};for(const r of dpH)(clBy[r.code]=clBy[r.code]||{})[r.trade_date]=+r.close;
+  log("dpH rows",dpH.length,"missing dm today:",[...codes].filter(c=>!dmT[c]).map(c=>c+" "+(stocks.find(x=>x.code===c)||{}).name).join(","));
+
   const ea=await all("stock_earnings","select=code,freq,period,is_est,sales,op_profit,net_income&freq=eq.A&is_est=eq.false&order=period.desc");
-  if(ea.__err)log("earnA err",ea.__err);else{
-    const per={},codes=new Set();
-    for(const r of ea){per[r.period]=(per[r.period]||0)+1;codes.add(r.code);}
-    log("earnings A actual rows",ea.length,"codes",codes.size,"periods",Object.fromEntries(Object.entries(per).sort().slice(-8)));
-  }
   const eq=await all("stock_earnings","select=code,freq,period,is_est,sales,op_profit,net_income&freq=eq.Q&is_est=eq.false&order=period.desc");
-  if(eq.__err)log("earnQ err",eq.__err);else{
-    const per={},codes=new Set();
-    for(const r of eq){per[r.period]=(per[r.period]||0)+1;codes.add(r.code);}
-    const ks=Object.keys(per).sort();
-    log("earnings Q actual rows",eq.length,"codes",codes.size,"periods",ks.slice(-10).map(k=>k+":"+per[k]).join(" "));
+  const bs=await all("stock_fin_bs","select=code,period,liab,equity,cur_assets,cur_liab,cash,debt,ocf_ttm&order=period.desc");
+  const df=await all("dart_filings","select=code,rcept_dt,kind,report_nm&rcept_dt=gte.2026-09-30&order=rcept_dt.desc");
+
+  const A={},Q={},BS={},B={};
+  for(const r of ea){(A[r.code]=A[r.code]||[]).push(r);}
+  for(const r of eq){(Q[r.code]=Q[r.code]||[]).push(r);}
+  for(const r of bs){if(!BS[r.code])BS[r.code]=r;}
+  for(const r of df{(B[r.code]=B[r.code]||[]).push(r);}
+  // per code latest quarter & annual
+  const rows=[];
+  const FIN=new Set(["금융","증권","보험","기타금융"]);
+  for(const st of stocks){
+    const code=st.code,p=pm[code]||{},d=dmT[code],h=dmBy[code]||{},cl=clBy[code]||{};
+    const arr=A[code]||[]; // desc
+    const latest=arr[0]||null;
+    const opm=r=>{const sa=num(r&&r.sales),op=num(r&&r.op_profit);return sa>0&&op!=null?op/sa*100:null;};
+    // 3y avg: latest 3 annual rows with valid opm
+    const v3=arr.slice(0,6).filter(r=>{const m=opm(r);return m!=null;});
+    const opm3=v3.length>=3?v3.slice(0,3).reduce((a,r)=>a+opm(r),0)/3:null;
+    const opmC=latest?opm(latest):null;
+    const q0=(Q[code]||[])[0]||null; const opmD=q0?opm(q0):null;
+    const mc=num(p.market_cap);
+    const ni=latest?num(latest.net_income):null;
+    const per=mc>0&&ni>0?mc/(ni*1e8):null;
+    const b=BS[code]||null;
+    let debtPct=null,liquid=null,netcash=null,ocf=null;
+    if(b){const L=num(b.liab),E=num(b.equity),ca=num(b.cur_assets),cln=num(b.cur_liab),ca$=num(b.cash),de=num(b.debt),oc=num(b.ocf_ttm);
+      if(L!=null&&E>0)debtPct=L/E*100; if(ca!=null&&cln>0)liquid=ca/cln*100; netcash=(ca$!=null&&de!=null)?ca$-de:null; ocf=oc;}
+    let growth=null;
+    if(latest){const prev=arr.find(r=>r.period===String(+latest.period-100));const s0=num(latest.sales),s1=num(prev&&prev.sales);if(s0>0&&s1>0)growth=(s0/s1-1)*100;}
+    const mk=(pass,miss)=>miss?"△":(pass?"○":"×");
+    const cA=mk(mc>=2e11,mc==null);
+    const cB=mk(opm3!=null&&opm3>=10,opm3==null);
+    const cC=mk(opmC!=null&&opmC>=10,opmC==null);
+    const cD=mk(opmD!=null&&opmD>=10,opmD==null);
+    const cE=mk(per!=null&&per<=20,per==null);
+    const cF=mk(debtPct!=null&&debtPct<=100,debtPct==null);
+    const cH=mk(growth!=null&&growth>=10,growth==null);
+    // price shape
+    const close=num(p.close),m5=num(d&&d.ma5),m20=num(d&&d.ma20),m60=num(d&&d.ma60),m120=num(d&&d.ma120);
+    const aligned=close>m5&&m5>m20&&m20>m60&&m60>m120;
+    const near=d&&(d.is_new_high||d.near_high||(num(d.pct_from_high)!=null&&+d.pct_from_high>=-2));
+    let shape="";
+    const hist=dates.filter(x=>x!==DATE).slice(0,10);
+    const alignedOn=(dt)=>{const dd=h[dt],cc=cl[dt];if(!dd||cc==null)return null;const a=num(dd.ma5),b2=num(dd.ma20),c2=num(dd.ma60),e2=num(dd.ma120);if(a==null||b2==null||c2==null||e2==null)return null;return cc>a&&a>b2&&b2>c2&&c2>e2;};
+    const anyNotAligned=hist.some(dt=>alignedOn(dt)===false);
+    const amt=num(d&&d.amt_ratio20);
+    if(aligned&&near)shape="완전정배열 신고가";
+    else if(aligned&&anyNotAligned)shape="완전정배열 초입";
+    else if(m20>m60&&m60>m120&&close<=m5&&close>=m20&&(close-m20)/m20<=0.05)shape="정배열 눌림목";
+    else{
+      // 진통 돌파: 최근 10일 내 수렴/역배열 + 오늘 돌파 + 거래대금
+      const conv=hist.some(dt=>{const dd=h[dt];if(!dd)return false;const a=num(dd.ma5),b2=num(dd.ma20),c2=num(dd.ma60);if(a==null||b2==null||c2==null)return false;const arr2=[a,b2,c2];const sp=(Math.max(...arr2)-Math.min(...arr2))/Math.min(...arr2)*100;return sp<=4||(a<=b2&&b2<=c2);});
+      if(conv&&close>m20&&close>m60&&m5>m20&&amt>=150)shape="진통 돌파";
+    }
+    const amt200=amt!=null&&amt>=200;
+    const info=B[code]||[];
+    const infoWin=(days)=>{const lim=new Date(DATE+"T00:00:00Z");lim.setUTCDate(lim.getUTCDate()-(days-1));const ls=lim.toISOString().slice(0,10);
+      const list=info.filter(r=>r.rcept_dt>=ls);
+      const pos=list.filter(r=>["ORDER","CAPEX","BUYBACK","CANCEL","STAKE","TENDER"].includes(r.kind));
+      const neg=list.filter(r=>["RISK","SUPPLY"].includes(r.kind));
+      return {pos,neg,list};};
+    const w30=infoWin(30);
+    rows.push({code,name:st.name,sector:secMap[code]||"",fin:FIN.has(secMap[code]||""),mc,close,cA,cB,cC,cD,cE,cF,cH,per,opm3,opmC,opmD,growth,debtPct,liquid,netcash,ocf,shape,amt200,amt,pos30:w30.pos,neg30:w30.neg,
+      hasBS:!!b,hasA:arr.length>0,hasQ:(Q[code]||[]).length>0});
   }
-  const eaEst=await get("stock_earnings","select=code&freq=eq.A&is_est=eq.true&limit=1",true);
-  log("earnings A estimate rows:",eaEst.total);
-  const bs=await all("stock_fin_bs","select=code,period,fs_div,liab,equity,cur_assets,cur_liab,cash,debt,ocf_ttm,capex_ttm&order=period.desc");
-  if(bs.__err)log("fin_bs err",bs.__err);else{
-    const per={},codes=new Set();
-    for(const r of bs){per[r.period]=(per[r.period]||0)+1;codes.add(r.code);}
-    const ks=Object.keys(per).sort();
-    log("fin_bs rows",bs.length,"codes",codes.size,"periods",ks.slice(-10).map(k=>k+":"+per[k]).join(" "));
-    const latest={};for(const r of bs){if(!latest[r.code])latest[r.code]=r;}
-    let nul={liab:0,equity:0,cur_assets:0,cur_liab:0,cash:0,debt:0,ocf_ttm:0};for(const r of Object.values(latest))for(const k in nul)if(r[k]==null)nul[k]++;
-    log("latest per code",Object.keys(latest).length,"nulls",nul);
-    const s0=latest["005930"];log("sample 005930",s0);
-  }
-  const dfKinds=await all("dart_filings","select=kind,rcept_dt,code&rcept_dt=gte.2026-10-01&order=rcept_dt.desc");
-  if(dfKinds.__err)log("dart err",dfKinds.__err);else{
-    const k30={},k60={},c30=new Set(),c60=new Set();const d30="2026-11-30",d60="2026-10-31";
-    const kAll={};
-    for(const r of dfKinds){kAll[r.kind]=(kAll[r.kind]||0)+1; if(r.rcept_dt>=d30){k30[r.kind]=(k30[r.kind]||0)+1;c30.add(r.code);} if(r.rcept_dt>=d60){k60[r.kind]=(k60[r.kind]||0)+1;c60.add(r.code);}}
-    log("dart since 10-01 rows",dfKinds.length,"kinds",kAll);
-    log("dart last30 (>=11-30) rows",Object.values(k30).reduce((a,b)=>a+b,0),"codes",c30.size,k30);
-    log("dart last60 (>=10-31) rows",Object.values(k60).reduce((a,b)=>a+b,0),"codes",c60.size,k60);
-  }
-  const dm1=await get("daily_metrics","select=code,ma5,ma20,ma60,ma120,amt_ratio20,is_new_high,near_high,pct_from_high&trade_date=eq."+lp[0].trade_date+"&limit=1000");
-  if(dm1.__err)log("dm err",dm1.__err);else{
-    let ma120=0,ratio=0,nh=0,near=0;for(const r of dm1){if(r.ma120!=null)ma120++;if(r.amt_ratio20>=200)ratio++;if(r.is_new_high)nh++;if(r.near_high)near++;}
-    log("dm rows",dm1.length,"ma120 non-null",ma120,"amt_ratio20>=200",ratio,"new_high",nh,"near_high",near);
-  }
+  const uni=rows.filter(r=>!r.fin);
+  log("universe",rows.length,"excl fin",rows.length-uni.length);
+  const pass=(r,k)=>r[k]==="○";
+  const valKeys=["cA","cB","cC","cD","cE","cF","cH"];
+  const cnt=(arr,f)=>arr.filter(f).length;
+  log("single pass (universe nonfin):",Object.fromEntries(valKeys.map(k=>[k,cnt(uni,r=>pass(r,k))])));
+  log("missing counts (nonfin):",Object.fromEntries(valKeys.map(k=>[k,cnt(uni,r=>r[k]==="△")])));
+  const valPass=r=>valKeys.every(k=>pass(r,k));
+  const pricePass=r=>!!r.shape||r.amt200;
+  const infoPass=r=>r.pos30.length>0&&r.neg30.length===0;
+  const val=uni.filter(valPass);
+  log("value pass (nonfin):",val.length, val.slice(0,30).map(r=>r.name).join(","));
+  const vp=val.filter(pricePass);
+  log("value+price:",vp.length);
+  const vpi=vp.filter(infoPass);
+  log("value+price+info (3/3):",vpi.length,vpi.map(r=>r.name+"("+r.shape+(r.amt200?",대금200":"")+")").join(", "));
+  const vi=val.filter(infoPass);log("value+info (price fail):",vi.length,vi.map(r=>r.name).join(","));
+  const pi=uni.filter(r=>pricePass(r)&&infoPass(r));log("price+info (value fail):",pi.length,"of which valuePass",pi.filter(valPass).length);
+  const two=uni.filter(r=>(valPass(r)?1:0)+(pricePass(r)?1:0)+(infoPass(r)?1:0)===2);
+  log("2/3:",two.length);
+  log("shape counts:",(()=>{const o={};for(const r of uni){const k=r.shape||"(none)"+(r.amt200?"+amt200":"");o[k]=(o[k]||0)+1;}return o;})());
+  log("info pos codes 30d:",cnt(uni,r=>r.pos30.length>0),"neg:",cnt(uni,r=>r.neg30.length>0));
+  log("value pass but no fin_bs:",val.filter(r=>!r.hasBS).length,"value pass no A:",val.filter(r=>!r.hasA).length);
+  // 3/3 with all nonfin, price shape any or amt200, printed detail
+  for(const r of vpi.slice(0,40))log("  3/3",r.code,r.name,r.sector,"shape",r.shape,"amt",r.amt,"pos",r.pos30.map(x=>x.kind+" "+x.rcept_dt).join("|"),"neg",r.neg30.map(x=>x.kind+" "+x.rcept_dt).join("|"),"ocf",r.ocf);
+  // 3/3 without financial exclusion
+  const allRows=rows; const vpAll=allRows.filter(r=>valKeys.every(k=>pass(r,k))&&pricePass(r)&&infoPass(r));
+  log("3/3 incl fin:",vpAll.length,vpAll.map(r=>r.name+"["+r.sector+"]").join(", "));
   log("DONE");
  }catch(e){log("ERR",e.stack||String(e));}
 })();
