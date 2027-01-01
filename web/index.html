@@ -2331,7 +2331,7 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
 #v-rich .richx-mabadge:hover{background:color-mix(in srgb,#0d9488 16%,var(--surface))}
 #v-rich .richx-mabadge .x{font-weight:700;opacity:.7}
 #v-rich .richx-win{display:inline-flex;align-items:center;gap:5px;margin-left:2px}
-#v-rich .richx-winlb{font-size:11px;font-weight:650;color:#b45309}
+#v-rich .richx-winlb{font-size:11px;font-weight:650;color:#b45309;white-space:nowrap}
 #v-rich .richx-win select{height:28px;font:inherit;font-size:11.5px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);padding:0 6px}
 #v-rich .richx-reset{margin-left:auto}
 #v-rich .richx-note{margin-top:8px;font-size:11px;line-height:1.6}
@@ -23233,7 +23233,7 @@ async function richLoad(prog){
     r.c=richCond(r,idx,date,winM);
     return r;
   });
-  T.d={date,rows:out,idx,histDates:win,flowDates};
+  T.d={date,rows:out,idx,histDates:win,flowDates,secStat};
   return T.d;
 }
 
@@ -23356,17 +23356,16 @@ function richKpi(U,tab,st){
   const T=S.rich,D=T.d,TB=RICH_TB[tab],tot=richTot(st);
   let nCore=0,nAll=0,nWait=0;
   for(const r of U){const sc=richScore(r,tab,st);if(richCore(r,tab))nCore++;if(tot&&sc===tot)nAll++;if(tot>=2&&sc===tot-1)nWait++;}
-  const exTx=T.exFin?` · 금융업 ${D.rows.length-U.length}종목 제외`:"";
   let sub1="";
-  if(tab==="trend")sub1=`지수 60>120 ${richIdxTxt(D.idx)}${exTx}`;
-  else if(tab==="market"){const ls=Object.values(D.rows.reduce((a,r)=>{(a[r.sector]=a[r.sector]||[]).push(r);return a;},{})).filter(a=>a.some(r=>r.change!=null&&r.change>=5)&&a.filter(r=>r.change!=null&&r.change>=5).length>=3).length;
-    sub1=`주도섹터 ${ls}개(5%↑ 3종목↑) · 공시 최근 ${st.win}일${exTx}`;}
-  else if(tab==="rev")sub1=`일봉 RSI·볼린저·엔벨로프 즉시 계산${exTx}`;
-  else sub1=`최근 결산·분기 재무 반영${exTx}`;
+  if(tab==="trend")sub1=`${TB.no} ${TB.nm} 탭 · 지수 60>120 ${richIdxTxt(D.idx)}`;
+  else if(tab==="market"){const ls=Object.keys(D.secStat||{}).filter(s=>((D.secStat[s].mv)||0)>=3).length;
+    sub1=`${TB.no} ${TB.nm} 탭 · 주도섹터 ${ls}개 · 공시 최근 ${st.win}일`;}
+  else if(tab==="rev")sub1=`${TB.no} ${TB.nm} 탭 · 일봉 RSI·볼린저·엔벨로프 즉시 계산`;
+  else sub1=`${TB.no} ${TB.nm} 탭 · 최근 결산·분기 재무 반영`;
   const coreLb={trend:"핵심 돌파/신고가 충족",market:"핵심 주도섹터·1등주 충족",rev:"핵심 과매도 신호 충족",long:"핵심 낙폭 우량 충족"}[tab];
   const coreSub={trend:"박스권 돌파 · 55일/52주 신고가",market:"주도섹터(5%↑ 3종목) · 섹터 1등주",rev:"RSI≤30 · 볼린저 하단 · 엔벨로프 하단",long:"52주 고점 −30%↓ (크게 무너진 자리)"}[tab];
   const waitSub={trend:"10~20일/50~60일 눌림 감시",market:"한 조건만 더 맞으면 전체 충족",rev:"반등 대기 — 분할 매집",long:"우량 낙폭주 관찰"}[tab];
-  const k1=`<div class="card richx-k k1"><i></i><div class="l">분석 대상${T.exFin?" (금융업 제외)":""}</div><div class="v">${U.length.toLocaleString("ko-KR")}<small>종목</small></div><div class="s">${escH(TB.no+" "+TB.nm+" 탭 · "+sub1)}</div></div>`;
+  const k1=`<div class="card richx-k k1"><i></i><div class="l">분석 대상${T.exFin?" (금융업 제외)":""}</div><div class="v">${U.length.toLocaleString("ko-KR")}<small>종목</small></div><div class="s">${escH(sub1)}</div></div>`;
   const k2=`<div class="card richx-k k2"><i></i><div class="l">${escH(coreLb)}</div><div class="v">${nCore.toLocaleString("ko-KR")}<small>종목</small></div><div class="s">${escH(coreSub)} (단독 기준)</div></div>`;
   const k3=tot?`<div class="card richx-k k3"><i></i><div class="l">전체 조건 충족 (${tot}/${tot})</div><div class="v">${nAll.toLocaleString("ko-KR")}<small>종목</small></div><div class="s">현재 ON인 조건 ${tot}개 모두 충족</div></div>`
     :`<div class="card richx-k k3"><i></i><div class="l">전체 조건 충족 (활성 조건 없음)</div><div class="v">–</div><div class="s">조건 칩을 켜면 집계합니다</div></div>`;
