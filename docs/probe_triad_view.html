@@ -74,7 +74,7 @@ async function runAct(){
   doc.querySelector('#trixChipsI [data-tk="i:neg"]').click();await sleep(100);notes.push("negoff="+kpi());
   doc.querySelector('#trixChipsI [data-tk="i:neg"]').click();await sleep(100);
   // 9) force reload inside iframe (cached q())
-  try{w.eval("S.triad.d=null;triadOpen()");await waitFor(()=>doc.querySelectorAll("#trixBody tr[data-code]").length>3,20000);notes.push("reload="+kpi());}catch(e){errs.push("reload: "+e.message);}
+  try{w.go("proc");await sleep(300);w.go("triad");await waitFor(()=>doc.querySelectorAll("#trixBody tr[data-code]").length>3,15000);notes.push("reenter="+kpi());}catch(e){errs.push("reenter: "+e.message);}
   // 10) detail link click
   const a=doc.querySelector('#trixBody a.lk[data-code]');const code=a.dataset.code;a.click();await sleep(300);
   notes.push("detail="+(w.location.hash.indexOf("#detail/"+code)===0?"ok":"bad:"+w.location.hash));
