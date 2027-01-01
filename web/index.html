@@ -3916,15 +3916,14 @@ function fitXTicks(s){
     let x=x0;
     if(b.x<L){x+=L-b.x;b=setX(x);}
     if(b&&b.x+b.width>R){x-=b.x+b.width-R;b=setX(x);}
-    const free=bb=>!!bb&&bb.x>=L-0.5&&bb.x+bb.width<=R+0.5&&!taken.some(d=>labClash(bb,d))&&!kept.some(d=>labClash(bb,d));
     /* 2027-01-01: 모바일처럼 글씨가 커진 차트에서 월 눈금을 겹치지 않으려고 옆으로 밀어 끼워 넣으면 25/09·25/10처럼 바짝 붙는다.
        앞 눈금과 최소 여백(font-size의 0.6배)이 안 나오면 눈금끼리는 밀지 않고 숨긴다(다른 글자와 겹칠 때만 작게 ±방향 이동). */
     const fs=parseFloat(t.getAttribute("font-size"))||10,minGap=Math.max(1,fs*0.6);
     const apart=bb=>kept.every(d=>bb.x>=d.x+d.width+minGap||bb.x+bb.width<=d.x-minGap);
-    const ok=bb=>free(bb)&&apart(bb);
-    if(!ok(b)){   /* 겹치면 조금 옆(좌우)으로 밀어 보고, 그래도 안 되면 숨긴다 */
+    const ok=bb=>!!bb&&bb.x>=L-0.5&&bb.x+bb.width<=R+0.5&&!taken.some(d=>labClash(bb,d,-0.5))&&!kept.some(d=>labClash(bb,d))&&apart(bb);   /* 다른 글자와는 맞닿기(±0.5)까지만 허용 */
+    if(!ok(b)){   /* 겹치면 조금 옆(좌우)으로 밀어 보고, 그래도 안 되면 숨긴다. 눈금끼리 붙는 경우(apart=false)는 밀어 끼워 넣지 않고 숨긴다 */
       let moved=false;
-      if(apart(b))for(let st=8;st<=16&&!moved;st+=8)for(const dir of [1,-1]){const nb=setX(x0+dir*st);if(ok(nb)){b=nb;moved=true;break;}}
+      if(apart(b))for(let st=8;st<=56&&!moved;st+=8)for(const dir of [1,-1]){const nb=setX(x0+dir*st);if(ok(nb)){b=nb;moved=true;break;}}
       if(!moved){t.style.visibility="hidden";return;}
     }
     kept.push(b);
