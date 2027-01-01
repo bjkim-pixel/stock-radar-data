@@ -633,6 +633,8 @@ ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 .kwsum>span{white-space:nowrap}
 .kwsum b{color:var(--ink);font-weight:700}.kwsum b.kh{color:var(--up)}.kwsum b.kl{color:var(--down)}
 .kwsum i{font-style:normal;font-weight:400;color:var(--ink-3)}
+/* 2027-01-01: 무게/주식수 막대 차트 요약 줄(최고·최저·오늘·①②③) — 차트 안 글씨를 줄여 HTML 한 줄로. ②는 밝은 배경에서 읽히도록 글씨용 --warn-ink */
+.vbsum b.r1{color:var(--up)}.vbsum b.r2{color:var(--warn-ink)}.vbsum b.r3{color:var(--s1)}
 .smstage{display:inline-flex;gap:3px;vertical-align:middle}
 .smstage i{display:inline-block;width:16px;height:9px;border-radius:4px;border:1px solid var(--c)}
 .smstage i.on{background:var(--c)} .smstage i.past{background:color-mix(in srgb,var(--c) 28%,transparent)}
@@ -5353,13 +5355,13 @@ async function trDrawFull(host,code,fo={}){   // fo.withKw: 세력·종가베팅
     let win="126";
     host.innerHTML=`<div class="cmbsec"><div class="qf seg cmbwin" style="margin:2px 0 4px"><button class="fchip" data-v="21">1개월</button><button class="fchip" data-v="63">3개월</button><button class="fchip" data-v="126" aria-pressed="true">6개월</button><button class="fchip" data-v="all">전체</button><button class="fchip" data-v="m60" title="5년 월봉(2022-01~, 월봉 있는 일반 종목만) · 누를 때만 불러옴">5년</button></div>
       <div class="faint cmbrng" style="font-size:12px"></div>${fo.maLines?`<div class="legend" style="margin:2px 0 0">${MA_LN3.map(([n,c])=>`<span class="cmbma"><i style="background:var(${c})"></i>${n}일선</span>`).join("")}<span><i style="background:var(--up)"></i>외+기 누적</span><span><i style="background:var(--s3)"></i>개인 누적</span></div>`:""}<div class="chart cmba"></div>
-      <div class="faint" style="font-size:12px;margin:8px 0 0"><b>무게/주식수</b> (등락률 × 거래량 ÷ 상장주식수)</div><div class="chart cmbw"></div></div>
+      <div class="faint" style="font-size:12px;margin:8px 0 0"><b>무게/주식수</b> (등락률 × 거래량 ÷ 상장주식수)</div><div class="kwsum vbsum"></div><div class="chart cmbw"></div></div>
       ${(fo.withKw&&!isEtf)?`<div class="kwsec" style="margin-top:14px;border-top:1px solid var(--border);padding-top:10px">
         <div class="faint" style="font-size:12px;margin:0 0 3px"><b>통장수</b> (키움 보유계좌수 · 파란 선·점)<span class="kwst"></span></div>
         <div class="kwsum"></div>
         <div class="legend" style="margin:0 0 2px"><span class="kwma"><i style="background:var(--mac2)"></i>20일선</span><span class="kwma"><i style="background:var(--mac1)"></i>60일선</span><span class="kwma"><i style="background:var(--mac3)"></i>120일선</span><span><i style="background:var(--down)"></i>통장수</span></div>
         <div class="chart kwchart"></div>
-        <div class="faint kwbcap" style="font-size:12px;margin:8px 0 0"><b>무게/주식수</b> (등락률 × 거래량 ÷ 상장주식수)</div><div class="chart kwbar"></div></div>`:""}
+        <div class="faint kwbcap" style="font-size:12px;margin:8px 0 0"><b>무게/주식수</b> (등락률 × 거래량 ÷ 상장주식수)</div><div class="kwsum vbsum"></div><div class="chart kwbar"></div></div>`:""}
       ${(isEtf||fo.noHour)?"":'<div class="hrbox" style="margin-top:14px;border-top:1px solid var(--border);padding-top:10px"></div>'}`;
     const sec=host.querySelector(".cmbsec"),ks=host.querySelector(".kwsec");
     const draw=()=>{const r=combDraw(host.querySelector(".cmba"),host.querySelector(".cmbw"),rows,code,win,draw,fo.marks,fo.maLines);
@@ -5378,7 +5380,7 @@ async function trDrawFull(host,code,fo={}){   // fo.withKw: 세력·종가베팅
    외+기 누적·개인 누적 선만 빼고 통장수(키움 보유계좌수)를 lineChart opt.ov 보조선으로 얹는다(smxDraw와 같은 kwAccGet·kwOvBuild).
    5년(win='m60')은 combMonthly와 같은 월봉 캔들(이평선 숨김)로 그리고, 통장수는 스냅샷 달의 월봉 칸에 찍는다. */
 function kwCardDraw(ks,rows,code,win,marks,again){
-  const ch=ks.querySelector(".kwchart"),bh=ks.querySelector(".kwbar"),st=ks.querySelector(".kwst"),bcap=ks.querySelector(".kwbcap"),smEl=ks.querySelector(".kwsum");
+  const ch=ks.querySelector(".kwchart"),bh=ks.querySelector(".kwbar"),st=ks.querySelector(".kwst"),bcap=ks.querySelector(".kwbcap"),smEl=ks.querySelector(".kwsum:not(.vbsum)"),bsum=ks.querySelector(".kwsum.vbsum");
   if(!ch)return;
   const mon=win==="m60",det=ks.classList.contains("kwdet");   /* det: 종목상세 별도 통장수 차트(무게 막대 없음 · 본문 차트와 같은 높이) */
   ks.querySelectorAll(".kwma").forEach(x=>x.style.display=mon?"none":"");   /* 5년 월봉엔 일 이평선이 없음 */
@@ -5390,7 +5392,7 @@ function kwCardDraw(ks,rows,code,win,marks,again){
       S.monMap[code]=null;
       q("stock_monthly",`select=ym,open,high,low,close,volume&code=eq.${code}&order=ym.asc`).then(o=>{S.monMap[code]=o||[];if(again&&ks.isConnected){try{again();}catch(e){}}}).catch(e=>{console.error("월봉",e);S.monMap[code]=[];if(again&&ks.isConnected){try{again();}catch(e2){}}});
     }
-    if(!mm){ch.innerHTML='<div class="load">'+(mm===null?"불러오는 중…":"5년 월봉 자료 없음")+'</div>';if(bh)bh.innerHTML="";if(bcap)bcap.style.display="none";st.textContent="";if(smEl)smEl.innerHTML="";return;}
+    if(!mm){ch.innerHTML='<div class="load">'+(mm===null?"불러오는 중…":"5년 월봉 자료 없음")+'</div>';if(bh)bh.innerHTML="";if(bcap)bcap.style.display="none";st.textContent="";if(smEl)smEl.innerHTML="";if(bsum)bsum.innerHTML="";return;}
     /* combMonthly와 같은 규칙: 마지막 달(들)은 일봉으로 덮어쓰고 2022-01~ 최근 60개월 */
     const mm2=mm.map(m=>({...m}));
     {const dr=(rows||[]).filter(r=>r.close!=null&&+r.close>0),lastYm=mm2.length?mm2[mm2.length-1].ym.slice(0,7):"";
@@ -5400,7 +5402,7 @@ function kwCardDraw(ks,rows,code,win,marks,again){
        if(ex){ex.high=Math.max(+ex.high,hi);ex.low=Math.min(+ex.low,lo);ex.close=cl;}
        else mm2.push({ym:k+"-01",open:+(a[0].open??a[0].close),high:hi,low:lo,close:cl,volume:0});});}
     const ml=mm2.filter(m=>m.ym>="2022-01-01").slice(-60);
-    if(!ml.length){ch.innerHTML='<div class="load">월봉 자료 없음</div>';if(bh)bh.innerHTML="";if(bcap)bcap.style.display="none";st.textContent="";if(smEl)smEl.innerHTML="";return;}
+    if(!ml.length){ch.innerHTML='<div class="load">월봉 자료 없음</div>';if(bh)bh.innerHTML="";if(bcap)bcap.style.display="none";st.textContent="";if(smEl)smEl.innerHTML="";if(bsum)bsum.innerHTML="";return;}
     lb=ml.map(m=>m.ym.slice(2,7).replace("-","/"));
     tickFmt=l=>"20"+l.slice(0,2)+"년";
     cd={o:ml.map(m=>+m.open),h:ml.map(m=>+m.high),l:ml.map(m=>+m.low),c:ml.map(m=>+m.close)};
@@ -5451,10 +5453,10 @@ function kwCardDraw(ks,rows,code,win,marks,again){
     if(wps.some(v=>v!=null)){
       if(bcap)bcap.style.display="";
       try{
-        if(mon)volumeBars(bh,wps,lb,{h:190,w:1180,pr:96,monthTicks:true,tickFmt,todayName:"이번 달",marks:true,bipolarFit:true,autoRoom:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
-        else volumeBars(bh,wps,lb,{h:190,w:1180,pr:96,monthTicks:true,marks:true,flags,evMarks:ev.map(m=>({...m,t:""})),bipolarFit:true,autoRoom:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
+        if(mon)volumeBars(bh,wps,lb,{h:190,w:1180,pr:96,monthTicks:true,tickFmt,todayName:"이번 달",marks:true,bipolarFit:true,autoRoom:true,sumEl:bsum||undefined,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
+        else volumeBars(bh,wps,lb,{h:190,w:1180,pr:96,monthTicks:true,marks:true,flags,evMarks:ev.map(m=>({...m,t:""})),bipolarFit:true,autoRoom:true,sumEl:bsum||undefined,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
       }catch(e){console.error("통장수 카드 무게 막대",e);bh.innerHTML="";}
-    }else{bh.innerHTML="";if(bcap)bcap.style.display="none";}
+    }else{bh.innerHTML="";if(bcap)bcap.style.display="none";if(bsum)bsum.innerHTML="";}
   }
 }
 async function trDrawTo(host,code,opt={}){
@@ -5475,7 +5477,7 @@ async function trDrawTo(host,code,opt={}){
     const hasSm=!opt.top&&rp.length>=10&&rp[0].foreign_cum!=null&&rp[0].inst_cum!=null,hasWt=!opt.top&&rp.length>=10&&rp.some(r=>r.weight_per_share!=null);
     host.innerHTML=(opt.title?`<div style="font-size:12px;font-weight:650;margin-bottom:4px">${escH(nm)} · 가격 · 이동평균 <span class="faint" style="font-weight:400">${rp[0].trade_date}~${rp.at(-1).trade_date}</span></div>`:"")+
       (hasSm?`<div class="legend" style="margin-bottom:2px"><span><i style="background:var(--up)"></i>스마트머니(외국인+기관 누적)</span><span><i style="background:var(--ink)"></i>종가</span></div><div class="trsm"></div>`:"")+
-      (hasWt?`<div class="legend" style="margin:4px 0 2px"><span><i style="background:var(--up)"></i>무게/주식수(막대 · 마이너스는 0선 아래)</span></div><div class="trwt"></div>`:"")+
+      (hasWt?`<div class="legend" style="margin:4px 0 2px"><span><i style="background:var(--up)"></i>무게/주식수(막대 · 마이너스는 0선 아래)</span></div><div class="kwsum vbsum"></div><div class="trwt"></div>`:"")+
       `<div class="legend" style="margin:4px 0 3px"><span><i style="background:var(--ink)"></i>종가</span><span><i style="background:var(--mac2)"></i>MA20</span><span><i style="background:var(--ma3)"></i>MA60</span><span><i style="background:var(--mac3)"></i>MA120</span><span><i style="background:var(--down)"></i>매물대 1위</span><span><i style="background:var(--warn)"></i>2위</span></div><div class="trin"></div>`;
     /* 종목상세와 같은 개인 순매수 매물대: 현재가 위에서 개인 순매수가 가장 많이 쌓인 가격대 1·2위 */
     const bands=[];try{const cur=+rp.at(-1).close;buildPriceProfile(rp,24,r=>+r.individual_net||0).filter(b=>b.lo>=cur&&b.v>0).sort((x,y)=>y.v-x.v).slice(0,2).forEach((b,k)=>bands.push({lo:b.lo,hi:b.hi,c:k?"--warn":"--down",label:`매물대 ${k+1}위 ${N(b.lo,0)}~${N(b.hi,0)} · ${N(b.v,0)}억`}));}catch(e){console.error("매물대",e);}
@@ -5484,7 +5486,7 @@ async function trDrawTo(host,code,opt={}){
     try{
       if(hasSm){const f0=+rp[0].foreign_cum+ +rp[0].inst_cum,fi=rp.map(r=>((+r.foreign_cum+ +r.inst_cum)-f0)/EOK);
         volumeBars(host.querySelector(".trsm"),rp.map(r=>r.weight_per_share!=null?+r.weight_per_share*100:null),lb,{h:smH,w:W,pl,pr,monthTicks:true,noBars:true,line:{v:fi,c:"--up",n:"외+기 누적",ft:v=>pm(v,0)+"억"},bg:rp.map(r=>+r.close),ft:v=>pm(v,1)+"%"});}
-      if(hasWt)volumeBars(host.querySelector(".trwt"),rp.map(r=>r.weight_per_share!=null?+r.weight_per_share*100:null),lb,{h:wtH,w:W,pl,pr,monthTicks:true,marks:true,bipolarFit:true,autoRoom:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
+      if(hasWt)volumeBars(host.querySelector(".trwt"),rp.map(r=>r.weight_per_share!=null?+r.weight_per_share*100:null),lb,{h:wtH,w:W,pl,pr,monthTicks:true,marks:true,bipolarFit:true,autoRoom:true,sumEl:host.querySelector(".vbsum"),fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
     }catch(e){console.error("스마트머니·무게 차트",e);}
     lineChart(host.querySelector(".trin"),[
       {n:"종가",v:rp.map(r=>+r.close),c:"--ink"},{n:"MA20",v:sl(20),c:"--mac2"},{n:"MA60",v:sl(60),c:"--ma3"},{n:"MA120",v:sl(120),c:"--mac3"}],
@@ -6977,10 +6979,13 @@ function volumeBars(host,vals,labels,opt={}){
   host.innerHTML="";
   if(!labels.length){host.innerHTML='<div class="load">자료 없음</div>';return;}
   const W=opt.w||1180,H0=opt.h||130,P={t:opt.barMarks?26:10,r:opt.pr??66,b:22,l:opt.pl??48};
+  /* 2027-01-01: 좁은 카드의 무게/주식수 막대 차트는 최고·최저·오늘·①②③ 글씨를 SVG 위쪽 여백(roomPad)에 쌓지 않고
+     차트 위 HTML 요약 줄(.vbsum, sumEl)로 내보낸다 — 점·번호 원 마커만 막대 위에 남는다. */
+  const sumEl=opt.sumEl||null,sumItems=[];
   /* 2027-01-01: 좁은 카드에서 chartFit·chartFitPh가 글자를 키우면 최고·최저·오늘 / ①②③ 신호 라벨이 서로 겹친다.
      autoRoom(무게/주식수 막대처럼 라벨이 많은 차트)이면 글자가 커질 때만 위쪽에 라벨 자리(여백)를 미리 비워 둔다(막대 영역 크기는 그대로). */
   let roomPad=0;
-  if(opt.autoRoom){
+  if(opt.autoRoom&&!sumEl){
     const nEv=(opt.evMarks||[]).filter(m=>m.t).length,nLb=nEv+((opt.flags||[]).length)+(opt.marks?(opt.sub?6:3):0)+(opt.barMarks?3:0);
     const cw=host.clientWidth||0,kEst=cw>0?cw/W:0;
     if(nLb&&kEst>0){
@@ -7172,6 +7177,7 @@ function volumeBars(host,vals,labels,opt={}){
           stroke:css("--surface"),"stroke-width":3.5,"paint-order":"stroke"});
         const dateSuffix=lb!==(opt.todayName||"오늘")?` (${labels[i]})`:"";
         const fmtV=opt.fm?opt.fm(vals[i]):opt.ft?opt.ft(vals[i]):N(vals[i]);
+        if(sumEl){sumItems.push({k:lb==="최고"?"hi":lb==="최저"?"lo":"cur",lbl:lb,val:fmtV,date:dateSuffix?labels[i]:""});return;}
         t.textContent=`${lb} ${fmtV}${dateSuffix}`;t.setAttribute("data-vb","mk");t._vb0={x:+t.getAttribute("x"),y:+t.getAttribute("y"),a:ta};vbNodes.push(t);svg.appendChild(t);
         if(opt.sub&&opt.sub[i]!=null&&!isNaN(opt.sub[i])){
           const t2=el("text",{x:cx+(ta==="end"?-8:8),y:cy-23,"text-anchor":ta,
@@ -7185,6 +7191,7 @@ function volumeBars(host,vals,labels,opt={}){
     const v=vals[f.i];if(v==null||isNaN(v))return;
     const cx=X(f.i),cy=Y(v),c=css(f.c||"--ink"),ta=f.i>labels.length*((f.t||"").length>14?0.5:0.8)?"end":"start";
     svg.appendChild(el("circle",{cx,cy,r:5,fill:"none",stroke:c,"stroke-width":2.2}));
+    if(sumEl){sumItems.push({k:"rank",t:f.t});return;}
     const t=el("text",{x:cx+(ta==="end"?-9:9),y:cy+14,"text-anchor":ta,"font-size":10.5,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3.5,"paint-order":"stroke"});
     t.textContent=f.t;t.setAttribute("data-vb","flag");t._vb0={x:+t.getAttribute("x"),y:+t.getAttribute("y"),a:ta};vbNodes.push(t);svg.appendChild(t);});
   // opt.evMarks=[{i,t,col}]: 신호일 세로 점선 + 위쪽 라벨(겹치지 않게 3단으로 엇갈림)
@@ -7201,6 +7208,15 @@ function volumeBars(host,vals,labels,opt={}){
     const rt=el("text",{x:W-P.r+4,y:ry+3.5,"font-size":9,fill:css("--ink-3")});
    rt.textContent=opt.refLabel||"";svg.appendChild(rt);endLabs.push(rt);}
   host.appendChild(svg);
+  /* 2027-01-01: sumEl(HTML 요약 줄) — 최고·최저·오늘·①②③ 정보를 겹침 없는 flex-wrap 한 줄에 담는다(기존 색 유지) */
+  if(sumEl){
+    const md=s=>{const m=/^\d\d\/(\d\d\/\d\d)$/.exec(String(s));return m?m[1]:String(s);};
+    sumEl.innerHTML=sumItems.map(it=>{
+      if(it.k==="rank"){const m=/^([①②③])/.exec(it.t),r=m?"①②③".indexOf(m[1])+1:0;return `<span><b class="r${r}">${escH(it.t)}</b></span>`;}
+      const cls=it.k==="hi"?"kh":it.k==="lo"?"kl":"";
+      return `<span><b class="${cls}">${escH(it.lbl)}</b> <b>${escH(it.val)}</b>${it.date?` <i>(${escH(md(it.date))})</i>`:""}</span>`;
+    }).join("");
+  }
   /* 2026-12-28: 오른쪽 끝 값 라벨(외+기 누적·개인 누적 등)이 차트 오른쪽 경계를 넘으면 오른쪽 맞춤(끝을 W-2로)으로 바꿔 잘리지 않게 함 */
   endLabs.forEach(t=>{const b=t.getBBox();if(b.width>0&&b.x+b.width>W-2){t.setAttribute("text-anchor","end");t.setAttribute("x",W-2);}});
   /* 큰 종목의 가격 눈금처럼 왼쪽 여백을 살짝 넘는 글자는 최소한 오른쪽으로 밀어 잘림 방지 */
@@ -13796,7 +13812,7 @@ if(supEl("dSupToggle")){
 function combMonthly(host,wt,rows,code,again){
   S.monMap=S.monMap||{};const mm=S.monMap[code];
   if(mm===undefined){S.monMap[code]=null;q("stock_monthly",`select=ym,open,high,low,close,volume&code=eq.${code}&order=ym.asc`).then(o=>{S.monMap[code]=o||[];if(again&&host.isConnected){try{again();}catch(e){}}}).catch(e=>{console.error("월봉",e);S.monMap[code]=[];if(again&&host.isConnected){try{again();}catch(e2){}}});}
-  if(!mm){host.innerHTML='<div class="load">'+(mm===null?"불러오는 중…":"5년 월봉 자료 없음 (일반 종목만 표시)")+'</div>';if(wt)wt.innerHTML="";return {first:"",last:"",n:0,mon:true};}
+  if(!mm){host.innerHTML='<div class="load">'+(mm===null?"불러오는 중…":"5년 월봉 자료 없음 (일반 종목만 표시)")+'</div>';if(wt)wt.innerHTML="";const se=wt&&wt.previousElementSibling&&wt.previousElementSibling.classList.contains("vbsum")?wt.previousElementSibling:null;if(se)se.innerHTML="";return {first:"",last:"",n:0,mon:true};}
   /* 월봉 수집(20:40)이 하루 늦거나 빠진 날에도 이번 달 캔들이 현재가와 맞도록, 일봉으로 마지막 달(들)을 덮어씀 */
   const mm2=mm.map(m=>({...m}));
   {const dr=(rows||[]).filter(r=>r.close!=null&&+r.close>0),lastYm=mm2.length?mm2[mm2.length-1].ym.slice(0,7):"";
@@ -13805,7 +13821,7 @@ function combMonthly(host,wt,rows,code,again){
      const ex=mm2.find(m=>m.ym.slice(0,7)===k);
      if(ex){ex.high=Math.max(+ex.high,hi);ex.low=Math.min(+ex.low,lo);ex.close=cl;}
      else mm2.push({ym:k+"-01",open:+(a[0].open??a[0].close),high:hi,low:lo,close:cl,volume:0});});}
-  const ml=mm2.filter(m=>m.ym>="2022-01-01").slice(-60);if(!ml.length){host.innerHTML='<div class="load">월봉 자료 없음</div>';if(wt)wt.innerHTML="";return {first:"",last:"",n:0,mon:true};}
+  const ml=mm2.filter(m=>m.ym>="2022-01-01").slice(-60);if(!ml.length){host.innerHTML='<div class="load">월봉 자료 없음</div>';if(wt)wt.innerHTML="";const se=wt&&wt.previousElementSibling&&wt.previousElementSibling.classList.contains("vbsum")?wt.previousElementSibling:null;if(se)se.innerHTML="";return {first:"",last:"",n:0,mon:true};}
   const ym=m=>m.slice(0,7),lb=ml.map(m=>m.ym.slice(2,7).replace("-","/"));
   const yrT=l=>"20"+l.slice(0,2)+"년";   /* x축: 해가 바뀌는 달에 연도 */
   /* 일별 수급 → 월별: 누적은 그 달 마지막 값(수급 첫날 전=0), 무게는 그 달 합계(%) */
@@ -13815,7 +13831,8 @@ function combMonthly(host,wt,rows,code,again){
   const fiLine=ml.map(m=>fiM[ym(m.ym)]??null),indLine=ml.map(m=>indM[ym(m.ym)]??null),wps=ml.map(m=>wM[ym(m.ym)]??null);
   const hasF=wps.some(v=>v!=null),cd={o:ml.map(m=>+m.open),h:ml.map(m=>+m.high),l:ml.map(m=>+m.low),c:ml.map(m=>+m.close)};
   volumeBars(host,hasF?wps:ml.map(()=>0),lb,{h:468,w:1180,pr:96,monthTicks:true,tickFmt:yrT,noBars:true,candles:cd,hlines:monLevels(cd,lb),line:hasF?{v:fiLine,c:"--up",n:"외+기 누적",ft:v=>pm(v,0)+"억"}:null,line2:hasF&&indLine.some(v=>v!=null)?{v:indLine,c:"--s3",n:"개인 누적",ft:v=>pm(v,0)+"억"}:null,ft:v=>pm(v,1)+"%"});
-  if(wt){if(hasF)volumeBars(wt,wps,lb,{h:230,w:1180,pr:96,monthTicks:true,tickFmt:yrT,todayName:"이번 달",marks:true,bipolarFit:true,autoRoom:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});else wt.innerHTML="";}
+  if(wt){const sumEl=wt.previousElementSibling&&wt.previousElementSibling.classList.contains("vbsum")?wt.previousElementSibling:null;
+    if(hasF)volumeBars(wt,wps,lb,{h:230,w:1180,pr:96,monthTicks:true,tickFmt:yrT,todayName:"이번 달",marks:true,bipolarFit:true,autoRoom:true,sumEl,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});else wt.innerHTML="";}
   return {first:ym(ml[0].ym),last:ym(ml.at(-1).ym),n:ml.length,mon:true,flowFrom:fr.length?ym(fr[0].trade_date):null};
 }
 const COMB_NOTE_D="위 = 빨간 선 외+기 누적(스마트머니) 순매수(기간 시작=0, 억원, 캔들 뒤) · 캔들 = 일봉(빨강 상승·파랑 하락) / 아래 = 무게/주식수 막대(등락률 × 거래량 ÷ 상장주식수, %, 마이너스는 0선 아래) · ①②③ = 무게 큰 날 TOP 3";
@@ -13863,7 +13880,8 @@ function combDraw(host,wt,rows,code,win,again,marks,maLines){
   const evMarks=(marks||[]).map(m=>({i:wr.findIndex(r=>r.trade_date===m.d),t:m.t,col:m.col})).filter(m=>m.i>=0);
   let mas=null;if(maLines){const ma=maSeries(rows),a=rows.indexOf(wr[0]);mas=MA_LN3.map(([n,c])=>({n,c,v:ma[n].slice(a,a+wr.length)}));}
   volumeBars(host,wps,lb,{h:468,w:1180,pr:96,cbands,evMarks,mas,monthTicks:true,noBars:true,line:{v:fiLine,c:"--up",n:"외+기 누적",ft:v=>pm(v,0)+"억"},line2:indLine?{v:indLine,c:"--s3",n:"개인 누적",ft:v=>pm(v,0)+"억"}:null,...(cd?{candles:cd}:{bg:wr.map(r=>+r.close)}),ft:v=>pm(v,1)+"%"});
-  if(wt)volumeBars(wt,wps,lb,{h:230,w:1180,pr:96,monthTicks:true,marks:true,flags,evMarks:evMarks.map(m=>({...m,t:""})),bipolarFit:true,autoRoom:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
+  if(wt){const sumEl=wt.previousElementSibling&&wt.previousElementSibling.classList.contains("vbsum")?wt.previousElementSibling:null;
+    volumeBars(wt,wps,lb,{h:230,w:1180,pr:96,monthTicks:true,marks:true,flags,evMarks:evMarks.map(m=>({...m,t:""})),bipolarFit:true,autoRoom:true,sumEl,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});}
   return {first:wr[0].trade_date,last:wr.at(-1).trade_date,n:wr.length};
 }
 const COMB_LEGEND=`<div id="dCombLg" style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;margin:2px 0 4px;color:var(--ink-2)">
