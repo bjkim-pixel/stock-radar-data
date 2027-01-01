@@ -10,7 +10,7 @@ body{margin:0;background:#8a8f98;font:12px monospace}
 <script>
 const P=new URLSearchParams(location.search);
 const mode=P.get("mode")||"desktop";
-const hash=P.get("h")||"triad";
+const hash=P.get("hash")||"triad";
 const act=P.get("act")||"";
 const f=document.getElementById("f"),wrap=document.getElementById("wrap"),logEl=document.getElementById("log");
 let W,H,sc;
@@ -18,66 +18,59 @@ if(mode==="mobile"){const cssW=+P.get("w")||494,scale=390/cssW;sc=scale;W=cssW;H
 else{W=+P.get("w")||1400;H=+P.get("ht")||900;sc=1;}
 f.style.width=W+"px";f.style.height=H+"px";if(sc!==1)f.style.transform="scale("+sc+")";
 wrap.style.width=Math.round(W*sc)+"px";wrap.style.height=Math.round(H*sc)+"px";
-f.src="index.html?probe=1#"+hash;
 const errs=[],notes=[];
 function show(){logEl.textContent="errs:"+errs.length+(notes.length?" | "+notes.join(" | "):"")+(errs.length?"\n"+errs.slice(0,6).join("\n"):"");}
-let hooked=false;
-function hook(){
-  if(hooked||!f.contentWindow||!f.contentWindow.document)return;
-  try{const w=f.contentWindow;hooked=true;
-    w.addEventListener("error",e=>{errs.push("error: "+(e.message||e.error));show();});
-    w.addEventListener("unhandledrejection",e=>{errs.push("rej: "+((e.reason&&e.reason.message)||e.reason));show();});
-    const ce=w.console.error.bind(w.console);w.console.error=(...a)=>{errs.push("cerr: "+a.map(String).join(" ").slice(0,180));show();ce(...a);};
-  }catch(e){}
-}
-f.addEventListener("load",()=>setTimeout(()=>{hook();show();if(act)runAct();},50));
+const note=s=>{notes.push(s);show();};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hook=()=>{try{
+  const w=f.contentWindow;
+  w.addEventListener("error",e=>{errs.push("error: "+(e.message||e.error));show();});
+  w.addEventListener("unhandledrejection",e=>{errs.push("rej: "+((e.reason&&e.reason.message)||e.reason));show();});
+  const ce=w.console.error.bind(w.console);w.console.error=(...a)=>{errs.push("cerr: "+a.map(String).join(" ").slice(0,180));show();ce(...a);};
+  note("hooked");
+}catch(e){errs.push("hook: "+e.message);show();}};
+f.addEventListener("load",()=>{hook();show();if(act)setTimeout(runAct,100);});
+f.src="index.html?probe=1#"+hash;
 async function waitFor(fn,ms){const t=Date.now();while(Date.now()-t<(ms||15000)){try{if(fn())return true;}catch(e){}await sleep(200);}return false;}
 async function runAct(){
+  try{
   const w=f.contentWindow,doc=f.contentDocument;
-  notes.push("href:"+(w.location.hash||"-")+"");
+  note("href:"+(w.location.hash||"-"));
   await waitFor(()=>doc.querySelector("#chipDate")&&doc.querySelector("#chipDate").textContent.trim()!=="–"&&typeof w.go==="function",15000);
-  if(doc.querySelector("#v-triad").classList.contains("hide")){try{w.go("triad");}catch(e){errs.push("go: "+e.message);}}
-  const got=await waitFor(()=>doc.querySelectorAll("#trixBody tr[data-code]").length>3,20000);
-  notes.push("rows:"+doc.querySelectorAll("#trixBody tr[data-code]").length);
-  if(!got){show();return;}
+  note("boot="+(doc.querySelector("#chipDate")&&doc.querySelector("#chipDate").textContent.trim()));
+  if(doc.querySelector("#v-triad")&&doc.querySelector("#v-triad").classList.contains("hide")){try{w.go("triad");}catch(e){errs.push("go: "+e.message);}}
+  const got=await waitFor(()=>doc.querySelectorAll("#trixBody tr[data-code]").length>3,25000);
+  note("rows:"+doc.querySelectorAll("#trixBody tr[data-code]").length);
+  if(!got)return;
   const kpi=()=>[...doc.querySelectorAll("#trixKpi .trix-k .v")].map(e=>e.textContent.trim()).join("/");
-  notes.push("kpi0="+kpi());
-  // 1) D chip off → on
+  note("kpi0="+kpi());
   const chip=k=>doc.querySelector('#trixChipsV [data-tk="'+k+'"]');
-  chip("v:D").click();await sleep(120);notes.push("Doff="+kpi());
-  chip("v:D").click();await sleep(120);notes.push("Don="+kpi());
-  // 2) window 60
-  const ws=doc.querySelector("#trixWin");ws.value="60";ws.dispatchEvent(new Event("change",{bubbles:true}));await sleep(120);
-  notes.push("win60="+kpi());
-  ws.value="30";ws.dispatchEvent(new Event("change",{bubbles:true}));await sleep(120);
-  // 3) sort by mcap
-  doc.querySelector('th[data-tsk="mcap"]').click();await sleep(120);
-  notes.push("sortmcap="+doc.querySelector("#trixBody tr[data-code]").dataset.code);
-  // 4) search
-  const q=doc.querySelector("#trixQ");q.value="하이닉스";q.dispatchEvent(new Event("input",{bubbles:true}));await sleep(120);
-  notes.push("search="+doc.querySelectorAll("#trixBody tr[data-code]").length);
-  q.value="";q.dispatchEvent(new Event("input",{bubbles:true}));await sleep(120);
-  // 5) only3
-  const o3=doc.querySelector("#trixOnly3");o3.click();await sleep(120);
-  notes.push("only3rows="+doc.querySelectorAll("#trixBody tr[data-code]").length+",empty="+(doc.querySelector("#trixBody td.load")?1:0));
-  o3.click();await sleep(120);
-  // 6) exFin off
-  const ex=doc.querySelector("#trixExFin");ex.click();await sleep(120);notes.push("exFinOff="+kpi());
-  ex.click();await sleep(120);
-  // 7) reset
-  doc.querySelector('th[data-tsk="score"]').click();await sleep(60);
-  doc.querySelector("#trixReset").click();await sleep(150);notes.push("reset="+kpi()+",top="+doc.querySelector("#trixBody tr[data-code]").dataset.code);
-  // 8) price/info chips off/on
-  doc.querySelector('#trixChipsP [data-tk="p:sh1"]').click();await sleep(100);notes.push("sh1off="+kpi());
-  doc.querySelector('#trixChipsP [data-tk="p:sh1"]').click();await sleep(100);
-  doc.querySelector('#trixChipsI [data-tk="i:neg"]').click();await sleep(100);notes.push("negoff="+kpi());
-  doc.querySelector('#trixChipsI [data-tk="i:neg"]').click();await sleep(100);
-  // 9) force reload inside iframe (cached q())
-  try{w.go("proc");await sleep(300);w.go("triad");await waitFor(()=>doc.querySelectorAll("#trixBody tr[data-code]").length>3,15000);notes.push("reenter="+kpi());}catch(e){errs.push("reenter: "+e.message);}
-  // 10) detail link click
-  const a=doc.querySelector('#trixBody a.lk[data-code]');const code=a.dataset.code;a.click();await sleep(300);
-  notes.push("detail="+(w.location.hash.indexOf("#detail/"+code)===0?"ok":"bad:"+w.location.hash));
+  chip("v:D").click();await sleep(150);note("Doff="+kpi());
+  chip("v:D").click();await sleep(150);note("Don="+kpi());
+  const ws=doc.querySelector("#trixWin");ws.value="60";ws.dispatchEvent(new Event("change",{bubbles:true}));await sleep(150);
+  note("win60="+kpi());
+  ws.value="30";ws.dispatchEvent(new Event("change",{bubbles:true}));await sleep(150);
+  doc.querySelector('th[data-tsk="mcap"]').click();await sleep(150);
+  note("sortmcap="+doc.querySelector("#trixBody tr[data-code]").dataset.code);
+  const q=doc.querySelector("#trixQ");q.value="하이닉스";q.dispatchEvent(new Event("input",{bubbles:true}));await sleep(150);
+  note("search="+doc.querySelectorAll("#trixBody tr[data-code]").length);
+  q.value="";q.dispatchEvent(new Event("input",{bubbles:true}));await sleep(150);
+  const o3=doc.querySelector("#trixOnly3");o3.click();await sleep(150);
+  note("only3rows="+doc.querySelectorAll("#trixBody tr[data-code]").length+",empty="+(doc.querySelector("#trixBody td.load")?1:0));
+  o3.click();await sleep(150);
+  const ex=doc.querySelector("#trixExFin");ex.click();await sleep(150);note("exFinOff="+kpi());
+  ex.click();await sleep(150);
+  doc.querySelector('th[data-tsk="score"]').click();await sleep(100);
+  doc.querySelector("#trixReset").click();await sleep(200);note("reset="+kpi());
+  doc.querySelector('#trixChipsP [data-tk="p:sh1"]').click();await sleep(150);note("sh1off="+kpi());
+  doc.querySelector('#trixChipsP [data-tk="p:sh1"]').click();await sleep(150);
+  doc.querySelector('#trixChipsI [data-tk="i:neg"]').click();await sleep(150);note("negoff="+kpi());
+  doc.querySelector('#trixChipsI [data-tk="i:neg"]').click();await sleep(150);
+  try{w.go("proc");await sleep(400);w.go("triad");await waitFor(()=>doc.querySelectorAll("#trixBody tr[data-code]").length>3,15000);note("reenter="+kpi());}catch(e){errs.push("reenter: "+e.message);}
+  const a=doc.querySelector('#trixBody a.lk[data-code]');const code=a.dataset.code;a.click();await sleep(400);
+  note("detail="+(w.location.hash.indexOf("#detail/"+code)===0?"ok":"bad:"+w.location.hash));
+  note("DONE");
+  }catch(e){errs.push("act: "+(e&&e.message));}
   show();
 }
 </script>
