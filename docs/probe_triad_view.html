@@ -35,6 +35,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function waitFor(fn,ms){const t=Date.now();while(Date.now()-t<(ms||15000)){try{if(fn())return true;}catch(e){}await sleep(200);}return false;}
 async function runAct(){
   const w=f.contentWindow,doc=f.contentDocument;
+  notes.push("href:"+(w.location.hash||"-")+",cur:"+(w.S&&w.S.curTab));
+  await waitFor(()=>w.S&&w.S.date,15000);
+  if(w.S&&w.S.curTab!=="triad"){try{w.go("triad");}catch(e){errs.push("go: "+e.message);}}
   const got=await waitFor(()=>doc.querySelectorAll("#trixBody tr[data-code]").length>3,20000);
   notes.push("rows:"+doc.querySelectorAll("#trixBody tr[data-code]").length);
   if(!got){show();return;}
