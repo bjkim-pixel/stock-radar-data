@@ -28,7 +28,10 @@ import io
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 import zipfile
@@ -119,6 +122,203 @@ def iso(s):
         return None
 
 
+# ─────────────────────────── 스캔 PDF OCR fallback ───────────────────────────
+# 전자제출 PDF 는 텍스트 레이어가 있어 pymupdf 만으로 읽는다. 쪽 텍스트가 비어 있거나 아주 짧은
+# '스캔 쪽'만 그 쪽에 한해 tesseract 로 OCR 한다(쪽 단위 fallback). tesseract 가 없거나 실패·타임아웃이면
+# 경고만 남기고 그 쪽을 빈 쪽으로 두고 계속한다 — 전체 워크플로를 깨지 않는다.
+OCR_DPI = 300                 # 서식 글자가 작아 300dpi 로 래스터화
+OCR_PSM = "4"                 # 표·열을 블록으로 나눠 읽는 모드(행/열 위치 유지에 유리)
+OCR_MIN_PAGE_CHARS = 40       # 쪽 텍스트(공백 제외)가 이보다 짧으면 스캔 쪽으로 보고 OCR
+OCR_MIN_CONF = 15             # tesseract 단어 신뢰도 하한(그 아래는 버림)
+OCR_MAX_PAGES = 12            # 문서 하나당 OCR 할 최대 쪽 수
+OCR_PAGE_TIMEOUT = 45         # 쪽당 tesseract 실행 제한(초)
+OCR_DOC_BUDGET = 180          # 문서 하나당 OCR 전체 시간 제한(초)
+OCR_RUN_MAX_PAGES = 30        # 실행 한 번에 OCR 할 전체 쪽 상한
+OCR_STATS = {"pages": 0, "failed": 0, "skipped": 0, "seconds": 0.0}
+_OCR_BIN = None
+_OCR_WARNED = set()
+
+
+def tesseract_cmd():
+    """tesseract 실행 파일 경로(환경변수 TESSERACT_CMD 우선). 없으면 ""."""
+    global _OCR_BIN
+    if _OCR_BIN is None:
+        _OCR_BIN = (os.environ.get("TESSERACT_CMD") or shutil.which("tesseract") or "").strip()
+    return _OCR_BIN
+
+
+def _ocr_warn(msg):
+    """같은 OCR 경고는 한 번만 찍는다(Actions 로그가 반복 경고로 넘치지 않게)"""
+    if msg in _OCR_WARNED:
+        return
+    _OCR_WARNED.add(msg)
+    print(f"[경고] OCR: {msg}", file=sys.stderr)
+
+
+class _OcrPage:
+    """한 쪽 OCR 결과 — pymupdf words 8-튜플 목록 + 줄 단위 텍스트"""
+    __slots__ = ("words", "text")
+
+    def __init__(self, words, text):
+        self.words = words
+        self.text = text
+
+
+def _parse_ocr_tsv(tsv, rect, px_w, px_h):
+    """tesseract TSV → _OcrPage. 단어 좌표(px)를 PDF pt 로 환산해 pymupdf words 형식으로 만든다."""
+    sx = (rect.width / px_w) if px_w else (72.0 / OCR_DPI)
+    sy = (rect.height / px_h) if px_h else (72.0 / OCR_DPI)
+    words = []
+    lines = {}
+    reader = csv.DictReader(io.StringIO(tsv), delimiter="\t", quoting=csv.QUOTE_NONE)
+    for row in reader:
+        if (row.get("level") or "").strip() != "5":
+            continue
+        txt = (row.get("text") or "").strip()
+        if not txt:
+            continue
+        try:
+            if float(row.get("conf") or 0) < OCR_MIN_CONF:
+                continue
+            left = float(row["left"]) * sx
+            top = float(row["top"]) * sy
+            w = float(row["width"]) * sx
+            h = float(row["height"]) * sy
+            blk = int(row.get("block_num") or 0)
+            par = int(row.get("par_num") or 0)
+            ln = int(row.get("line_num") or 0)
+            wn = int(row.get("word_num") or 0)
+        except (KeyError, TypeError, ValueError):
+            continue
+        words.append((left, top, left + w, top + h, txt, blk, ln, wn))
+        key = (blk, par, ln)
+        if key not in lines:
+            lines[key] = []
+        lines[key].append((left, top, txt))
+    text = "\n".join(" ".join(x[2] for x in sorted(lines[k], key=lambda z: z[1]))
+                     for k in sorted(lines, key=lambda k: min(z[1] for z in lines[k])))
+    return _OcrPage(words, text)
+
+
+class _PdfPageView:
+    """pymupdf 쪽 래퍼 — 텍스트가 비어/짧은 스캔 쪽만 OCR 결과로 대체한다."""
+
+    def __init__(self, owner, idx):
+        self._owner = owner
+        self._idx = idx
+        self._page = owner.raw[idx]
+        self._checked = False
+        self._ocr = None
+
+    @property
+    def rect(self):
+        return self._page.rect
+
+    def _ensure(self):
+        if not self._checked:
+            self._checked = True
+            raw = self._page.get_text("words") or []
+            if len("".join(w[4] for w in raw).strip()) < OCR_MIN_PAGE_CHARS:
+                self._ocr = self._owner.ocr_page(self._page, self._idx + 1)
+        return self._ocr
+
+    def get_text(self, kind="text"):
+        ocr = self._ensure()
+        if ocr is not None:
+            return ocr.words if kind == "words" else ocr.text
+        return self._page.get_text(kind)
+
+    @property
+    def used_ocr(self):
+        """이 쪽을 OCR 결과로 읽었는가(pymupdf 텍스트 레이어가 비어/짧았는가)"""
+        self._ensure()
+        return self._ocr is not None
+
+
+class PdfDoc:
+    """pymupdf 문서 + 스캔 쪽 OCR fallback 래퍼(len·iteration·인덱스 접근은 pymupdf 문서와 같다)."""
+
+    def __init__(self, path):
+        self.path = path
+        self.name = os.path.basename(path)
+        self.raw = pymupdf.open(path)
+        self._t0 = time.time()
+        self.ocr_used = 0
+        self._cap_warned = False
+        self._budget_warned = False
+
+    def __len__(self):
+        return len(self.raw)
+
+    def __getitem__(self, i):
+        return _PdfPageView(self, i)
+
+    def __iter__(self):
+        for i in range(len(self)):
+            yield _PdfPageView(self, i)
+
+    def ocr_page(self, page, page_no):
+        tess = tesseract_cmd()
+        if not tess:
+            _ocr_warn("tesseract 없음 — 스캔 쪽은 건너뜁니다(워크플로 'OCR 도구 설치' 스텝 확인)")
+            OCR_STATS["skipped"] += 1
+            return None
+        if self.ocr_used >= OCR_MAX_PAGES:
+            if not self._cap_warned:
+                self._cap_warned = True
+                print(f"[경고] OCR 쪽 수 제한({OCR_MAX_PAGES}쪽) — {self.name} 남은 쪽 건너뜀", file=sys.stderr)
+            OCR_STATS["skipped"] += 1
+            return None
+        if time.time() - self._t0 > OCR_DOC_BUDGET:
+            if not self._budget_warned:
+                self._budget_warned = True
+                print(f"[경고] OCR 시간 제한({OCR_DOC_BUDGET}초) — {self.name} 남은 쪽 건너뜀", file=sys.stderr)
+            OCR_STATS["skipped"] += 1
+            return None
+        if OCR_STATS["pages"] >= OCR_RUN_MAX_PAGES:
+            _ocr_warn(f"실행 전체 OCR 쪽 상한({OCR_RUN_MAX_PAGES}쪽) 도달 — 뒤 스캔 쪽 건너뜀")
+            OCR_STATS["skipped"] += 1
+            return None
+        t0 = time.time()
+        img = None
+        try:
+            pix = page.get_pixmap(dpi=OCR_DPI, colorspace=pymupdf.csGRAY)
+            fd, img = tempfile.mkstemp(suffix=".png", prefix="congress_ocr_")
+            os.close(fd)
+            pix.save(img)
+            proc = subprocess.run([tess, img, "stdout", "-l", "eng", "--psm", OCR_PSM, "tsv"],
+                                  capture_output=True, text=True, timeout=OCR_PAGE_TIMEOUT)
+            if proc.returncode != 0:
+                raise RuntimeError(f"tesseract exit {proc.returncode}: {(proc.stderr or '')[:200]}")
+            res = _parse_ocr_tsv(proc.stdout, page.rect, pix.width, pix.height)
+            if not res.words:
+                raise RuntimeError("OCR 단어 없음")
+        except subprocess.TimeoutExpired:
+            OCR_STATS["failed"] += 1
+            _ocr_warn(f"쪽 OCR 시간 초과({OCR_PAGE_TIMEOUT}초) — {self.name} {page_no}쪽 건너뜀")
+            return None
+        except Exception as e:  # noqa: BLE001
+            OCR_STATS["failed"] += 1
+            _ocr_warn(f"쪽 OCR 실패 — {self.name} {page_no}쪽: {e}")
+            return None
+        finally:
+            if img and os.path.exists(img):
+                try:
+                    os.remove(img)
+                except OSError:
+                    pass
+        self.ocr_used += 1
+        OCR_STATS["pages"] += 1
+        OCR_STATS["seconds"] += time.time() - t0
+        print(f"  [OCR] {self.name} {page_no}쪽 — 단어 {len(res.words)}개", file=sys.stderr)
+        return res
+
+
+def open_pdf(path):
+    """PDF 열기 — 스캔 쪽 OCR fallback 이 붙은 래퍼"""
+    return PdfDoc(path)
+
+
 def lines_of(page):
     """PDF 쪽의 단어를 y 중심으로 줄로 묶는다. 반환: [(y중심, [(x0, 단어), ...]), ...]"""
     ws = page.get_text("words")  # x0,y0,x1,y1,word,block,line,word_no
@@ -142,7 +342,7 @@ def band(words, a, b):
     return " ".join(w[4] for w in words if a - 1 <= w[0] < b)
 
 
-DATE_RE = re.compile(r"^\d{1,2}/\d{1,2}/\d{4}$")
+DATE_TOK_RE = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{2,4})(?!\d)")
 NUM = r"[\d,]+(?:\.\d+)?"
 RANGE_RE = re.compile(r"\$(" + NUM + r")\s*-\s*\$(" + NUM + r")")
 OVER_RE = re.compile(r"(?:Over|over)\s*\$(" + NUM + r")")
@@ -176,28 +376,77 @@ def num(v):
     return int(v) if float(v).is_integer() else round(float(v), 2)
 
 
+def ptr_date_iso(tok):
+    """PTR 날짜 칸 토큰 → 'YYYY-MM-DD'. OCR 이 뒤에 붙인 기호('11/20/26}')는 떼고 두 자리 연도는 2000년대로 편다.
+    형식이 맞지 않으면 원문 그대로 돌려준다."""
+    s = (tok or "").strip()
+    m = DATE_TOK_RE.match(s)
+    if not m:
+        return s
+    mo, d, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    if y < 100:
+        y += 2000
+    try:
+        return dt.date(y, mo, d).isoformat()
+    except ValueError:
+        return s
+
+
 # ─────────────────────────── PTR(정기 거래 보고) 파서 ───────────────────────────
 PTR_COLS = dict(owner=(50, 100), asset=(100, 255), type=(255, 318), date=(318, 378), notif=(378, 440), amount=(440, 522))
 PTR_JUNK = ("Clerk of", "Filing ID", "For the complete list", "I CERTIFY", "Digitally Signed", "CERTIFY", "Verify",
-            "Filing Status", "Supplemental")
+            "Filing Status", "Supplemental",
+            # 스캔(종이) 서식 머리글·첫 줄이 OCR 이어쓰기로 섞이는 것을 막는다
+            "FULL ASSET NAME", "AMOUNT OF TRANSACTION", "TYPE OF TRANS", "DATE OF TRANS", "DATE NOTIFIED",
+            "Periodic Transaction", "UNITED STATES HOUSE", "LEGISLATIVE RESOURCE", "HAND DELIVERED",
+            "For Official Use", "Provide full name", "Example Mega", "Examp")
 PTR_CODE_RE = re.compile(r"\[([A-Z0-9]{2})\]\s*$")
+
+
+def ptr_header_kind(lines):
+    """PTR 머리줄 종류 — 'efile'(전자제출 서식: Owner·Asset·Notification·Amount) / 'paper'(스캔 종이 서식) / None.
+    종이 서식은 열 x 좌표가 전자제출 서식과 달라(PDF 마다 다름) 지금의 거래 행 파서를 그대로 쓸 수 없다."""
+    for yc, ws in lines:
+        toks = {w[4].strip() for w in ws}
+        if {"Owner", "Asset", "Notification", "Amount"} <= toks:
+            return "efile"
+        up = " ".join(w[4] for w in ws).upper()
+        if ("FULL ASSET" in up or "FULLASSET" in up) and ("AMOUNT" in up or "TYPE" in up):
+            return "paper"
+    return None
 
 
 def parse_ptr(path):
     """PTR PDF → 거래 행 리스트.
-    표 열 위치는 모든 서식에서 같다(Owner 65 · Asset 104 · Type 262 · Date 327 · Notif 381 · Amount 445).
+    표 열 위치는 전자제출 서식 기준(Owner 65 · Asset 104 · Type 262 · Date 327 · Notif 381 · Amount 445).
+    텍스트 레이어가 없는 스캔 쪽은 PdfDoc 이 OCR 결과로 대체해서 같은 좌표계(pt)로 돌려준다.
+    단, OCR 로 읽은 쪽이 종이(스캔) 서식 레이아웃이면 열 좌표가 달라 잘못된 행이 나오므로 그 문서의 거래 행 파싱은 건너뜬다.
     거래 행의 기준줄 = Date 열과 Notification 열에 날짜가 둘 다 있는 줄. 자산명·금액은 다음 줄로 이어질 수 있고
     페이지를 넘어갈 수도 있어서 전체 쪽을 한 줄 목록으로 펼쳐 처리한다.
     """
-    doc = pymupdf.open(path)
+    doc = open_pdf(path)
     all_lines = []
+    ocr_layout = None
+    paper_warned = False
     for pi, page in enumerate(doc):
-        for yc, ws in lines_of(page):
+        ls = lines_of(page)
+        if page.used_ocr:
+            kind = ptr_header_kind(ls)
+            if kind:
+                ocr_layout = kind
+            if ocr_layout != "efile":
+                # 스캔 종이 서식(또는 서식 미확인) — 전자제출 서식 열 좌표로 읽으면 엉뚱한 행이 나오므로 건너뜬다
+                if ocr_layout == "paper" and not paper_warned:
+                    paper_warned = True
+                    print(f"[경고] OCR: {doc.name} — 종이(스캔) 서식 레이아웃이라 거래 행 파싱을 건너뜁니다(전자제출 서식 전용 열 좌표)",
+                          file=sys.stderr)
+                continue
+        for yc, ws in ls:
             all_lines.append((pi + 1, ws))
     anchors = []
     for i, (pg, ws) in enumerate(all_lines):
-        has_d = any(DATE_RE.match(w[4]) and 318 <= w[0] < 378 for w in ws)
-        has_n = any(DATE_RE.match(w[4]) and 378 <= w[0] < 440 for w in ws)
+        has_d = any(DATE_TOK_RE.match(w[4]) and 318 <= w[0] < 378 for w in ws)
+        has_n = any(DATE_TOK_RE.match(w[4]) and 378 <= w[0] < 440 for w in ws)
         if has_d and has_n:
             anchors.append(i)
     rows = []
@@ -235,14 +484,17 @@ def parse_ptr(path):
         tk = re.findall(r"\(([A-Z][A-Z0-9.\-]{0,7})\)", asset)
         d = date.split()[0] if date else ""
         n = notif.split()[0] if notif else ""
-        rows.append([iso(d) or d, typ.lstrip("- ").strip(), owner, asset, code, (tk[-1] if tk else None),
-                     re.sub(r"\s+", " ", amt).strip(), num(lo), num(hi), iso(n) or n, pg])
+        amt = re.sub(r"\s+", " ", amt).strip()
+        if lo is None and hi is None and "$" not in amt:
+            amt = ""     # 금액이 아닌 조각(스캔 체크박스 글자 등)은 버린다
+        rows.append([ptr_date_iso(d) or d, typ.lstrip("- ").strip(), owner, asset, code, (tk[-1] if tk else None),
+                     amt, num(lo), num(hi), ptr_date_iso(n) or n, pg])
     return rows
 
 
 def ptr_meta(path):
     """최신 PTR PDF 머리에서 Status·State/District 확인(현역 검증)"""
-    doc = pymupdf.open(path)
+    doc = open_pdf(path)
     txt = doc[0].get_text() if len(doc) else ""
     m = re.search(r"Status:\s*\n?\s*(.+)", txt)
     md = re.search(r"State/District:\s*\n?\s*([A-Z]{2}\d{2})", txt)
@@ -293,7 +545,7 @@ def parse_fd(path):
     자산명은 다음 줄로(코드 [XX] 가 나올 때까지), 금액은 다음 줄로 이어질 수 있고, 하위 보유(⇒)는 부모 줄과
     자식 줄이 한 자산을 이룬다(예: 'A. Advisory … ⇒' + 'Bank of Montreal … [CS]', 금액은 두 줄에 걸침).
     """
-    doc = pymupdf.open(path)
+    doc = open_pdf(path)
     C = fd_find_columns(doc)
     rows = []
     for pi, page in enumerate(doc):
@@ -682,6 +934,45 @@ def rank_candidates(rows_all, store, cache, top_n=15):
 
 
 # ─────────────────────────── main ───────────────────────────
+VOLATILE_JSON_KEYS = ("as_of", "generated_at")
+
+
+def disclosure_content(d):
+    """실행 시각 메타(as_of·generated_at)를 뺀 공시 본문 — 빈 커밋 방지 비교용"""
+    if not isinstance(d, dict):
+        return d
+    return {k: v for k, v in d.items() if k not in VOLATILE_JSON_KEYS}
+
+
+def same_disclosure_content(old, new):
+    """기존 JSON 과 새 JSON 이 실행 시각 메타를 빼면 완전히 같은가"""
+    return isinstance(old, dict) and disclosure_content(old) == disclosure_content(new)
+
+
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def write_text_if_changed(path, text):
+    """기존 파일과 내용이 같으면 건드리지 않는다. 실제로 썼으면 True"""
+    try:
+        with open(path, encoding="utf-8") as f:
+            if f.read() == text:
+                return False
+    except OSError:
+        pass
+    d = os.path.dirname(os.path.abspath(path))
+    if d:
+        os.makedirs(d, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rank", type=int, default=0, help="후보 순위표만 출력(선정 근거 확인)")
@@ -692,7 +983,22 @@ def main():
     ap.add_argument("--out", default=OUT_PATH)
     ap.add_argument("--cache", default=CACHE_PATH)
     ap.add_argument("--no-cache", action="store_true", help="캐시를 읽지 않고 전부 다시 파싱")
+    ap.add_argument("--ocr-probe", default="", help="개발용: 지정한 PDF 한 건을 OCR fallback 포함으로 읽어 추출량만 출력")
     args = ap.parse_args()
+
+    if args.ocr_probe:
+        probe = args.ocr_probe
+        doc = open_pdf(probe)
+        pages = list(doc)
+        words = sum(len(pg.get_text("words") or []) for pg in pages)
+        chars = sum(len((pg.get_text() or "").strip()) for pg in pages)
+        print(f"OCR probe {os.path.basename(probe)} — 쪽 {len(pages)} · 단어 {words} · 문자 {chars} · OCR 사용 {doc.ocr_used}쪽")
+        rows = parse_ptr(probe)
+        print(f"  parse_ptr 거래 행 {len(rows)}건")
+        for r in rows[:5]:
+            print("  ", r)
+        print(f"  OCR 통계 — 쪽 {OCR_STATS['pages']} · 실패 {OCR_STATS['failed']} · 건너뜀 {OCR_STATS['skipped']} · {OCR_STATS['seconds']:.1f}초")
+        return
 
     today = dt.datetime.now(KST).date()
     years = [int(y) for y in args.years.split(",") if y.strip()] if args.years else [today.year, today.year - 1]
@@ -767,13 +1073,20 @@ def main():
                                                           amount_est=p["ptr_2026_amount_est"]) for p in people]),
         "people": people,
     }
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
-    with open(args.out, "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    with open(args.cache, "w", encoding="utf-8") as f:
-        json.dump(cache, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"저장 {args.out} ({os.path.getsize(args.out)/1024:.0f}KB) · 캐시 {args.cache} ({os.path.getsize(args.cache)/1024:.0f}KB)"
-          f" · PDF 새로 받음 {store.downloaded}건 · 인원 {len(people)}명")
+    # ① 빈 커밋 방지 — as_of·generated_at 만 바뀌고 공시 본문(보유·PTR·수치)이 그대로면 기존 JSON 을 그대로 둔다.
+    #    본문이 하나라도 달라졌으면 as_of·generated_at 을 새로 붙여 정상 저장(=봇 커밋·푸시).
+    out_text = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
+    prev_out = read_json(args.out)
+    if same_disclosure_content(prev_out, out):
+        print(f"변동 없음 — 공시 본문이 기존 파일과 같아 덮어쓰지 않음(as_of {prev_out.get('as_of')} 유지)")
+    else:
+        write_text_if_changed(args.out, out_text)
+        print(f"저장 {args.out} ({len(out_text.encode('utf-8'))/1024:.0f}KB) — 공시 내용 변경")
+    cache_text = json.dumps(cache, ensure_ascii=False, separators=(",", ":"))
+    cache_wrote = write_text_if_changed(args.cache, cache_text)
+    print(f"캐시 {args.cache} ({len(cache_text.encode('utf-8'))/1024:.0f}KB) {'갱신' if cache_wrote else '변동 없음'}"
+          f" · PDF 새로 받음 {store.downloaded}건 · 인원 {len(people)}명"
+          f" · OCR {OCR_STATS['pages']}쪽(실패 {OCR_STATS['failed']} · 건너뜀 {OCR_STATS['skipped']})")
     for p in people:
         print(f"  {p['name']:<16} {p['state_dst']:<5} PTR {p['ptr_2026_filings']:>2}건/{p['ptr_2026_rows']:>4}행 "
               f"${p['ptr_2026_amount_est']/1e6:>6.1f}M · 순자산추정 ${p['net_worth_est']/1e6:>6.1f}M · 거래 {p['trades_total']:>4}건"
