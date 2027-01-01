@@ -88,24 +88,24 @@ async function runAct(){
   doc.querySelector('#trixHead th[data-tsk="price"]').click();await sleep(250);
   const p1=pnum();
   note("가격 sort: noninc="+noninc(p1)+" top="+p1.slice(0,10).join(",")+" top2count="+p1.filter(x=>x===2).length+" chipsTop="+pchips().join(" / ")+" caption="+cap().includes("가격 내림차순"));
-  /* ③ A 칩 OFF → 분모 /6 */
-  const chipA=doc.querySelector('#trixChipsV [data-tk="v:A"]');
-  chipA.click();await sleep(300);
+  /* ③ A 칩 OFF → 분모 /6 (칩 DOM은 다시 그려지므로 매번 새로 찾는다) */
+  const qA=()=>doc.querySelector('#trixChipsV [data-tk="v:A"]');
+  qA().click();await sleep(300);
   const dOff=vden();
-  note("A off: denSet="+[...new Set(dOff)].join(",")+" all/6="+dOff.every(d=>d==="/6")+" kpi="+kpi()+" chipPressed="+chipA.getAttribute("aria-pressed"));
+  note("A off: denSet="+[...new Set(dOff)].join(",")+" all/6="+dOff.every(d=>d==="/6")+" kpi="+kpi()+" chipPressed="+qA().getAttribute("aria-pressed"));
   /* ④ A 칩 다시 ON → /7 */
-  chipA.click();await sleep(300);
-  note("A on: denSet="+[...new Set(vden())].join(",")+" kpi="+kpi());
+  qA().click();await sleep(300);
+  note("A on: denSet="+[...new Set(vden())].join(",")+" all/7="+vden().every(d=>d==="/7")+" kpi="+kpi()+" chipPressed="+qA().getAttribute("aria-pressed"));
   /* ⑤ 초기화 → 기본(삼박자) */
   doc.querySelector("#trixReset").click();await sleep(300);
   note("reset: rows="+trs().length+" caption="+cap().includes("삼박자 내림차순")+" nonincScore="+noninc(scores())+" kpi="+kpi());
   /* ⑥ 정배열 전체 클릭 → 62 → 재클릭 → 440 */
-  const cA5=doc.querySelector('#trixChipsM [data-tk="m:a5"]');
-  cA5.click();await sleep(300);
+  const qA5=()=>doc.querySelector('#trixChipsM [data-tk="m:a5"]');
+  qA5().click();await sleep(300);
   const r62=trs().length,badge=doc.querySelector("#trixMaSel").textContent.replace(/\s+/g," ").trim();
-  note("a5 click: rows="+r62+" captionHasFilter="+cap().includes("정배열 필터: 정배열 전체")+" pressed="+cA5.getAttribute("aria-pressed")+" badge=["+badge+"]");
-  cA5.click();await sleep(300);
-  note("a5 reclick: rows="+trs().length+" pressed="+cA5.getAttribute("aria-pressed")+" captionHasFilter="+cap().includes("정배열 필터"));
+  note("a5 click: rows="+r62+" captionHasFilter="+cap().includes("정배열 필터: 정배열 전체")+" pressed="+qA5().getAttribute("aria-pressed")+" badge=["+badge+"]");
+  qA5().click();await sleep(300);
+  note("a5 reclick: rows="+trs().length+" pressed="+qA5().getAttribute("aria-pressed")+" captionHasFilter="+cap().includes("정배열 필터")+" badgeHidden="+doc.querySelector("#trixMaSel").classList.contains("hide"));
   /* ⑦ 검색·3/3 유지 확인(기능 무변경) */
   const q=doc.querySelector("#trixQ");q.value="삼성";q.dispatchEvent(new Event("input",{bubbles:true}));await sleep(250);
   note("search 삼성: rows="+trs().length);
