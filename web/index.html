@@ -13907,7 +13907,7 @@ function ovAvoid(s){
       ys.forEach(y=>{for(const sd of [1,-1])cands.push([px+8*sd,y,sd>0?"start":"end"]);});}
     let done=false;
     for(const [x,y,a] of cands){
-      const y2=Math.max(top+10,Math.min(bot-6,y));b=put(x,y2,a);if(!b)continue;
+      let y2=Math.max(top+10,Math.min(bot-6,y));b=put(x,y2,a);if(!b)continue;
       let x2=x;   /* 글자가 좌우 경계를 넘으면 안쪽으로 밀어 넣고 다시 본다 */
       if(b.x<L){x2+=L-b.x;b=put(x2,y2,a);}
       if(b&&b.x+b.width>R){x2-=b.x+b.width-R;b=put(x2,y2,a);}
