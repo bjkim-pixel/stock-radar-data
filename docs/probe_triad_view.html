@@ -1,0 +1,80 @@
+<!doctype html><meta charset="utf-8"><title>triad view probe</title>
+<style>
+body{margin:0;background:#8a8f98;font:12px monospace}
+#wrap{position:relative;overflow:hidden;background:#fff;margin:0}
+#f{border:0;background:#fff;transform-origin:0 0;display:block}
+#log{position:fixed;right:6px;bottom:6px;background:rgba(0,0,0,.82);color:#7CFC8A;font-size:11px;padding:5px 8px;max-width:44vw;white-space:pre-wrap;z-index:99;border-radius:6px}
+</style>
+<div id="wrap"><iframe id="f" title="app"></iframe></div>
+<div id="log">loading</div>
+<script>
+const P=new URLSearchParams(location.search);
+const mode=P.get("mode")||"desktop";
+const hash=P.get("h")||"triad";
+const act=P.get("act")||"";
+const f=document.getElementById("f"),wrap=document.getElementById("wrap"),logEl=document.getElementById("log");
+let W,H,sc;
+if(mode==="mobile"){const cssW=+P.get("w")||494,scale=390/cssW;sc=scale;W=cssW;H=Math.round((+P.get("h")||1400)/scale);}
+else{W=+P.get("w")||1400;H=+P.get("h")||900;sc=1;}
+f.style.width=W+"px";f.style.height=H+"px";if(sc!==1)f.style.transform="scale("+sc+")";
+wrap.style.width=Math.round(W*sc)+"px";wrap.style.height=Math.round(H*sc)+"px";
+f.src="index.html?probe=1#"+hash;
+const errs=[],notes=[];
+function show(){logEl.textContent="errs:"+errs.length+(notes.length?" | "+notes.join(" | "):"")+(errs.length?"\n"+errs.slice(0,6).join("\n"):"");}
+let hooked=false;
+function hook(){
+  if(hooked||!f.contentWindow||!f.contentWindow.document)return;
+  try{const w=f.contentWindow;hooked=true;
+    w.addEventListener("error",e=>{errs.push("error: "+(e.message||e.error));show();});
+    w.addEventListener("unhandledrejection",e=>{errs.push("rej: "+((e.reason&&e.reason.message)||e.reason));show();});
+    const ce=w.console.error.bind(w.console);w.console.error=(...a)=>{errs.push("cerr: "+a.map(String).join(" ").slice(0,180));show();ce(...a);};
+  }catch(e){}
+}
+f.addEventListener("load",()=>setTimeout(()=>{hook();show();if(act)runAct();},50));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function waitFor(fn,ms){const t=Date.now();while(Date.now()-t<(ms||15000)){try{if(fn())return true;}catch(e){}await sleep(200);}return false;}
+async function runAct(){
+  const w=f.contentWindow,doc=f.contentDocument;
+  const got=await waitFor(()=>doc.querySelectorAll("#trixBody tr[data-code]").length>3,20000);
+  notes.push("rows:"+doc.querySelectorAll("#trixBody tr[data-code]").length);
+  if(!got){show();return;}
+  const kpi=()=>[...doc.querySelectorAll("#trixKpi .trix-k .v")].map(e=>e.textContent.trim()).join("/");
+  notes.push("kpi0="+kpi());
+  // 1) D chip off → on
+  const chip=k=>doc.querySelector('#trixChipsV [data-tk="'+k+'"]');
+  chip("v:D").click();await sleep(120);notes.push("Doff="+kpi());
+  chip("v:D").click();await sleep(120);notes.push("Don="+kpi());
+  // 2) window 60
+  const ws=doc.querySelector("#trixWin");ws.value="60";ws.dispatchEvent(new Event("change",{bubbles:true}));await sleep(120);
+  notes.push("win60="+kpi());
+  ws.value="30";ws.dispatchEvent(new Event("change",{bubbles:true}));await sleep(120);
+  // 3) sort by mcap
+  doc.querySelector('th[data-tsk="mcap"]').click();await sleep(120);
+  notes.push("sortmcap="+doc.querySelector("#trixBody tr[data-code]").dataset.code);
+  // 4) search
+  const q=doc.querySelector("#trixQ");q.value="하이닉스";q.dispatchEvent(new Event("input",{bubbles:true}));await sleep(120);
+  notes.push("search="+doc.querySelectorAll("#trixBody tr[data-code]").length);
+  q.value="";q.dispatchEvent(new Event("input",{bubbles:true}));await sleep(120);
+  // 5) only3
+  const o3=doc.querySelector("#trixOnly3");o3.click();await sleep(120);
+  notes.push("only3rows="+doc.querySelectorAll("#trixBody tr[data-code]").length+",empty="+(doc.querySelector("#trixBody td.load")?1:0));
+  o3.click();await sleep(120);
+  // 6) exFin off
+  const ex=doc.querySelector("#trixExFin");ex.click();await sleep(120);notes.push("exFinOff="+kpi());
+  ex.click();await sleep(120);
+  // 7) reset
+  doc.querySelector('th[data-tsk="score"]').click();await sleep(60);
+  doc.querySelector("#trixReset").click();await sleep(150);notes.push("reset="+kpi()+",top="+doc.querySelector("#trixBody tr[data-code]").dataset.code);
+  // 8) price/info chips off/on
+  doc.querySelector('#trixChipsP [data-tk="p:sh1"]').click();await sleep(100);notes.push("sh1off="+kpi());
+  doc.querySelector('#trixChipsP [data-tk="p:sh1"]').click();await sleep(100);
+  doc.querySelector('#trixChipsI [data-tk="i:neg"]').click();await sleep(100);notes.push("negoff="+kpi());
+  doc.querySelector('#trixChipsI [data-tk="i:neg"]').click();await sleep(100);
+  // 9) force reload inside iframe (cached q())
+  try{w.S.triad.d=null;w.triadOpen();await waitFor(()=>doc.querySelectorAll("#trixBody tr[data-code]").length>3,20000);notes.push("reload="+kpi());}catch(e){errs.push("reload: "+e.message);}
+  // 10) detail link click
+  const a=doc.querySelector('#trixBody a.lk[data-code]');const code=a.dataset.code;a.click();await sleep(300);
+  notes.push("detail="+(w.location.hash.indexOf("#detail/"+code)===0?"ok":"bad:"+w.location.hash));
+  show();
+}
+</script>
