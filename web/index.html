@@ -13766,7 +13766,8 @@ function ovAvoid(s){
   const others=texts.filter(t=>!t.hasAttribute("data-ovk")&&t.style.visibility!=="hidden").map(bx).filter(Boolean);
   const placed=[];
   const clash=b=>others.concat(placed).some(o=>b.x<o.x+o.width+2&&b.x+b.width>o.x-2&&b.y<o.y+o.height+2&&b.y+b.height>o.y-2);
-  labs.forEach(t=>{
+  /* 최고·최저 라벨을 먼저 자리잡고(점 가까이), 오른쪽 끝(마지막 값) 라벨을 나중에 비킨다 */
+  labs.slice().sort((a,b)=>(a.getAttribute("data-ovk")==="last")-(b.getAttribute("data-ovk")==="last")).forEach(t=>{
     const k=t.getAttribute("data-ovk"),px=+t.getAttribute("data-ovpx"),py=+t.getAttribute("data-ovpy"),
       x0=+t.getAttribute("data-ov0x"),y0=+t.getAttribute("data-ov0y"),a0=t.getAttribute("data-ov0a");
     const put=(x,y,a)=>{t.setAttribute("x",x.toFixed(1));t.setAttribute("y",y.toFixed(1));t.setAttribute("text-anchor",a);return bx(t);};
@@ -13774,11 +13775,16 @@ function ovAvoid(s){
     if(!b||!clash(b)){if(b)placed.push(b);return;}   /* 겹치지 않으면 그대로 */
     const cands=[];
     if(k==="last"){for(const dy of [-14,14,-28,28,-42,42,-56,56,-70,70])cands.push([x0,y0+dy,a0]);}
-    else{const dys=k==="max"?[26,39,52,65,78,-6,-19,-32]:[13,26,39,52,65,-19,-32,-45];
-      dys.forEach(dy=>{for(const sd of [1,-1])cands.push([px+8*sd,py+dy,sd>0?"start":"end"]);});}
+    else{const up=k==="max",ys=[];
+      for(let y=py+13,n=0;n<26;n++,y+=13)ys.push(y);   /* 아래로 13씩 — 신호일 라벨 3단을 지나 자리 찾기 */
+      for(let y=py-6,n=0;n<5;n++,y-=13)ys.push(y);
+      ys.forEach(y=>{for(const sd of [1,-1])cands.push([px+8*sd,y,sd>0?"start":"end"]);});}
     let done=false;
     for(const [x,y,a] of cands){
-      const y2=Math.max(top+10,Math.min(bot-6,y));b=put(x,y2,a);
+      const y2=Math.max(top+10,Math.min(bot-6,y));b=put(x,y2,a);if(!b)continue;
+      let x2=x;   /* 글자가 좌우 경계를 넘으면 안쪽으로 밀어 넣고 다시 본다 */
+      if(b.x<L){x2+=L-b.x;b=put(x2,y2,a);}
+      if(b&&b.x+b.width>R){x2-=b.x+b.width-R;b=put(x2,y2,a);}
       if(b&&b.x>=L&&b.x+b.width<=R&&!clash(b)){placed.push(b);done=true;break;}
     }
     if(!done){b=put(x0,y0,a0);if(b)placed.push(b);}   /* 다 겹치면 원래 자리 그대로 */
