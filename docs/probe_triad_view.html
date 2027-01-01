@@ -50,8 +50,8 @@ async function runAct(){
   const ws=doc.querySelector("#trixWin");ws.value="60";ws.dispatchEvent(new Event("change",{bubbles:true}));await sleep(150);
   note("win60="+kpi());
   ws.value="30";ws.dispatchEvent(new Event("change",{bubbles:true}));await sleep(150);
-  doc.querySelector('th[data-tsk="mcap"]').click();await sleep(150);
-  note("sortmcap="+doc.querySelector("#trixBody tr[data-code]").dataset.code);
+  doc.querySelector('th[data-tsk="A"]').click();await sleep(150);
+  note("sortA="+doc.querySelector("#trixBody tr[data-code]").dataset.code);
   const q=doc.querySelector("#trixQ");q.value="하이닉스";q.dispatchEvent(new Event("input",{bubbles:true}));await sleep(150);
   note("search="+doc.querySelectorAll("#trixBody tr[data-code]").length);
   q.value="";q.dispatchEvent(new Event("input",{bubbles:true}));await sleep(150);
