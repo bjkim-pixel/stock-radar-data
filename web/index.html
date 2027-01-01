@@ -3866,6 +3866,97 @@ function cfRef(){const k=innerWidth+"|"+document.body.scrollWidth;if(cfRefW&&cfR
   for(const c of document.querySelectorAll(".card")){const w=c.clientWidth;if(w>m){const cs=getComputedStyle(c);m=Math.max(m,w-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0));}}
   return cfRefW=m;}
 const cfVB=s=>{const a=(s.getAttribute("viewBox")||"").trim().split(/[\s,]+/).map(Number);return a.length===4&&a[2]>0&&a[3]>0?{x:a[0],y:a[1],width:a[2],height:a[3]}:null;};
+/* 2027-01-01: chartFit·chartFitPh 뒤 처리 훅을 여러 개 이어 붙인다(기존 _cfAfter 단일 함수와 호환).
+   글자가 최종 크기로 맞춰진 뒤 getBBox 로 실제 겹침을 보고 라벨을 정리한다. */
+function cfHook(s,fn){const p=s._cfAfter;if(p&&p._cfFns){p._cfFns.push(fn);return;}const o=function(){for(const f of o._cfFns){try{f();}catch(e){}}};o._cfFns=p?[p,fn]:[fn];s._cfAfter=o;}
+const labBox=t=>{try{const b=t.getBBox();return b&&b.width>0&&b.height>0?{x:b.x,y:b.y,width:b.width,height:b.height}:null;}catch(e){return null;}};
+const labClash=(a,b,g=1)=>a.x<b.x+b.width+g&&a.x+a.width>b.x-g&&a.y<b.y+b.height+g&&a.y+a.height>b.y-g;
+const labReset=(t,o)=>{t.style.visibility="";if(t._cfH)t._cfH=0;if(t._cfD||t.hasAttribute("dx")||t.hasAttribute("dy")){t.removeAttribute("dx");t.removeAttribute("dy");t._cfD=0;}
+  t.setAttribute("x",o.x);t.setAttribute("y",o.y);t.setAttribute("text-anchor",o.a);};
+/* x축 눈금: 글자가 최종 크기가 된 뒤 ① 아래로 넘치면 위로 올려 viewBox 안에 넣고 ② 왼쪽 첫 눈금과 첫 달 눈금(26/06·26/07)처럼
+   인접 눈금이나 다른 글자(y축 눈금·라벨)와 겹치면 그 눈금을 숨긴다. 왼쪽부터 차례로 살려 첫 눈금은 유지한다. */
+function fitXTicks(s){
+  const ticks=[...s.querySelectorAll("text[data-xtk]")];if(!ticks.length)return;
+  const vb=cfVB(s);if(!vb)return;
+  const L=vb.x+1,R=vb.x+vb.width-1,B=vb.y+vb.height-1;
+  ticks.forEach(t=>{if(t._xt0)labReset(t,t._xt0);});
+  ticks.forEach(t=>{let b=labBox(t);if(!b)return;if(b.y+b.height>B)t.setAttribute("y",((+t.getAttribute("y"))-(b.y+b.height-B)).toFixed(1));});
+  const isT=t=>t.hasAttribute("data-xtk");
+  const taken=[...s.querySelectorAll("text")].filter(t=>!isT(t)&&!t.hasAttribute("data-ovk")&&t.style.visibility!=="hidden"&&t.textContent.trim()).map(labBox).filter(Boolean);
+  const kept=[];
+  ticks.forEach(t=>{
+    let b=labBox(t);if(!b)return;
+    let x=+t.getAttribute("x");
+    if(b.x<L){x+=L-b.x;t.setAttribute("x",x.toFixed(1));b=labBox(t);}
+    if(b&&b.x+b.width>R){x-=b.x+b.width-R;t.setAttribute("x",x.toFixed(1));b=labBox(t);}
+    if(!b||taken.some(d=>labClash(b,d))||kept.some(d=>labClash(b,d))){t.style.visibility="hidden";return;}
+    kept.push(b);
+  });
+}
+/* lineChart opt.vlines 라벨(신호일 ①②③): 겹치면 아래 행으로 내려 차곡차곡 쌓고, x는 차트 안으로 클램프한다. (통장수 라벨은 이 뒤 ovAvoid가 비킨다) */
+function fitVlines(s,nodes){
+  if(!nodes||!nodes.length)return;const vb=cfVB(s);if(!vb)return;
+  const L=vb.x+1,R=vb.x+vb.width-1,T=vb.y+1,B=vb.y+vb.height-1;
+  nodes.forEach(t=>{if(t._vl0)labReset(t,t._vl0);});
+  const setOf=new Set(nodes);
+  const taken=[...s.querySelectorAll("text")].filter(t=>!setOf.has(t)&&!t.hasAttribute("data-ovk")&&t.textContent.trim()&&(t.style.visibility!=="hidden"||t.hasAttribute("data-xtk"))).map(labBox).filter(Boolean);
+  const info=nodes.map(t=>{const o=t._vl0,b=labBox(t);return o&&b?{t,o,asc:o.y-b.y,h:b.height}:null;}).filter(Boolean);
+  if(!info.length)return;
+  const maxH=Math.max(...info.map(z=>z.h)),maxAsc=Math.max(...info.map(z=>z.asc)),step=maxH+2;
+  const rows=Math.max(0,Math.floor((B-(T+maxAsc))/step));
+  info.sort((a,b)=>a.o.x-b.o.x);
+  const placed=[];
+  const put=(z,x,y,a)=>{const t=z.t;t.setAttribute("x",(+x).toFixed(1));t.setAttribute("y",(+y).toFixed(1));t.setAttribute("text-anchor",a);
+    let b=labBox(t);if(!b)return null;let xx=+x;
+    if(b.x<L){xx+=L-b.x;t.setAttribute("x",xx.toFixed(1));b=labBox(t);}
+    if(b&&b.x+b.width>R){xx-=b.x+b.width-R;t.setAttribute("x",xx.toFixed(1));b=labBox(t);}return b;};
+  info.forEach(z=>{
+    let done=false,last=null;
+    for(let r=0;r<=rows;r++){
+      const y=T+maxAsc+r*step,b=put(z,z.o.x,y,z.o.a);if(!b)continue;last=b;
+      if(b.y>=T-0.5&&b.y+b.height<=B+0.5&&!taken.some(d=>labClash(b,d))&&!placed.some(d=>labClash(b,d))){placed.push(b);done=true;break;}
+    }
+    if(!done&&last)placed.push(last);
+  });
+}
+/* volumeBars 라벨(신호일 ①②③ flags·evMarks, 최고·최저·오늘 marks·barMarks):
+   - bandBot(자리를 미리 비워 둔 경우): 위쪽 라벨 자리에 x순으로 차곡차곡 쌓는다(막대그래프를 가리지 않게).
+   - 그 밖: 원래 자리(차트 안으로 클램프)가 비어 있으면 그대로 두고, 겹치면 아래 행으로 비킨다. */
+function fitVbLabels(s,nodes,bandBot){
+  if(!nodes||!nodes.length)return;const vb=cfVB(s);if(!vb)return;
+  const L=vb.x+1,R=vb.x+vb.width-1,T=vb.y+1,B=vb.y+vb.height-1;
+  nodes.forEach(t=>{if(t._vb0)labReset(t,t._vb0);});
+  const setOf=new Set(nodes);
+  const taken=[...s.querySelectorAll("text")].filter(t=>!setOf.has(t)&&!t.hasAttribute("data-ovk")&&t.textContent.trim()&&(t.style.visibility!=="hidden"||t.hasAttribute("data-xtk"))).map(labBox).filter(Boolean);
+  const info=nodes.map(t=>{const o=t._vb0,b=labBox(t);return o&&b?{t,o,asc:o.y-b.y,h:b.height}:null;}).filter(Boolean);
+  if(!info.length)return;
+  const maxH=Math.max(...info.map(z=>z.h)),maxAsc=Math.max(...info.map(z=>z.asc)),step=maxH+2;
+  const dense=!!(bandBot&&bandBot>T+step*.5);
+  const limit0=dense?Math.min(bandBot,B):B;
+  const order=dense?info.slice().sort((a,b)=>a.o.x-b.o.x):info.slice();
+  const placed=[];
+  const put=(z,x,y,a)=>{const t=z.t;t.setAttribute("x",(+x).toFixed(1));t.setAttribute("y",(+y).toFixed(1));t.setAttribute("text-anchor",a);
+    let b=labBox(t);if(!b)return null;let xx=+x;
+    if(b.x<L){xx+=L-b.x;t.setAttribute("x",xx.toFixed(1));b=labBox(t);}
+    if(b&&b.x+b.width>R){xx-=b.x+b.width-R;t.setAttribute("x",xx.toFixed(1));b=labBox(t);}return b;};
+  const free=b=>!!b&&b.y>=T-0.5&&b.y+b.height<=B+0.5&&!taken.some(d=>labClash(b,d))&&!placed.some(d=>labClash(b,d));
+  order.forEach(z=>{
+    let b=null,done=false;
+    if(!dense){   /* 원래 자리 우선 */
+      b=put(z,z.o.x,z.o.y,z.o.a);
+      if(b&&(b.y<T||b.y+b.height>B)){let y=z.o.y;if(b.y<T)y+=T-b.y;b=put(z,z.o.x,y,z.o.a);if(b&&b.y+b.height>B)y-=b.y+b.height-B;b=put(z,z.o.x,y,z.o.a);}
+      if(free(b))done=true;
+    }
+    if(!done){
+      for(const lim of (limit0<B?[limit0,B]:[B])){
+        const rows=Math.max(0,Math.floor((lim-(T+maxAsc))/step));
+        for(let r=0;r<=rows;r++){const y=T+maxAsc+r*step;b=put(z,z.o.x,y,z.o.a);if(free(b)){done=true;break;}}
+        if(done)break;
+      }
+    }
+    if(done)placed.push(b);else{b=put(z,z.o.x,T+maxAsc,z.o.a);if(b)placed.push(b);}
+  });
+}
 function chartFit(s,w,h,refW){
   const vb=cfVB(s);if(!vb||!(w>0))return;
   if(/^\s*none/.test(s.getAttribute("preserveAspectRatio")||""))return;
@@ -5302,13 +5393,13 @@ function kwCardDraw(ks,rows,code,win,marks,again){
   try{
     lineChart(ch,cser,lb,{w:1180,h:400,pl:48,pr:110,labelEnds:false,monthTicks:true,fy:v=>N(v,0),fm:v=>N(v),ft:v=>N(v)+"원",
       ...(tickFmt?{tickFmt}:{}),...(cd?{candles:cd}:{}),...(ov?{ov}:{}),...(vls.length?{vlines:vls}:{})});
-    if(ov){const sv=ch.querySelector("svg");if(sv){sv._cfAfter=()=>ovAvoid(sv);setTimeout(()=>{if(sv.isConnected){try{ovAvoid(sv);}catch(e){}}},180);}}
+    if(ov){const sv=ch.querySelector("svg");if(sv){cfHook(sv,()=>ovAvoid(sv));setTimeout(()=>{if(sv.isConnected){try{ovAvoid(sv);}catch(e){}}},180);}}
   }catch(e){console.error("통장수 카드 차트",e);ch.innerHTML='<div class="load">차트를 그리지 못했습니다</div>';}
   if(wps.some(v=>v!=null)){
     if(bcap)bcap.style.display="";
     try{
-      if(mon)volumeBars(bh,wps,lb,{h:190,w:1180,pr:96,monthTicks:true,tickFmt,todayName:"이번 달",marks:true,bipolarFit:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
-      else volumeBars(bh,wps,lb,{h:190,w:1180,pr:96,monthTicks:true,marks:true,flags,evMarks:ev.map(m=>({...m,t:""})),bipolarFit:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
+      if(mon)volumeBars(bh,wps,lb,{h:190,w:1180,pr:96,monthTicks:true,tickFmt,todayName:"이번 달",marks:true,bipolarFit:true,autoRoom:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
+      else volumeBars(bh,wps,lb,{h:190,w:1180,pr:96,monthTicks:true,marks:true,flags,evMarks:ev.map(m=>({...m,t:""})),bipolarFit:true,autoRoom:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
     }catch(e){console.error("통장수 카드 무게 막대",e);bh.innerHTML="";}
   }else{bh.innerHTML="";if(bcap)bcap.style.display="none";}
 }
@@ -5339,7 +5430,7 @@ async function trDrawTo(host,code,opt={}){
     try{
       if(hasSm){const f0=+rp[0].foreign_cum+ +rp[0].inst_cum,fi=rp.map(r=>((+r.foreign_cum+ +r.inst_cum)-f0)/EOK);
         volumeBars(host.querySelector(".trsm"),rp.map(r=>r.weight_per_share!=null?+r.weight_per_share*100:null),lb,{h:smH,w:W,pl,pr,monthTicks:true,noBars:true,line:{v:fi,c:"--up",n:"외+기 누적",ft:v=>pm(v,0)+"억"},bg:rp.map(r=>+r.close),ft:v=>pm(v,1)+"%"});}
-      if(hasWt)volumeBars(host.querySelector(".trwt"),rp.map(r=>r.weight_per_share!=null?+r.weight_per_share*100:null),lb,{h:wtH,w:W,pl,pr,monthTicks:true,marks:true,bipolarFit:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
+      if(hasWt)volumeBars(host.querySelector(".trwt"),rp.map(r=>r.weight_per_share!=null?+r.weight_per_share*100:null),lb,{h:wtH,w:W,pl,pr,monthTicks:true,marks:true,bipolarFit:true,autoRoom:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
     }catch(e){console.error("스마트머니·무게 차트",e);}
     lineChart(host.querySelector(".trin"),[
       {n:"종가",v:rp.map(r=>+r.close),c:"--ink"},{n:"MA20",v:sl(20),c:"--mac2"},{n:"MA60",v:sl(60),c:"--ma3"},{n:"MA120",v:sl(120),c:"--mac3"}],
@@ -6418,11 +6509,13 @@ function lineChart(host,series,labels,opt={}){
       stroke:v===0?css("--axis"):css("--grid"),"stroke-width":1}));
     const t=el("text",{x:P.l-7,y:y+3.5,"text-anchor":"end","font-size":10,fill:css("--ink-3")});
     t.textContent=opt.fy?opt.fy(v):N(v,0);svg.appendChild(t);});
+  const xticks=[];
   {let lastX=-1e9;
   (opt.tickIdx||(opt.monthTicks?monthTicks(labels):[0,Math.floor(labels.length/2),labels.length-1])).forEach(i=>{
     if(opt.tickGap&&(X(i)-lastX<opt.tickGap||(i!==0&&i!==labels.length-1&&X(labels.length-1)-X(i)<opt.tickGap*0.7)))return;lastX=X(i);
     const t=el("text",{x:X(i),y:H-6,"text-anchor":i===0?"start":i===labels.length-1?"end":"middle",
-      "font-size":8.5,fill:css("--ink-3")});t.textContent=opt.tickFmt?opt.tickFmt(labels[i]):monthLabel(labels[i]);svg.appendChild(t);});}
+      "font-size":8.5,fill:css("--ink-3")});t.textContent=opt.tickFmt?opt.tickFmt(labels[i]):monthLabel(labels[i]);
+    t.setAttribute("data-xtk","1");t._xt0={x:+t.getAttribute("x"),y:+t.getAttribute("y"),a:t.getAttribute("text-anchor")};xticks.push(t);svg.appendChild(t);});}
   if(opt.opBars&&opt.opBars.length)opgDraw(svg,opt.opBars,P,W,H,X,Y(Math.max(...all)));   /* 분기 영업이익 막대(분기 말일) — 선 뒤에 깔림 */
   /* opt.shadeFrom = 인덱스: 그 이후 구간을 옅게 칠함(예: 고점 이후) */
   /* 2026-12-16 opt.band={from,to,c,t}: 두 날짜 사이 구간 띠(예: 매집 구간) · opt.vlines=[{i,c,t}]: 세로 점선(예: 외+기 고점) */
@@ -6439,9 +6532,11 @@ function lineChart(host,series,labels,opt={}){
       const x0b=anc==="end"?tx-tw:tx,x1b=x0b+tw,hit=r=>pbPlaced[r].some(q=>!(x1b<q.x0-4||x0b>q.x1+4));
       const row=hit(0)?(hit(1)?(x0b+tw*0.5>W*0.5?0:1):1):0;pbPlaced[row].push({x0:x0b,x1:x1b});
       const t=el("text",{x:tx,y:H-P.b-5-row*12,"text-anchor":anc,"font-size":9.5,"font-weight":700,fill:css(b.tc||"--ink-2"),stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke","pointer-events":"none"});t.textContent=b.t;svg.appendChild(t);}});}
+  const vlineLabs=[];
   (opt.vlines||[]).forEach(v=>{const c=css(v.c||"--up"),x=X(v.i);
     svg.appendChild(el("line",{x1:x,x2:x,y1:P.t,y2:H-P.b,stroke:c,"stroke-width":1.2,"stroke-dasharray":"4 3",opacity:.8}));
-    if(v.t){const lf=x>W-P.r-140,t=el("text",{x:x+(lf?-5:5),y:P.t+(opt.band?24:11)+(v.lane||0)*13,"text-anchor":lf?"end":"start","font-size":9.5,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});t.textContent=v.t;svg.appendChild(t);}});
+    if(v.t){const lf=x>W-P.r-140,t=el("text",{x:x+(lf?-5:5),y:P.t+(opt.band?24:11)+(v.lane||0)*13,"text-anchor":lf?"end":"start","font-size":9.5,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});t.textContent=v.t;
+      t.setAttribute("data-vl","1");t._vl0={x:+t.getAttribute("x"),y:+t.getAttribute("y"),a:t.getAttribute("text-anchor")};vlineLabs.push(t);svg.appendChild(t);}});
   if(opt.shadeFrom!=null&&opt.shadeFrom<labels.length-1){
     svg.appendChild(el("rect",{x:X(opt.shadeFrom),y:P.t,width:X(labels.length-1)-X(opt.shadeFrom),height:H-P.t-P.b,
       fill:css(opt.shadeColor||"--down"),"fill-opacity":.08}));
@@ -6744,6 +6839,8 @@ function lineChart(host,series,labels,opt={}){
       refT.textContent=opt.refLabel||(opt.ft?opt.ft(opt.refLine):N(opt.refLine,0));svg.appendChild(refT);refRy=ry;}}
   if(candleLater)candleLater();
   host.appendChild(svg);
+  if(vlineLabs.length)cfHook(svg,()=>fitVlines(svg,vlineLabs));
+  if(xticks.length)cfHook(svg,()=>fitXTicks(svg));
   /* 지지선 배지: 글자 폭에 맞춰 배경 상자를 그리고, 다른 글자(최고·최저·오늘·눈금 등)와 겹치면 오른쪽 끝 → 위/아래로 비켜 놓는다 */
   if(supBadges.length){
     const other=[...svg.querySelectorAll("text")].filter(t=>!supBadges.some(s=>s.t===t)).map(t=>{try{return t.getBBox();}catch(e){return null;}}).filter(Boolean);
@@ -6825,7 +6922,21 @@ function rr(x,y,w,h,r,up){r=Math.min(r,w/2,h);
 function volumeBars(host,vals,labels,opt={}){
   host.innerHTML="";
   if(!labels.length){host.innerHTML='<div class="load">자료 없음</div>';return;}
-  const W=opt.w||1180,H=opt.h||130,P={t:opt.barMarks?26:10,r:opt.pr??66,b:22,l:opt.pl??48};
+  const W=opt.w||1180,H0=opt.h||130,P={t:opt.barMarks?26:10,r:opt.pr??66,b:22,l:opt.pl??48};
+  /* 2027-01-01: 좁은 카드에서 chartFit·chartFitPh가 글자를 키우면 최고·최저·오늘 / ①②③ 신호 라벨이 서로 겹친다.
+     autoRoom(무게/주식수 막대처럼 라벨이 많은 차트)이면 글자가 커질 때만 위쪽에 라벨 자리(여백)를 미리 비워 둔다(막대 영역 크기는 그대로). */
+  let roomPad=0;
+  if(opt.autoRoom){
+    const nLb=((opt.evMarks||[]).filter(m=>m.t).length)+((opt.flags||[]).length)+(opt.marks?(opt.sub?6:3):0)+(opt.barMarks?3:0);
+    const cw=host.clientWidth||0,kEst=cw>0?cw/W:0;
+    if(nLb&&kEst>0){
+      let fsEst=0;
+      if(typeof innerWidth==="number"&&innerWidth<CF_PH_W)fsEst=Math.min(10,Math.max(8,11*.9))/kEst;
+      else{const R=cfRef();if(R>0)fsEst=11*(R/CF_STD_W)/kEst;}
+      if(fsEst>=16)roomPad=Math.ceil(nLb*(fsEst*1.22+4)*1.08+4);
+    }
+  }
+  const H=H0+roomPad;P.t+=roomPad;
   const valid=vals.filter(v=>v!=null&&!isNaN(v));
   if(!valid.length){host.innerHTML='<div class="load">자료 없음</div>';return;}
   const hasBipolar=valid.some(v=>v<0);
@@ -6863,10 +6974,12 @@ function volumeBars(host,vals,labels,opt={}){
     svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:y,y2:y,stroke:((opt.baseAxis||opt.bipolarFit)&&v===0)?css("--axis"):css("--grid"),"stroke-width":((opt.baseAxis||opt.bipolarFit)&&v===0)?1.4:1}));
     const t=el("text",{x:P.l-7,y:y+3.5,"text-anchor":"end","font-size":10,fill:css("--ink-3")});
     t.textContent=opt.fy?opt.fy(v):N(v,0);svg.appendChild(t);});
+  const vbNodes=[],xticks=[];
   let lastTk=-1e9;(opt.tickIdx||(opt.monthTicks?monthTicks(labels):[0,Math.floor(labels.length/2),labels.length-1])).forEach(i=>{
     if(opt.tickGap&&X(i)-lastTk<opt.tickGap)return;lastTk=X(i);
     const t=el("text",{x:X(i),y:H-6,"text-anchor":i===0?"start":i===labels.length-1?"end":"middle",
-      "font-size":10,fill:css("--ink-3")});t.textContent=opt.tickFmt?opt.tickFmt(labels[i]):opt.monthTicks?monthLabel(labels[i]):labels[i];svg.appendChild(t);});
+      "font-size":10,fill:css("--ink-3")});t.textContent=opt.tickFmt?opt.tickFmt(labels[i]):opt.monthTicks?monthLabel(labels[i]):labels[i];
+    t.setAttribute("data-xtk","1");t._xt0={x:+t.getAttribute("x"),y:+t.getAttribute("y"),a:t.getAttribute("text-anchor")};xticks.push(t);svg.appendChild(t);});
   const y0=Y(0),tip=tipFor(host);
   vals.forEach((v,i)=>{
     if(opt.noBars||v==null||isNaN(v))return;
@@ -6896,7 +7009,7 @@ function volumeBars(host,vals,labels,opt={}){
       used.push({cx,half,ty});
       svg.appendChild(el("circle",{cx:X(i),cy:Y(v),r:2.6,fill:css(c),stroke:css("--surface"),"stroke-width":1,"pointer-events":"none"}));
       const t=el("text",{x:cx,y:Math.max(11,ty),"text-anchor":"middle","font-size":10.5,"font-weight":700,fill:css(c),stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke","pointer-events":"none"});
-      t.textContent=str;svg.appendChild(t);});
+      t.textContent=str;t.setAttribute("data-vb","bm");t._vb0={x:cx,y:+t.getAttribute("y"),a:"middle"};vbNodes.push(t);svg.appendChild(t);});
   }
   // opt.candles={o,h,l,c}: 종가 회색선 대신 일봉 캔들(상승 빨강·하락 파랑, 종가선과 같은 자기 범위). 색별로 path 하나씩 묶어 요소 수를 줄임
   let candleAnchor=null;
@@ -7004,12 +7117,12 @@ function volumeBars(host,vals,labels,opt={}){
           stroke:css("--surface"),"stroke-width":3.5,"paint-order":"stroke"});
         const dateSuffix=lb!==(opt.todayName||"오늘")?` (${labels[i]})`:"";
         const fmtV=opt.fm?opt.fm(vals[i]):opt.ft?opt.ft(vals[i]):N(vals[i]);
-        t.textContent=`${lb} ${fmtV}${dateSuffix}`;svg.appendChild(t);
+        t.textContent=`${lb} ${fmtV}${dateSuffix}`;t.setAttribute("data-vb","mk");t._vb0={x:+t.getAttribute("x"),y:+t.getAttribute("y"),a:ta};vbNodes.push(t);svg.appendChild(t);
         if(opt.sub&&opt.sub[i]!=null&&!isNaN(opt.sub[i])){
           const t2=el("text",{x:cx+(ta==="end"?-8:8),y:cy-23,"text-anchor":ta,
             "font-size":10.5,"font-weight":700,fill:css("--ink-2"),
             stroke:css("--surface"),"stroke-width":3.5,"paint-order":"stroke"});
-          t2.textContent=`${lb==="오늘"?"오늘":lb} 종가 ${N(opt.sub[i],0)}`;svg.appendChild(t2);}});
+          t2.textContent=`${lb==="오늘"?"오늘":lb} 종가 ${N(opt.sub[i],0)}`;t2.setAttribute("data-vb","mk");t2._vb0={x:+t2.getAttribute("x"),y:+t2.getAttribute("y"),a:ta};vbNodes.push(t2);svg.appendChild(t2);}});
     }
   }
   // opt.flags=[{i,t,c}]: 특정 막대 표시(예: 무게 1·2위일) — 막대 윗부분 옆에 동그라미와 글씨
@@ -7018,14 +7131,14 @@ function volumeBars(host,vals,labels,opt={}){
     const cx=X(f.i),cy=Y(v),c=css(f.c||"--ink"),ta=f.i>labels.length*((f.t||"").length>14?0.5:0.8)?"end":"start";
     svg.appendChild(el("circle",{cx,cy,r:5,fill:"none",stroke:c,"stroke-width":2.2}));
     const t=el("text",{x:cx+(ta==="end"?-9:9),y:cy+14,"text-anchor":ta,"font-size":10.5,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3.5,"paint-order":"stroke"});
-    t.textContent=f.t;svg.appendChild(t);});
+    t.textContent=f.t;t.setAttribute("data-vb","flag");t._vb0={x:+t.getAttribute("x"),y:+t.getAttribute("y"),a:ta};vbNodes.push(t);svg.appendChild(t);});
   // opt.evMarks=[{i,t,col}]: 신호일 세로 점선 + 위쪽 라벨(겹치지 않게 3단으로 엇갈림)
   if(opt.evMarks)opt.evMarks.forEach((m,k)=>{
     const x=X(m.i);if(x==null||isNaN(x))return;
     svg.appendChild(el("line",{x1:x,x2:x,y1:P.t,y2:H-P.b,stroke:m.col,"stroke-width":1.6,"stroke-dasharray":"5 3",opacity:.9}));
     if(m.t){const ta=m.i>labels.length*0.7?"end":"start";
       const t=el("text",{x:x+(ta==="end"?-4:4),y:P.t+12+(k%3)*13,"text-anchor":ta,"font-size":11,"font-weight":800,fill:m.col,stroke:css("--surface"),"stroke-width":3.5,"paint-order":"stroke"});
-      t.textContent=m.t;svg.appendChild(t);}});
+      t.textContent=m.t;t.setAttribute("data-vb","ev");t._vb0={x:+t.getAttribute("x"),y:+t.getAttribute("y"),a:ta};vbNodes.push(t);svg.appendChild(t);}});
   // opt.refLine: 기준선 (MA20 등) — 점선으로 표시
   if(opt.refLine!=null){const ry=Y(opt.refLine);
     svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:ry,y2:ry,
@@ -7037,6 +7150,8 @@ function volumeBars(host,vals,labels,opt={}){
   endLabs.forEach(t=>{const b=t.getBBox();if(b.width>0&&b.x+b.width>W-2){t.setAttribute("text-anchor","end");t.setAttribute("x",W-2);}});
   /* 큰 종목의 가격 눈금처럼 왼쪽 여백을 살짝 넘는 글자는 최소한 오른쪽으로 밀어 잘림 방지 */
   svg.querySelectorAll("text[text-anchor='end']").forEach(t=>{const b=t.getBBox();if(b.width>0&&b.x<0.5)t.setAttribute("x",(+t.getAttribute("x"))+(1-b.x));});
+  if(vbNodes.length)cfHook(svg,()=>fitVbLabels(svg,vbNodes,roomPad?P.t-2:0));
+  if(xticks.length)cfHook(svg,()=>fitXTicks(svg));
 }
 /* 매물대(개인/외국인+기관 공용) — 가격대(종가 구간)별 순매수 거래대금을 가로 막대로 표시.
    buckets: [{label, v, cur}] 배열, 배열 순서가 위→아래 렌더 순서(높은 가격대가 위).
@@ -13644,7 +13759,7 @@ function combMonthly(host,wt,rows,code,again){
   const fiLine=ml.map(m=>fiM[ym(m.ym)]??null),indLine=ml.map(m=>indM[ym(m.ym)]??null),wps=ml.map(m=>wM[ym(m.ym)]??null);
   const hasF=wps.some(v=>v!=null),cd={o:ml.map(m=>+m.open),h:ml.map(m=>+m.high),l:ml.map(m=>+m.low),c:ml.map(m=>+m.close)};
   volumeBars(host,hasF?wps:ml.map(()=>0),lb,{h:468,w:1180,pr:96,monthTicks:true,tickFmt:yrT,noBars:true,candles:cd,hlines:monLevels(cd,lb),line:hasF?{v:fiLine,c:"--up",n:"외+기 누적",ft:v=>pm(v,0)+"억"}:null,line2:hasF&&indLine.some(v=>v!=null)?{v:indLine,c:"--s3",n:"개인 누적",ft:v=>pm(v,0)+"억"}:null,ft:v=>pm(v,1)+"%"});
-  if(wt){if(hasF)volumeBars(wt,wps,lb,{h:230,w:1180,pr:96,monthTicks:true,tickFmt:yrT,todayName:"이번 달",marks:true,bipolarFit:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});else wt.innerHTML="";}
+  if(wt){if(hasF)volumeBars(wt,wps,lb,{h:230,w:1180,pr:96,monthTicks:true,tickFmt:yrT,todayName:"이번 달",marks:true,bipolarFit:true,autoRoom:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});else wt.innerHTML="";}
   return {first:ym(ml[0].ym),last:ym(ml.at(-1).ym),n:ml.length,mon:true,flowFrom:fr.length?ym(fr[0].trade_date):null};
 }
 const COMB_NOTE_D="위 = 빨간 선 외+기 누적(스마트머니) 순매수(기간 시작=0, 억원, 캔들 뒤) · 캔들 = 일봉(빨강 상승·파랑 하락) / 아래 = 무게/주식수 막대(등락률 × 거래량 ÷ 상장주식수, %, 마이너스는 0선 아래) · ①②③ = 무게 큰 날 TOP 3";
@@ -13692,7 +13807,7 @@ function combDraw(host,wt,rows,code,win,again,marks,maLines){
   const evMarks=(marks||[]).map(m=>({i:wr.findIndex(r=>r.trade_date===m.d),t:m.t,col:m.col})).filter(m=>m.i>=0);
   let mas=null;if(maLines){const ma=maSeries(rows),a=rows.indexOf(wr[0]);mas=MA_LN3.map(([n,c])=>({n,c,v:ma[n].slice(a,a+wr.length)}));}
   volumeBars(host,wps,lb,{h:468,w:1180,pr:96,cbands,evMarks,mas,monthTicks:true,noBars:true,line:{v:fiLine,c:"--up",n:"외+기 누적",ft:v=>pm(v,0)+"억"},line2:indLine?{v:indLine,c:"--s3",n:"개인 누적",ft:v=>pm(v,0)+"억"}:null,...(cd?{candles:cd}:{bg:wr.map(r=>+r.close)}),ft:v=>pm(v,1)+"%"});
-  if(wt)volumeBars(wt,wps,lb,{h:230,w:1180,pr:96,monthTicks:true,marks:true,flags,evMarks:evMarks.map(m=>({...m,t:""})),bipolarFit:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
+  if(wt)volumeBars(wt,wps,lb,{h:230,w:1180,pr:96,monthTicks:true,marks:true,flags,evMarks:evMarks.map(m=>({...m,t:""})),bipolarFit:true,autoRoom:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
   return {first:wr[0].trade_date,last:wr.at(-1).trade_date,n:wr.length};
 }
 const COMB_LEGEND=`<div id="dCombLg" style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;margin:2px 0 4px;color:var(--ink-2)">
