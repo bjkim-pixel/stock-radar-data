@@ -696,8 +696,30 @@ def main():
     today = dt.datetime.now(KST).date()
     years = [int(y) for y in args.years.split(",") if y.strip()] if args.years else [today.year, today.year - 1]
     rows_all = []
+    loaded_years = []
     for y in years:
-        rows_all += load_index(y, args.pdf_dir)
+        try:
+            rows_all += load_index(y, args.pdf_dir)
+            loaded_years.append(y)
+        except RuntimeError as e:
+            if "HTTP Error 404" not in str(e):
+                raise
+            print(f"[경고] {y}FD.zip 아직 없음(404) — {y}년 인덱스 건너뜀", file=sys.stderr)
+    # 연초에는 올해 FD 인덱스가 아직 공개되지 않는다(예: 2027-01-01의 2027FD.zip) → 기본 2개 연도가 찰 때까지 그 전 해로 내려가며 보충
+    if not args.years:
+        y = min(years) - 1
+        while len(loaded_years) < 2 and y >= today.year - 3:
+            try:
+                rows_all += load_index(y, args.pdf_dir)
+                loaded_years.append(y)
+            except RuntimeError as e:
+                if "HTTP Error 404" not in str(e):
+                    raise
+                print(f"[경고] {y}FD.zip 아직 없음(404) — {y}년 인덱스 건너뜀", file=sys.stderr)
+            y -= 1
+    if not loaded_years:
+        raise RuntimeError(f"인덱스 연도를 하나도 불러오지 못함: {years}")
+    years = loaded_years
     store = PdfStore(args.pdf_dir, args.workdir)
     cache = {"ptr": {}, "annual": {}}
     if os.path.exists(args.cache) and not args.no_cache:
