@@ -3957,6 +3957,16 @@ function fitVbLabels(s,nodes,bandBot){
     if(done)placed.push(b);else{b=put(z,z.o.x,T+maxAsc,z.o.a);if(b)placed.push(b);}
   });
 }
+/* y축 눈금(무게/주식수 막대의 -394.0% · 0.0% 처럼 0선과 최저 눈금이 붙는 경우): 글자가 커진 뒤 서로 겹치면 0 눈금을 살리고 겹치는 눈금을 숨긴다. */
+function fitYTicks(s,nodes){
+  if(!nodes||!nodes.length)return;const vb=cfVB(s);if(!vb)return;
+  nodes.forEach(t=>{if(t._yt0)labReset(t,t._yt0);});
+  const bs=nodes.map(t=>{const b=labBox(t);return b?{t,b}:null;}).filter(Boolean);
+  const isZ=t=>/^[-−]?0(\.0+)?%?$/.test(t.textContent.trim());
+  bs.sort((a,b)=>(isZ(b.t)-isZ(a.t))||(a.b.y-b.b.y));
+  const kept=[];
+  bs.forEach(({t,b})=>{if(kept.some(d=>labClash(b,d))){t.style.visibility="hidden";return;}kept.push(b);});
+}
 function chartFit(s,w,h,refW){
   const vb=cfVB(s);if(!vb||!(w>0))return;
   if(/^\s*none/.test(s.getAttribute("preserveAspectRatio")||""))return;
@@ -6927,13 +6937,13 @@ function volumeBars(host,vals,labels,opt={}){
      autoRoom(무게/주식수 막대처럼 라벨이 많은 차트)이면 글자가 커질 때만 위쪽에 라벨 자리(여백)를 미리 비워 둔다(막대 영역 크기는 그대로). */
   let roomPad=0;
   if(opt.autoRoom){
-    const nLb=((opt.evMarks||[]).filter(m=>m.t).length)+((opt.flags||[]).length)+(opt.marks?(opt.sub?6:3):0)+(opt.barMarks?3:0);
+    const nEv=(opt.evMarks||[]).filter(m=>m.t).length,nLb=nEv+((opt.flags||[]).length)+(opt.marks?(opt.sub?6:3):0)+(opt.barMarks?3:0);
     const cw=host.clientWidth||0,kEst=cw>0?cw/W:0;
     if(nLb&&kEst>0){
-      let fsEst=0;
-      if(typeof innerWidth==="number"&&innerWidth<CF_PH_W)fsEst=Math.min(10,Math.max(8,11*.9))/kEst;
-      else{const R=cfRef();if(R>0)fsEst=11*(R/CF_STD_W)/kEst;}
-      if(fsEst>=16)roomPad=Math.ceil(nLb*(fsEst*1.22+4)*1.08+4);
+      const f0m=nEv?11:10.5;let fsEst=0;
+      if(typeof innerWidth==="number"&&innerWidth<CF_PH_W)fsEst=Math.min(10,Math.max(8,f0m*.9))/kEst;
+      else{const R=cfRef();if(R>0)fsEst=f0m*(R/CF_STD_W)/kEst;}
+      if(fsEst>=16)roomPad=Math.ceil(nLb*(fsEst*1.22+3)+3);
     }
   }
   const H=H0+roomPad;P.t+=roomPad;
@@ -6969,12 +6979,12 @@ function volumeBars(host,vals,labels,opt={}){
   const X=i=>P.l+i*(W-P.l-P.r)/Math.max(1,labels.length-1);
   const bw=Math.max(1,(W-P.l-P.r)/labels.length-1);
   const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img"});
+  const vbNodes=[],xticks=[],yticks=[];
   (opt.noBars?[]:hasBipolar?((opt.baseAxis||opt.bipolarFit)?[lo,0,max]:[-max,0,max]):niceTicks(0,max,3)).forEach(v=>{
     const y=Y(v);if(y<T||y>H-P.b)return;
     svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:y,y2:y,stroke:((opt.baseAxis||opt.bipolarFit)&&v===0)?css("--axis"):css("--grid"),"stroke-width":((opt.baseAxis||opt.bipolarFit)&&v===0)?1.4:1}));
     const t=el("text",{x:P.l-7,y:y+3.5,"text-anchor":"end","font-size":10,fill:css("--ink-3")});
-    t.textContent=opt.fy?opt.fy(v):N(v,0);svg.appendChild(t);});
-  const vbNodes=[],xticks=[];
+    t.textContent=opt.fy?opt.fy(v):N(v,0);t.setAttribute("data-ytk","1");t._yt0={x:+t.getAttribute("x"),y:+t.getAttribute("y"),a:t.getAttribute("text-anchor")};yticks.push(t);svg.appendChild(t);});
   let lastTk=-1e9;(opt.tickIdx||(opt.monthTicks?monthTicks(labels):[0,Math.floor(labels.length/2),labels.length-1])).forEach(i=>{
     if(opt.tickGap&&X(i)-lastTk<opt.tickGap)return;lastTk=X(i);
     const t=el("text",{x:X(i),y:H-6,"text-anchor":i===0?"start":i===labels.length-1?"end":"middle",
@@ -7151,6 +7161,7 @@ function volumeBars(host,vals,labels,opt={}){
   /* 큰 종목의 가격 눈금처럼 왼쪽 여백을 살짝 넘는 글자는 최소한 오른쪽으로 밀어 잘림 방지 */
   svg.querySelectorAll("text[text-anchor='end']").forEach(t=>{const b=t.getBBox();if(b.width>0&&b.x<0.5)t.setAttribute("x",(+t.getAttribute("x"))+(1-b.x));});
   if(vbNodes.length)cfHook(svg,()=>fitVbLabels(svg,vbNodes,roomPad?P.t-2:0));
+  if(yticks.length)cfHook(svg,()=>fitYTicks(svg,yticks));
   if(xticks.length)cfHook(svg,()=>fitXTicks(svg));
 }
 /* 매물대(개인/외국인+기관 공용) — 가격대(종가 구간)별 순매수 거래대금을 가로 막대로 표시.
