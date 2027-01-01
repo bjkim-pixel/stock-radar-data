@@ -2173,7 +2173,7 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
 #v-triad .trix-fst.zero .fb{opacity:.25}
 #v-triad .trix-tw{margin-top:2px}
 #v-triad table.trix-t{font-size:12px}
-#v-triad table.trix-t th,#v-triad table.trix-t td{padding:5px 6px;vertical-align:middle}
+#v-triad table.trix-t th,#v-triad table.trix-t td{padding:5px 5px;vertical-align:middle}
 #v-triad table.trix-t thead th{font-size:11px;text-align:center;padding:6px 5px}
 #v-triad table.trix-t th.l,#v-triad table.trix-t td.l{text-align:left}
 #v-triad table.trix-t th[data-tsk]{cursor:pointer;user-select:none;white-space:nowrap}
@@ -2182,12 +2182,12 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
 #v-triad table.trix-t th[data-tsk].on{color:var(--ink);font-weight:700}
 #v-triad table.trix-t th[data-tsk].on::after{content:"▼";opacity:1;color:var(--accent)}
 #v-triad table.trix-t th[data-tsk].on.asc::after{content:"▲"}
-#v-triad table.trix-t td.rk{color:var(--ink-3);font-size:11px;width:32px;text-align:right}
-#v-triad table.trix-t td.nm{min-width:132px;max-width:186px}
+#v-triad table.trix-t td.rk{color:var(--ink-3);font-size:11px;width:28px;text-align:right}
+#v-triad table.trix-t td.nm{min-width:112px;max-width:150px}
 #v-triad table.trix-t td.nm .lk{font-weight:650}
 #v-triad table.trix-t td.nm .sub{font-size:10.5px;color:var(--ink-3);white-space:nowrap}
 #v-triad table.trix-t td.nm .fin{display:inline-block;font-size:9px;padding:0 4px;border-radius:4px;background:var(--surface-3);color:var(--ink-3);vertical-align:middle;margin-left:2px}
-#v-triad table.trix-t td.sym{text-align:center;min-width:38px;padding-left:3px;padding-right:3px}
+#v-triad table.trix-t td.sym{text-align:center;min-width:34px;padding-left:2px;padding-right:2px}
 #v-triad table.trix-t td.sym .y{font-weight:700;font-size:13px;line-height:1.1;display:block}
 #v-triad table.trix-t td.sym .sub{font-size:9.5px;color:var(--ink-3);line-height:1.2;white-space:nowrap}
 #v-triad .sy-o{color:var(--good)}#v-triad .sy-x{color:var(--crit)}#v-triad .sy-m{color:var(--warn-ink)}
@@ -2214,6 +2214,7 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
 #v-triad table.trix-t thead th.nm{z-index:5;background:var(--surface-2)}
 #v-triad table.trix-t tbody tr:hover td.nm{background:var(--surface-2)}
 #v-triad .trix-legend{font-size:10.5px;line-height:1.6}
+@media(max-width:1250px) and (min-width:701px){#v-triad .trix-tw{overflow-x:auto;-webkit-overflow-scrolling:touch;--stick-top:0px}}
 #v-triad .trix-legend b{color:var(--ink-2)}
 @media(max-width:900px){
   #v-triad .trix-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -22163,6 +22164,7 @@ const TRIX_SO={sh1:4,sh4:3,sh2:2,sh3:1,"":0};
 const TRIX_POS=new Set(["ORDER","CAPEX","BUYBACK","CANCEL","STAKE","TENDER"]);
 const TRIX_NEG=new Set(["RISK","SUPPLY"]);
 const TRIX_KN={ORDER:"수주",CAPEX:"증설·시설투자",BUYBACK:"자사주 취득",CANCEL:"주식 소각",STAKE:"지분 투자",TENDER:"공개매수",RISK:"악재 경고",SUPPLY:"유증·CB·BW·EB"};
+const TRIX_KS={ORDER:"수주",CAPEX:"증설",BUYBACK:"자사주",CANCEL:"소각",STAKE:"지분",TENDER:"공개매수",RISK:"악재",SUPPLY:"유증·CB"};
 const TRIX_FIN=new Set(["금융","증권","보험","은행","기타금융","금융지주","자산운용","카드","캐피탈"]);
 const TRIX_COLS=["#3b82f6","#6366f1","#7c3aed","#8b5cf6","#9333ea","#db2777"];
 const TRIX_SKLB={score:"삼박자",name:"종목명",mcap:"시가총액",A:"A",B:"B",C:"C",D:"D",E:"E",F:"F",H:"H",liquid:"유동비율",ocf:"OCF",price:"가격 칸",info:"정보 칸",note:"비고"};
@@ -22506,31 +22508,31 @@ function trixRenderTable(){
         const cash=`<td class="cash" title="유동비율 ${r.liquid!=null?r.liquid.toFixed(0)+"%":"–"} (유동자산÷유동부채) · 순현금 ${r.netcash!=null?trixEok(r.netcash):"–"} (현금−차입금)">${liq}<div class="sub">${nc}</div></td>`;
         const ocf=r.ocf==null?'<td class="ocf"><span class="dim">–</span></td>':`<td class="ocf" title="영업현금흐름(최근 4분기 합) ${trixEok(r.ocf)}${r.opAnnual!=null?` vs 최근 결산 영업이익 ${trixEok(r.opAnnual)}`:""}"><span class="ocf-b" style="color:var(--${r.ocf>0?"good":"crit"})">OCF ${r.ocf>0?"+":"−"}</span></td>`;
         let pr;
-        if(r.shape)pr=`<span class="sh">${TRIX_SH[r.shape]}</span>${r.amt200?`<div class="sub">거래대금 ${Math.round(r.amtRatio)}% (20일 평균 대비)</div>`:""}`;
-        else if(r.amt200)pr=`<span class="sh">거래대금 ${Math.round(r.amtRatio)}%</span>`;
+        if(r.shape)pr=`<span class="sh">${TRIX_SH[r.shape]}</span>${r.amt200?`<div class="sub">대금 ${Math.round(r.amtRatio)}%</div>`:""}`;
+        else if(r.amt200)pr=`<span class="sh">대금 ${Math.round(r.amtRatio)}%</span>`;
         else pr='<span class="dim">–</span>';
         const prT=`종가 ${r.close!=null?N(r.close):"–"} · MA5 ${r.m5!=null?N(r.m5):"–"} · MA20 ${r.m20!=null?N(r.m20):"–"} · MA60 ${r.m60!=null?N(r.m60):"–"} · MA120 ${r.m120!=null?N(r.m120):"–"} · 거래대금 ${r.amtRatio!=null?Math.round(r.amtRatio)+"%":"–"} (20일 평균 대비)`;
         const price=`<td class="pr" title="${prT}">${pr}</td>`;
         let inf='<span class="dim">공시 없음</span>';
         if(w.pos.length||w.neg.length){
           const parts=[];
-          if(w.pos.length)parts.push(`<span class="pi">${escH(TRIX_KN[w.pos[0].k]||w.pos[0].k)} ${trixMd(w.pos[0].d)}</span>`);
-          if(w.neg.length)parts.push(`<span class="ni">${escH(TRIX_KN[w.neg[0].k]||w.neg[0].k)} ${trixMd(w.neg[0].d)}</span>`);
+          if(w.pos.length)parts.push(`<span class="pi">${escH(TRIX_KS[w.pos[0].k]||w.pos[0].k)} ${trixMd(w.pos[0].d)}</span>`);
+          if(w.neg.length)parts.push(`<span class="ni">${escH(TRIX_KS[w.neg[0].k]||w.neg[0].k)} ${trixMd(w.neg[0].d)}</span>`);
           inf=parts.join(" · ");
           if(w.pos.length>1)inf+=` <span class="dim">+${w.pos.length-1}</span>`;
         }
         const infT=[...w.pos.map(f=>`[호재] ${TRIX_KN[f.k]||f.k} ${f.d} ${f.n}`),...w.neg.map(f=>`[주의] ${TRIX_KN[f.k]||f.k} ${f.d} ${f.n}`)].join("\n")||`최근 ${T.win}일 호재·주의 공시 없음`;
         const info=`<td class="inf" title="${escH(infT)}">${inf}</td>`;
         const scb=`<td class="score"><span class="sc-b s${sc}">${sc} / 3</span></td>`;
-        const fails=[];
-        if(!vp){const fl=TRIX_VK.filter(k=>T.vc[k]&&r.v[k].s!=="○");if(fl.length)fails.push(`가치 ${fl.join("·")} 미충족`);}
-        if(!pp)fails.push("가격 조건 미충족");
-        if(!ip)fails.push(w.neg.length&&T.ic.neg?"악재·유증 있음":"공시 없음");
+        const fails=[],failsFull=[];
+        if(!vp){const fl=TRIX_VK.filter(k=>T.vc[k]&&r.v[k].s!=="○");if(fl.length){fails.push(`가치 ${fl.length>2?fl.length+"개":fl.join("·")} 미충족`);failsFull.push(`가치 ${fl.join("·")} 미충족`);}}
+        if(!pp){fails.push("가격 조건 미충족");failsFull.push("가격 조건 미충족");}
+        if(!ip){const s0=w.neg.length&&T.ic.neg?"악재·유증 있음":"공시 없음";fails.push(s0);failsFull.push(s0);}
         let note,ncls;
         if(sc===3){note="최종 후보";ncls="ok";}
         else if(sc===2){note=fails[0]||"2/3";ncls="w2";}
         else{note="탈락";ncls="no";}
-        const noteTd=`<td class="note ${ncls}" title="${escH(fails.join(" / ")||"3칸 모두 충족")}">${escH(note)}${(r.ocf!=null&&r.ocf<0)?' <span class="warn">· 현금 주의</span>':""}</td>`;
+        const noteTd=`<td class="note ${ncls}" title="${escH(failsFull.join(" / ")||"3칸 모두 충족")}">${escH(note)}${(r.ocf!=null&&r.ocf<0)?' <span class="warn" title="최근 4분기 영업현금흐름(OCF TTM)이 적자 — 현금 주의">⚠현금</span>':""}</td>`;
         const nm=`<td class="l nm"><a class="lk" data-code="${r.code}">${escH(r.name)}</a><div class="sub">${r.code} · ${escH(r.sector)}${r.fin?' <span class="fin">금융</span>':""}</div></td>`;
         return `<tr data-code="${r.code}"${sc===3?' class="s3"':""}><td class="rk">${i+1}</td>${nm}${cA}${cB}${cC}${cD}${cE}${cF}${cH}${cash}${ocf}${price}${info}${scb}${noteTd}</tr>`;
       }).join("");
