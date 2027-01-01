@@ -82,6 +82,7 @@ SEC_LABEL = "주식·ETF·펀드"
 
 TRADE_LIMIT = 150          # JSON 에 담는 인물별 최근 거래 최대 건수
 DONUT_SLICES = 7           # 도넛 개별 조각 최대 수(나머지는 '기타')
+PTR_YEAR = 2026            # ptr_2026_* 통계·선정 기준이 되는 PTR 연도(2027년 집계로 바꿀 땐 필드명·화면 라벨도 함께)
 
 SELECTION_NOTE = {
     "as_of": "2026-12-31",
@@ -542,11 +543,11 @@ def person_data(cfg, rows_all, cache, store, years, today):
             d, typ, owner, asset, code, ticker, amt, lo, hi, notif, page = row
             trades.append(dict(d=d, t=typ, o=owner, n=asset, k=ticker, c=code, a=amt, l=lo, h=hi, nf=notif,
                                f=ent["f"], id=docid, y=ent["y"], p=page))
-            if year == str(today.year):
+            if year == str(PTR_YEAR):
                 ptr_2026_rows += 1
                 if lo is not None and hi is not None:
                     ptr_2026_amount += (lo + hi) / 2
-    ptr_2026_filings = sum(1 for f in filings_meta if f["year"] == today.year)
+    ptr_2026_filings = sum(1 for f in filings_meta if f["year"] == PTR_YEAR)
 
     # 연간 재산공시: 가장 최근 전자제출 O 공시
     annual = None
