@@ -22216,9 +22216,16 @@ function trixRow(st,sector,p,d,h,cl,ea,eq,fb,df,prevDates){
   v.B={s:opm3==null?"△":(opm3>=10?"○":"×"),n:opm3,so:opm3,t:opm3==null?"연간 영업이익률 3개년 데이터 부족":`최근 3년 평균 영업이익률 ${opm3.toFixed(1)}% (${opm3p.map(x=>String(x).slice(0,4)).join("·")} 평균, 기준 ≥ 10%)`};
   v.C={s:opmC==null?"△":(opmC>=10?"○":"×"),n:opmC,so:opmC,t:opmC==null?"최근 결산 영업이익률 없음":`최근 결산(${a0.period}) 영업이익률 ${opmC.toFixed(1)}% (기준 ≥ 10%)`};
   v.D={s:opmD==null?"△":(opmD>=10?"○":"×"),n:opmD,so:opmD,t:opmD==null?"최근 분기 영업이익률 없음":`최근 분기(${q0.period}) 영업이익률 ${opmD.toFixed(1)}% (기준 ≥ 10%)`};
-  v.E={s:ni==null?"△":(ni<=0?"×":(per<=20?"○":"×")),n:per,so:per!=null?-per:(ni!=null?0:null),t:ni==null?"최근 결산 순이익 없음":(ni<=0?`적자(순이익 ${trixEok(ni)}) — PER 미충족`:`PER ${per.toFixed(1)}배 (시총÷최근 결산 순이익, 기준 ≤ 20배)`)};
+  v.E={s:(ni==null||(mcap==null&&ni>0))?"△":(ni<=0?"×":(per==null?"△":(per<=20?"○":"×"))),n:per,so:per!=null?-per:(ni!=null?0:null),t:ni==null?"최근 결산 순이익 없음":(ni<=0?`적자(순이익 ${trixEok(ni)}) — PER 미충족`:(per==null?"시가총액이 없어 PER 계산 불가":`PER ${per.toFixed(1)}배 (시총÷최근 결산 순이익, 기준 ≤ 20배)`))};
   v.F={s:debtPct==null?(EQ!=null&&EQ<=0?"×":"△"):(debtPct<=100?"○":"×"),n:debtPct,so:debtPct!=null?-debtPct:null,t:debtPct==null?(EQ!=null&&EQ<=0?"자본잠식(자본 ≤ 0)":(b0?"부채·자본 값 없음":"재무제표(stock_fin_bs) 미수집")):`부채비율 ${debtPct.toFixed(1)}% (${b0.period} 기준, 기준 ≤ 100%)`};
   v.H={s:growth==null?"△":(growth>=10?"○":"×"),n:growth,so:growth,t:growth==null?"전년 매출 없음":`매출액증가율 ${trixPct(growth)} (${String(a0.period).slice(0,4)} vs ${String(gPrevP).slice(0,4)}, 기준 ≥ 10%)`};
+  v.A.sub=mcap==null?"–":trixCap(mcap);
+  v.B.sub=opm3==null?"–":opm3.toFixed(1)+"%";
+  v.C.sub=opmC==null?"–":opmC.toFixed(1)+"%";
+  v.D.sub=opmD==null?"–":opmD.toFixed(1)+"%";
+  v.E.sub=per!=null?per.toFixed(1)+"배":((ni!=null&&ni<=0)?"적자":"–");
+  v.F.sub=debtPct!=null?Math.round(debtPct)+"%":"–";
+  v.H.sub=growth!=null?trixPct(growth,0):"–";
   /* ── 가격 칸: 차트 4모양(우선순위 배타) + 거래대금 배수 ── */
   const dd=d||{};
   const m5=n(dd.ma5),m20=n(dd.ma20),m60=n(dd.ma60),m120=n(dd.ma120);
@@ -22486,13 +22493,7 @@ function trixRenderTable(){
       tb.innerHTML=rows.map((r,i)=>{
         const sc=scOf(r),vp=trixVP(r,T),pp=trixPP(r,T),ip=trixIP(r,T);
         const w=trixInfo(r,T.win);
-        const subA=r.mcap==null?"–":trixCap(r.mcap);
-        const subB=r.v.B.n==null?"–":r.v.B.n.toFixed(1)+"%";
-        const subC=r.v.C.n==null?"–":r.v.C.n.toFixed(1)+"%";
-        const subD=r.v.D.n==null?"–":r.v.D.n.toFixed(1)+"%";
-        const subE=r.v.E.n!=null?r.v.E.n.toFixed(1)+"배":(r.v.E.s==="×"?"적자":"–");
-        const subF=r.v.F.n!=null?Math.round(r.v.F.n)+"%":"–";
-        const subH=r.v.H.n!=null?trixPct(r.v.H.n,0):"–";
+        const subA=r.v.A.sub,subB=r.v.B.sub,subC=r.v.C.sub,subD=r.v.D.sub,subE=r.v.E.sub,subF=r.v.F.sub,subH=r.v.H.sub;
         const cA=`<td class="sym" title="${escH(r.v.A.t)}">${trixSy(r.v.A.s)}<div class="sub">${subA}</div></td>`;
         const cB=`<td class="sym" title="${escH(r.v.B.t)}">${trixSy(r.v.B.s)}<div class="sub">${subB}</div></td>`;
         const cC=`<td class="sym" title="${escH(r.v.C.t)}">${trixSy(r.v.C.s)}<div class="sub">${subC}</div></td>`;
