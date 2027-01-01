@@ -3428,6 +3428,13 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
     <div class="chart" id="dComb"></div>
     <div class="faint" style="font-size:12px;margin:8px 0 0"><b>무게/주식수</b> (등락률 × 거래량 ÷ 상장주식수)</div>
     <div class="chart" id="dCombWt"></div>
+    <!-- 2027-01-01: 통장수(키움 보유계좌수)를 외+기 누적 차트에서 분리한 별도 차트 섹션 — #dCombWin 기간 버튼과 연동(kwCardDraw 공용) -->
+    <div class="kwsec kwdet" id="dKwSec" style="margin-top:14px;border-top:1px solid var(--border);padding-top:10px">
+      <div class="faint" style="font-size:12px;margin:0 0 3px"><b>통장수</b> (키움 보유계좌수 · 파란 선·점)<span class="kwst"></span></div>
+      <div class="kwsum"></div>
+      <div class="legend" style="margin:0 0 2px"><span class="kwma"><i style="background:var(--mac2)"></i>20일선</span><span class="kwma"><i style="background:var(--mac1)"></i>60일선</span><span class="kwma"><i style="background:var(--mac3)"></i>120일선</span><span><i style="background:var(--down)"></i>통장수</span></div>
+      <div class="chart kwchart"></div>
+    </div>
   </div>
 
   <div class="card" id="dHourCard"><h3>시간대별 가격 <span class="r" style="font-weight:400;font-size:11px">1시간봉 · 최근 5거래일 · 14·15·18·20시 5분 수집 <a class="lk" id="dHourRf" style="margin-left:6px">새로고침</a></span></h3>
@@ -3485,7 +3492,7 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
     <div id="dSmxStatus" style="margin-bottom:4px"></div>
     <div class="chart" id="dSmxA"></div>
     <div class="tw tw-scroll" style="margin:8px 0 4px"><table class="earn-t" id="dSmxTable"></table></div>
-    <details class="smx-d"><summary>보는 법</summary><b>차트</b> 빨간 선 = 외+기 누적, 보라 선 = 개인 누적, 파란 선·점 = 통장수(키움 보유계좌), 캔들 = 주가. ▲ 매집 시작, ▼ 외+기 고점, 가로 점선 = 세력 평단(무게 1·2위일의 평균 매수단가).<br><b>표</b> 매집 = 외+기 누적이 저점에서 고점까지 오른 구간의 순매수. 평단은 일봉으로 추정한 값이고, 누적은 실제 잔고가 아니라 이 기간 순매수 합계입니다.<br><b>상태</b> 최근 5거래일 안에 고점 = 매집 지속, 고점 뒤 매집분의 10% 미만 매도 = 고점 후 정체, 10~50% 매도 = 이탈 진행, 50% 이상 = 이탈 심화. 개미털기 가능성은 거래량이 평소의 85% 미만이고 5일 하락이 6% 이내이며 최고 보유량의 60% 이상이 남은 경우의 추정입니다.</details>
+    <details class="smx-d"><summary>보는 법</summary><b>차트</b> 빨간 선 = 외+기 누적, 보라 선 = 개인 누적, 캔들 = 주가. ▲ 매집 시작, ▼ 외+기 고점, 가로 점선 = 세력 평단(무게 1·2위일의 평균 매수단가). 통장수(키움 보유계좌)는 위 "외+기 누적 · 무게/주식수" 카드의 별도 통장수 차트에서 봅니다.<br><b>표</b> 매집 = 외+기 누적이 저점에서 고점까지 오른 구간의 순매수. 평단은 일봉으로 추정한 값이고, 누적은 실제 잔고가 아니라 이 기간 순매수 합계입니다.<br><b>상태</b> 최근 5거래일 안에 고점 = 매집 지속, 고점 뒤 매집분의 10% 미만 매도 = 고점 후 정체, 10~50% 매도 = 이탈 진행, 50% 이상 = 이탈 심화. 개미털기 가능성은 거래량이 평소의 85% 미만이고 5일 하락이 6% 이내이며 최고 보유량의 60% 이상이 남은 경우의 추정입니다.</details>
     <div class="faint" style="font-size:12px;margin:12px 0 4px"><b>B. 주체별 흐름</b> — 이름을 누르면 끄고 켭니다 · 오른쪽 끝 값 = 표의 누적</div>
     <div id="dSmxCLg" class="legend smx-tg" style="margin-bottom:4px"></div>
     <div class="chart" id="dSmxC"></div>
@@ -5370,7 +5377,7 @@ async function trDrawFull(host,code,fo={}){   // fo.withKw: 세력·종가베팅
 function kwCardDraw(ks,rows,code,win,marks,again){
   const ch=ks.querySelector(".kwchart"),bh=ks.querySelector(".kwbar"),st=ks.querySelector(".kwst"),bcap=ks.querySelector(".kwbcap"),smEl=ks.querySelector(".kwsum");
   if(!ch)return;
-  const mon=win==="m60";
+  const mon=win==="m60",det=ks.classList.contains("kwdet");   /* det: 종목상세 별도 통장수 차트(무게 막대 없음 · 본문 차트와 같은 높이) */
   ks.querySelectorAll(".kwma").forEach(x=>x.style.display=mon?"none":"");   /* 5년 월봉엔 일 이평선이 없음 */
   let lb,cd=null,cser,tickFmt=null,wps,flags=[],ev=[],dates;
   if(mon){
@@ -5380,7 +5387,7 @@ function kwCardDraw(ks,rows,code,win,marks,again){
       S.monMap[code]=null;
       q("stock_monthly",`select=ym,open,high,low,close,volume&code=eq.${code}&order=ym.asc`).then(o=>{S.monMap[code]=o||[];if(again&&ks.isConnected){try{again();}catch(e){}}}).catch(e=>{console.error("월봉",e);S.monMap[code]=[];if(again&&ks.isConnected){try{again();}catch(e2){}}});
     }
-    if(!mm){ch.innerHTML='<div class="load">'+(mm===null?"불러오는 중…":"5년 월봉 자료 없음")+'</div>';bh.innerHTML="";if(bcap)bcap.style.display="none";st.textContent="";if(smEl)smEl.innerHTML="";return;}
+    if(!mm){ch.innerHTML='<div class="load">'+(mm===null?"불러오는 중…":"5년 월봉 자료 없음")+'</div>';if(bh)bh.innerHTML="";if(bcap)bcap.style.display="none";st.textContent="";if(smEl)smEl.innerHTML="";return;}
     /* combMonthly와 같은 규칙: 마지막 달(들)은 일봉으로 덮어쓰고 2022-01~ 최근 60개월 */
     const mm2=mm.map(m=>({...m}));
     {const dr=(rows||[]).filter(r=>r.close!=null&&+r.close>0),lastYm=mm2.length?mm2[mm2.length-1].ym.slice(0,7):"";
@@ -5390,7 +5397,7 @@ function kwCardDraw(ks,rows,code,win,marks,again){
        if(ex){ex.high=Math.max(+ex.high,hi);ex.low=Math.min(+ex.low,lo);ex.close=cl;}
        else mm2.push({ym:k+"-01",open:+(a[0].open??a[0].close),high:hi,low:lo,close:cl,volume:0});});}
     const ml=mm2.filter(m=>m.ym>="2022-01-01").slice(-60);
-    if(!ml.length){ch.innerHTML='<div class="load">월봉 자료 없음</div>';bh.innerHTML="";if(bcap)bcap.style.display="none";st.textContent="";if(smEl)smEl.innerHTML="";return;}
+    if(!ml.length){ch.innerHTML='<div class="load">월봉 자료 없음</div>';if(bh)bh.innerHTML="";if(bcap)bcap.style.display="none";st.textContent="";if(smEl)smEl.innerHTML="";return;}
     lb=ml.map(m=>m.ym.slice(2,7).replace("-","/"));
     tickFmt=l=>"20"+l.slice(0,2)+"년";
     cd={o:ml.map(m=>+m.open),h:ml.map(m=>+m.high),l:ml.map(m=>+m.low),c:ml.map(m=>+m.close)};
@@ -5433,17 +5440,19 @@ function kwCardDraw(ks,rows,code,win,marks,again){
   const vls=ev.map((m,k)=>({i:m.i,c:m.col,t:m.t,lane:k%3}));   /* 신호일 세로 점선 — 라벨은 3단으로 엇걸림 */
   if(ov)ov.avoid=true;   /* 통장수 라벨이 신호일 라벨·다른 글자와 겹치면 비켜 놓는다( chartFit 뒤 ovAvoid ) */
   try{
-    lineChart(ch,cser,lb,{w:1180,h:400,pl:48,pr:110,labelEnds:false,monthTicks:true,fy:v=>N(v,0),fm:v=>N(v),ft:v=>N(v)+"원",
+    lineChart(ch,cser,lb,{w:1180,h:det?468:400,pl:48,pr:110,labelEnds:false,monthTicks:true,fy:v=>N(v,0),fm:v=>N(v),ft:v=>N(v)+"원",
       ...(tickFmt?{tickFmt}:{}),...(cd?{candles:cd}:{}),...(ov?{ov}:{}),...(vls.length?{vlines:vls}:{})});
     if(ov){const sv=ch.querySelector("svg");if(sv){cfHook(sv,()=>ovAvoid(sv));setTimeout(()=>{if(sv.isConnected){try{ovAvoid(sv);}catch(e){}}},180);}}
   }catch(e){console.error("통장수 카드 차트",e);ch.innerHTML='<div class="load">차트를 그리지 못했습니다</div>';}
-  if(wps.some(v=>v!=null)){
-    if(bcap)bcap.style.display="";
-    try{
-      if(mon)volumeBars(bh,wps,lb,{h:190,w:1180,pr:96,monthTicks:true,tickFmt,todayName:"이번 달",marks:true,bipolarFit:true,autoRoom:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
-      else volumeBars(bh,wps,lb,{h:190,w:1180,pr:96,monthTicks:true,marks:true,flags,evMarks:ev.map(m=>({...m,t:""})),bipolarFit:true,autoRoom:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
-    }catch(e){console.error("통장수 카드 무게 막대",e);bh.innerHTML="";}
-  }else{bh.innerHTML="";if(bcap)bcap.style.display="none";}
+  if(bh){
+    if(wps.some(v=>v!=null)){
+      if(bcap)bcap.style.display="";
+      try{
+        if(mon)volumeBars(bh,wps,lb,{h:190,w:1180,pr:96,monthTicks:true,tickFmt,todayName:"이번 달",marks:true,bipolarFit:true,autoRoom:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
+        else volumeBars(bh,wps,lb,{h:190,w:1180,pr:96,monthTicks:true,marks:true,flags,evMarks:ev.map(m=>({...m,t:""})),bipolarFit:true,autoRoom:true,fy:v=>pm(v,1)+"%",ft:v=>pm(v,1)+"%"});
+      }catch(e){console.error("통장수 카드 무게 막대",e);bh.innerHTML="";}
+    }else{bh.innerHTML="";if(bcap)bcap.style.display="none";}
+  }
 }
 async function trDrawTo(host,code,opt={}){
   if(!host)return;
@@ -13871,6 +13880,8 @@ function renderComb(){
   const r=combDraw(host,$("#dCombWt"),rows,code,S.cWin,renderComb);
   if(!r){card.style.display="none";return;}
   card.style.display="";
+  /* 2027-01-01: 통장수 차트를 외+기 누적 카드 안 별도 섹션으로 분리 — 같은 기간(S.cWin) 버튼으로 함께 바뀐다 */
+  const ks=$("#dKwSec");if(ks){try{kwCardDraw(ks,rows,code,S.cWin,[],renderComb);}catch(e){console.error("종목상세 통장수 차트",e);ks.style.display="none";}}
   $$("#dCombWin .fchip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.cWin)));
   const nt=$("#dCombNote");if(nt)nt.textContent=r.mon?COMB_NOTE_M:COMB_NOTE_D;
   const lg=$("#dCombLg");if(lg)lg.querySelectorAll("span").forEach((sp,k)=>{if(k===4)sp.style.display=r.mon?"none":"";if(k===6)sp.style.display=r.mon?"":"none";});   /* 월봉엔 개인 매물대 설명 숨김 */
@@ -13883,7 +13894,8 @@ function renderSmx(){
   const all=S.chart&&S.chart.rows,card=$("#dSmxCard");
   if(!all||all.length<10||all[0].foreign_cum==null){card.style.display="none";return;}
   card.style.display="";
-  smxDraw(all,S.smxWin,{std:true,kwCode:S.chart&&S.chart.code,status:$("#dSmxStatus"),table:$("#dSmxTable"),sub:$("#dSmxSub"),a:$("#dSmxA"),c:$("#dSmxC"),cLg:$("#dSmxCLg"),bars:$("#dSmxBars")});
+  /* 2027-01-01: 통장수 오버레이는 별도 통장수 차트(#dKwSec)로 분리 — kwCode는 캔들(시가) 로딩에만 쓰고 kwOv:false로 겹쳐 그리지 않는다 */
+  smxDraw(all,S.smxWin,{std:true,kwCode:S.chart&&S.chart.code,kwOv:false,status:$("#dSmxStatus"),table:$("#dSmxTable"),sub:$("#dSmxSub"),a:$("#dSmxA"),c:$("#dSmxC"),cLg:$("#dSmxCLg"),bars:$("#dSmxBars")});
 }
 /* 종목별 키움 보유 계좌수 스냅샷(kiwoom_accounts) — 처음 요청 시 불러와 두고, 도착하면 매집 진단 카드를 다시 그림 */
 S.kwAcc=S.kwAcc||{};
@@ -14024,8 +14036,8 @@ function smxDraw(all,win,E){
   }catch(e){console.error("외+기 누적 덧그림",e);}
   /* 키움 보유 계좌수(통장수, 주 단위 스냅샷): 스냅샷 날짜 이전의 마지막 거래일에 점을 찍음 */
   let ov=null;
-  {const acc=E.kwCode&&kwAccGet(E.kwCode);
-   if(acc&&acc.length)ov=kwOvBuild(acc,rows.map(r=>r.trade_date));}
+  {if(E.kwCode&&E.kwOv!==false){const acc=kwAccGet(E.kwCode);
+   if(acc&&acc.length)ov=kwOvBuild(acc,rows.map(r=>r.trade_date));}}
   bgx.axis=true;   /* 2026-12-10: 무게/주식수 차트와 같은 서식(왼쪽 종가 눈금·점선, 오른쪽 끝 값), 파란 음영 없음 */
   /* 종가 → 일봉 캔들(맨 위 레이어). 시가는 공용 로더 opnLoad가 한 번만 받아 두고, 도착하면 이 차트도 다시 그림 */
   try{const code=E.kwCode;if(code){
