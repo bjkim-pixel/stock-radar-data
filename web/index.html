@@ -13763,21 +13763,20 @@ function ovAvoid(s){
   const vb=cfVB(s)||{x:0,width:1180,height:400},lim=(s.getAttribute("data-ovlim")||"16,378").split(",").map(Number),top=lim[0]||16,bot=lim[1]||(vb.height-22),L=(vb.x||0)+1,R=(vb.x||0)+vb.width-1;
   const bx=t=>{try{const b=t.getBBox();return b.width>0?b:null;}catch(e){return null;}};
   labs.forEach(t=>{t.style.visibility="";t._cfH=0;t.setAttribute("x",t.getAttribute("data-ov0x"));t.setAttribute("y",t.getAttribute("data-ov0y"));t.setAttribute("text-anchor",t.getAttribute("data-ov0a"));});   /* 원래 자리로 되돌리고 다시 판단 */
-  const others=texts.filter(t=>!t.hasAttribute("data-ovk")&&t.style.visibility!=="hidden").map(bx).filter(Boolean);
-  const placed=[];
-  const clash=b=>others.concat(placed).some(o=>b.x<o.x+o.width+2&&b.x+b.width>o.x-2&&b.y<o.y+o.height+2&&b.y+b.height>o.y-2);
+  /* 겹침 검사 대상: 자기 자신만 빼고 차트의 모든 글자(다른 통장수 라벨의 지금 자리도 포함) */
+  const clash=(b,self)=>texts.some(o=>{if(o===self||o.style.visibility==="hidden")return false;const d=bx(o);return !!d&&b.x<d.x+d.width+2&&b.x+b.width>d.x-2&&b.y<d.y+d.height+2&&b.y+b.height>d.y-2;});
   /* 최고·최저 라벨을 먼저 자리잡고(점 가까이), 오른쪽 끝(마지막 값) 라벨을 나중에 비킨다 */
   labs.slice().sort((a,b)=>(a.getAttribute("data-ovk")==="last")-(b.getAttribute("data-ovk")==="last")).forEach(t=>{
     const k=t.getAttribute("data-ovk"),px=+t.getAttribute("data-ovpx"),py=+t.getAttribute("data-ovpy"),
       x0=+t.getAttribute("data-ov0x"),y0=+t.getAttribute("data-ov0y"),a0=t.getAttribute("data-ov0a");
     const put=(x,y,a)=>{t.setAttribute("x",x.toFixed(1));t.setAttribute("y",y.toFixed(1));t.setAttribute("text-anchor",a);return bx(t);};
     let b=put(x0,y0,a0);
-    if(!b||!clash(b)){if(b)placed.push(b);return;}   /* 겹치지 않으면 그대로 */
+    if(!b||!clash(b,t))return;   /* 겹치지 않으면 그대로 */
     const cands=[];
-    if(k==="last"){for(const dy of [-14,14,-28,28,-42,42,-56,56,-70,70])cands.push([x0,y0+dy,a0]);}
-    else{const up=k==="max",ys=[];
-      for(let y=py+13,n=0;n<26;n++,y+=13)ys.push(y);   /* 아래로 13씩 — 신호일 라벨 3단을 지나 자리 찾기 */
-      for(let y=py-6,n=0;n<5;n++,y-=13)ys.push(y);
+    if(k==="last"){for(let n=1;n<=18;n++)cands.push([x0,y0-14*n,a0],[x0,y0+14*n,a0]);}
+    else{const ys=[];
+      for(let y=py+13;y<=bot-6;y+=13)ys.push(y);   /* 아래로 13씩 — 신호일 라벨 3단을 지나 자리 찾기 */
+      for(let y=py-6;y>=top+10;y-=13)ys.push(y);
       ys.forEach(y=>{for(const sd of [1,-1])cands.push([px+8*sd,y,sd>0?"start":"end"]);});}
     let done=false;
     for(const [x,y,a] of cands){
@@ -13785,9 +13784,9 @@ function ovAvoid(s){
       let x2=x;   /* 글자가 좌우 경계를 넘으면 안쪽으로 밀어 넣고 다시 본다 */
       if(b.x<L){x2+=L-b.x;b=put(x2,y2,a);}
       if(b&&b.x+b.width>R){x2-=b.x+b.width-R;b=put(x2,y2,a);}
-      if(b&&b.x>=L&&b.x+b.width<=R&&!clash(b)){placed.push(b);done=true;break;}
+      if(b&&b.x>=L&&b.x+b.width<=R&&!clash(b,t)){done=true;break;}
     }
-    if(!done){b=put(x0,y0,a0);if(b)placed.push(b);}   /* 다 겹치면 원래 자리 그대로 */
+    if(!done)put(x0,y0,a0);   /* 다 겹치면 원래 자리 그대로 */
   });
 }
 /* 요약(2026-12-23: 긴 설명 → 세 줄): 외+기 상태 한 줄 + 주도 세력 1·2위 한 줄씩. 파는 중이면 개미털기(거래량 없이 소폭 매도)인지 실제 이탈인지 */
