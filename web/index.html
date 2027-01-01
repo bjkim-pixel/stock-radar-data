@@ -13886,8 +13886,9 @@ function ovAvoid(s){
   const texts=[...s.querySelectorAll("text")];
   const labs=texts.filter(t=>t.hasAttribute("data-ovk"));
   if(!labs.length)return;
-  const vb=cfVB(s)||{x:0,width:1180,height:400},lim=(s.getAttribute("data-ovlim")||"16,378").split(",").map(Number),top=lim[0]||16,bot=lim[1]||(vb.height-22),L=(vb.x||0)+1,R=(vb.x||0)+vb.width-1;
+  const vb=cfVB(s)||{x:0,width:1180,height:400},lim=(s.getAttribute("data-ovlim")||"16,378").split(",").map(Number),top=lim[0]||16,bot=lim[1]||(vb.height-22),L=(vb.x||0)+1,R=(vb.x||0)+vb.width-1,VB0=(vb.y||0)+1,VB1=(vb.y||0)+vb.height-1;
   const bx=t=>{try{const b=t.getBBox();return b.width>0?b:null;}catch(e){return null;}};
+  const inVB=b=>!!b&&b.x>=L&&b.x+b.width<=R&&b.y>=VB0&&b.y+b.height<=VB1;   /* 글자 상자 전체가 viewBox 안에 있어야 함(잘림 방지) */
   labs.forEach(t=>{t.style.visibility="";t._cfH=0;t.setAttribute("x",t.getAttribute("data-ov0x"));t.setAttribute("y",t.getAttribute("data-ov0y"));t.setAttribute("text-anchor",t.getAttribute("data-ov0a"));});   /* 원래 자리로 되돌리고 다시 판단 */
   /* 겹침 검사 대상: 자기 자신만 빼고 차트의 모든 글자(다른 통장수 라벨의 지금 자리도 포함) */
   const clash=(b,self)=>texts.some(o=>{if(o===self||o.style.visibility==="hidden")return false;const d=bx(o);return !!d&&b.x<d.x+d.width+2&&b.x+b.width>d.x-2&&b.y<d.y+d.height+2&&b.y+b.height>d.y-2;});
@@ -13897,7 +13898,7 @@ function ovAvoid(s){
       x0=+t.getAttribute("data-ov0x"),y0=+t.getAttribute("data-ov0y"),a0=t.getAttribute("data-ov0a");
     const put=(x,y,a)=>{t.setAttribute("x",x.toFixed(1));t.setAttribute("y",y.toFixed(1));t.setAttribute("text-anchor",a);return bx(t);};
     let b=put(x0,y0,a0);
-    if(!b||!clash(b,t))return;   /* 겹치지 않으면 그대로 */
+    if(!b||(!clash(b,t)&&inVB(b)))return;   /* 겹치지 않고 viewBox 안이면 그대로 */
     const cands=[];
     if(k==="last"){for(let n=1;n<=18;n++)cands.push([x0,y0-14*n,a0],[x0,y0+14*n,a0]);}
     else{const ys=[];
@@ -13910,7 +13911,9 @@ function ovAvoid(s){
       let x2=x;   /* 글자가 좌우 경계를 넘으면 안쪽으로 밀어 넣고 다시 본다 */
       if(b.x<L){x2+=L-b.x;b=put(x2,y2,a);}
       if(b&&b.x+b.width>R){x2-=b.x+b.width-R;b=put(x2,y2,a);}
-      if(b&&b.x>=L&&b.x+b.width<=R&&!clash(b,t)){done=true;break;}
+      if(b&&b.y<VB0){y2+=VB0-b.y;b=put(x2,y2,a);}
+      if(b&&b.y+b.height>VB1){y2-=b.y+b.height-VB1;b=put(x2,y2,a);}
+      if(inVB(b)&&!clash(b,t)){done=true;break;}
     }
     if(!done)put(x0,y0,a0);   /* 다 겹치면 원래 자리 그대로 */
   });
