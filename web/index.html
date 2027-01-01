@@ -2122,6 +2122,124 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
   #v-top20 table.t20-ph-t td.ch{min-width:180px}
 }
 </style>
+<style id="triad">
+/* 삼박자 스크리너 (#triad, 2027-01-01) — 가치·가격·정보 3칸 통합 스크리너 */
+#v-triad .trix-hd{padding:13px 16px}
+#v-triad .trix-hdrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+#v-triad .trix-hdrow>h3{flex:1 1 260px;margin:0;font-size:16px;font-weight:750;letter-spacing:-.015em}
+#v-triad .trix-hdrow>h3 .r{font-weight:400;font-size:11px;color:var(--ink-3);margin-left:8px;letter-spacing:0}
+#v-triad .trix-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+#v-triad .trix-q{height:30px;font:inherit;font-size:12px;padding:0 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);width:170px}
+#v-triad #trixOnly3[aria-pressed="true"]{background:color-mix(in srgb,var(--good) 12%,var(--surface));border-color:var(--good);color:var(--good)}
+#v-triad .trix-sub{font-size:11.5px;color:var(--ink-3);line-height:1.55;margin-top:5px}
+#v-triad .trix-sub b{font-weight:650;color:var(--ink-2)}
+#v-triad .trix-sub b.v{color:#4f46e5}#v-triad .trix-sub b.p{color:#be185d}#v-triad .trix-sub b.i{color:#b45309}
+#v-triad .trix-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+#v-triad .trix-k{position:relative;padding:11px 14px 10px 18px;overflow:hidden;margin-bottom:0}
+#v-triad .trix-k>i{position:absolute;left:0;top:0;bottom:0;width:5px}
+#v-triad .trix-k .l{font-size:11.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-triad .trix-k .v{font-size:22px;font-weight:800;line-height:1.25;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#v-triad .trix-k .v small{font-size:12px;font-weight:600;margin-left:2px}
+#v-triad .trix-k .s{font-size:10.5px;color:var(--ink-3);line-height:1.4;margin-top:1px}
+#v-triad .trix-k.k1>i{background:#2563eb}#v-triad .trix-k.k1 .v{color:#2563eb}
+#v-triad .trix-k.k2>i{background:#7c3aed}#v-triad .trix-k.k2 .v{color:#7c3aed}
+#v-triad .trix-k.k3>i{background:#059669}#v-triad .trix-k.k3 .v{color:#059669}
+#v-triad .trix-k.k4>i{background:#d97706}#v-triad .trix-k.k4 .v{color:#d97706}
+#v-triad .trix-card{margin-top:10px;padding:12px 14px}
+#v-triad .trix-card>h3{font-size:14px;font-weight:750;margin:0 0 8px;letter-spacing:-.01em}
+#v-triad .trix-card>h3 .r{font-weight:400;font-size:11px;color:var(--ink-3);margin-left:6px;letter-spacing:0}
+#v-triad .trix-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#v-triad .trix-chips .fchip{font-size:11.5px;padding:4px 10px;min-height:26px;margin:0;background:var(--surface);color:var(--ink-2);border:1px solid var(--border);border-radius:999px;cursor:pointer;font-family:inherit;line-height:1.35}
+#v-triad .trix-chips .fchip:hover{border-color:var(--axis)}
+#v-triad .trix-chips .fchip b.n{font-weight:600;color:var(--ink-3);font-variant-numeric:tabular-nums}
+#v-triad .trix-chips .fchip[aria-pressed="true"]{background:color-mix(in srgb,#4f46e5 10%,var(--surface));border-color:#4f46e5;color:#3730a3}
+#v-triad .trix-chips .fchip[data-tk^="p:"][aria-pressed="true"]{background:color-mix(in srgb,#db2777 10%,var(--surface));border-color:#db2777;color:#9d174d}
+#v-triad .trix-chips .fchip[data-tk^="i:"][aria-pressed="true"]{background:color-mix(in srgb,#d97706 10%,var(--surface));border-color:#d97706;color:#92400e}
+#v-triad .trix-chips .fchip[aria-pressed="true"] b.n{color:inherit;opacity:.8}
+#v-triad .trix-chips .fchip.off{opacity:.5;cursor:default;border-style:dashed}
+#v-triad .trix-div{height:1px;background:var(--border);margin:9px 0}
+#v-triad .trix-chips2{gap:6px 8px}
+#v-triad .trix-lb{font-size:11px;font-weight:700;white-space:nowrap}
+#v-triad .trix-lb.p{color:#be185d}#v-triad .trix-lb.i{color:#b45309}
+#v-triad .trix-cg{display:contents}
+#v-triad .trix-win select{height:28px;font:inherit;font-size:11.5px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);padding:0 6px}
+#v-triad .trix-reset{margin-left:auto}
+#v-triad .trix-note{margin-top:8px;font-size:11px}
+#v-triad .trix-fun{display:flex;align-items:flex-end;gap:5px;padding:6px 2px 2px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#v-triad .trix-fst{flex:1 1 0;min-width:48px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;text-align:center}
+#v-triad .trix-fst .fc{font-size:11.5px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+#v-triad .trix-fst .fb{width:100%;border-radius:6px 6px 3px 3px;min-height:8px;opacity:.92}
+#v-triad .trix-fst .fn{font-size:10.5px;color:var(--ink-2);white-space:nowrap;line-height:1.25}
+#v-triad .trix-fst.zero .fb{opacity:.25}
+#v-triad .trix-tw{margin-top:2px}
+#v-triad table.trix-t{font-size:12px}
+#v-triad table.trix-t th,#v-triad table.trix-t td{padding:5px 6px;vertical-align:middle}
+#v-triad table.trix-t thead th{font-size:11px;text-align:center;padding:6px 5px}
+#v-triad table.trix-t th.l,#v-triad table.trix-t td.l{text-align:left}
+#v-triad table.trix-t th[data-tsk]{cursor:pointer;user-select:none;white-space:nowrap}
+#v-triad table.trix-t th[data-tsk]:hover{color:var(--ink)}
+#v-triad table.trix-t th[data-tsk]::after{content:"↕";display:inline-block;margin-left:2px;font-size:9px;font-weight:400;opacity:.4}
+#v-triad table.trix-t th[data-tsk].on{color:var(--ink);font-weight:700}
+#v-triad table.trix-t th[data-tsk].on::after{content:"▼";opacity:1;color:var(--accent)}
+#v-triad table.trix-t th[data-tsk].on.asc::after{content:"▲"}
+#v-triad table.trix-t td.rk{color:var(--ink-3);font-size:11px;width:32px;text-align:right}
+#v-triad table.trix-t td.nm{min-width:132px;max-width:186px}
+#v-triad table.trix-t td.nm .lk{font-weight:650}
+#v-triad table.trix-t td.nm .sub{font-size:10.5px;color:var(--ink-3);white-space:nowrap}
+#v-triad table.trix-t td.nm .fin{display:inline-block;font-size:9px;padding:0 4px;border-radius:4px;background:var(--surface-3);color:var(--ink-3);vertical-align:middle;margin-left:2px}
+#v-triad table.trix-t td.sym{text-align:center;min-width:38px;padding-left:3px;padding-right:3px}
+#v-triad table.trix-t td.sym .y{font-weight:700;font-size:13px;line-height:1.1;display:block}
+#v-triad table.trix-t td.sym .sub{font-size:9.5px;color:var(--ink-3);line-height:1.2;white-space:nowrap}
+#v-triad .sy-o{color:var(--good)}#v-triad .sy-x{color:var(--crit)}#v-triad .sy-m{color:var(--warn-ink)}
+#v-triad table.trix-t td.cash{font-size:11px;white-space:nowrap;line-height:1.35}
+#v-triad table.trix-t td.cash .sub{font-size:10px;color:var(--ink-3)}
+#v-triad table.trix-t td.ocf{text-align:center;white-space:nowrap}
+#v-triad .ocf-b{font-size:10.5px;font-weight:700}
+#v-triad table.trix-t td.pr{font-size:11px;white-space:nowrap;line-height:1.35}
+#v-triad table.trix-t td.pr .sub{font-size:10px;color:var(--ink-3)}
+#v-triad table.trix-t td.pr .sh{color:#be185d;font-weight:600}
+#v-triad table.trix-t td.inf{font-size:11px;white-space:nowrap;line-height:1.35}
+#v-triad table.trix-t td.inf .pi{color:var(--warn-ink);font-weight:600}
+#v-triad table.trix-t td.inf .ni{color:var(--crit);font-weight:600}
+#v-triad table.trix-t td.score{text-align:center;white-space:nowrap}
+#v-triad .sc-b{display:inline-block;min-width:44px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:750;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-2);font-variant-numeric:tabular-nums}
+#v-triad .sc-b.s3{background:color-mix(in srgb,var(--good) 12%,var(--surface));border-color:var(--good);color:var(--good)}
+#v-triad .sc-b.s2{background:color-mix(in srgb,var(--warn-ink) 12%,var(--surface));border-color:var(--warn-ink);color:var(--warn-ink)}
+#v-triad .sc-b.s1{background:color-mix(in srgb,var(--crit) 9%,var(--surface));border-color:var(--crit);color:var(--crit)}
+#v-triad table.trix-t td.note{font-size:11px;white-space:nowrap;font-weight:600}
+#v-triad table.trix-t td.note.ok{color:var(--good)}#v-triad table.trix-t td.note.w2{color:var(--warn-ink)}#v-triad table.trix-t td.note.no{color:var(--ink-3);font-weight:400}
+#v-triad table.trix-t td.note .warn{color:var(--crit);font-weight:600}
+#v-triad table.trix-t tr.s3 td{background-color:color-mix(in srgb,var(--good) 5%,var(--surface))}
+#v-triad table.trix-t td.nm,#v-triad table.trix-t th.nm{position:sticky;left:0;z-index:2;background:var(--surface);box-shadow:1px 0 0 var(--border),2px 0 5px -1px rgba(0,0,0,.14)}
+#v-triad table.trix-t thead th.nm{z-index:5;background:var(--surface-2)}
+#v-triad table.trix-t tbody tr:hover td.nm{background:var(--surface-2)}
+#v-triad .trix-legend{font-size:10.5px;line-height:1.6}
+#v-triad .trix-legend b{color:var(--ink-2)}
+@media(max-width:900px){
+  #v-triad .trix-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #v-triad .trix-k .v{font-size:19px}
+}
+@media(max-width:700px){
+  #v-triad .trix-hd{padding:11px 12px}
+  #v-triad .trix-card{padding:10px 10px}
+  #v-triad .trix-hdrow>h3{font-size:14.5px;flex-basis:100%}
+  #v-triad .trix-ctl{width:100%}
+  #v-triad .trix-q{flex:1 1 110px;width:auto;min-width:0}
+  #v-triad .trix-chips{gap:5px}
+  #v-triad .trix-chips .fchip{font-size:11px;padding:3px 8px;min-height:26px}
+  #v-triad .trix-kpi{gap:7px}
+  #v-triad .trix-k{padding:9px 10px 8px 14px}
+  #v-triad .trix-k .v{font-size:17px}
+  #v-triad .trix-k .s{font-size:10px}
+  #v-triad .trix-fst{min-width:40px}
+  #v-triad .trix-fst .fc{font-size:10px}
+  #v-triad .trix-fst .fc .unit{display:none}
+  #v-triad .trix-fst .fn{font-size:9px}
+  #v-triad table.trix-t th,#v-triad table.trix-t td{padding:4px 4px;font-size:11px}
+  #v-triad table.trix-t td.nm{min-width:104px;max-width:122px}
+  #v-triad table.trix-t td.nm .sub{font-size:9.5px}
+}
+</style>
 </head>
 <body>
 
@@ -2165,6 +2283,7 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
       <button data-v="lall">노필터 종목</button>
       <button data-v="today">오늘의 종목</button>
       <button data-v="scr">종목 후보</button>
+      <button data-v="triad">삼박자 스크리너</button>
       <button data-v="trend">종목 추세</button>
       <button data-v="maup">이동평균선 정배열</button>
       <button data-v="allinfo">전 종목 정보</button>
@@ -3605,6 +3724,54 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
     </div>
 
     <div id="t20Sectors"></div>
+  </div>
+</section>
+
+<!-- ═══════════ 삼박자 스크리너 (#triad, 2027-01-01) ═══════════
+     이세무사(이정윤) 삼박자 투자법 — 가치(A~H 조건검색식) · 가격(차트 모양·거래대금) · 정보(최근 DART 공시) 3칸 통합 스크리너.
+     DB·워크플로 변경 없이 기존 공개 테이블/뷰(q() 읽기 전용)만 사용. 코드는 지연 청크 chunks/triad.js (처음 들어갈 때 한 번만 받음) -->
+<section id="v-triad" class="hide">
+  <div class="card trix-hd">
+    <div class="trix-hdrow">
+      <h3>삼박자 스크리너 <span class="r" id="trixAsof">기준 거래일 –</span></h3>
+      <div class="trix-ctl">
+        <label class="smck" title="금융·증권 업종은 부채비율·PER 등 재무 지표의 의미가 달라 기본 제외합니다"><input type="checkbox" id="trixExFin" checked> 금융업 제외</label>
+        <input id="trixQ" class="trix-q" type="search" inputmode="search" placeholder="종목명·코드 검색" autocomplete="off" aria-label="종목명·코드 검색">
+        <button type="button" id="trixOnly3" class="fchip" aria-pressed="false" title="삼박자(가치·가격·정보) 3칸을 모두 충족한 최종 후보만 표시">✓ 모두 충족(3/3)만 보기</button>
+      </div>
+    </div>
+    <div class="trix-sub">이세무사(이정윤) <b>삼박자 투자법</b> — <b class="v">가치</b>(A~H 조건검색식) · <b class="p">가격</b>(차트 모양·거래대금) · <b class="i">정보</b>(최근 DART 공시) 세 칸을 한 화면에서 봅니다. 조건 칩을 눌러 켜고 끌 수 있고, 종목을 누르면 종목상세로 이동합니다. 사실 데이터만 표시하며 매매 전략이 아닙니다.</div>
+  </div>
+
+  <div class="trix-kpi" id="trixKpi"><div class="card trix-k" style="grid-column:1/-1"><div class="load">불러오는 중…</div></div></div>
+
+  <div class="card trix-card">
+    <h3>① 조건검색식 필터 <span class="r">칩을 눌러 ON/OFF · 괄호 숫자 = 해당 조건 단독 통과 수</span></h3>
+    <div class="trix-chips" id="trixChipsV"></div>
+    <div class="trix-div"></div>
+    <div class="trix-chips trix-chips2">
+      <span class="trix-lb p">가격 칸</span><span class="trix-cg" id="trixChipsP"></span>
+      <span class="trix-lb i">정보 칸</span><span class="trix-cg" id="trixChipsI"></span>
+      <span class="trix-win"><select id="trixWin" aria-label="최근 공시 기간"><option value="30" selected>최근 30일</option><option value="60">최근 60일</option><option value="90">최근 90일</option></select></span>
+      <button type="button" class="fchip trix-reset" id="trixReset" title="모든 조건을 기본값(전부 ON · 금융업 제외 · 최근 30일)으로 되돌립니다">초기화</button>
+    </div>
+    <div class="note trix-note">* <b>G 유보율</b>은 현재 DB에 자본금·이익잉여금이 없어 미수집입니다 — 대신 <b>순현금(현금−차입금)</b>·<b>유동비율</b>을 각 종목의 보조 칸(유동·순현금)에 표시합니다.</div>
+  </div>
+
+  <div class="card trix-card">
+    <h3>② 단계별 통과 퍼널 <span class="r">지금 ON인 조건 기준 · 어느 조건에서 많이 걸러지는지 한눈에</span></h3>
+    <div class="trix-fun" id="trixFun"><div class="load">불러오는 중…</div></div>
+  </div>
+
+  <div class="card trix-card">
+    <h3>③ 조건 충족 매트릭스 <span class="r" id="trixTblR"></span></h3>
+    <div class="tw trix-tw" id="trixTw">
+      <table class="trix-t" id="trixTable">
+        <thead><tr id="trixHead"></tr></thead>
+        <tbody id="trixBody"><tr><td colspan="15" class="load">불러오는 중…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="note trix-legend"><b>○</b> 충족 · <b>×</b> 미충족 · <b>△</b> 결측(데이터 없음) · 종목 클릭 → <b>#detail/코드</b> 종목상세. <b>가격 모양</b>: 완전정배열 신고가(종가&gt;MA5&gt;MA20&gt;MA60&gt;MA120 + 최근 고점 돌파·근접) / 완전정배열 초입(최근 10거래일 안에 정배열로 전환) / 정배열 눌림목(MA20&gt;MA60&gt;MA120 유지 + MA5 아래 단기 조정 뒤 MA20 지지) / 진통 돌파(최근 이평 수렴·역배열 뒤 거래대금 동반 상승 전환, 거래대금 150%↑). <b>정보 칸</b> 호재 = 수주·증설·자사주 취득·소각·지분투자·공개매수, 주의 = 악재 경고·유증/CB/BW/EB. 재무는 최근 결산·분기 확정치 기준이며 데이터가 없는 종목은 △로 표시합니다.</div>
   </div>
 </section>
 
@@ -7760,6 +7927,10 @@ function go(v,detailCode){
     const c=SR_CHUNK.top20,again=()=>go(vOrig,detailCode);
     if(c.st!=="fail"){srChunkLoad("top20").then(again,()=>{c.st="fail";again();});return;}
   }
+  if(v==="triad"&&!srChunkReady("triad")){   // 2027-01-01: 삼박자 스크리너 화면 코드도 처음 들어갈 때 지연 청크로 한 번만 받는다
+    const c=SR_CHUNK.triad,again=()=>go(vOrig,detailCode);
+    if(c.st!=="fail"){srChunkLoad("triad").then(again,()=>{c.st="fail";again();});return;}
+  }
   const cur=$$("#tabs button").find(x=>x.getAttribute("aria-selected")==="true")?.dataset.v;
   let cur2=cur;if(!cur2&&!$("#v-etf").classList.contains("hide"))cur2="etf";if(!cur2&&!$("#v-ovs").classList.contains("hide"))cur2="ovs";
   if(cur2&&cur2!==v)S.prevView=cur2;
@@ -7776,7 +7947,7 @@ function go(v,detailCode){
    if(typeof navCount==="function")navCount(sel);}
   if(typeof navSync==="function")navSync();
   ghaClose();updPaint();
-  ["proc","gm","today","pe","acc","scr","fav","pair","sector","detail","journal","sw","live","lall","pushlog","fw","semi","trade","trend","maup","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","ldr","f13","cgrs","divinv","lt","etfhub","seclog","review","top20"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
+  ["proc","gm","today","pe","acc","scr","fav","pair","sector","detail","journal","sw","live","lall","pushlog","fw","semi","trade","trend","maup","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","ldr","f13","cgrs","divinv","lt","etfhub","seclog","review","top20","triad"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
   sgLoad(v);
   wideSet(v==="scr"||v==="trend"||v==="maup"||v==="allinfo"||v==="wtrec"||v==="dart"||v==="today"||v==="fav"||v==="pe"||v==="acc"||(v==="trade"&&(TRD.pane==="plan"||TRD_ORDER_P.includes(TRD.pane))));setPageW();setTimeout(setPageW,400);   // 폭 넓은 표 화면에서만 가로 숨김 해제
   scrollTo(0,0);
@@ -7824,6 +7995,7 @@ function go(v,detailCode){
   if(v==="live")liveStart();
   ldOpen(v);   // 표 화면: 처음 열면 자동으로 한 번 불러오기
   if(v==="top20"){if(typeof top20Open==="function")top20Open();else{const k=$("#t20Kpi");if(k)k.innerHTML='<div class="load">TOP 20 화면 코드를 불러오지 못했습니다 — 네트워크 상태를 확인하고 새로고침해 주세요.</div>';}}
+  if(v==="triad"){if(typeof triadOpen==="function")triadOpen();else{const k=$("#trixKpi");if(k)k.innerHTML='<div class="load">삼박자 스크리너 화면 코드를 불러오지 못했습니다 — 네트워크 상태를 확인하고 새로고침해 주세요.</div>';}}
   if(v==="lall"&&!S.la.rows.length&&!S.la.busy)laLoad();   /* 노필터 종목 탭: 열면 거래대금 상위를 자동으로 한 번 불러옴 */
   if(v==="trade"){if(typeof trdEnter==="function")trdEnter();else srChunkFailUi();}
   if(typeof tcBar==="function")tcBar();
@@ -15385,7 +15557,7 @@ function trdCheckOrder({price,qty,upper,lower}){
    web/index.html 아래쪽의 data-chunk="trade" 스크립트 블록을 build_web.mjs 가 docs/chunks/trade.js(압축)로 만들고
    아래 주소의 ?v= 에 내용 해시를 채운다. 매매 화면에 처음 들어갈 때 한 번만 받아 실행(전역 스크립트라 기존 전역 이름 그대로),
    받은 뒤에는 메모리에서 즉시, 받는 중이면 같은 약속을 기다림, 실패하면 매매 화면에 안내 + 다시 시도 버튼 */
-const SR_CHUNK={trade:{name:"trade",src:"chunks/trade.js?v=__SR_CHUNK_TRADE__",st:"idle",wait:[]},top20:{name:"top20",src:"chunks/top20.js?v=__SR_CHUNK_TOP20__",st:"idle",wait:[]}};
+const SR_CHUNK={trade:{name:"trade",src:"chunks/trade.js?v=__SR_CHUNK_TRADE__",st:"idle",wait:[]},top20:{name:"top20",src:"chunks/top20.js?v=__SR_CHUNK_TOP20__",st:"idle",wait:[]},triad:{name:"triad",src:"chunks/triad.js?v=__SR_CHUNK_TRIAD__",st:"idle",wait:[]}};
 const srChunkReady=n=>!!(SR_CHUNK[n]&&SR_CHUNK[n].st==="done");
 function srChunkLoad(n){
   const c=SR_CHUNK[n];if(!c||c.st==="done")return Promise.resolve();
@@ -16716,7 +16888,7 @@ document.addEventListener("click",e=>{
   const tr=t.closest("tr.ltr");if(tr){LT.open=LT.open===tr.dataset.c?null:tr.dataset.c;ltRender();}
 });
 document.addEventListener("input",e=>{if(e.target.id==="ltQ"){LT.q=e.target.value;LT.open=null;ltRender();}});
-const VIEW_IDS=["lall","pushlog","review","semi","seclog","etfhub","etf","ovs","grk","ldr","lb","f13","cgrs","divinv","lt","trend","maup","allinfo","wtrec","gapbet","wtgap","dart","proc","gm","today","pe","acc","scr","fav","pair","sector","detail","journal","trade","trplan","trhold","trhist","trauto","top20"];
+const VIEW_IDS=["lall","pushlog","review","semi","seclog","etfhub","etf","ovs","grk","ldr","lb","f13","cgrs","divinv","lt","trend","maup","allinfo","wtrec","gapbet","wtgap","dart","proc","gm","today","pe","acc","scr","fav","pair","sector","detail","journal","trade","trplan","trhold","trhist","trauto","triad","top20"];
 function setHash(v,code){
   const h="#"+(DESK_V.test(v)?v.replace("-","/"):v)+(code?"/"+code:"");   // 매매 화면: #paper/order · #real/auto
   if(location.hash!==h)history.pushState(null,"",h);
@@ -21969,6 +22141,405 @@ if(!window.__t20Resize){window.__t20Resize=1;let tm=null;addEventListener("resiz
   const I=T.idx,P=t20Per(),i0=I.dates.indexOf(P.from),i1=I.dates.indexOf(P.to);
   t20IndDraw(s,d,t20PhaseSegs(d,i0,i1),i0,i1);if(T.peerOv)t20PeerRender(s);
 },260);});}
+</script>
+<script data-chunk="triad">
+/* ══ 삼박자 스크리너 (#triad) — 가치 · 가격 · 정보 3칸 통합 스크리너 (2027-01-01) ══════════════════
+   · 이세무사(이정윤) 삼박자 투자법: 가치(A~H 조건검색식) · 가격(차트 모양·거래대금) · 정보(최근 DART 공시)
+   · DB·워크플로 변경 없음 — 기존 공개 테이블/뷰를 읽기 전용(q())으로 조회만 합니다.
+       stocks(STOCK·is_active) · v_stock_sector(업종) · daily_price(종가·시총·거래대금) · daily_metrics(이평·거래대금 배수·신고가)
+       · stock_earnings(연간·분기 확정 실적) · stock_fin_bs(부채·유동·순현금·OCF TTM) · dart_filings(최근 90일 공시)
+   · 처음 한 번 배치로 받아 S.triad.d 에 메모리 캐시(같은 세션 재진입 시 재조회 없음) — q() 캐시(IndexedDB, data_version)도 함께 써서
+     새로고침해도 데이터가 바뀌지 않았으면 네트워크를 다시 타지 않습니다.
+   · G 유보율은 DB 미수집(자본금·이익잉여금 없음) → 화면에 안내만 하고, 순현금(현금−차입금)·유동비율을 보조로 표시합니다. */
+S.triad=S.triad||{d:null,busy:false,err:null,exFin:true,q:"",only3:false,
+  vc:{A:1,B:1,C:1,D:1,E:1,F:1,H:1},pc:{sh1:1,sh2:1,sh3:1,sh4:1,amt200:1},ic:{pos:1,neg:1},
+  win:30,sk:"score",sd:"desc",_b:false};
+const TRIX_VK=["A","B","C","D","E","F","H"];
+const TRIX_VL={A:"A 시총≥2천억",B:"B 3년 OPM≥10%",C:"C 결산 OPM≥10%",D:"D 분기 OPM≥10%",E:"E PER≤20배",F:"F 부채≤100%",H:"H 매출성장≥10%"};
+const TRIX_PK=["sh1","sh2","sh3","sh4","amt200"];
+const TRIX_SH={sh1:"완전정배열 신고가",sh2:"정배열 눌림목",sh3:"진통 돌파",sh4:"완전정배열 초입"};
+const TRIX_PL={sh1:"완전정배열 신고가",sh2:"정배열 눌림목",sh3:"진통 돌파",sh4:"완전정배열 초입",amt200:"거래대금≥200%"};
+const TRIX_SO={sh1:4,sh4:3,sh2:2,sh3:1,"":0};
+const TRIX_POS=new Set(["ORDER","CAPEX","BUYBACK","CANCEL","STAKE","TENDER"]);
+const TRIX_NEG=new Set(["RISK","SUPPLY"]);
+const TRIX_KN={ORDER:"수주",CAPEX:"증설·시설투자",BUYBACK:"자사주 취득",CANCEL:"주식 소각",STAKE:"지분 투자",TENDER:"공개매수",RISK:"악재 경고",SUPPLY:"유증·CB·BW·EB"};
+const TRIX_FIN=new Set(["금융","증권","보험","은행","기타금융","금융지주","자산운용","카드","캐피탈"]);
+const TRIX_COLS=["#3b82f6","#6366f1","#7c3aed","#8b5cf6","#9333ea","#db2777"];
+const TRIX_SKLB={score:"삼박자",name:"종목명",mcap:"시가총액",A:"A",B:"B",C:"C",D:"D",E:"E",F:"F",H:"H",liquid:"유동비율",ocf:"OCF",price:"가격 칸",info:"정보 칸",note:"비고"};
+
+const trixN=v=>v==null||v===""||isNaN(v)?null:+v;
+const trixMd=d=>!d?"":`${+d.slice(5,7)}/${+d.slice(8,10)}`;
+const trixAddDays=(ds,n)=>{const d=new Date(ds+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+const trixCap=v=>v==null||isNaN(v)?"–":(v>=1e12?((v/1e12).toFixed(v>=1e13?0:1)+"조"):(Math.round(v/1e8).toLocaleString("ko-KR")+"억"));
+const trixPct=(v,d=1)=>v==null||isNaN(v)?"–":(v>0?"+":"")+v.toFixed(d)+"%";
+const trixEok=v=>{if(v==null||isNaN(v))return "–";const a=Math.abs(v),sg=v>0?"+":(v<0?"−":"");if(a>=10000)return sg+(a/10000).toFixed(a>=100000?0:1)+"조";return sg+(a>=100?Math.round(a).toLocaleString("ko-KR"):(Math.round(a*10)/10))+"억";};
+
+/* q() 로 1000행씩 페이지네이션 — 정렬에 반드시 고유 키(code 등)를 넣어 페이지 경계 중복·누락을 막는다 */
+async function trixAll(view,params){
+  let out=[],off=0;const n=1000;
+  for(;;){
+    const r=await q(view,params+`&limit=${n}&offset=${off}`);
+    if(!Array.isArray(r))throw new Error(view+" 응답이 올바르지 않습니다");
+    out=out.concat(r);
+    if(r.length<n)break;
+    off+=n;if(off>=12000)break;
+  }
+  return out;
+}
+
+function trixRow(st,sector,p,d,h,cl,ea,eq,fb,df,prevDates){
+  const n=trixN;
+  const close=n(p&&p.close),mcap=n(p&&p.market_cap),tamt=n(p&&p.trade_amount);
+  const opm=r=>{const sa=n(r&&r.sales),op=n(r&&r.op_profit);return sa>0&&op!=null?op/sa*100:null;};
+  /* ── 실적(확정): 연간·분기 period 내림차순 ── */
+  const a0=ea[0]||null;
+  const vOp=ea.filter(r=>opm(r)!=null);
+  const opm3=vOp.length>=3?(opm(vOp[0])+opm(vOp[1])+opm(vOp[2]))/3:null;
+  const opm3p=vOp.length>=3?[vOp[2].period,vOp[1].period,vOp[0].period]:null;
+  const opmC=a0?opm(a0):null;
+  const q0=eq[0]||null;
+  const opmD=q0?opm(q0):null;
+  const ni=a0?n(a0.net_income):null;
+  const per=(mcap>0&&ni>0)?mcap/(ni*1e8):null;
+  /* ── 재무상태표(stock_fin_bs, 억원): 최근 분기 ── */
+  const b0=fb[0]||null;
+  const LIAB=n(b0&&b0.liab),EQ=n(b0&&b0.equity),CA=n(b0&&b0.cur_assets),CLI=n(b0&&b0.cur_liab),CASH=n(b0&&b0.cash),DEBT=n(b0&&b0.debt),OCF=n(b0&&b0.ocf_ttm);
+  const debtPct=(LIAB!=null&&EQ>0)?LIAB/EQ*100:null;
+  const liquid=(CA!=null&&CLI>0)?CA/CLI*100:null;
+  const netcash=(CASH!=null&&DEBT!=null)?CASH-DEBT:null;
+  /* ── 매출액증가율(최근 결산 vs 전년 동월) ── */
+  let growth=null,gPrevP=null;
+  if(a0&&a0.period){const pp=String(+a0.period-100);gPrevP=pp;const s1=n(a0.sales),pr=ea.find(r=>r.period===pp),s0=n(pr&&pr.sales);if(s1>0&&s0>0)growth=(s1/s0-1)*100;}
+  /* ── 가치 7조건(A·B·C·D·E·F·H): s=○충족 ×미충족 △결측 ── */
+  const v={};
+  v.A={s:mcap==null?"△":(mcap>=2e11?"○":"×"),n:mcap,so:mcap,t:`시가총액(현재가) ${trixCap(mcap)} — 기준 ≥ 2,000억`};
+  v.B={s:opm3==null?"△":(opm3>=10?"○":"×"),n:opm3,so:opm3,t:opm3==null?"연간 영업이익률 3개년 데이터 부족":`최근 3년 평균 영업이익률 ${opm3.toFixed(1)}% (${opm3p.map(x=>String(x).slice(0,4)).join("·")} 평균, 기준 ≥ 10%)`};
+  v.C={s:opmC==null?"△":(opmC>=10?"○":"×"),n:opmC,so:opmC,t:opmC==null?"최근 결산 영업이익률 없음":`최근 결산(${a0.period}) 영업이익률 ${opmC.toFixed(1)}% (기준 ≥ 10%)`};
+  v.D={s:opmD==null?"△":(opmD>=10?"○":"×"),n:opmD,so:opmD,t:opmD==null?"최근 분기 영업이익률 없음":`최근 분기(${q0.period}) 영업이익률 ${opmD.toFixed(1)}% (기준 ≥ 10%)`};
+  v.E={s:ni==null?"△":(ni<=0?"×":(per<=20?"○":"×")),n:per,so:per!=null?-per:(ni!=null?0:null),t:ni==null?"최근 결산 순이익 없음":(ni<=0?`적자(순이익 ${trixEok(ni)}) — PER 미충족`:`PER ${per.toFixed(1)}배 (시총÷최근 결산 순이익, 기준 ≤ 20배)`)};
+  v.F={s:debtPct==null?(EQ!=null&&EQ<=0?"×":"△"):(debtPct<=100?"○":"×"),n:debtPct,so:debtPct!=null?-debtPct:null,t:debtPct==null?(EQ!=null&&EQ<=0?"자본잠식(자본 ≤ 0)":(b0?"부채·자본 값 없음":"재무제표(stock_fin_bs) 미수집")):`부채비율 ${debtPct.toFixed(1)}% (${b0.period} 기준, 기준 ≤ 100%)`};
+  v.H={s:growth==null?"△":(growth>=10?"○":"×"),n:growth,so:growth,t:growth==null?"전년 매출 없음":`매출액증가율 ${trixPct(growth)} (${String(a0.period).slice(0,4)} vs ${String(gPrevP).slice(0,4)}, 기준 ≥ 10%)`};
+  /* ── 가격 칸: 차트 4모양(우선순위 배타) + 거래대금 배수 ── */
+  const dd=d||{};
+  const m5=n(dd.ma5),m20=n(dd.ma20),m60=n(dd.ma60),m120=n(dd.ma120);
+  const amtRatio=n(dd.amt_ratio20);
+  const aligned=close!=null&&m5!=null&&m20!=null&&m60!=null&&m120!=null&&close>m5&&m5>m20&&m20>m60&&m60>m120;
+  const near=!!(d&&(d.is_new_high||d.near_high||(n(d.pct_from_high)!=null&&n(d.pct_from_high)>=-2)));
+  const alignedOn=dt=>{const hd=h[dt],cc=cl[dt];if(!hd||cc==null)return null;const a=n(hd.ma5),b=n(hd.ma20),c=n(hd.ma60),e=n(hd.ma120);if(a==null||b==null||c==null||e==null)return null;return cc>a&&a>b&&b>c&&c>e;};
+  const anyNot=prevDates.some(dt=>alignedOn(dt)===false);
+  const conv=prevDates.some(dt=>{const hd=h[dt];if(!hd)return false;const a=n(hd.ma5),b=n(hd.ma20),c=n(hd.ma60);if(a==null||b==null||c==null)return false;const mx=Math.max(a,b,c),mn=Math.min(a,b,c);return (mx-mn)/mn*100<=4||(a<=b&&b<=c);});
+  let shape="";
+  if(aligned&&near)shape="sh1";
+  else if(aligned&&anyNot)shape="sh4";
+  else if(m5!=null&&m20!=null&&m60!=null&&m120!=null&&close!=null&&m20>m60&&m60>m120&&close<=m5&&close>=m20&&(close-m20)/m20<=0.05)shape="sh2";
+  else if(conv&&close!=null&&m5!=null&&m20!=null&&m60!=null&&close>m20&&close>m60&&m5>m20&&amtRatio!=null&&amtRatio>=150)shape="sh3";
+  const amt200=amtRatio!=null&&amtRatio>=200;
+  return {code:st.code,name:st.name,market:st.market||"",sector,fin:TRIX_FIN.has(sector),
+    mcap,close,tamt,amtRatio,
+    v,ocf:OCF,opAnnual:a0?n(a0.op_profit):null,liquid,netcash,debtPct,
+    shape,amt200,m5,m20,m60,m120,
+    filings:df.map(r=>({d:r.rcept_dt,k:r.kind,n:r.report_nm||""})),iw:{}};
+}
+
+async function triadLoad(){
+  const T=S.triad;
+  let date=S.date||null;
+  if(!date){const r=await q("daily_price","select=trade_date&order=trade_date.desc&limit=1");date=r&&r[0]&&r[0].trade_date;}
+  if(!date)throw new Error("기준 거래일을 찾지 못했습니다");
+  const md=await q("market_daily","select=trade_date&order=trade_date.desc&limit=120");
+  const seen=[];for(const r of (md||[]))if(r.trade_date&&r.trade_date<=date&&!seen.includes(r.trade_date))seen.push(r.trade_date);
+  seen.sort((a,b)=>b.localeCompare(a));
+  const hist=[date,...seen.filter(d=>d!==date)].slice(0,11);   // 오늘 + 직전 10거래일
+  const prevDates=hist.slice(1);
+  const w0=trixAddDays(date,-89);
+  const qFrom=`${+date.slice(0,4)-1}${date.slice(5,7)}`;       // 최근 분기 1년치만(그보다 오래된 분기는 결측 처리)
+  const [stocks,secs,dp,dmT,earnA,earnQ,fbs,dart]=await Promise.all([
+    trixAll("stocks","select=code,name,market&security_type=eq.STOCK&is_active=eq.true&order=code.asc"),
+    trixAll("v_stock_sector","select=code,sector&order=code.asc"),
+    trixAll("daily_price",`select=code,close,market_cap,trade_amount&trade_date=eq.${date}&order=code.asc`),
+    trixAll("daily_metrics",`select=code,ma5,ma20,ma60,ma120,amt_avg20,amt_ratio20,is_new_high,near_high,pct_from_high&trade_date=eq.${date}&order=code.asc`),
+    trixAll("stock_earnings","select=code,period,sales,op_profit,net_income&freq=eq.A&is_est=eq.false&order=code.asc,period.desc"),
+    trixAll("stock_earnings",`select=code,period,sales,op_profit&freq=eq.Q&is_est=eq.false&period=gte.${qFrom}&order=code.asc,period.desc`),
+    trixAll("stock_fin_bs","select=code,period,liab,equity,cur_assets,cur_liab,cash,debt,ocf_ttm&order=code.asc,period.desc"),
+    trixAll("dart_filings",`select=code,rcept_dt,kind,report_nm&rcept_dt=gte.${w0}&order=code.asc,rcept_dt.desc,rcept_no.desc`)
+  ]);
+  let dmH=[],dpH=[];
+  if(prevDates.length){
+    const inl=`in.(${prevDates.join(",")})`;
+    [dmH,dpH]=await Promise.all([
+      trixAll("daily_metrics",`select=code,trade_date,ma5,ma20,ma60,ma120&trade_date=${inl}&order=code.asc,trade_date.desc`),
+      trixAll("daily_price",`select=code,trade_date,close&trade_date=${inl}&order=code.asc,trade_date.desc`)
+    ]);
+  }
+  const secMap={};for(const r of secs)secMap[r.code]=r.sector||"";
+  const pm={};for(const r of dp)pm[r.code]=r;
+  const dm={};for(const r of dmT)dm[r.code]=r;
+  const hd={};for(const r of dmH){const o=hd[r.code]||(hd[r.code]={});o[r.trade_date]=r;}
+  const hc={};for(const r of dpH){const o=hc[r.code]||(hc[r.code]={});o[r.trade_date]=trixN(r.close);}
+  const grp=arr=>{const m={};for(const r of arr){(m[r.code]||(m[r.code]=[])).push(r);}return m;};
+  const mA=grp(earnA),mQ=grp(earnQ),mB=grp(fbs),mD=grp(dart);
+  const rows=stocks.map(st=>trixRow(st,secMap[st.code]||"미분류",pm[st.code],dm[st.code],hd[st.code]||{},hc[st.code]||{},mA[st.code]||[],mQ[st.code]||[],mB[st.code]||[],mD[st.code]||[],prevDates));
+  T.d={date,rows,histDates:hist,w0,win:30};
+}
+
+/* ── 판정 헬퍼 ── */
+const trixU=()=>{const T=S.triad,D=T.d;return T.exFin?D.rows.filter(r=>!r.fin):D.rows;};
+function trixInfo(r,win){
+  let o=r.iw[win];if(o)return o;
+  const s0=trixAddDays(S.triad.d.date,-(win-1));const pos=[],neg=[];
+  for(const f of r.filings){if(f.d<s0)continue;if(TRIX_POS.has(f.k))pos.push(f);else if(TRIX_NEG.has(f.k))neg.push(f);}
+  pos.sort((a,b)=>b.d.localeCompare(a.d));neg.sort((a,b)=>b.d.localeCompare(a.d));
+  return r.iw[win]={pos,neg};
+}
+const trixVP=(r,T)=>TRIX_VK.every(k=>!T.vc[k]||r.v[k].s==="○");
+const trixPP=(r,T)=>!!((r.shape&&T.pc[r.shape])||(T.pc.amt200&&r.amt200));
+const trixIP=(r,T)=>{const w=trixInfo(r,T.win);return (T.ic.pos?w.pos.length>0:true)&&(T.ic.neg?w.neg.length===0:true);};
+const trixSc=(r,T)=>(trixVP(r,T)?1:0)+(trixPP(r,T)?1:0)+(trixIP(r,T)?1:0);
+const trixSy=s=>s==="○"?'<span class="y sy-o">○</span>':s==="△"?'<span class="y sy-m">△</span>':'<span class="y sy-x">×</span>';
+const trixErrMsg=(s,t)=>`${escH(s||"")}${t?` · ${escH(t)}`:""}`;
+
+function triadBind(){
+  const T=S.triad;if(T._b)return;T._b=true;
+  const v=$("#v-triad");if(!v)return;
+  v.addEventListener("click",e=>{
+    const tk=e.target.closest("[data-tk]");
+    if(tk){const p=tk.dataset.tk.split(":"),g=p[0],k=p[1];
+      if(g==="v")T.vc[k]=T.vc[k]?0:1;else if(g==="p")T.pc[k]=T.pc[k]?0:1;else if(g==="i")T.ic[k]=T.ic[k]?0:1;
+      triadPaint();return;}
+    if(e.target.closest("#trixOnly3")){T.only3=!T.only3;triadPaint();return;}
+    if(e.target.closest("#trixReset")){
+      T.exFin=true;T.q="";T.only3=false;T.win=30;T.sk="score";T.sd="desc";
+      for(const k in T.vc)T.vc[k]=1;for(const k in T.pc)T.pc[k]=1;T.ic.pos=1;T.ic.neg=1;
+      const qi=$("#trixQ");if(qi)qi.value="";triadPaint();return;}
+    const th=e.target.closest("th[data-tsk]");
+    if(th){const k=th.dataset.tsk;if(T.sk===k)T.sd=T.sd==="asc"?"desc":"asc";else{T.sk=k;T.sd=(k==="name")?"asc":"desc";}trixRenderTable();return;}
+    const a=e.target.closest("a.lk[data-code]");
+    if(a){e.preventDefault();go("detail",a.dataset.code);return;}
+  });
+  v.addEventListener("input",e=>{if(e.target&&e.target.id==="trixQ"){T.q=e.target.value.trim();trixRenderTable();}});
+  v.addEventListener("change",e=>{
+    if(!e.target)return;
+    if(e.target.id==="trixExFin"){T.exFin=!!e.target.checked;triadPaint();}
+    else if(e.target.id==="trixWin"){T.win=+e.target.value||30;triadPaint();}
+  });
+}
+
+function triadLoading(){
+  const k=$("#trixKpi");if(k)k.innerHTML='<div class="card trix-k" style="grid-column:1/-1"><div class="load">삼박자 데이터를 불러오는 중… (종목·시세·재무·공시를 한 번에 받아 계산합니다)</div></div>';
+  for(const id of ["trixChipsV","trixChipsP","trixChipsI"]){const e=$("#"+id);if(e)e.innerHTML="";}
+  const f=$("#trixFun");if(f)f.innerHTML='<div class="load">불러오는 중…</div>';
+  const b=$("#trixBody");if(b)b.innerHTML='<tr><td colspan="15" class="load">불러오는 중…</td></tr>';
+  const r=$("#trixTblR");if(r)r.textContent="";
+}
+function triadErr(){
+  const T=S.triad;
+  const m=`삼박자 데이터를 불러오지 못했습니다 — ${escH(T.err||"")}. 잠시 후 다시 열거나 새로고침해 주세요.`;
+  const k=$("#trixKpi");if(k)k.innerHTML=`<div class="card trix-k" style="grid-column:1/-1"><div class="load">${m}</div></div>`;
+  const f=$("#trixFun");if(f)f.innerHTML=`<div class="load">${m}</div>`;
+  const b=$("#trixBody");if(b)b.innerHTML=`<tr><td colspan="15" class="load">${m}</td></tr>`;
+}
+
+function triadOpen(){
+  const T=S.triad;
+  if(T.d&&S.date&&T.d.date!==S.date){T.d=null;}
+  if(T.d){triadPaint();return;}
+  if(T.busy)return;
+  T.busy=true;T.err=null;
+  triadBind();triadLoading();
+  triadLoad().then(()=>{T.busy=false;triadPaint();}).catch(e=>{T.busy=false;T.err=String((e&&e.message)||e);console.error("triad",e);triadErr();});
+}
+
+function triadPaint(){
+  const T=S.triad,D=T.d;if(!D)return;
+  triadBind();
+  const U=trixU();
+  const ex=$("#trixExFin");if(ex)ex.checked=!!T.exFin;
+  const o3=$("#trixOnly3");if(o3)o3.setAttribute("aria-pressed",String(!!T.only3));
+  const wsel=$("#trixWin");if(wsel)wsel.value=String(T.win);
+  const qIn=$("#trixQ");if(qIn&&document.activeElement!==qIn)qIn.value=T.q||"";
+  const asof=$("#trixAsof");if(asof)asof.textContent=`기준 거래일 ${D.date} · 공시 최근 ${T.win}일 (${trixAddDays(D.date,-(T.win-1))} ~ ${D.date})`;
+  /* KPI 4장 */
+  let nV=0,n3=0,n2=0;
+  for(const r of U){const sc=trixSc(r,T);if(trixVP(r,T))nV++;if(sc===3)n3++;else if(sc===2)n2++;}
+  const actV=TRIX_VK.filter(k=>T.vc[k]).length;
+  const kpi=$("#trixKpi");
+  if(kpi)kpi.innerHTML=
+   `<div class="card trix-k k1"><i></i><div class="l">분석 대상${T.exFin?" (금융업 제외)":""}</div><div class="v">${U.length.toLocaleString("ko-KR")}<small>종목</small></div><div class="s">전체 ${D.rows.length}종목${T.exFin?` · 금융업 ${D.rows.length-U.length}종목 제외`:" · 금융업 포함"}</div></div>`+
+   `<div class="card trix-k k2"><i></i><div class="l">가치(활성 조건) 충족</div><div class="v">${nV.toLocaleString("ko-KR")}<small>종목</small></div><div class="s">활성 조건 ${actV}개 모두 충족${actV===0?" (켜진 가치 조건 없음)":""}</div></div>`+
+   `<div class="card trix-k k3"><i></i><div class="l">3박자 최종 선정 (3/3)</div><div class="v">${n3.toLocaleString("ko-KR")}<small>종목</small></div><div class="s">가치 + 가격 + 정보 모두 충족</div></div>`+
+   `<div class="card trix-k k4"><i></i><div class="l">관심 · 대기 (2/3)</div><div class="v">${n2.toLocaleString("ko-KR")}<small>종목</small></div><div class="s">한 칸만 더 맞으면 최종 후보</div></div>`;
+  triadChips(U);
+  triadFunnel(U);
+  trixRenderTable();
+  try{setPageW();}catch(e){}
+  setTimeout(()=>{try{setPageW();}catch(e){}},250);
+}
+
+function triadChips(U){
+  const T=S.triad;
+  const cnt=k=>U.reduce((a,r)=>a+(r.v[k].s==="○"?1:0),0);
+  let hv="";
+  for(const k of TRIX_VK){const on=!!T.vc[k];hv+=`<button type="button" class="fchip trix-chip" data-tk="v:${k}" aria-pressed="${on}" title="${TRIX_VL[k]} 조건 ${on?"끄기":"켜기"}">${on?"✓":"○"} ${TRIX_VL[k]} <b class="n">${cnt(k)}</b></button>`;}
+  hv+=`<span class="fchip trix-chip off" aria-disabled="true" title="G 유보율은 DB에 자본금·이익잉여금이 없어 미수집입니다 — 순현금·유동비율을 보조로 표시합니다.">○ G 유보율(미수집)</span>`;
+  const cv=$("#trixChipsV");if(cv)cv.innerHTML=hv;
+  const pcnt=k=>k==="amt200"?U.reduce((a,r)=>a+(r.amt200?1:0),0):U.reduce((a,r)=>a+(r.shape===k?1:0),0);
+  const cp=$("#trixChipsP");
+  if(cp)cp.innerHTML=TRIX_PK.map(k=>{const on=!!T.pc[k];return `<button type="button" class="fchip trix-chip" data-tk="p:${k}" aria-pressed="${on}" title="${TRIX_PL[k]} 조건 ${on?"끄기":"켜기"}">${on?"✓":"○"} ${TRIX_PL[k]} <b class="n">${pcnt(k)}</b></button>`;}).join("");
+  const ipos=U.reduce((a,r)=>a+(trixInfo(r,T.win).pos.length?1:0),0);
+  const ineg=U.reduce((a,r)=>a+(trixInfo(r,T.win).neg.length?1:0),0);
+  const ci=$("#trixChipsI");
+  if(ci)ci.innerHTML=
+    `<button type="button" class="fchip trix-chip" data-tk="i:pos" aria-pressed="${!!T.ic.pos}" title="호재·모멘텀 공시(수주·증설·자사주 취득·소각·지분투자·공개매수)가 최근 ${T.win}일 안에 있는 종목">${T.ic.pos?"✓":"○"} 호재·모멘텀 공시 <b class="n">${ipos}</b></button>`+
+    `<button type="button" class="fchip trix-chip" data-tk="i:neg" aria-pressed="${!!T.ic.neg}" title="주의 공시(악재 경고·유증/CB/BW/EB)가 최근 ${T.win}일 안에 있는 종목을 제외">${T.ic.neg?"✓":"○"} 악재·유증/CB 제외 <b class="n">${ineg}</b></button>`;
+}
+
+function triadFunnel(U){
+  const T=S.triad;
+  const steps=[{n:"전체",c:U.length}];let cur=U;
+  const add=(nm,f)=>{cur=cur.filter(f);steps.push({n:nm,c:cur.length});};
+  if(T.vc.A)add("+A 시총",r=>r.v.A.s==="○");
+  if(T.vc.B||T.vc.C||T.vc.D)add("+B~D OPM",r=>(!T.vc.B||r.v.B.s==="○")&&(!T.vc.C||r.v.C.s==="○")&&(!T.vc.D||r.v.D.s==="○"));
+  if(T.vc.E)add("+E PER",r=>r.v.E.s==="○");
+  if(T.vc.F)add("+F 부채",r=>r.v.F.s==="○");
+  if(T.vc.H)add("+H 성장",r=>r.v.H.s==="○");
+  const pAny=TRIX_PK.some(k=>T.pc[k]);
+  if(pAny)add("+가격 칸",r=>trixPP(r,T));
+  const iAny=T.ic.pos||T.ic.neg;
+  if(iAny)add("+정보 칸 (최종)",r=>trixIP(r,T));
+  else if(pAny)steps[steps.length-1].n+=" (최종)";
+  else if(steps.length>1)steps[steps.length-1].n+=" (최종)";
+  const max=Math.max(1,steps[0].c);
+  const html=steps.map((s,i)=>{
+    const last=i===steps.length-1&&i>0;
+    const c=last?"#059669":(i===0?"#64748b":TRIX_COLS[Math.min(i-1,TRIX_COLS.length-1)]);
+    const h=Math.max(12,Math.round(s.c/max*56));
+    const prev=i?steps[i-1].c:s.c;
+    return `<div class="trix-fst${s.c?"":" zero"}" title="${escH(s.n)}: ${s.c}종목${i?` (이전 단계 ${prev}종목에서 ${prev-s.c}종목 탈락)`:" (분석 대상)"}"><div class="fc" style="color:${c}">${s.c.toLocaleString("ko-KR")}<span class="unit">종목</span></div><div class="fb" style="height:${h}px;background:${c}"></div><div class="fn">${escH(s.n)}</div></div>`;
+  }).join("");
+  const f=$("#trixFun");if(f)f.innerHTML=html;
+}
+
+function trixRenderTable(){
+  const T=S.triad,D=T.d;if(!D)return;
+  const U=trixU();
+  const q=(T.q||"").toLowerCase();
+  const rows=U.filter(r=>{
+    if(T.only3&&trixSc(r,T)!==3)return false;
+    if(q&&!(r.name.toLowerCase().includes(q)||r.code.includes(q)))return false;
+    return true;
+  });
+  const asc=T.sd==="asc",sk=T.sk;
+  const scCache=new Map();
+  const scOf=r=>{let x=scCache.get(r);if(x==null){x=trixSc(r,T);scCache.set(r,x);}return x;};
+  const val=(r,k)=>{
+    switch(k){
+      case "score":return [scOf(r),TRIX_VK.reduce((a,x)=>a+(T.vc[x]&&r.v[x].s==="○"?1:0),0),r.mcap==null?null:r.mcap];
+      case "name":return [r.name];
+      case "mcap":return [r.mcap];
+      case "A":case "B":case "C":case "D":case "E":case "F":case "H":{const v=r.v[k];return [v.s==="○"?2:v.s==="△"?1:0,v.so==null?null:v.so];}
+      case "liquid":return [r.liquid];
+      case "ocf":return [r.ocf];
+      case "price":return [trixPP(r,T)?1:0,TRIX_SO[r.shape]||0,r.amtRatio==null?null:r.amtRatio];
+      case "info":{const w=trixInfo(r,T.win);return [trixIP(r,T)?1:0,(w.neg.length&&T.ic.neg)?1:0,w.pos[0]?w.pos[0].d+(w.pos.length>1?String(w.pos.length).padStart(2,"0"):""):null,w.neg[0]?w.neg[0].d:null];}
+      case "note":return [scOf(r),r.mcap==null?null:r.mcap];
+    }
+    return [0];
+  };
+  rows.sort((a,b)=>{
+    const va=val(a,sk),vb=val(b,sk);
+    for(let i=0;i<Math.max(va.length,vb.length);i++){
+      const x=va[i],y=vb[i];
+      if(x===y)continue;
+      if(x==null||x==="")return 1;
+      if(y==null||y==="")return -1;
+      if(typeof x==="string")return (asc?1:-1)*x.localeCompare(y,"ko");
+      if(x!==y)return (asc?1:-1)*(x-y);
+    }
+    return 0;
+  });
+  /* 머리글 */
+  const hd=$("#trixHead");
+  const sc=asc?" asc":"";
+  const hcls=k=>T.sk===k?` class="on${sc}"`:"";
+  const hname=T.sk==="name"?` class="l nm on${sc}"`:"";
+  if(hd)hd.innerHTML=
+    `<th class="rk">순위</th>`+
+    `<th${hname} data-tsk="name" title="누르면 이름순 정렬">종목 (업종)</th>`+
+    `<th${hcls("A")} data-tsk="A" title="A 시가총액(현재가) ≥ 2,000억">A</th>`+
+    `<th${hcls("B")} data-tsk="B" title="B 영업이익률 최근 3년 평균 ≥ 10%">B</th>`+
+    `<th${hcls("C")} data-tsk="C" title="C 영업이익률 최근 결산 ≥ 10%">C</th>`+
+    `<th${hcls("D")} data-tsk="D" title="D 영업이익률 최근 분기 ≥ 10%">D</th>`+
+    `<th${hcls("E")} data-tsk="E" title="E PER(최근 결산) ≤ 20배">E</th>`+
+    `<th${hcls("F")} data-tsk="F" title="F 부채비율(최근 결산) ≤ 100%">F</th>`+
+    `<th${hcls("H")} data-tsk="H" title="H 매출액증가율(최근 결산, 전년 대비) ≥ 10%">H</th>`+
+    `<th${hcls("liquid")} data-tsk="liquid" title="유동비율 = 유동자산÷유동부채 · 순현금 = 현금−차입금 (보조 지표, G 유보율 대체)">유동·순현금</th>`+
+    `<th${hcls("ocf")} data-tsk="ocf" title="OCF +/− = 최근 4분기 영업현금흐름(stock_fin_bs.ocf_ttm) 부호">OCF</th>`+
+    `<th${hcls("price")} data-tsk="price" title="가격 칸 — 차트 모양 4가지 + 거래대금 20일 평균 대비 배수">가격 칸</th>`+
+    `<th${hcls("info")} data-tsk="info" title="정보 칸 — 최근 DART 공시(호재/주의)">정보 칸</th>`+
+    `<th${hcls("score")} data-tsk="score" title="삼박자 = 가치 활성 조건 + 가격 + 정보 3칸 충족 수">삼박자</th>`+
+    `<th${hcls("note")} data-tsk="note" title="최종 후보 / 미충족 칸 / 현금 주의">비고</th>`;
+  const tb=$("#trixBody");
+  if(tb){
+    if(!rows.length){
+      tb.innerHTML=`<tr><td colspan="15" class="load">${U.length?"조건에 맞는 종목이 없습니다 — 조건 칩을 끄거나 검색어를 지워 보세요.":"분석 대상 종목이 없습니다."}</td></tr>`;
+    }else{
+      tb.innerHTML=rows.map((r,i)=>{
+        const sc=scOf(r),vp=trixVP(r,T),pp=trixPP(r,T),ip=trixIP(r,T);
+        const w=trixInfo(r,T.win);
+        const subA=r.mcap==null?"–":trixCap(r.mcap);
+        const subB=r.v.B.n==null?"–":r.v.B.n.toFixed(1)+"%";
+        const subC=r.v.C.n==null?"–":r.v.C.n.toFixed(1)+"%";
+        const subD=r.v.D.n==null?"–":r.v.D.n.toFixed(1)+"%";
+        const subE=r.v.E.n!=null?r.v.E.n.toFixed(1)+"배":(r.v.E.s==="×"?"적자":"–");
+        const subF=r.v.F.n!=null?Math.round(r.v.F.n)+"%":"–";
+        const subH=r.v.H.n!=null?trixPct(r.v.H.n,0):"–";
+        const cA=`<td class="sym" title="${escH(r.v.A.t)}">${trixSy(r.v.A.s)}<div class="sub">${subA}</div></td>`;
+        const cB=`<td class="sym" title="${escH(r.v.B.t)}">${trixSy(r.v.B.s)}<div class="sub">${subB}</div></td>`;
+        const cC=`<td class="sym" title="${escH(r.v.C.t)}">${trixSy(r.v.C.s)}<div class="sub">${subC}</div></td>`;
+        const cD=`<td class="sym" title="${escH(r.v.D.t)}">${trixSy(r.v.D.s)}<div class="sub">${subD}</div></td>`;
+        const cE=`<td class="sym" title="${escH(r.v.E.t)}">${trixSy(r.v.E.s)}<div class="sub">${subE}</div></td>`;
+        const cF=`<td class="sym" title="${escH(r.v.F.t)}">${trixSy(r.v.F.s)}<div class="sub">${subF}</div></td>`;
+        const cH=`<td class="sym" title="${escH(r.v.H.t)}">${trixSy(r.v.H.s)}<div class="sub">${subH}</div></td>`;
+        const liq=r.liquid!=null?`유동 ${Math.round(r.liquid)}%`:'<span class="dim">유동 –</span>';
+        const nc=r.netcash!=null?`순현금 ${trixEok(r.netcash)}`:'<span class="dim">순현금 –</span>';
+        const cash=`<td class="cash" title="유동비율 ${r.liquid!=null?r.liquid.toFixed(0)+"%":"–"} (유동자산÷유동부채) · 순현금 ${r.netcash!=null?trixEok(r.netcash):"–"} (현금−차입금)">${liq}<div class="sub">${nc}</div></td>`;
+        const ocf=r.ocf==null?'<td class="ocf"><span class="dim">–</span></td>':`<td class="ocf" title="영업현금흐름(최근 4분기 합) ${trixEok(r.ocf)}${r.opAnnual!=null?` vs 최근 결산 영업이익 ${trixEok(r.opAnnual)}`:""}"><span class="ocf-b" style="color:var(--${r.ocf>0?"good":"crit"})">OCF ${r.ocf>0?"+":"−"}</span></td>`;
+        let pr;
+        if(r.shape)pr=`<span class="sh">${TRIX_SH[r.shape]}</span>${r.amt200?`<div class="sub">거래대금 ${Math.round(r.amtRatio)}% (20일 평균 대비)</div>`:""}`;
+        else if(r.amt200)pr=`<span class="sh">거래대금 ${Math.round(r.amtRatio)}%</span>`;
+        else pr='<span class="dim">–</span>';
+        const prT=`종가 ${r.close!=null?N(r.close):"–"} · MA5 ${r.m5!=null?N(r.m5):"–"} · MA20 ${r.m20!=null?N(r.m20):"–"} · MA60 ${r.m60!=null?N(r.m60):"–"} · MA120 ${r.m120!=null?N(r.m120):"–"} · 거래대금 ${r.amtRatio!=null?Math.round(r.amtRatio)+"%":"–"} (20일 평균 대비)`;
+        const price=`<td class="pr" title="${prT}">${pr}</td>`;
+        let inf='<span class="dim">공시 없음</span>';
+        if(w.pos.length||w.neg.length){
+          const parts=[];
+          if(w.pos.length)parts.push(`<span class="pi">${escH(TRIX_KN[w.pos[0].k]||w.pos[0].k)} ${trixMd(w.pos[0].d)}</span>`);
+          if(w.neg.length)parts.push(`<span class="ni">${escH(TRIX_KN[w.neg[0].k]||w.neg[0].k)} ${trixMd(w.neg[0].d)}</span>`);
+          inf=parts.join(" · ");
+          if(w.pos.length>1)inf+=` <span class="dim">+${w.pos.length-1}</span>`;
+        }
+        const infT=[...w.pos.map(f=>`[호재] ${TRIX_KN[f.k]||f.k} ${f.d} ${f.n}`),...w.neg.map(f=>`[주의] ${TRIX_KN[f.k]||f.k} ${f.d} ${f.n}`)].join("\n")||`최근 ${T.win}일 호재·주의 공시 없음`;
+        const info=`<td class="inf" title="${escH(infT)}">${inf}</td>`;
+        const scb=`<td class="score"><span class="sc-b s${sc}">${sc} / 3</span></td>`;
+        const fails=[];
+        if(!vp){const fl=TRIX_VK.filter(k=>T.vc[k]&&r.v[k].s!=="○");if(fl.length)fails.push(`가치 ${fl.join("·")} 미충족`);}
+        if(!pp)fails.push("가격 조건 미충족");
+        if(!ip)fails.push(w.neg.length&&T.ic.neg?"악재·유증 있음":"공시 없음");
+        let note,ncls;
+        if(sc===3){note="최종 후보";ncls="ok";}
+        else if(sc===2){note=fails[0]||"2/3";ncls="w2";}
+        else{note="탈락";ncls="no";}
+        const noteTd=`<td class="note ${ncls}" title="${escH(fails.join(" / ")||"3칸 모두 충족")}">${escH(note)}${(r.ocf!=null&&r.ocf<0)?' <span class="warn">· 현금 주의</span>':""}</td>`;
+        const nm=`<td class="l nm"><a class="lk" data-code="${r.code}">${escH(r.name)}</a><div class="sub">${r.code} · ${escH(r.sector)}${r.fin?' <span class="fin">금융</span>':""}</div></td>`;
+        return `<tr data-code="${r.code}"${sc===3?' class="s3"':""}><td class="rk">${i+1}</td>${nm}${cA}${cB}${cC}${cD}${cE}${cF}${cH}${cash}${ocf}${price}${info}${scb}${noteTd}</tr>`;
+      }).join("");
+    }
+  }
+  const tr=$("#trixTblR");
+  if(tr)tr.textContent=`표시 ${rows.length}종목 / 분석 대상 ${U.length}종목 · ${TRIX_SKLB[T.sk]||T.sk} ${asc?"오름차순":"내림차순"} · 종목 클릭 → 종목상세`;
+  try{setPageW();}catch(e){}
+  setTimeout(()=>{try{setPageW();}catch(e){}},200);
+}
 </script>
 </body>
 </html>
