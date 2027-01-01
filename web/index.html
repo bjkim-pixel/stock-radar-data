@@ -3874,7 +3874,8 @@ function chartFit(s,w,h,refW){
   const R0=refW||cfRef();if(!(R0>0))return;
   const std=R0/CF_STD_W;   /* 표준 차트에서 글자 1이 화면에 보이는 px */
   s._cfK=k;
-  if(R0<CF_PH_W)return chartFitPh(s,vb,k);
+  const cfAfter=()=>{if(s._cfAfter){try{s._cfAfter();}catch(e){}}};
+  if(R0<CF_PH_W){chartFitPh(s,vb,k);cfAfter();return;}
   const L=vb.x,R=vb.x+vb.width;
   s.querySelectorAll("text").forEach(t=>{
     let f0=t.getAttribute("data-fs0");
@@ -3889,6 +3890,7 @@ function chartFit(s,w,h,refW){
       if(f<1){f=Math.max(f,.75);t.setAttribute("font-size",+(u*f).toFixed(2));}
     }catch(e){}
   });
+  cfAfter();
 }
 /* 휴대폰(2026-12-23): 표준 차트를 따라가면 글자가 3px 로 줄어 안 읽힘 → 화면에 8~10px 로 보이게 키움.
    키운 글자가 차트 밖으로 나가면 안쪽으로 밀어 넣고(바탕색 테두리), 서로 겹치면 뒤엣것을 숨김. 너무 많이 숨겨지면 글자를 조금 줄여 다시 맞춤. */
@@ -5293,12 +5295,14 @@ function kwCardDraw(ks,rows,code,win,marks,again){
     dates=wr.map(r=>r.trade_date);
   }
   const acc=kwAccGet(code,again);
-  const ov=acc&&acc.length?kwOvBuild(acc,dates):null;
+  let ov=acc&&acc.length?kwOvBuild(acc,dates):null;
   st.textContent=acc==null?" · 통장수 불러오는 중…":!acc.length?" · 통장수 자료 없음":!ov?" · 이 기간 통장수 기록 없음":"";
   const vls=ev.map((m,k)=>({i:m.i,c:m.col,t:m.t,lane:k%3}));   /* 신호일 세로 점선 — 라벨은 3단으로 엇걸림 */
+  if(ov)ov.avoid=true;   /* 통장수 라벨이 신호일 라벨·다른 글자와 겹치면 비켜 놓는다( chartFit 뒤 ovAvoid ) */
   try{
     lineChart(ch,cser,lb,{w:1180,h:400,pl:48,pr:110,labelEnds:false,monthTicks:true,fy:v=>N(v,0),fm:v=>N(v),ft:v=>N(v)+"원",
       ...(tickFmt?{tickFmt}:{}),...(cd?{candles:cd}:{}),...(ov?{ov}:{}),...(vls.length?{vlines:vls}:{})});
+    if(ov){const sv=ch.querySelector("svg");if(sv){sv._cfAfter=()=>ovAvoid(sv);setTimeout(()=>{if(sv.isConnected){try{ovAvoid(sv);}catch(e){}}},180);}}
   }catch(e){console.error("통장수 카드 차트",e);ch.innerHTML='<div class="load">차트를 그리지 못했습니다</div>';}
   if(wps.some(v=>v!=null)){
     if(bcap)bcap.style.display="";
@@ -6541,14 +6545,15 @@ function lineChart(host,series,labels,opt={}){
       const lo=op.at(-1),ft=opt.ov.ft||(x=>N(x,0)),fd=d=>d?`${+d.slice(5,7)}/${+d.slice(8,10)}`:"",
         mx=op.reduce((a,b)=>b.v>a.v?b:a),mn=op.reduce((a,b)=>b.v<a.v?b:a),hasMM=op.length>1&&!!opt.ov.d&&mx.v!==mn.v;
       const OW=s=>[...s].reduce((a,ch)=>a+(/[\uac00-\ud7a3]/.test(ch)?9.7:5.6),0);   /* 라벨 폭 어림(9.5px 굵은 글씨) */
-      const ovTxt=(x,y,anc,str)=>{const t=el("text",{x,y,"text-anchor":anc,"font-size":9.5,"font-weight":700,fill:oc,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});t.textContent=str;svg.appendChild(t);return t;};
+      const ovTxt=(x,y,anc,str,meta)=>{const t=el("text",{x,y,"text-anchor":anc,"font-size":9.5,"font-weight":700,fill:oc,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke"});t.textContent=str;if(meta&&opt.ov.avoid){t.setAttribute("data-ovk",meta.k);t.setAttribute("data-ovpx",meta.px.toFixed(1));t.setAttribute("data-ovpy",meta.py.toFixed(1));t.setAttribute("data-ov0x",x.toFixed(1));t.setAttribute("data-ov0y",y.toFixed(1));t.setAttribute("data-ov0a",anc);}svg.appendChild(t);return t;};
+      if(opt.ov.avoid)svg.setAttribute("data-ovlim",`${P.t},${H-P.b}`);   /* 2027-01-01: 겹침 회피(ovAvoid)가 쓸 세로 범위 */
       /* 오른쪽 끝 값 라벨(마지막 점이 최고·최저면 그 표시를 함께 붙임). 왼쪽으로 넘치면 왼쪽 정렬로 바꿔 SVG 밖으로 잘리지 않게 함 */
       let lt=opt.ov.lastT||`${opt.ov.n||""} ${ft(lo.v)}`;
       if(hasMM){if(mx.i===lo.i)lt+=" · 최고";else if(mn.i===lo.i)lt+=" · 최저";}
       const lw=OW(lt),la=X(lo.i)>W-P.r-90||X(lo.i)+6+lw>W-P.r-2?"end":"start",
         lx=la==="end"?Math.min(W-P.r-4,X(lo.i)+6):Math.min(X(lo.i)+6,W-P.r-2-lw),
         ly=Math.max(P.t+10,Math.min(H-P.b-6,Yo(lo.v)-8));
-      ovTxt(lx,ly,la,lt);
+      ovTxt(lx,ly,la,lt,{k:"last",px:X(lo.i),py:Yo(lo.v)});
       const lbox={x0:la==="end"?lx-lw:lx,x1:la==="end"?lx:lx+lw,y0:ly-9,y1:ly+2};
       /* 통장수 최고·최저 점에 날짜와 값 표시 — 보이는 구간(op) 안에서 계산, 최고점은 자기 범위 맨 위라 아래로·최저점은 맨 아래라 위로, 좌우 경계는 정렬을 바꿔 잘림 방지 */
       if(hasMM){
@@ -6565,7 +6570,7 @@ function lineChart(host,series,labels,opt={}){
           if(hits(b)){   /* 그래도 겹치면 오른쪽 끝 라벨 옆(왼쪽 → 오른쪽)으로 비킴 */
             if(lbox.x0-6-tw>=P.l+2){anc="end";tx=lbox.x0-6;}
             else if(lbox.x1+6+tw<=W-P.r-2){anc="start";tx=lbox.x1+6;}}
-          ovTxt(tx,ty,anc,str);
+          ovTxt(tx,ty,anc,str,{k:tag==="최고"?"max":"min",px:X(o.i),py});
           svg.appendChild(el("circle",{cx:X(o.i),cy:py,r:4.2,fill:"none",stroke:oc,"stroke-width":1.6}));});
       }
     }
@@ -13748,6 +13753,36 @@ function kwOvBuild(acc,dates){
   /* 2026-12-28: 모바일(PH)에서도 날짜·최고/최저 표시가 나오도록 d·lastT 모두 같은 형식으로 넘김 */
   return {v,d:dd,n:"통장수",c:"--down",ft:x=>N(x,0),
     lastT:`${md2(String(last.snap_date).slice(0,10))} 통장수 ${N(last.accounts,0)}${base&&base.accounts>0?`(10월 ${N(last.accounts/base.accounts*100,0)}%)`:""}`};
+}
+/* 2027-01-01: lineChart opt.ov.avoid — 통장수 라벨(굵은 9.5px)이 다른 글자(신호일 라벨·최고/최저·눈금)와 겹치면 비켜 놓는다.
+   글자 크기는 chartFit·chartFitPh가 나중에 바꾸므로(작은 카드에선 글자를 키움) 그 뒤에 svg._cfAfter 로 부른다. */
+function ovAvoid(s){
+  const texts=[...s.querySelectorAll("text")];
+  const labs=texts.filter(t=>t.hasAttribute("data-ovk"));
+  if(!labs.length)return;
+  const vb=cfVB(s)||{x:0,width:1180,height:400},lim=(s.getAttribute("data-ovlim")||"16,378").split(",").map(Number),top=lim[0]||16,bot=lim[1]||(vb.height-22),L=(vb.x||0)+1,R=(vb.x||0)+vb.width-1;
+  const bx=t=>{try{const b=t.getBBox();return b.width>0?b:null;}catch(e){return null;}};
+  labs.forEach(t=>{t.style.visibility="";t._cfH=0;t.setAttribute("x",t.getAttribute("data-ov0x"));t.setAttribute("y",t.getAttribute("data-ov0y"));t.setAttribute("text-anchor",t.getAttribute("data-ov0a"));});   /* 원래 자리로 되돌리고 다시 판단 */
+  const others=texts.filter(t=>!t.hasAttribute("data-ovk")&&t.style.visibility!=="hidden").map(bx).filter(Boolean);
+  const placed=[];
+  const clash=b=>others.concat(placed).some(o=>b.x<o.x+o.width+2&&b.x+b.width>o.x-2&&b.y<o.y+o.height+2&&b.y+b.height>o.y-2);
+  labs.forEach(t=>{
+    const k=t.getAttribute("data-ovk"),px=+t.getAttribute("data-ovpx"),py=+t.getAttribute("data-ovpy"),
+      x0=+t.getAttribute("data-ov0x"),y0=+t.getAttribute("data-ov0y"),a0=t.getAttribute("data-ov0a");
+    const put=(x,y,a)=>{t.setAttribute("x",x.toFixed(1));t.setAttribute("y",y.toFixed(1));t.setAttribute("text-anchor",a);return bx(t);};
+    let b=put(x0,y0,a0);
+    if(!b||!clash(b)){if(b)placed.push(b);return;}   /* 겹치지 않으면 그대로 */
+    const cands=[];
+    if(k==="last"){for(const dy of [-14,14,-28,28,-42,42,-56,56,-70,70])cands.push([x0,y0+dy,a0]);}
+    else{const dys=k==="max"?[26,39,52,65,78,-6,-19,-32]:[13,26,39,52,65,-19,-32,-45];
+      dys.forEach(dy=>{for(const sd of [1,-1])cands.push([px+8*sd,py+dy,sd>0?"start":"end"]);});}
+    let done=false;
+    for(const [x,y,a] of cands){
+      const y2=Math.max(top+10,Math.min(bot-6,y));b=put(x,y2,a);
+      if(b&&b.x>=L&&b.x+b.width<=R&&!clash(b)){placed.push(b);done=true;break;}
+    }
+    if(!done){b=put(x0,y0,a0);if(b)placed.push(b);}   /* 다 겹치면 원래 자리 그대로 */
+  });
 }
 /* 요약(2026-12-23: 긴 설명 → 세 줄): 외+기 상태 한 줄 + 주도 세력 1·2위 한 줄씩. 파는 중이면 개미털기(거래량 없이 소폭 매도)인지 실제 이탈인지 */
 function smxSum(m,rows,f0,md,D){
