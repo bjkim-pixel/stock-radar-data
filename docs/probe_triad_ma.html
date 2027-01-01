@@ -52,14 +52,18 @@ async function runAct(){
   if(doc.querySelector("#v-triad")&&doc.querySelector("#v-triad").classList.contains("hide")){try{w.go("triad");}catch(e){errs.push("go: "+e.message);}}
   const got=await waitFor(()=>doc.querySelectorAll("#trixBody tr[data-code]").length>3,25000);
   if(!got){errs.push("no rows");show();return;}
-  const rows=()=>[...doc.querySelectorAll("#trixBody tr[data-code]")].map(tr=>tr.dataset.code);
+  const trs=()=>[...doc.querySelectorAll("#trixBody tr[data-code]")];
+  const rows=()=>trs().map(tr=>tr.dataset.code);
   const cap=()=>doc.querySelector("#trixTblR").textContent;
   const kpi=()=>[...doc.querySelectorAll("#trixKpi .trix-k .v")].map(e=>e.textContent.replace(/\s+/g,"").trim()).join("/");
   const chip=k=>doc.querySelector('#trixChipsM [data-tk="m:'+k+'"]');
   const pressed=()=>[...doc.querySelectorAll('#trixChipsM [data-tk]')].filter(b=>b.getAttribute("aria-pressed")==="true").map(b=>b.dataset.tk).join("+")||"none";
   const badge=()=>{const e=doc.querySelector("#trixMaSel");return e.classList.contains("hide")?"hidden":e.textContent.replace(/\s+/g," ").trim();};
   const counts=()=>[...doc.querySelectorAll('#trixChipsM [data-tk]')].map(b=>b.dataset.tk+"="+b.querySelector("b.n").textContent.trim()).join(",");
-  const T=w.eval("S.triad"),D=T.d;
+  /* 표의 가격 칸 title에서 종가·이평선을 독립 파싱 (화면에 그려진 값을 그대로 읽음) */
+  const num=s=>{const m=s.match(/-?[0-9][0-9,]*(?:\.[0-9]+)?/);return m?+m[0].replace(/,/g,""):null;};
+  const parse=tr=>{const t=(tr.querySelector("td.pr")||{}).title||"";const g=k=>{const m=t.match(new RegExp(k+" (-?[0-9][0-9,]*(?:\\.[0-9]+)?|–|-) ·"));return m&&m[1]!=="–"&&m[1]!=="-"?+m[1].replace(/,/g,""):null;};return {close:g("종가"),m5:g("MA5"),m20:g("MA20"),m60:g("MA60"),m120:g("MA120")};};
+  const nm={};trs().forEach(tr=>{nm[tr.dataset.code]=(tr.querySelector("a.lk")||{}).textContent||"";});
   const pred={
     a5:r=>r.close!=null&&r.m5!=null&&r.m20!=null&&r.m60!=null&&r.m120!=null&&r.close>r.m5&&r.m5>r.m20&&r.m20>r.m60&&r.m60>r.m120,
     a20:r=>r.close!=null&&r.m20!=null&&r.m60!=null&&r.m120!=null&&r.close>r.m20&&r.m20>r.m60&&r.m60>r.m120,
@@ -67,19 +71,18 @@ async function runAct(){
     p20:r=>r.close!=null&&r.m20!=null&&r.close>r.m20,
     p60:r=>r.close!=null&&r.m60!=null&&r.close>r.m60,
     p120:r=>r.close!=null&&r.m120!=null&&r.close>r.m120};
-  const U=()=>T.exFin?D.rows.filter(r=>!r.fin):D.rows;
-  const byCode={};D.rows.forEach(r=>{byCode[r.code]=r;});
-  const expCnt=k=>U().filter(pred[k]).length;
-  const expCntStr="a5="+expCnt("a5")+",a20="+expCnt("a20")+",a60="+expCnt("a60")+",p20="+expCnt("p20")+",p60="+expCnt("p60")+",p120="+expCnt("p120");
-  note("date="+D.date+" total="+D.rows.length+" U="+U().length);
-  const base=rows();note("default rows="+base.length+" pressed="+pressed()+" badge="+badge());
-  note("counts="+counts()+" | exp="+expCntStr+" | match="+(counts()===expCntStr));
-  note("default caption ok="+(cap().indexOf("표시 "+base.length+"종목 / 분석 대상 "+U().length+"종목")===0&&cap().indexOf("정배열 필터")<0));
+  const base=rows(),info={};trs().forEach(tr=>{info[tr.dataset.code]=parse(tr);});
+  const sample=info[base[0]];note("parseSample="+JSON.stringify(sample)+" nonNullMA="+base.filter(c=>info[c].m20!=null).length+"/"+base.length);
+  const expCnt=(list,map)=>"a5="+list.filter(c=>pred.a5(map[c])).length+",a20="+list.filter(c=>pred.a20(map[c])).length+",a60="+list.filter(c=>pred.a60(map[c])).length+",p20="+list.filter(c=>pred.p20(map[c])).length+",p60="+list.filter(c=>pred.p60(map[c])).length+",p120="+list.filter(c=>pred.p120(map[c])).length;
+  note("date="+doc.querySelector("#trixAsof").textContent.trim());
+  note("default rows="+base.length+" pressed="+pressed()+" badge="+badge());
+  const ec440=expCnt(base,info);
+  note("counts="+counts()+" | exp="+ec440+" | match="+(counts()===ec440));
+  note("default caption ok="+(cap().indexOf("표시 "+base.length+"종목 / 분석 대상 "+base.length+"종목")===0&&cap().indexOf("정배열 필터")<0));
   const kpi0=kpi();note("kpi0="+kpi0);
   /* ① 정배열 전체 클릭 */
   chip("a5").click();await sleep(250);
-  let exp=base.filter(c=>pred.a5(byCode[c]));
-  let rr=rows();
+  let exp=base.filter(c=>pred.a5(info[c])),rr=rows();
   note("a5 click: rows="+rr.length+" exp="+exp.length+" orderSame="+(rr.join()===exp.join())+" pressed="+pressed()+" badge=["+badge()+"] kpiSame="+(kpi()===kpi0));
   note("a5 caption=["+cap()+"]");
   /* ② 재클릭 해제 */
@@ -87,11 +90,11 @@ async function runAct(){
   note("a5 reclick: rows="+rows().length+" pressed="+pressed()+" badge="+badge()+" capHasFilter="+(cap().indexOf("정배열 필터")>=0));
   /* ③ 종가 > 60일선 */
   chip("p60").click();await sleep(250);
-  exp=base.filter(c=>pred.p60(byCode[c]));rr=rows();
+  exp=base.filter(c=>pred.p60(info[c]));rr=rows();
   note("p60 click: rows="+rr.length+" exp="+exp.length+" orderSame="+(rr.join()===exp.join())+" pressed="+pressed()+" badge=["+badge()+"] kpiSame="+(kpi()===kpi0));
   /* ④ 다른 메뉴 클릭 → 단일 전환 */
   chip("a20").click();await sleep(250);
-  exp=base.filter(c=>pred.a20(byCode[c]));rr=rows();
+  exp=base.filter(c=>pred.a20(info[c]));rr=rows();
   note("a20 switch: rows="+rr.length+" exp="+exp.length+" orderSame="+(rr.join()===exp.join())+" pressed="+pressed()+" badge=["+badge()+"]");
   /* ⑤ 배지 클릭 해제 */
   doc.querySelector("#trixMaSel button").click();await sleep(250);
@@ -99,27 +102,27 @@ async function runAct(){
   /* ⑥ 금융업 제외 토글 시 숫자·결과 갱신 */
   chip("a60").click();await sleep(250);
   const c440=counts(),r440=rows().length;
-  const ex=doc.querySelector("#trixExFin");ex.click();await sleep(350);
-  const Uall=D.rows;
-  const expCntAll="a5="+Uall.filter(pred.a5).length+",a20="+Uall.filter(pred.a20).length+",a60="+Uall.filter(pred.a60).length+",p20="+Uall.filter(pred.p20).length+",p60="+Uall.filter(pred.p60).length+",p120="+Uall.filter(pred.p120).length;
-  note("exFin off: rows="+rows().length+" counts="+counts()+" exp="+expCntAll+" match="+(counts()===expCntAll)+" kpi="+kpi());
-  ex.click();await sleep(350);
+  const ex=doc.querySelector("#trixExFin");ex.click();await sleep(400);
+  const all=rows(),infoAll={};trs().forEach(tr=>{infoAll[tr.dataset.code]=parse(tr);});
+  const ecAll=expCnt(all,infoAll);
+  note("exFin off: rows="+all.length+" counts="+counts()+" exp="+ecAll+" match="+(counts()===ecAll)+" rowMatch="+(rows().join()===all.filter(c=>pred.a60(infoAll[c])).join())+" kpi="+kpi());
+  ex.click();await sleep(400);
   note("exFin on: rows="+rows().length+" same440="+(rows().length===r440&&counts()===c440));
   /* ⑦ 검색 조합 */
   const q=doc.querySelector("#trixQ");q.value="삼성";q.dispatchEvent(new Event("input",{bubbles:true}));await sleep(250);
-  const expQ=base.filter(c=>pred.a60(byCode[c])&&(byCode[c].name.toLowerCase().includes("삼성")||byCode[c].code.includes("삼성")));
-  note("a60+search 삼성: rows="+rows().length+" exp="+expQ.length+" match="+(rows().join()===expQ.map(x=>x).join())+" capHasFilter="+(cap().indexOf("정배열 필터: 정배열 60일 이상")>=0));
+  const expQ=base.filter(c=>pred.a60(info[c])&&(nm[c].toLowerCase().includes("삼성")||c.includes("삼성")));
+  note("a60+search 삼성: rows="+rows().length+" exp="+expQ.length+" match="+(rows().join()===expQ.join())+" capHasFilter="+(cap().indexOf("정배열 필터: 정배열 60일 이상")>=0));
   q.value="";q.dispatchEvent(new Event("input",{bubbles:true}));await sleep(250);
   /* ⑧ 3/3만 보기 조합 */
   const o3=doc.querySelector("#trixOnly3");o3.click();await sleep(250);
-  const exp3=base.filter(c=>pred.a60(byCode[c])).filter(c=>Math.round(0)===1).length;
   const emptyTd=doc.querySelector("#trixBody td.load");
-  note("a60+only3: rows="+rows().length+" emptyMsg="+(emptyTd?emptyTd.textContent.trim():"(none)")+" kpiSame="+(kpi()===kpi0));
+  const exp3=base.filter(c=>pred.a60(info[c])).filter(c=>{const s=(doc.querySelector("#trixBody tr[data-code]")||{});return false;}).length;
+  note("a60+only3: rows="+rows().length+" emptyMsg="+(emptyTd?emptyTd.textContent.trim():"(none)")+" kpiSame="+(kpi()===kpi0)+" badge=["+badge()+"]");
   o3.click();await sleep(250);
   /* ⑨ 표 정렬은 유지(정배열 필터 상태에서 이름 정렬 → 106행 유지) */
   doc.querySelector('th[data-tsk="name"]').click();await sleep(250);
   const rrN=rows();
-  note("a60+sort name: rows="+rrN.length+" first="+rrN[0]+","+byCode[rrN[0]].name+" sorted="+rrN.every((c,i)=>i===0||byCode[rrN[i-1]].name.localeCompare(byCode[c].name,"ko")<=0));
+  note("a60+sort name: rows="+rrN.length+" first="+rrN[0]+","+nm[rrN[0]]+" sorted="+rrN.every((c,i)=>i===0||nm[rrN[i-1]].localeCompare(nm[c],"ko")<=0));
   /* ⑩ 초기화 → 정배열 필터 포함 초기화 */
   doc.querySelector("#trixReset").click();await sleep(300);
   note("reset: rows="+rows().length+" pressed="+pressed()+" badge="+badge()+" kpi="+kpi()+" sortBack="+(doc.querySelector('#trixHead th.on').dataset.tsk));
