@@ -11,6 +11,10 @@
 출력: docs/data/congress/us_house_holdings.json (GitHub Pages 정적 JSON — Supabase 미사용)
 캐시: data/congress_cache.json (이미 내려받아 파싱한 DocID 결과 — 다음 실행은 새 DocID 만 PDF 를 받는다)
 
+후속 개선(2027-01-01):
+  · 텍스트 레이어가 비어/아주 짧은 스캔 쪽만 tesseract OCR 로 대신 읽는다(실패·타임아웃·미설치도 경고만 남기고 계속).
+  · 공시 본문(보유·PTR·수치)이 기존 JSON 과 같으면 as_of·generated_at 만 바뀌어도 파일을 덮어쓰지 않는다(빈 커밋 방지).
+
 대상 10명 선정(2026-12-31 기준, `--rank` 로 재현 가능):
   전자제출(8자리 DocID) PTR + 전자제출 연간 공시(8자리)가 모두 있고 2026 인덱스 PTR 이 4건 이상인 42명 후보 중
   '2026 인덱스 PTR 거래대금 추정(금액 구간 중점 합계)' 상위 9명 + 낸시 펠로시(필수 포함).
@@ -139,11 +143,32 @@ _OCR_BIN = None
 _OCR_WARNED = set()
 
 
+def _try_install_tesseract():
+    """GitHub Actions(ubuntu-latest)에서 tesseract 가 없을 때만 1회 자동 설치를 시도한다.
+    워크플로 파일을 고칠 수 없는 경우의 대비책 — apt 실패·타임아웃도 예외를 내지 않는다(호출부가 경고 후 건너뜀).
+    로컬(또는 CONGRESS_OCR_AUTO_INSTALL=0)에서는 아무것도 하지 않는다."""
+    if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("CONGRESS_OCR_AUTO_INSTALL", "1") == "0":
+        return False
+    sudo = ["sudo"] if shutil.which("sudo") else []
+    try:
+        print("[OCR] tesseract 없음 — apt-get 로 설치 시도", file=sys.stderr)
+        subprocess.run(sudo + ["apt-get", "update", "-qq"], capture_output=True, timeout=120)
+        subprocess.run(sudo + ["apt-get", "install", "-y", "-qq", "--no-install-recommends",
+                               "tesseract-ocr", "tesseract-ocr-eng"], capture_output=True, timeout=180)
+    except Exception as e:  # noqa: BLE001
+        print(f"[경고] OCR: tesseract 자동 설치 실패 — {e}", file=sys.stderr)
+        return False
+    return bool(shutil.which("tesseract"))
+
+
 def tesseract_cmd():
-    """tesseract 실행 파일 경로(환경변수 TESSERACT_CMD 우선). 없으면 ""."""
+    """tesseract 실행 파일 경로(환경변수 TESSERACT_CMD 우선). 없으면 "".
+    GitHub Actions 에서만(스캔 쪽을 실제로 만났을 때) 자동 설치를 한 번 시도한다."""
     global _OCR_BIN
     if _OCR_BIN is None:
         _OCR_BIN = (os.environ.get("TESSERACT_CMD") or shutil.which("tesseract") or "").strip()
+        if not _OCR_BIN and _try_install_tesseract():
+            _OCR_BIN = (shutil.which("tesseract") or "").strip()
     return _OCR_BIN
 
 
@@ -260,7 +285,7 @@ class PdfDoc:
     def ocr_page(self, page, page_no):
         tess = tesseract_cmd()
         if not tess:
-            _ocr_warn("tesseract 없음 — 스캔 쪽은 건너뜁니다(워크플로 'OCR 도구 설치' 스텝 확인)")
+            _ocr_warn("tesseract 없음 — 스캔 쪽은 건너뜁니다(GitHub Actions 에서는 자동 설치 1회 시도 후)")
             OCR_STATS["skipped"] += 1
             return None
         if self.ocr_used >= OCR_MAX_PAGES:
