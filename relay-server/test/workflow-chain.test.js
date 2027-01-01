@@ -39,3 +39,22 @@ test('장중 업데이트 래퍼는 [상시1]이 이미 실행/대기 중이면 
   assert.match(txt, /select\(\.status != "completed"\)/);
   assert.match(txt, /gh workflow run daily_collect\.yml --ref main -f intraday=true/);
 });
+
+test('장중 시세·수급만(intraday_quick)은 [상시1]을 intraday=true·skip_compute=true 로 띄운다', () => {
+  const dc = fs.readFileSync(path.join(DIR, 'daily_collect.yml'), 'utf8'), J = jobs(dc);
+  assert.match(J.compute.cond, /skip_compute != 'true'/, '계산(2)은 skip_compute=true 면 건너뛴다');
+  const sql = fs.readFileSync(path.join(__dirname, '..', '..', '463_page_refresh_intraday_quick.sql'), 'utf8');
+  assert.match(sql, /when 'intraday_quick' then wf := 'daily_collect\.yml'; inp := '\{"intraday":"true","skip_compute":"true"\}';/);
+  assert.match(sql, /when 'intraday_quick'[\s\S]{0,400}m < 545 or m >= 940/, '장중 시간대(09:05~15:40)에만 허용');
+  // 기존 갈래는 그대로 남아 있어야 한다
+  assert.match(sql, /when 'intraday' then wf := 'daily_collect\.yml'; inp := '\{"intraday":"true"\}';/);
+  assert.match(sql, /when 'daily' then wf := 'daily_collect\.yml';/);
+});
+
+test('화면의 시세·수급만 버튼은 같은 [상시1] 묶음(mkt)으로 중복 실행을 막고 장중 창만 연다', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'web', 'index.html'), 'utf8');
+  assert.match(html, /intraday_quick:\["장중 시세·수급만"/);
+  assert.match(html, /const updAlias=k=>k==="intraday"\|\|k==="daily"\|\|k==="intraday_quick"\?"mkt":k;/);
+  assert.match(html, /if\(k==="intraday"\|\|k==="intraday_quick"\|\|k==="daily"\)\{/);
+  assert.match(html, /B\.unshift\("intraday_quick"\)/);
+});

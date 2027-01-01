@@ -7515,6 +7515,7 @@ $$("#tabs button[data-v]").forEach(b=>{const sec=document.getElementById("v-"+b.
    이미 실행/대기 중이면 공개 GitHub API로 확인해 중복으로 보내지 않게 막음. 장중(intraday)은 후처리(4)를 기본 생략. */
 const GHA_REPO="https://github.com/bjkim-pixel/stock-radar-data/actions";
 const UPD_W={   /* 작업: [이름, 무엇을 받는지, 자동 실행, 걸리는 시간(분, 대략), (선택) 깃허브 워크플로 파일명] */
+  intraday_quick:["장중 시세·수급만","현재가·거래량·종목별 투자자 수급만 잠정 갱신. 계산(2: 지표·이동평균·신호·순위)은 건너뛰어 빠름 — 지표까지 갱신하려면 「장중 시세·지표」","",3,"daily_collect"],
   intraday:["장중 시세·지표","현재가·거래량·이동평균·지수(잠정). 계산(2)은 [상시1] 실행 안에서 같이 돌고 무거운 후처리(4)는 건너뜀(필요하면 아래 '후처리만 다시 계산'). 종목별 외국인·기관 수급은 장마감 후","",10,"daily_collect"],
   daily:["장마감 시세·수급·지표","시세·수급·지표·신호 → 계산(2)·후처리(4)까지 [상시1] 실행 안에서 이어서 실행(Actions에 따로 안 뜸). 요약(5)·글로벌·국면은 따로 실행","평일 16:05·18:05·20:05",12,"daily_collect"],
   post_compute:["후처리만 다시 계산","수급비율·업종수급·스마트머니·스캔·주도주 — 장중에 건너뛴 후처리(4)를 지금 채울 때","장마감 계산 뒤",7],
@@ -7564,8 +7565,8 @@ const UPD_GM={SS:["liquidity"],BF:["mcap_gdp"],US:["global_collect","us_collect"
 const UPD_K="sr_upd",UPD={jobs:{},t:null,off:null,busy:false,active:null,acP:0};
 try{UPD.jobs=JSON.parse(localStorage.getItem(UPD_K)||"{}")||{};}catch(e){}
 const updSave=()=>{try{localStorage.setItem(UPD_K,JSON.stringify(UPD.jobs));}catch(e){}};
-/* [상시1](daily_collect.yml)은 장중(intraday)과 장마감(daily)이 같은 워크플로라 한 묶음으로 보고 중복 실행을 막는다 */
-const updAlias=k=>k==="intraday"||k==="daily"?"mkt":k;
+/* [상시1](daily_collect.yml)은 장중(intraday)·장마감(daily)·시세·수급만(intraday_quick)이 같은 워크플로라 한 묶음으로 보고 중복 실행을 막는다 */
+const updAlias=k=>k==="intraday"||k==="daily"||k==="intraday_quick"?"mkt":k;
 const updBusy=k=>Object.entries(UPD.jobs).some(([j,v])=>v&&v.st==="run"&&updAlias(j)===updAlias(k));
 /* 다른 곳(16:05 예약·[수시] 장중 업데이트 등)에서 띄운 [상시1]이 이미 실행 중/대기 중인지 공개 GitHub API로 확인(로그인 불필요) */
 const GHA_API="https://api.github.com/repos/bjkim-pixel/stock-radar-data/actions";
@@ -7584,9 +7585,9 @@ function updNow(){const d=new Date(Date.now()+9*36e5);return {day:d.toISOString(
 /* 지금 누를 수 없는 작업이면 이유를 돌려줌 */
 function updOff(k){
   const n=updNow(),wd=n.w>0&&n.w<6,hol=wd&&UPD.off&&UPD.off.has(n.day);
-  if(k==="intraday"||k==="daily"){
+  if(k==="intraday"||k==="intraday_quick"||k==="daily"){
     if(!wd||hol)return "오늘은 휴장일이라 새 시세가 없습니다";
-    if(k==="intraday")return n.m<545?"장 시작 전입니다. 평일 09:05부터 받을 수 있습니다":n.m>=940?"장이 끝났습니다":"";
+    if(k!=="daily")return n.m<545?"장 시작 전입니다. 평일 09:05부터 받을 수 있습니다":n.m>=940?"장이 끝났습니다":"";
     return n.m<940?"장마감 뒤(15:40)부터 받을 수 있습니다":n.m>=1200?"20:00 장 종료 이후입니다 (내일 09:05부터 받을 수 있습니다)":"";}
   if(k==="etf_investor_collect"&&wd&&n.m<545)return "평일 09:05부터 받을 수 있습니다";
   return "";
@@ -7594,7 +7595,9 @@ function updOff(k){
 const updKey=k=>k==="mkt"?(updNow().m>=940?"daily":"intraday"):k;
 function updOf(v){const V=UPD_V[v]||[["mkt"],[]];let a=V[0],b=V[1];
   if(v==="gm"&&UPD_GM[S.gm&&S.gm.tab]){a=UPD_GM[S.gm.tab];b=[...new Set([...V[0],...V[1]])].filter(k=>!a.includes(k));}
-  return [a.map(updKey),b.map(updKey)];}
+  const A=a.map(updKey),B=b.map(updKey);
+  if([...A,...B].some(k=>k==="intraday"||k==="daily")&&!B.includes("intraday_quick"))B.unshift("intraday_quick");   // 국내 시세를 받는 화면엔 장중 '시세·수급만' 초고속 버튼을 「따로 받기」 맨 앞에 둔다
+  return [A,B];}
 async function updRpc(fn,body){
   const r=await fetch(`${CFG.url}/rest/v1/rpc/${fn}`,{method:"POST",headers:{...await authHdr(),"Content-Type":"application/json"},body:JSON.stringify(body)});
   if(!r.ok)throw new Error(r.status===401||r.status===403?"로그인이 필요합니다":"요청 실패(HTTP "+r.status+")");
