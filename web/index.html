@@ -624,6 +624,12 @@ ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 .svx{position:sticky;left:6px;width:min(760px,calc(100vw - 64px));white-space:normal;text-align:left}
 .semi-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.hc{min-height:58px;border:1px solid var(--border);border-radius:8px;padding:3px 5px;font-size:11px;line-height:1.35;overflow:hidden}.hc.off{opacity:.35}.hc .faint{font-size:10px}
 .chart svg{display:block;width:100%;height:auto;overflow:visible}
+/* 2027-01-01: 통장수 카드 요약 줄(최고·최저·현재) — 한눈에 보이도록 값은 굵게, 날짜는 흐리게 */
+.kwsum{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;margin:2px 0 5px;font-size:12px;line-height:1.5;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.kwsum:empty{display:none}
+.kwsum>span{white-space:nowrap}
+.kwsum b{color:var(--ink);font-weight:700}.kwsum b.kh{color:var(--up)}.kwsum b.kl{color:var(--down)}
+.kwsum i{font-style:normal;font-weight:400;color:var(--ink-3)}
 .smstage{display:inline-flex;gap:3px;vertical-align:middle}
 .smstage i{display:inline-block;width:16px;height:9px;border-radius:4px;border:1px solid var(--c)}
 .smstage i.on{background:var(--c)} .smstage i.past{background:color-mix(in srgb,var(--c) 28%,transparent)}
@@ -3966,7 +3972,12 @@ function fitVbLabels(s,nodes,bandBot){
 /* y축 눈금(무게/주식수 막대의 -394.0% · 0.0% 처럼 0선과 최저 눈금이 붙는 경우): 글자가 커진 뒤 서로 겹치면 0 눈금을 살리고 겹치는 눈금을 숨긴다. */
 function fitYTicks(s,nodes){
   if(!nodes||!nodes.length)return;const vb=cfVB(s);if(!vb)return;
+  const L=vb.x+1,R=vb.x+vb.width-1;
   nodes.forEach(t=>{if(t._yt0)labReset(t,t._yt0);});
+  /* 2027-01-01: chartFitPh가 키운 글자를 안쪽으로 밀어 넣은 dx를 labReset이 지우므로, 여기서 다시 좌우 경계 안으로 민다(모바일에서 y축 눈금 '1.0%'의 1이 잘리던 문제) */
+  nodes.forEach(t=>{let b=labBox(t);if(!b)return;let x=+t.getAttribute("x");
+    if(b.x<L){x+=L-b.x;t.setAttribute("x",x.toFixed(1));b=labBox(t);}
+    if(b&&b.x+b.width>R){t.setAttribute("x",(x-(b.x+b.width-R)).toFixed(1));}});
   const bs=nodes.map(t=>{const b=labBox(t);return b?{t,b}:null;}).filter(Boolean);
   const isZ=t=>/^[-−]?0(\.0+)?%?$/.test(t.textContent.trim());
   bs.sort((a,b)=>(isZ(b.t)-isZ(a.t))||(a.b.y-b.b.y));
@@ -5335,6 +5346,7 @@ async function trDrawFull(host,code,fo={}){   // fo.withKw: 세력·종가베팅
       <div class="faint" style="font-size:12px;margin:8px 0 0"><b>무게/주식수</b> (등락률 × 거래량 ÷ 상장주식수)</div><div class="chart cmbw"></div></div>
       ${(fo.withKw&&!isEtf)?`<div class="kwsec" style="margin-top:14px;border-top:1px solid var(--border);padding-top:10px">
         <div class="faint" style="font-size:12px;margin:0 0 3px"><b>통장수</b> (키움 보유계좌수 · 파란 선·점)<span class="kwst"></span></div>
+        <div class="kwsum"></div>
         <div class="legend" style="margin:0 0 2px"><span class="kwma"><i style="background:var(--mac2)"></i>20일선</span><span class="kwma"><i style="background:var(--mac1)"></i>60일선</span><span class="kwma"><i style="background:var(--mac3)"></i>120일선</span><span><i style="background:var(--down)"></i>통장수</span></div>
         <div class="chart kwchart"></div>
         <div class="faint kwbcap" style="font-size:12px;margin:8px 0 0"><b>무게/주식수</b> (등락률 × 거래량 ÷ 상장주식수)</div><div class="chart kwbar"></div></div>`:""}
@@ -5356,7 +5368,7 @@ async function trDrawFull(host,code,fo={}){   // fo.withKw: 세력·종가베팅
    외+기 누적·개인 누적 선만 빼고 통장수(키움 보유계좌수)를 lineChart opt.ov 보조선으로 얹는다(smxDraw와 같은 kwAccGet·kwOvBuild).
    5년(win='m60')은 combMonthly와 같은 월봉 캔들(이평선 숨김)로 그리고, 통장수는 스냅샷 달의 월봉 칸에 찍는다. */
 function kwCardDraw(ks,rows,code,win,marks,again){
-  const ch=ks.querySelector(".kwchart"),bh=ks.querySelector(".kwbar"),st=ks.querySelector(".kwst"),bcap=ks.querySelector(".kwbcap");
+  const ch=ks.querySelector(".kwchart"),bh=ks.querySelector(".kwbar"),st=ks.querySelector(".kwst"),bcap=ks.querySelector(".kwbcap"),smEl=ks.querySelector(".kwsum");
   if(!ch)return;
   const mon=win==="m60";
   ks.querySelectorAll(".kwma").forEach(x=>x.style.display=mon?"none":"");   /* 5년 월봉엔 일 이평선이 없음 */
@@ -5368,7 +5380,7 @@ function kwCardDraw(ks,rows,code,win,marks,again){
       S.monMap[code]=null;
       q("stock_monthly",`select=ym,open,high,low,close,volume&code=eq.${code}&order=ym.asc`).then(o=>{S.monMap[code]=o||[];if(again&&ks.isConnected){try{again();}catch(e){}}}).catch(e=>{console.error("월봉",e);S.monMap[code]=[];if(again&&ks.isConnected){try{again();}catch(e2){}}});
     }
-    if(!mm){ch.innerHTML='<div class="load">'+(mm===null?"불러오는 중…":"5년 월봉 자료 없음")+'</div>';bh.innerHTML="";if(bcap)bcap.style.display="none";st.textContent="";return;}
+    if(!mm){ch.innerHTML='<div class="load">'+(mm===null?"불러오는 중…":"5년 월봉 자료 없음")+'</div>';bh.innerHTML="";if(bcap)bcap.style.display="none";st.textContent="";if(smEl)smEl.innerHTML="";return;}
     /* combMonthly와 같은 규칙: 마지막 달(들)은 일봉으로 덮어쓰고 2022-01~ 최근 60개월 */
     const mm2=mm.map(m=>({...m}));
     {const dr=(rows||[]).filter(r=>r.close!=null&&+r.close>0),lastYm=mm2.length?mm2[mm2.length-1].ym.slice(0,7):"";
@@ -5378,7 +5390,7 @@ function kwCardDraw(ks,rows,code,win,marks,again){
        if(ex){ex.high=Math.max(+ex.high,hi);ex.low=Math.min(+ex.low,lo);ex.close=cl;}
        else mm2.push({ym:k+"-01",open:+(a[0].open??a[0].close),high:hi,low:lo,close:cl,volume:0});});}
     const ml=mm2.filter(m=>m.ym>="2022-01-01").slice(-60);
-    if(!ml.length){ch.innerHTML='<div class="load">월봉 자료 없음</div>';bh.innerHTML="";if(bcap)bcap.style.display="none";st.textContent="";return;}
+    if(!ml.length){ch.innerHTML='<div class="load">월봉 자료 없음</div>';bh.innerHTML="";if(bcap)bcap.style.display="none";st.textContent="";if(smEl)smEl.innerHTML="";return;}
     lb=ml.map(m=>m.ym.slice(2,7).replace("-","/"));
     tickFmt=l=>"20"+l.slice(0,2)+"년";
     cd={o:ml.map(m=>+m.open),h:ml.map(m=>+m.high),l:ml.map(m=>+m.low),c:ml.map(m=>+m.close)};
@@ -5404,6 +5416,20 @@ function kwCardDraw(ks,rows,code,win,marks,again){
   const acc=kwAccGet(code,again);
   let ov=acc&&acc.length?kwOvBuild(acc,dates):null;
   st.textContent=acc==null?" · 통장수 불러오는 중…":!acc.length?" · 통장수 자료 없음":!ov?" · 이 기간 통장수 기록 없음":"";
+  /* 2027-01-01: 이 카드 전용 통장수 요약 줄 — 선택한 기간의 스냅샷(ov.v)만으로 최고·최저·현재를 계산한다. */
+  if(smEl){
+    smEl.innerHTML="";
+    if(ov){
+      const pts=ov.v.map((v,i)=>v!=null&&!isNaN(v)?{v:+v,d:ov.d[i]}:null).filter(Boolean),md=d=>d?`${+d.slice(5,7)}/${+d.slice(8,10)}`:"",
+        hi=pts.reduce((a,b)=>b.v>a.v?b:a),lo=pts.reduce((a,b)=>b.v<a.v?b:a),cur=pts[pts.length-1],
+        b8=kwBaseOf(acc.map(a=>String(a.snap_date).slice(0,10)),10),base=b8?acc.find(a=>String(a.snap_date).slice(0,10)===b8):null,
+        pct=base&&base.accounts>0?` · 10월 ${N(cur.v/base.accounts*100,0)}%`:"";
+      smEl.innerHTML=`<span><b class="kh">최고</b> <b>${N(hi.v,0)}</b> <i>(${md(hi.d)})</i></span>`
+        +`<span><b class="kl">최저</b> <b>${N(lo.v,0)}</b> <i>(${md(lo.d)})</i></span>`
+        +`<span><b>현재</b> <b>${N(cur.v,0)}</b> <i>(${md(cur.d)}${pct})</i></span>`;
+      ov.lastT=`현재 ${md(cur.d)} · ${N(cur.v,0)}`;   /* 차트 안 라벨도 최고·최저·현재 3용어로 통일(#dSmx가 쓰는 kwOvBuild 기본 lastT는 그대로) */
+    }
+  }
   const vls=ev.map((m,k)=>({i:m.i,c:m.col,t:m.t,lane:k%3}));   /* 신호일 세로 점선 — 라벨은 3단으로 엇걸림 */
   if(ov)ov.avoid=true;   /* 통장수 라벨이 신호일 라벨·다른 글자와 겹치면 비켜 놓는다( chartFit 뒤 ovAvoid ) */
   try{
