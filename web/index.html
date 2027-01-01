@@ -7175,6 +7175,8 @@ function volumeBars(host,vals,labels,opt={}){
       });
     }
   }
+  /* 2027-01-01: 매물대 띠 두 개가 붙어 있어(1·2위 가격대가 이웃) 라벨이 서로 겹칠 때는 아래 띠 라벨을 13 간격으로 내려 놓는다 */
+  if(cbandLabs.length>1){cbandLabs.sort((a,b)=>(+a.getAttribute("y"))-(+b.getAttribute("y")));let ly=-1e9;cbandLabs.forEach(t=>{let y=+t.getAttribute("y");if(y<ly+13){y=ly+13;t.setAttribute("y",y.toFixed(1));}ly=y;});}
   cbandLabs.forEach(t=>svg.appendChild(t));   /* 2027-01-01: 매물대 라벨은 선 위에 */
   // opt.marks: 최고·최저·오늘 표시 (lineChart와 동일 스타일)
   if(opt.marks){
