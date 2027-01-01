@@ -7069,7 +7069,8 @@ function volumeBars(host,vals,labels,opt={}){
       for(let j=LY.length-1;j>=0;j--){const mx=j===LY.length-1?H-P.b-4:LY[j+1].ly-12;if(LY[j].ly>mx)LY[j].ly=mx;}
       LY.forEach(({h,y,ly})=>{const c=css(h.c),x=X(h.i),est=h.t.length*6.2,st=x+8+est<W-P.r;
         svg.appendChild(el("circle",{cx:x,cy:y,r:3.5,fill:c,stroke:css("--surface"),"stroke-width":1.5,"pointer-events":"none"}));
-        const t=el("text",{x:st?x+8:x-8,y:ly,"text-anchor":st?"start":"end","font-size":10,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke","pointer-events":"none"});t.textContent=h.t;svg.appendChild(t);});
+        const t=el("text",{x:st?x+8:x-8,y:ly,"text-anchor":st?"start":"end","font-size":10,"font-weight":700,fill:c,stroke:css("--surface"),"stroke-width":3,"paint-order":"stroke","pointer-events":"none"});t.textContent=h.t;
+        t.setAttribute("data-vb","hl");t._vb0={x:+t.getAttribute("x"),y:+t.getAttribute("y"),a:t.getAttribute("text-anchor")};vbNodes.push(t);svg.appendChild(t);});
       /* 캔들 위로 마우스를 올리면 날짜·시고저종 */
       const tip2=tipFor(host),ov=el("rect",{x:P.l,y:P.t,width:W-P.l-P.r,height:H-P.t-P.b,fill:"transparent"});
       ov.addEventListener("pointermove",e=>{const rc=svg.getBoundingClientRect(),px=(e.clientX-rc.left)/rc.width*W,i=Math.max(0,Math.min(n-1,Math.round((px-P.l)/((W-P.l-P.r)/Math.max(1,n-1)))));
