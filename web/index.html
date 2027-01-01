@@ -23089,7 +23089,8 @@ function richCond(r,idx,date,win){
     if(r.pctHigh==null&&r.hi55==null)c.trend.D={s:"△",sub:"–",n:null,t:"가격 이력 부족 — 55일·52주 신고가 계산 불가"};
     else{
       const ok=r.near55||(r.pctHigh!=null&&r.pctHigh>=-2);
-      c.trend.D={s:ok?"○":"×",sub:r.pctHigh!=null?r.pctHigh.toFixed(1)+"%":"–",n:r.pctHigh,
+      const d55=(r.near55&&r.hi55!=null&&cur!=null)?(cur/r.hi55-1)*100:null;
+      c.trend.D={s:ok?"○":"×",sub:d55!=null?((d55>=0?"+":"")+d55.toFixed(1)+"%"):(r.pctHigh!=null?r.pctHigh.toFixed(1)+"%":"–"),n:r.pctHigh,
         t:`55일 최고 종가 ${r.hi55!=null?N(r.hi55):"–"} (${r.hi55!=null&&cur!=null?richPct((cur/r.hi55-1)*100):"–"}) · 52주 고점 대비 ${r.pctHigh!=null?r.pctHigh.toFixed(2)+"%":"–"} — 기준: 55일 신고가 −2% 이내 또는 52주 신고가 −2% 이내`};
     }
     if(r.amtRatio==null)c.trend.E={s:"△",sub:"–",n:null,t:"거래대금 데이터 없음(daily_metrics)"};
@@ -23346,8 +23347,10 @@ function richPaint(){
 }
 
 function richIdxTxt(idx){
-  const f=mk=>{const v=idx[mk];return mk+" "+(v&&v.ok!=null?(v.ok?"양호":"주의"):"결측");};
-  return f("KOSPI")+" · "+f("KOSDAQ");
+  const a=idx.KOSPI,b=idx.KOSDAQ;
+  const tx=v=>v&&v.ok!=null?(v.ok?"양호":"주의"):"결측";
+  if(a&&b&&a.ok!=null&&b.ok!=null&&a.ok===b.ok)return `KOSPI·KOSDAQ ${tx(a)}`;
+  return "KOSPI "+tx(a)+" · KOSDAQ "+tx(b);
 }
 function richKpi(U,tab,st){
   const T=S.rich,D=T.d,TB=RICH_TB[tab],tot=richTot(st);
@@ -23440,10 +23443,13 @@ function richEntryHtml(r,tab,st){
       return {h,tip:ps.map(k=>RICH_PL[tab][k]+" — "+RICH_PT[tab][k]+(st.pc[k]?" (필터 ON)":" (필터 OFF)")).join("\n")};
     }
     if(tab==="market"){
-      const s=r.rankAmt<=2?`업종 거래 ${r.rankAmt}위`:(r.rankPct<=2?`업종 등락 ${r.rankPct}위`:"");
-      return {h:s?`<span class="dim">${escH(s)}</span>`:'<span class="dim">–</span>',tip:"해당 타점 패턴 없음"+(s?" · "+s:"")};
+      const s=r.rankAmt<=2?`업종 거래 ${r.rankAmt}위`:(r.rankPct<=2?`업종 등락 ${r.rankPct}위`:null);
+      const fb=s||`업종 거래 ${r.rankAmt}위`;
+      return {h:`<span class="dim">${escH(fb)}</span>`,tip:"해당 타점 패턴 없음 · "+fb};
     }
-    return {h:'<span class="dim">–</span>',tip:"해당 타점 패턴 없음"};
+    const a=r.rsi!=null?`<span class="ind">RSI ${r.rsi.toFixed(1)}</span>`:"";
+    const b=r.pctHigh!=null?`<span class="ind">52주 ${r.pctHigh>=0?"+":""}${r.pctHigh.toFixed(0)}%</span>`:"";
+    return {h:(a+b)||'<span class="dim">–</span>',tip:"해당 타점 패턴 없음 · RSI(14) "+(r.rsi!=null?r.rsi.toFixed(1):"–")+" · 52주 고점 대비 "+(r.pctHigh!=null?r.pctHigh.toFixed(1)+"%":"–")};
   }
   if(tab==="rev"){
     const bp=r.bbL!=null?(r.close/r.bbL-1)*100:null,ep=r.envL!=null?(r.close/r.envL-1)*100:null;

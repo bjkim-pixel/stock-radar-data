@@ -1,0 +1,166 @@
+<!doctype html><meta charset="utf-8"><title>rich probe</title>
+<style>
+body{margin:0;background:#8a8f98;font:12px monospace}
+#wrap{position:relative;overflow:hidden;background:#fff;margin:0}
+#f{border:0;background:#fff;display:block}
+#log{position:fixed;right:6px;bottom:6px;background:rgba(0,0,0,.85);color:#7CFC8A;font-size:10px;padding:5px 8px;max-width:52vw;white-space:pre-wrap;z-index:99;border-radius:6px}
+</style>
+<div id="wrap"><iframe id="f" title="app"></iframe></div>
+<div id="log">loading</div>
+<script>
+const P=new URLSearchParams(location.search);
+const mode=P.get("mode")||"desktop";
+const act=P.get("act")||"";
+const shot=P.get("shot")||"";
+const f=document.getElementById("f"),wrap=document.getElementById("wrap"),logEl=document.getElementById("log");
+const W=mode==="mobile"?(+P.get("w")||392):(+P.get("w")||1400);
+const H=mode==="mobile"?(+P.get("ht")||945):(+P.get("ht")||900);
+f.style.width=W+"px";f.style.height=H+"px";
+wrap.style.width=W+"px";wrap.style.height=H+"px";
+const errs=[],notes=[];
+function show(){logEl.textContent="errs:"+errs.length+(notes.length?" | "+notes.join(" | "):"")+(errs.length?"\n"+errs.slice(0,6).join("\n"):"");}
+const note=s=>{notes.push(s);show();};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hook=()=>{try{
+  const w=f.contentWindow;
+  w.addEventListener("error",e=>{errs.push("error: "+(e.message||e.error));show();});
+  w.addEventListener("unhandledrejection",e=>{errs.push("rej: "+((e.reason&&e.reason.message)||e.reason));show();});
+  const ce=w.console.error.bind(w.console);w.console.error=(...a)=>{errs.push("cerr: "+a.map(String).join(" ").slice(0,180));show();ce(...a);};
+  note("hooked");
+}catch(e){errs.push("hook: "+e.message);show();}};
+f.addEventListener("load",()=>{hook();show();
+  if(act)setTimeout(runAct,100);else if(shot)setTimeout(runShot,100);});
+f.src="index.html?probe=1&v="+Date.now()+"#rich";
+async function waitFor(fn,ms){const t=Date.now();while(Date.now()-t<(ms||20000)){try{if(fn())return true;}catch(e){}await sleep(200);}return false;}
+async function waitRows(doc,w){
+  await waitFor(()=>doc.querySelector("#chipDate")&&doc.querySelector("#chipDate").textContent.trim()!=="–"&&typeof w.go==="function",15000);
+  const sec=doc.querySelector("#v-rich");
+  if(sec&&sec.classList.contains("hide")){try{w.go("rich");}catch(e){}}
+  return await waitFor(()=>doc.querySelectorAll("#richBody tr[data-code]").length>3,60000);
+}
+function scrollTable(doc,w){
+  const el=doc.querySelector("#richTw");
+  if(!el)return;
+  const r=el.getBoundingClientRect();
+  w.scrollTo(0,Math.max(0,w.scrollY+r.top-70));
+}
+async function runShot(){
+  try{
+    const w=f.contentWindow,doc=f.contentDocument;
+    const got=await waitRows(doc,w);
+    if(!got){errs.push("no rows");show();return;}
+    const tab=P.get("tab")||"trend",y=P.get("y")||"",sc=P.get("scroll")||"";
+    if(tab&&tab!=="trend"){const b=doc.querySelector('#richTabs [data-rtab="'+tab+'"]');if(b){b.click();await sleep(500);}}
+    if(sc==="table"){scrollTable(doc,w);}
+    else if(y==="table2"){scrollTable(doc,w);w.scrollBy(0,320);}
+    else if(y){const yy=+y;if(!isNaN(yy))w.scrollTo(0,yy);}
+    else w.scrollTo(0,0);
+    await sleep(450);
+    note("shot="+shot+" tab="+tab+" rows="+doc.querySelectorAll("#richBody tr[data-code]").length+" y="+Math.round(w.scrollY));
+  }catch(e){errs.push("shot: "+(e&&e.message));}
+  show();
+}
+async function runAct(){
+  try{
+  const w=f.contentWindow,doc=f.contentDocument;
+  const got=await waitRows(doc,w);
+  if(!got){errs.push("no rows");show();return;}
+  const trs=()=>[...doc.querySelectorAll("#richBody tr[data-code]")];
+  const cap=()=>doc.querySelector("#richTblR").textContent;
+  const kpi=()=>[...doc.querySelectorAll("#richKpi .richx-k .v")].map(e=>e.textContent.replace(/\s+/g,"").trim()).join("/");
+  const ksub=()=>[...doc.querySelectorAll("#richKpi .richx-k .s")].map(e=>e.textContent.trim()).join(" | ");
+  const head=()=>[...doc.querySelectorAll("#richHead th")].map(th=>th.textContent.replace(/[↕▼▲]/g,"").trim());
+  const den=()=>[...new Set(trs().map(tr=>tr.querySelector("td.scell .rsc").textContent.trim().split("/")[1]))].join(",");
+  const scs=()=>trs().map(tr=>{const e=tr.querySelector("td.scell .rsc");return e?+e.textContent.trim().split("/")[0]:null;});
+  const noninc=a=>a.every((x,i)=>i===0||a[i-1]>=x);
+  const nondec=a=>a.every((x,i)=>i===0||a[i-1]<=x);
+  const click=async sel=>{const e=doc.querySelector(sel);if(!e){errs.push("no el "+sel);return false;}e.click();await sleep(250);return true;};
+  const h0=head();
+  note("tabs="+doc.querySelectorAll("#richTabs [data-rtab]").length+" head="+h0.join(","));
+  note("headOK="+(h0.join(",")==="순위,종목 (업종),충족,해당 조건 칩,타점/지표,거래대금/수급,A,B,C,D,E,비고"));
+  note("trend rows="+trs().length+" kpi="+kpi()+" den="+den()+" cap="+cap().slice(0,40));
+  note("trend sort noninc="+noninc(scs())+" top="+scs().slice(0,8).join(","));
+  note("ksub="+ksub().slice(0,180));
+  /* trend chips */
+  note("chipsC="+[...doc.querySelectorAll("#richChipsC [data-rtk]")].map(b=>b.textContent.replace(/\s+/g," ").trim()).join(" | "));
+  await click('#richChipsC [data-rtk="c:A"]');
+  note("A off: den="+den()+" kpi="+kpi()+" pressed="+doc.querySelector('#richChipsC [data-rtk="c:A"]').getAttribute("aria-pressed"));
+  await click('#richChipsC [data-rtk="c:A"]');
+  note("A on: den="+den()+" kpi="+kpi());
+  await click('#richOnlyAll');
+  note("onlyAll: rows="+trs().length+" empty="+doc.querySelector("#richBody td.load")?.textContent.slice(0,40));
+  await click('#richOnlyAll');
+  note("onlyAll off rows="+trs().length);
+  /* MA filter */
+  const a5c=doc.querySelector('#richChipsM [data-rtk="m:a5"], #richRowM [data-rtk="m:a5"]');
+  const nA5=a5c?a5c.textContent.replace(/\s+/g," ").trim():"";
+  await click('#richRowM [data-rtk="m:a5"]');
+  note("ma a5 ["+nA5+"]: rows="+trs().length+" capHas="+cap().includes("정배열 필터: 정배열 전체")+" badge="+(doc.querySelector("#richMaSel").textContent||"").replace(/\s+/g," ").trim());
+  await click('#richRowM [data-rtk="m:a5"]');
+  note("ma a5 off: rows="+trs().length+" capNoFilter="+!cap().includes("정배열 필터"));
+  /* pattern */
+  await click('#richRowP [data-rtk="p:pCross"]');
+  note("pat pCross: rows="+trs().length+" capHas="+cap().includes("패턴 필터: 재돌파 양봉")+" first="+trs()[0]?.querySelector("td.ent")?.textContent.trim());
+  await click('#richRowP [data-rtk="p:pCross"]');
+  note("pat off: rows="+trs().length);
+  /* search */
+  const q=doc.querySelector("#richQ");q.value="하이닉스";q.dispatchEvent(new Event("input",{bubbles:true}));await sleep(250);
+  note("search 하이닉스: rows="+trs().length+" first="+(trs()[0]?trs()[0].querySelector("td.nm .lk").textContent:""));
+  q.value="";q.dispatchEvent(new Event("input",{bubbles:true}));await sleep(250);
+  /* sort */
+  await click('#richHead th[data-rsk="score"]');
+  note("score sort1: nondec="+nondec(scs())+" capAsc="+cap().includes("충족 오름차순"));
+  await click('#richHead th[data-rsk="score"]');
+  note("score sort2: noninc="+noninc(scs())+" capDesc="+cap().includes("충족 내림차순"));
+  await click('#richHead th[data-rsk="amt"]');
+  note("amt sort: cap="+cap().includes("거래대금 내림차순")+" topAmt="+(trs()[0]?.querySelector("td.amtc .amtr")?.textContent||""));
+  await click('#richHead th[data-rsk="D"]');
+  note("D sort: cap="+cap().includes("D 내림차순"));
+  await doc.querySelector("#richReset").click();await sleep(250);
+  note("reset: rows="+trs().length+" kpi="+kpi()+" cap="+cap().includes("충족 내림차순"));
+  /* exFin */
+  const exf=doc.querySelector("#richExFin");exf.checked=false;exf.dispatchEvent(new Event("change",{bubbles:true}));await sleep(300);
+  note("exFin off: rows="+trs().length+" kpi="+kpi());
+  exf.checked=true;exf.dispatchEvent(new Event("change",{bubbles:true}));await sleep(300);
+  note("exFin on: rows="+trs().length+" kpi="+kpi());
+  /* market tab */
+  await click('#richTabs [data-rtab="market"]');
+  note("market: rows="+trs().length+" kpi="+kpi()+" rule=["+doc.querySelector("#richRule").textContent+"]");
+  note("market chips="+[...doc.querySelectorAll("#richChipsC [data-rtk]")].map(b=>b.textContent.replace(/\s+/g," ").trim()).join(" | "));
+  note("market pat="+[...doc.querySelectorAll("#richRowP [data-rtk]")].map(b=>b.textContent.replace(/\s+/g," ").trim()).join(" | ")+" badge=["+(doc.querySelector(".richx-badge-warn")?.textContent||"")+"] maHidden="+doc.querySelector("#richRowM").classList.contains("hide"));
+  const eC0=doc.querySelector('#richChipsC [data-rtk="c:E"]').textContent.replace(/\s+/g," ").trim();
+  const wsel=doc.querySelector("#richWin");wsel.value="60";wsel.dispatchEvent(new Event("change",{bubbles:true}));await sleep(300);
+  const eC1=doc.querySelector('#richChipsC [data-rtk="c:E"]').textContent.replace(/\s+/g," ").trim();
+  note("win60: E ["+eC0+"] -> ["+eC1+"] cap="+cap().includes("공시 최근 60일"));
+  wsel.value="30";wsel.dispatchEvent(new Event("change",{bubbles:true}));await sleep(300);
+  await click('#richChipsC [data-rtk="c:D"]');
+  note("market D off: den="+den()+" kpi="+kpi());
+  await click('#richChipsC [data-rtk="c:D"]');
+  await click('#richRowP [data-rtk="p:p8"]');
+  note("market p8: rows="+trs().length+" capHas="+cap().includes("패턴 필터: 8일선 눌림(유목민)"));
+  await doc.querySelector("#richReset").click();await sleep(250);
+  /* rev tab */
+  await click('#richTabs [data-rtab="rev"]');
+  note("rev: rows="+trs().length+" kpi="+kpi()+" chips="+[...doc.querySelectorAll("#richChipsC [data-rtk]")].map(b=>b.textContent.replace(/\s+/g," ").trim()).join(" | "));
+  note("rev first entry=["+(trs()[0]?.querySelector("td.ent")?.textContent.trim()||"")+"] rowP="+doc.querySelector("#richRowP").classList.contains("hide"));
+  await click('#richHead th[data-rsk="entry"]');
+  note("rev entry sort: cap="+cap().includes("타점/지표 내림차순"));
+  await click('#richChipsC [data-rtk="c:B"]');
+  note("rev B off: den="+den());
+  await click('#richChipsC [data-rtk="c:B"]');
+  /* long tab */
+  await click('#richTabs [data-rtab="long"]');
+  note("long: rows="+trs().length+" kpi="+kpi()+" chips="+[...doc.querySelectorAll("#richChipsC [data-rtk]")].map(b=>b.textContent.replace(/\s+/g," ").trim()).join(" | "));
+  note("long first entry=["+(trs()[0]?.querySelector("td.ent")?.textContent.trim()||"")+"] note=["+(trs()[0]?.querySelector("td.note")?.textContent.trim()||"")+"] full="+trs()[0]?.className);
+  await click('#richOnlyAll');
+  note("long onlyAll: rows="+trs().length+" kpi3="+kpi().split("/")[2]+" allNote="+[...new Set(trs().map(t=>t.querySelector("td.note").textContent.trim()))].join(","));
+  await click('#richOnlyAll');
+  /* click stock -> detail */
+  const first=trs()[0].querySelector("a.lk");
+  const fc=first.getAttribute("data-code");first.click();await sleep(700);
+  note("detail click "+fc+": hash="+w.location.hash+" curTab="+(w.S&&w.S.curTab)+" detailHidden="+(doc.querySelector("#v-detail")?doc.querySelector("#v-detail").classList.contains("hide"):"noel"));
+  note("DONE errs="+errs.length);
+  }catch(e){errs.push("act: "+(e&&e.message));}
+  show();
+}
+</script>
