@@ -627,11 +627,12 @@ ul.ss-pr{margin:6px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 .svx{position:sticky;left:6px;width:min(760px,calc(100vw - 64px));white-space:normal;text-align:left}
 .semi-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.hc{min-height:58px;border:1px solid var(--border);border-radius:8px;padding:3px 5px;font-size:11px;line-height:1.35;overflow:hidden}.hc.off{opacity:.35}.hc .faint{font-size:10px}
 .chart svg{display:block;width:100%;height:auto;overflow:visible}
-/* 2027-01-01: 통장수 카드 요약 줄(최고·최저·현재) — 한눈에 보이도록 값은 굵게, 날짜는 흐리게 */
-.kwsum{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;margin:2px 0 5px;font-size:12px;line-height:1.5;color:var(--ink-2);font-variant-numeric:tabular-nums}
+/* 2027-01-01 bj: 통장수·무게/주식수 요약 줄(최고·최저·현재·①②③) — 카드 본문(.trkm·.trkl 11px)과 같은 글꼴·크기로 통일.
+   tabular-nums 를 빼서 숫자도 카드 본문과 같은(비례) 모양으로, 굵기도 700 → 600 으로 낮춰 과하게 튀지 않게. 날짜는 흐리게 */
+.kwsum{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 10px;margin:2px 0 4px;font-family:inherit;font-size:11px;line-height:1.45;font-weight:400;color:var(--ink-2);letter-spacing:inherit}
 .kwsum:empty{display:none}
 .kwsum>span{white-space:nowrap}
-.kwsum b{color:var(--ink);font-weight:700}.kwsum b.kh{color:var(--up)}.kwsum b.kl{color:var(--down)}
+.kwsum b{color:var(--ink);font-weight:600}.kwsum b.kh{color:var(--up)}.kwsum b.kl{color:var(--down)}
 .kwsum i{font-style:normal;font-weight:400;color:var(--ink-3)}
 /* 2027-01-01: 무게/주식수 막대 차트 요약 줄(최고·최저·오늘·①②③) — 차트 안 글씨를 줄여 HTML 한 줄로. ②는 밝은 배경에서 읽히도록 글씨용 --warn-ink */
 .vbsum{margin-bottom:8px}   /* 차트 맨 위 y축 눈금(예: +2,171.0%)이 글씨 크기 때문에 SVG 위로 살짝 올라와도 요약 줄과 닿지 않게 */
@@ -1142,7 +1143,10 @@ a.gm-tl{cursor:pointer;color:var(--ink);font-weight:650;text-decoration:underlin
 .muc{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11px;color:var(--ink-2);margin-top:2px}
 .trk{border:1px solid var(--border);border-radius:8px;padding:8px 2px 6px 10px;background:var(--surface);min-width:0}
 /* 2026-12-05: 모바일에서는 종목별 차트 카드를 한 줄씩 세로로 — 위 기본 규칙이 뒤에 와서 덮어쓰던 순서를 바로잡고, 카드가 화면 폭을 넘지 않게 함 */
-@media(max-width:700px){#trCards,.trcards{grid-template-columns:minmax(0,1fr)!important;max-width:calc(100vw - 20px)}.trk .chart,.trk .cmbsec,.trk .hrbox,.trk .kwsec{max-width:100%;overflow-x:hidden}}
+/* 2027-01-01 bj: overflow-x:hidden 은 CSS 규칙상 overflow-y:visible 을 auto 로 바꿔, 모바일에서 카드 안 모든 차트 상자가
+   세로 스크롤 상자(overflow-y:auto)가 됐다 → 차트 위로 솟는 y축 눈금(+2,171.0% 등)이 잘리고 통장수 차트를 세로로 쓸어 올릴 수 있었다.
+   overflow-x:clip 은 가로만 자르고 세로는 visible 그대로 두어 스크롤 상자를 만들지 않는다(모르는 브라우저는 앞의 hidden 으로 대체). */
+@media(max-width:700px){#trCards,.trcards{grid-template-columns:minmax(0,1fr)!important;max-width:calc(100vw - 20px)}.trk .chart,.trk .cmbsec,.trk .hrbox,.trk .kwsec{max-width:100%;overflow-x:hidden;overflow-x:clip;overflow-y:visible}}
 .trk .hrh{font-size:12px}.trk .hrbody .tw{max-height:none}
 .trkh{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.trkh .nm{font-size:14px;font-weight:700}.trkh .px{margin-left:auto;font-weight:650;font-size:13px}
 .trkm{font-size:11px;color:var(--ink-2);margin-top:3px;display:flex;flex-wrap:wrap;gap:2px 10px}.trkm .lvl{color:var(--ink-3);font-size:10px;margin-right:2px}
@@ -5380,6 +5384,8 @@ async function trDrawFull(host,code,fo={}){   // fo.withKw: 세력·종가베팅
    시간대별 가격(.hrbox) 바로 위에 기본 차트(일봉 캔들 · MA20/60/120 · 신호일 세로 점선 · 무게/주식수 막대)를 그대로 두고
    외+기 누적·개인 누적 선만 빼고 통장수(키움 보유계좌수)를 lineChart opt.ov 보조선으로 얹는다(smxDraw와 같은 kwAccGet·kwOvBuild).
    5년(win='m60')은 combMonthly와 같은 월봉 캔들(이평선 숨김)로 그리고, 통장수는 스냅샷 달의 월봉 칸에 찍는다. */
+/* 2027-01-01 bj: 카드 통장수 차트 높이 — 1180×400 은 329px 카드에서 111px 로 납작해 글자·캔들이 뭉쳤다 → 세로로 쭉 펴 200px 내외 */
+const KW_CARD_H=720;
 function kwCardDraw(ks,rows,code,win,marks,again){
   const ch=ks.querySelector(".kwchart"),bh=ks.querySelector(".kwbar"),st=ks.querySelector(".kwst"),bcap=ks.querySelector(".kwbcap"),smEl=ks.querySelector(".kwsum:not(.vbsum)"),bsum=ks.querySelector(".kwsum.vbsum");
   if(!ch)return;
@@ -5446,7 +5452,7 @@ function kwCardDraw(ks,rows,code,win,marks,again){
   const vls=ev.map((m,k)=>({i:m.i,c:m.col,t:m.t,lane:k%3}));   /* 신호일 세로 점선 — 라벨은 3단으로 엇걸림 */
   if(ov)ov.avoid=true;   /* 통장수 라벨이 신호일 라벨·다른 글자와 겹치면 비켜 놓는다( chartFit 뒤 ovAvoid ) */
   try{
-    lineChart(ch,cser,lb,{w:1180,h:det?468:400,pl:48,pr:110,labelEnds:false,monthTicks:true,fy:v=>N(v,0),fm:v=>N(v),ft:v=>N(v)+"원",
+    lineChart(ch,cser,lb,{w:1180,h:det?468:KW_CARD_H,pl:48,pr:110,labelEnds:false,monthTicks:true,fy:v=>N(v,0),fm:v=>N(v),ft:v=>N(v)+"원",
       ...(tickFmt?{tickFmt}:{}),...(cd?{candles:cd}:{}),...(ov?{ov}:{}),...(vls.length?{vlines:vls}:{})});
     if(ov){const sv=ch.querySelector("svg");if(sv){cfHook(sv,()=>ovAvoid(sv));setTimeout(()=>{if(sv.isConnected){try{ovAvoid(sv);}catch(e){}}},180);}}
   }catch(e){console.error("통장수 카드 차트",e);ch.innerHTML='<div class="load">차트를 그리지 못했습니다</div>';}
