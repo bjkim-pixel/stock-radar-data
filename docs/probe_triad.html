@@ -37,7 +37,7 @@ const num=v=>v==null||v===""||isNaN(v)?null:+v;
 (async()=>{
  try{
   const DATE="2026-12-30";
-  const stocks=await all("stocks","select=code,name,market,listed_shares&security_type=eq.STOCK&is_active=eq.true&order=code.asc");
+  log("start");const stocks=await all("stocks","select=code,name,market,listed_shares&security_type=eq.STOCK&is_active=eq.true&order=code.asc");if(stocks.__err){log("stocks err",stocks.__err);return;}log("stocks",stocks.length);
   const codes=new Set(stocks.map(r=>r.code));
   const secs=await all("v_stock_sector","select=code,sector");
   const secMap={};for(const r of secs)if(codes.has(r.code))secMap[r.code]=r.sector;
@@ -45,16 +45,16 @@ const num=v=>v==null||v===""||isNaN(v)?null:+v;
   log("universe",stocks.length,"sector counts",sc);
   for(const k of ["금융","증권","보험","기타금융","지주사"])log(" members of",k,":",stocks.filter(x=>(secMap[x.code]||"")===k).map(x=>x.name).join(", "));
 
-  const dp=await all("daily_price","select=code,close,market_cap,trade_amount,change_pct&trade_date=eq."+DATE);
+  log("secs done");const dp=await all("daily_price","select=code,close,market_cap,trade_amount,change_pct&trade_date=eq."+DATE);log("dp",dp.length||dp.__err);
   const pm={};for(const r of dp)pm[r.code]=r;
 
   // trading dates (unique)
-  const md=await all("market_daily","select=trade_date&order=trade_date.desc&limit=40");
+  const md=await get("market_daily","select=trade_date&order=trade_date.desc&limit=40");
   const dates=[...new Set(md.map(r=>r.trade_date))].filter(d=>d<=DATE).slice(0,13);
   log("hist dates",dates.join(","));
-  const dmH=await all("daily_metrics","select=code,trade_date,ma5,ma20,ma60,ma120,amt_avg20,amt_ratio20,is_new_high,near_high,pct_from_high&trade_date=in.("+dates.join(",")+")&order=trade_date.desc");
+  log("md",dates.length);const dmH=await all("daily_metrics","select=code,trade_date,ma5,ma20,ma60,ma120,amt_avg20,amt_ratio20,is_new_high,near_high,pct_from_high&trade_date=in.("+dates.join(",")+")&order=trade_date.desc");
   const dmT={},dmBy={};for(const r of dmH){(dmBy[r.code]=dmBy[r.code]||{})[r.trade_date]=r;if(r.trade_date===DATE)dmT[r.code]=r;}
-  log("dmH rows",dmH.length,"today codes",Object.keys(dmT).length);
+  log("dmH rows",dmH.length,"today codes",Object.keys(dmT).length,dmH.__err||"");
   const dpH=await all("daily_price","select=code,trade_date,close&trade_date=in.("+dates.join(",")+")&order=trade_date.desc");
   const clBy={};for(const r of dpH)(clBy[r.code]=clBy[r.code]||{})[r.trade_date]=+r.close;
   log("dpH rows",dpH.length,"missing dm today:",[...codes].filter(c=>!dmT[c]).map(c=>c+" "+(stocks.find(x=>x.code===c)||{}).name).join(","));
