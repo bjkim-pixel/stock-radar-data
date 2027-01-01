@@ -14,8 +14,8 @@ const hash=P.get("h")||"triad";
 const act=P.get("act")||"";
 const f=document.getElementById("f"),wrap=document.getElementById("wrap"),logEl=document.getElementById("log");
 let W,H,sc;
-if(mode==="mobile"){const cssW=+P.get("w")||494,scale=390/cssW;sc=scale;W=cssW;H=Math.round((+P.get("h")||1400)/scale);}
-else{W=+P.get("w")||1400;H=+P.get("h")||900;sc=1;}
+if(mode==="mobile"){const cssW=+P.get("w")||494,scale=390/cssW;sc=scale;W=cssW;H=Math.round((+P.get("ht")||1400)/scale);}
+else{W=+P.get("w")||1400;H=+P.get("ht")||900;sc=1;}
 f.style.width=W+"px";f.style.height=H+"px";if(sc!==1)f.style.transform="scale("+sc+")";
 wrap.style.width=Math.round(W*sc)+"px";wrap.style.height=Math.round(H*sc)+"px";
 f.src="index.html?probe=1#"+hash;
@@ -35,9 +35,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function waitFor(fn,ms){const t=Date.now();while(Date.now()-t<(ms||15000)){try{if(fn())return true;}catch(e){}await sleep(200);}return false;}
 async function runAct(){
   const w=f.contentWindow,doc=f.contentDocument;
-  notes.push("href:"+(w.location.hash||"-")+",cur:"+(w.S&&w.S.curTab));
-  await waitFor(()=>w.S&&w.S.date,15000);
-  if(w.S&&w.S.curTab!=="triad"){try{w.go("triad");}catch(e){errs.push("go: "+e.message);}}
+  notes.push("href:"+(w.location.hash||"-")+"");
+  await waitFor(()=>doc.querySelector("#chipDate")&&doc.querySelector("#chipDate").textContent.trim()!=="–"&&typeof w.go==="function",15000);
+  if(doc.querySelector("#v-triad").classList.contains("hide")){try{w.go("triad");}catch(e){errs.push("go: "+e.message);}}
   const got=await waitFor(()=>doc.querySelectorAll("#trixBody tr[data-code]").length>3,20000);
   notes.push("rows:"+doc.querySelectorAll("#trixBody tr[data-code]").length);
   if(!got){show();return;}
@@ -74,7 +74,7 @@ async function runAct(){
   doc.querySelector('#trixChipsI [data-tk="i:neg"]').click();await sleep(100);notes.push("negoff="+kpi());
   doc.querySelector('#trixChipsI [data-tk="i:neg"]').click();await sleep(100);
   // 9) force reload inside iframe (cached q())
-  try{w.S.triad.d=null;w.triadOpen();await waitFor(()=>doc.querySelectorAll("#trixBody tr[data-code]").length>3,20000);notes.push("reload="+kpi());}catch(e){errs.push("reload: "+e.message);}
+  try{w.eval("S.triad.d=null;triadOpen()");await waitFor(()=>doc.querySelectorAll("#trixBody tr[data-code]").length>3,20000);notes.push("reload="+kpi());}catch(e){errs.push("reload: "+e.message);}
   // 10) detail link click
   const a=doc.querySelector('#trixBody a.lk[data-code]');const code=a.dataset.code;a.click();await sleep(300);
   notes.push("detail="+(w.location.hash.indexOf("#detail/"+code)===0?"ok":"bad:"+w.location.hash));
