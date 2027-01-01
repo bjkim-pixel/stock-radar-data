@@ -7086,7 +7086,7 @@ function volumeBars(host,vals,labels,opt={}){
       t.textContent=str;t.setAttribute("data-vb","bm");t._vb0={x:cx,y:+t.getAttribute("y"),a:"middle"};vbNodes.push(t);svg.appendChild(t);});
   }
   // opt.candles={o,h,l,c}: 종가 회색선 대신 일봉 캔들(상승 빨강·하락 파랑, 종가선과 같은 자기 범위). 색별로 path 하나씩 묶어 요소 수를 줄임
-  let candleAnchor=null;const cbandLabs=[];   /* 2027-01-01: 매물대 띠 라벨은 누적선·캔들·이평선 위(맨 위)에 그려 선이 글씨를 가로지르지 않게 한다 */
+  let candleAnchor=null;const cbandLabs=[];let closeLabY=null;   /* 2027-01-01: 매물대 띠 라벨은 누적선·캔들·이평선 위(맨 위)에 그려 선이 글씨를 가로지르지 않게 한다 */
   if(opt.candles){
     const C=opt.candles,n=C.c.length;let cmin=1e18,cmax=-1e18;
     for(let i=0;i<n;i++){const h=C.h[i],l=C.l[i];if(h>0&&h>cmax)cmax=h;if(l>0&&l<cmin)cmin=l;}
@@ -7120,7 +7120,7 @@ function volumeBars(host,vals,labels,opt={}){
       const cu=css("--up"),cd=css("--down");
       svg.appendChild(el("path",{d:upW,stroke:cu,"stroke-width":1,fill:"none","pointer-events":"none"}));svg.appendChild(el("path",{d:dnW,stroke:cd,"stroke-width":1,fill:"none","pointer-events":"none"}));
       svg.appendChild(el("path",{d:up,fill:cu,"pointer-events":"none"}));svg.appendChild(el("path",{d:dn,fill:cd,"pointer-events":"none"}));
-      const lc=C.c[n-1];if(lc>0){const t=el("text",{x:W-P.r+4,y:Yc(lc)+14,"text-anchor":"start","font-size":10,fill:css("--ink-2")});t.textContent="종가 "+N(lc,0);svg.appendChild(t);}
+      const lc=C.c[n-1];if(lc>0){const t=el("text",{x:W-P.r+4,y:Yc(lc)+14,"text-anchor":"start","font-size":10,fill:css("--ink-2")});t.textContent="종가 "+N(lc,0);svg.appendChild(t);closeLabY=Yc(lc)+14;}   /* 2027-01-01: 오른쪽 끝 누적선 값 라벨이 이 '종가' 라벨과 겹치지 않게 자리 기록 */
       /* 글씨 자리: 선 위(저점은 선 아래), 차트 안에 두고 글씨끼리 12px 이상 띄움 */
       const LY=HL.map(h=>{const y=Yc(h.v);let ly=h.below?y+13:y-5;if(ly>H-P.b-4)ly=y-5;return {h,y,ly:Math.max(P.t+9,ly)};}).sort((a,b)=>a.ly-b.ly);
       for(let j=1;j<LY.length;j++)if(LY[j].ly-LY[j-1].ly<12)LY[j].ly=LY[j-1].ly+12;
@@ -7162,7 +7162,7 @@ function volumeBars(host,vals,labels,opt={}){
       let lmin=Math.min(...allv),lmax=Math.max(...allv);if(lmax===lmin){lmax+=1;lmin-=1;}
       const HL=(hasBipolar&&opt.baseAxis)?Y(0):H-P.b-8,Yl=v=>T+8+(lmax-v)/(lmax-lmin)*(HL-T-8-(HL===H-P.b-8?8:0));
       if(lmin<0&&lmax>0)svg.appendChild(el("line",{x1:P.l,x2:W-P.r,y1:Yl(0),y2:Yl(0),stroke:css(opt.line.c||"--up"),"stroke-dasharray":"3 4","stroke-width":1,opacity:.45}));
-      let prevY=null;
+      let prevY=closeLabY;   /* 2027-01-01: 캔들 모드의 '종가' 라벨(y)과도 13px 이상 띄우고 오른쪽 끝 누적선 값 라벨을 놓는다 */
       LS.forEach(L=>{
         const lv=L.v,lc=css(L.c||"--up");let d="",pen=false;
         lv.forEach((v,i)=>{if(v==null||isNaN(v)){pen=false;return;}d+=`${pen?"L":"M"}${X(i).toFixed(1)},${Yl(v).toFixed(1)}`;pen=true;});
