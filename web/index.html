@@ -2274,6 +2274,158 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
   #v-triad table.trix-t td.inf{font-size:10px;white-space:normal;line-height:1.2}
 }
 </style>
+<style id="rich">
+/* 부자회사원 기법 스크리너 (#rich, 2027-01-02) — 4전략(추세추종·시황매매·역추세·장기투자) 통합 스크리너 */
+#v-rich .richx-hd{padding:13px 16px}
+#v-rich .richx-hdrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+#v-rich .richx-hdrow>h3{flex:1 1 260px;margin:0;font-size:16px;font-weight:750;letter-spacing:-.015em}
+#v-rich .richx-hdrow>h3 .r{font-weight:400;font-size:11px;color:var(--ink-3);margin-left:8px;letter-spacing:0}
+#v-rich .richx-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+#v-rich .richx-q{height:30px;font:inherit;font-size:12px;padding:0 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);width:170px}
+#v-rich #richOnlyAll[aria-pressed="true"]{background:color-mix(in srgb,var(--good) 12%,var(--surface));border-color:var(--good);color:var(--good)}
+#v-rich .richx-sub{font-size:11.5px;color:var(--ink-3);line-height:1.55;margin-top:5px}
+#v-rich .richx-sub b{font-weight:650;color:var(--ink-2)}
+#v-rich .richx-sub b.t1{color:#2563eb}#v-rich .richx-sub b.t2{color:#dc2626}#v-rich .richx-sub b.t3{color:#7c3aed}#v-rich .richx-sub b.t4{color:#059669}
+#v-rich .richx-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+#v-rich .richx-tab{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--ink-2);font-family:inherit;cursor:pointer;text-align:left;min-width:0}
+#v-rich .richx-tab b{font-size:13px;font-weight:750;letter-spacing:-.01em;white-space:nowrap}
+#v-rich .richx-tab small{font-size:10.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#v-rich .richx-tab:hover{border-color:var(--tc)}
+#v-rich .richx-tab.on{background:var(--tc);border-color:var(--tc);color:#fff;box-shadow:0 1px 4px rgba(20,28,45,.18)}
+#v-rich .richx-tab.on small{color:rgba(255,255,255,.9)}
+#v-rich .richx-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+#v-rich .richx-k{position:relative;padding:11px 14px 10px 18px;overflow:hidden;margin-bottom:0}
+#v-rich .richx-k>i{position:absolute;left:0;top:0;bottom:0;width:5px}
+#v-rich .richx-k .l{font-size:11.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-rich .richx-k .v{font-size:22px;font-weight:800;line-height:1.25;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#v-rich .richx-k .v small{font-size:12px;font-weight:600;margin-left:2px}
+#v-rich .richx-k .s{font-size:10.5px;color:var(--ink-3);line-height:1.4;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-rich .richx-k.k1>i{background:#475569}#v-rich .richx-k.k1 .v{color:#475569}
+#v-rich .richx-k.k2>i{background:#2563eb}#v-rich .richx-k.k2 .v{color:#2563eb}
+#v-rich .richx-k.k3>i{background:#059669}#v-rich .richx-k.k3 .v{color:#059669}
+#v-rich .richx-k.k4>i{background:#d97706}#v-rich .richx-k.k4 .v{color:#d97706}
+#v-rich .richx-card{margin-top:10px;padding:12px 14px}
+#v-rich .richx-fhd{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px;margin-bottom:8px}
+#v-rich .richx-fhd>h3{font-size:14px;font-weight:750;margin:0;letter-spacing:-.01em;flex:1 1 auto}
+#v-rich .richx-fhd>h3 .r{font-weight:400;font-size:11px;color:var(--ink-3);margin-left:6px;letter-spacing:0}
+#v-rich .richx-rule{font-size:11px;font-weight:650;color:#1d4ed8;background:#eff6ff;border:1px solid #bfdbfe;border-radius:999px;padding:3px 10px;white-space:nowrap}
+:root[data-theme="dark"] #v-rich .richx-rule{background:color-mix(in srgb,#2563eb 18%,var(--surface));border-color:#2563eb;color:#bfdbfe}
+#v-rich .richx-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#v-rich .richx-chips .fchip{font-size:11.5px;padding:4px 10px;min-height:26px;margin:0;background:var(--surface);color:var(--ink-2);border:1px solid var(--border);border-radius:999px;cursor:pointer;font-family:inherit;line-height:1.35}
+#v-rich .richx-chips .fchip:hover{border-color:var(--axis)}
+#v-rich .richx-chips .fchip b.n{font-weight:600;color:var(--ink-3);font-variant-numeric:tabular-nums}
+#v-rich .richx-chips .fchip[aria-pressed="true"]{background:color-mix(in srgb,#2563eb 10%,var(--surface));border-color:#2563eb;color:#1e40af}
+#v-rich .richx-chips .fchip[data-rtk^="p:"][aria-pressed="true"]{background:color-mix(in srgb,#db2777 10%,var(--surface));border-color:#db2777;color:#9d174d}
+#v-rich .richx-chips .fchip[data-rtk^="m:"][aria-pressed="true"]{background:color-mix(in srgb,#0d9488 10%,var(--surface));border-color:#0d9488;color:#115e59}
+#v-rich .richx-chips .fchip[aria-pressed="true"] b.n{color:inherit;opacity:.8}
+#v-rich .richx-div{height:1px;background:var(--border);margin:9px 0}
+#v-rich .richx-chips2{gap:6px 8px}
+#v-rich .richx-lb{font-size:11px;font-weight:700;white-space:nowrap}
+#v-rich .richx-lb.p{color:#be185d}#v-rich .richx-lb.m{color:#0f766e}
+#v-rich .richx-chips .fchip small.cond{font-size:10px;font-weight:400;opacity:.82}
+#v-rich .richx-hint{font-size:10.5px;color:var(--ink-3);white-space:nowrap}
+#v-rich .richx-cg{display:contents}
+#v-rich .richx-badge-warn{font-size:10.5px;font-weight:650;color:var(--crit);background:color-mix(in srgb,var(--crit) 8%,var(--surface));border:1px dashed color-mix(in srgb,var(--crit) 55%,var(--border));border-radius:999px;padding:3px 9px;white-space:nowrap}
+#v-rich .richx-masel{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;margin-top:7px;font-size:11px}
+#v-rich .richx-mabadge{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:2px 8px;min-height:24px;margin:0;border-radius:999px;border:1px solid #0d9488;background:color-mix(in srgb,#0d9488 10%,var(--surface));color:#115e59;font-family:inherit;font-weight:650;cursor:pointer}
+#v-rich .richx-mabadge:hover{background:color-mix(in srgb,#0d9488 16%,var(--surface))}
+#v-rich .richx-mabadge .x{font-weight:700;opacity:.7}
+#v-rich .richx-win{display:inline-flex;align-items:center;gap:5px;margin-left:2px}
+#v-rich .richx-winlb{font-size:11px;font-weight:650;color:#b45309}
+#v-rich .richx-win select{height:28px;font:inherit;font-size:11.5px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);padding:0 6px}
+#v-rich .richx-reset{margin-left:auto}
+#v-rich .richx-note{margin-top:8px;font-size:11px;line-height:1.6}
+#v-rich .richx-legend{font-size:10.5px;line-height:1.6}
+#v-rich .richx-legend b{color:var(--ink-2)}
+#v-rich .richx-tw{margin-top:8px}
+#v-rich table.rich-t{font-size:12px}
+#v-rich table.rich-t th,#v-rich table.rich-t td{padding:5px 5px;vertical-align:middle}
+#v-rich table.rich-t thead th{font-size:11px;text-align:center;padding:6px 5px}
+#v-rich table.rich-t th.l,#v-rich table.rich-t td.l{text-align:left}
+#v-rich table.rich-t th[data-rsk]{cursor:pointer;user-select:none;white-space:nowrap}
+#v-rich table.rich-t th[data-rsk]:hover{color:var(--ink)}
+#v-rich table.rich-t th[data-rsk]::after{content:"↕";display:inline-block;margin-left:2px;font-size:9px;font-weight:400;opacity:.4}
+#v-rich table.rich-t th[data-rsk].on{color:var(--ink);font-weight:700}
+#v-rich table.rich-t th[data-rsk].on::after{content:"▼";opacity:1;color:var(--accent)}
+#v-rich table.rich-t th[data-rsk].on.asc::after{content:"▲"}
+#v-rich table.rich-t td.rk{color:var(--ink-3);font-size:11px;width:26px;text-align:right}
+#v-rich table.rich-t td.nm{min-width:112px;max-width:150px}
+#v-rich table.rich-t td.nm .lk{font-weight:650}
+#v-rich table.rich-t td.nm .sub{font-size:10.5px;color:var(--ink-3);white-space:nowrap}
+#v-rich table.rich-t td.nm .fin{display:inline-block;font-size:9px;padding:0 4px;border-radius:4px;background:var(--surface-3);color:var(--ink-3);vertical-align:middle;margin-left:2px}
+#v-rich table.rich-t td.scell{text-align:center;white-space:nowrap}
+#v-rich .rsc{display:inline-block;min-width:44px;padding:2px 6px;border-radius:999px;font-size:11.5px;font-weight:750;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-2);font-variant-numeric:tabular-nums}
+#v-rich .rsc .d{font-size:10px;font-weight:600;opacity:.8}
+#v-rich .rsc.full{background:color-mix(in srgb,var(--good) 13%,var(--surface));border-color:var(--good);color:var(--good)}
+#v-rich .rsc.hi{background:color-mix(in srgb,#2563eb 10%,var(--surface));border-color:#2563eb;color:#1d4ed8}
+#v-rich .rsc.lo{background:var(--surface-2);border-color:var(--border);color:var(--ink-3)}
+#v-rich table.rich-t td.chips{min-width:150px;white-space:normal;line-height:1.25}
+#v-rich .rch{display:inline-block;font-size:10px;font-weight:650;line-height:1.4;padding:1px 6px;margin:1px 2px 1px 0;border-radius:999px;background:color-mix(in srgb,#2563eb 10%,var(--surface));border:1px solid color-mix(in srgb,#2563eb 55%,var(--surface));color:#1d4ed8;white-space:nowrap}
+#v-rich .rch.offc{background:transparent;border:1px dashed color-mix(in srgb,#2563eb 35%,var(--border));color:var(--ink-3);font-weight:500;opacity:.75}
+#v-rich table.rich-t td.ent{white-space:normal;line-height:1.25;min-width:104px;max-width:150px}
+#v-rich .pch{display:inline-block;font-size:9.5px;font-weight:650;line-height:1.35;padding:1px 5px;margin:1px 2px 1px 0;border-radius:999px;background:color-mix(in srgb,#db2777 11%,var(--surface));border:1px solid color-mix(in srgb,#db2777 55%,var(--surface));color:#9d174d;white-space:nowrap}
+#v-rich .pch.offc{background:transparent;border:1px dashed color-mix(in srgb,#db2777 30%,var(--border));color:var(--ink-3);font-weight:500;opacity:.72}
+#v-rich .ind{display:inline-block;font-size:10px;font-weight:600;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:1px 5px;margin:1px 2px 1px 0;white-space:nowrap;font-variant-numeric:tabular-nums}
+#v-rich .ind.on{background:color-mix(in srgb,#7c3aed 12%,var(--surface));border-color:#7c3aed;color:#5b21b6;font-weight:700}
+#v-rich .ind.dim{color:var(--ink-3)}
+#v-rich table.rich-t td.amtc{font-size:11px;white-space:nowrap;line-height:1.3;min-width:96px}
+#v-rich .amtr{font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
+#v-rich .amtr.hi{color:#be185d}
+#v-rich table.rich-t td.amtc .sub{font-size:10px;color:var(--ink-3)}
+#v-rich table.rich-t td.sym{text-align:center;min-width:42px;padding-left:2px;padding-right:2px}
+#v-rich table.rich-t td.sym .y{font-weight:700;font-size:13px;line-height:1.1;display:block}
+#v-rich table.rich-t td.sym .sub{font-size:9.5px;color:var(--ink-3);line-height:1.2;white-space:nowrap}
+#v-rich .sy-o{color:var(--good)}#v-rich .sy-x{color:var(--crit)}#v-rich .sy-m{color:var(--warn-ink)}
+#v-rich table.rich-t td.note{font-size:11px;white-space:nowrap;font-weight:600}
+#v-rich table.rich-t td.note.ok{color:var(--good)}#v-rich table.rich-t td.note.w2{color:var(--warn-ink)}#v-rich table.rich-t td.note.no{color:var(--ink-3);font-weight:400}
+#v-rich table.rich-t td.note .warn{color:var(--crit);font-weight:600}
+#v-rich table.rich-t tr.full td{background-color:color-mix(in srgb,var(--good) 5%,var(--surface))}
+#v-rich table.rich-t td.nm,#v-rich table.rich-t th.nm{position:sticky;left:0;z-index:2;background:var(--surface);box-shadow:1px 0 0 var(--border),3px 0 7px -2px rgba(0,0,0,.22)}
+#v-rich table.rich-t thead th.nm{z-index:5;background:var(--surface-2)}
+#v-rich table.rich-t tbody tr:hover td.nm{background:var(--surface-2)}
+@media(max-width:1250px) and (min-width:701px){#v-rich .richx-tw{overflow-x:auto;-webkit-overflow-scrolling:touch;--stick-top:0px}}
+@media(max-width:900px){
+  #v-rich .richx-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #v-rich .richx-k .v{font-size:19px}
+  #v-rich .richx-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  #v-rich .richx-hd{padding:11px 12px}
+  #v-rich .richx-card{padding:10px 10px}
+  #v-rich .richx-hdrow>h3{font-size:14.5px;flex-basis:100%}
+  #v-rich .richx-ctl{width:100%}
+  #v-rich .richx-q{flex:1 1 110px;width:auto;min-width:0}
+  #v-rich .richx-chips{gap:5px}
+  #v-rich .richx-chips .fchip{font-size:11px;padding:3px 8px;min-height:26px}
+  #v-rich .richx-kpi{gap:7px}
+  #v-rich .richx-k{padding:9px 10px 8px 14px}
+  #v-rich .richx-k .v{font-size:17px}
+  #v-rich .richx-k .s{font-size:10px}
+  #v-rich .richx-tabs{gap:6px}
+  #v-rich .richx-tab{padding:7px 9px}
+  #v-rich .richx-tab b{font-size:12px}
+  #v-rich .richx-tab small{font-size:9.5px}
+  #v-rich .richx-rule{white-space:normal}
+  #v-rich .richx-hint{white-space:normal}
+  #v-rich table.rich-t{width:100%}
+  #v-rich table.rich-t th,#v-rich table.rich-t td{padding:4px 3px;font-size:11px}
+  #v-rich table.rich-t th{font-size:10px;padding-left:2px;padding-right:2px}
+  #v-rich table.rich-t td.rk{width:18px;font-size:10px;padding-left:2px;padding-right:2px}
+  #v-rich table.rich-t td.nm{min-width:88px;max-width:104px}
+  #v-rich table.rich-t td.nm .sub{font-size:9px}
+  #v-rich .rsc{min-width:34px;padding:1px 4px;font-size:10.5px}
+  #v-rich .rsc .d{font-size:9px}
+  #v-rich table.rich-t td.chips{min-width:150px}
+  #v-rich .rch{font-size:9px;padding:0 5px}
+  #v-rich table.rich-t td.ent{min-width:90px}
+  #v-rich .pch{font-size:9px;padding:0 4px}
+  #v-rich .ind{font-size:9px;padding:0 4px}
+  #v-rich table.rich-t td.amtc{min-width:86px;font-size:10px}
+  #v-rich table.rich-t td.amtc .sub{font-size:9px}
+  #v-rich table.rich-t td.sym{min-width:36px}
+  #v-rich table.rich-t td.sym .sub{font-size:9px}
+}
+</style>
 </head>
 <body>
 
@@ -2318,6 +2470,7 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
       <button data-v="today">오늘의 종목</button>
       <button data-v="scr">종목 후보</button>
       <button data-v="triad">삼박자 스크리너</button>
+      <button data-v="rich">부자회사원 스크리너</button>
       <button data-v="trend">종목 추세</button>
       <button data-v="maup">이동평균선 정배열</button>
       <button data-v="allinfo">전 종목 정보</button>
@@ -3812,6 +3965,53 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
       </table>
     </div>
     <div class="note trix-legend"><b>○</b> 충족 · <b>×</b> 미충족 · <b>△</b> 결측(데이터 없음) · 종목 클릭 → <b>#detail/코드</b> 종목상세. <b>삼박자</b> = 가치·가격·정보 3칸 중 충족한 칸 수 · <b>가치</b> = 현재 ON인 가치 조건 중 ○ 개수(분모 = 켜진 가치 조건 수, 아래 <b>△</b>결측·<b>×</b>미충족 개수) · <b>가격</b> = 가격 필터 5개 중 이 종목에 해당하는 항목 수와 칩(옅은 점선 칩 = 조건 OFF) · <b>정보</b> = 최근 공시(호재·주의). <b>가격 모양</b>: 완전정배열 신고가(종가&gt;MA5&gt;MA20&gt;MA60&gt;MA120 + 최근 고점 돌파·근접) / 완전정배열 초입(최근 10거래일 안에 정배열로 전환) / 정배열 눌림목(MA20&gt;MA60&gt;MA120 유지 + MA5 아래 단기 조정 뒤 MA20 지지) / 진통 돌파(최근 이평 수렴·역배열 뒤 거래대금 동반 상승 전환, 거래대금 150%↑). <b>정보 칸</b> 호재 = 수주·증설·자사주 취득·소각·지분투자·공개매수, 주의 = 악재 경고·유증/CB/BW/EB. 재무는 최근 결산·분기 확정치 기준이며 데이터가 없는 종목은 △로 표시합니다.</div>
+  </div>
+</section>
+
+<!-- ═══════════ 부자회사원 기법 스크리너 (#rich, 2027-01-02) ═══════════
+     부자회사원 기법 4대 전략 — ① 추세추종(돌파·신고가·성장주) ② 시황매매(주도섹터·신고가 종가베팅) ③ 역추세(과매도·반등 매집) ④ 장기투자(낙폭 우량·시클리컬).
+     DB·워크플로 변경 없이 기존 공개 테이블/뷰(q() 읽기 전용)만 사용. 코드는 지연 청크 chunks/rich.js (처음 들어갈 때 한 번만 받음) -->
+<section id="v-rich" class="hide">
+  <div class="card richx-hd">
+    <div class="richx-hdrow">
+      <h3>부자회사원 기법 스크리너 <span class="r" id="richAsof">기준 거래일 –</span></h3>
+      <div class="richx-ctl">
+        <label class="smck" title="금융·증권 업종은 부채비율·PER 등 재무 지표의 의미가 달라 기본 제외합니다"><input type="checkbox" id="richExFin" checked> 금융업 제외</label>
+        <input id="richQ" class="richx-q" type="search" inputmode="search" placeholder="종목명·코드 검색" autocomplete="off" aria-label="종목명·코드 검색">
+        <button type="button" id="richOnlyAll" class="fchip" aria-pressed="false" title="현재 켜진 조건을 모두 충족한 종목만 표시">✓ 모두 충족만 보기</button>
+      </div>
+    </div>
+    <div class="richx-sub">부자회사원 기법 4대 전략 — <b class="t1">① 추세추종</b>(돌파 · 신고가 · 성장주) · <b class="t2">② 시황매매</b>(주도섹터 · 신고가 종가베팅) · <b class="t3">③ 역추세</b>(과매도 · 반등 매집) · <b class="t4">④ 장기투자</b>(낙폭 우량 · 시클리컬). 위 전략 탭을 누르면 KPI·조건 칩·표가 전략별로 즉시 바뀝니다. 조건 칩은 눌러서 켜고 끌 수 있고, 종목을 누르면 종목상세로 이동합니다. 사실 데이터만 표시하며 투자 권유가 아닙니다.</div>
+  </div>
+  <div class="richx-tabs" id="richTabs" role="tablist"></div>
+  <div class="richx-kpi" id="richKpi"><div class="card richx-k" style="grid-column:1/-1"><div class="load">불러오는 중…</div></div></div>
+  <div class="card richx-card">
+    <div class="richx-fhd">
+      <h3 id="richFTitle">① [추세추종] 전략 조건 필터 <span class="r">칩 클릭 ON/OFF · 숫자 = 해당 조건 단독 통과 수</span></h3>
+      <span class="richx-rule" id="richRule">참고 규칙: –</span>
+    </div>
+    <div class="richx-chips" id="richChipsC"></div>
+    <div class="richx-div"></div>
+    <div class="richx-chips richx-chips2" id="richRowP"></div>
+    <div class="richx-div" id="richDivM"></div>
+    <div class="richx-chips richx-chips2" id="richRowM"></div>
+    <div class="richx-div"></div>
+    <div class="richx-chips richx-chips2 richx-ctlrow">
+      <span class="richx-hint" id="richCtlHint"></span>
+      <button type="button" class="fchip richx-reset" id="richReset" title="현재 탭의 모든 조건을 기본값(전부 ON · 패턴 없음 · 정배열 필터 없음)으로 되돌립니다">초기화</button>
+    </div>
+    <div class="richx-masel hide" id="richMaSel"></div>
+    <div class="note richx-note" id="richNote"></div>
+  </div>
+  <div class="card richx-card">
+    <h3>② 조건 충족 매트릭스 <span class="r" id="richTblR"></span></h3>
+    <div class="tw richx-tw" id="richTw">
+      <table class="rich-t" id="richTable">
+        <thead><tr id="richHead"></tr></thead>
+        <tbody id="richBody"><tr><td colspan="12" class="load">불러오는 중…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="note richx-legend" id="richLegend"></div>
   </div>
 </section>
 
@@ -7971,6 +8171,10 @@ function go(v,detailCode){
     const c=SR_CHUNK.triad,again=()=>go(vOrig,detailCode);
     if(c.st!=="fail"){srChunkLoad("triad").then(again,()=>{c.st="fail";again();});return;}
   }
+  if(v==="rich"&&!srChunkReady("rich")){   // 2027-01-02: 부자회사원 기법 스크리너 화면 코드도 처음 들어갈 때 지연 청크로 한 번만 받는다
+    const c=SR_CHUNK.rich,again=()=>go(vOrig,detailCode);
+    if(c.st!=="fail"){srChunkLoad("rich").then(again,()=>{c.st="fail";again();});return;}
+  }
   const cur=$$("#tabs button").find(x=>x.getAttribute("aria-selected")==="true")?.dataset.v;
   let cur2=cur;if(!cur2&&!$("#v-etf").classList.contains("hide"))cur2="etf";if(!cur2&&!$("#v-ovs").classList.contains("hide"))cur2="ovs";
   if(cur2&&cur2!==v)S.prevView=cur2;
@@ -7987,7 +8191,7 @@ function go(v,detailCode){
    if(typeof navCount==="function")navCount(sel);}
   if(typeof navSync==="function")navSync();
   ghaClose();updPaint();
-  ["proc","gm","today","pe","acc","scr","fav","pair","sector","detail","journal","sw","live","lall","pushlog","fw","semi","trade","trend","maup","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","ldr","f13","cgrs","divinv","lt","etfhub","seclog","review","top20","triad"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
+  ["proc","gm","today","pe","acc","scr","fav","pair","sector","detail","journal","sw","live","lall","pushlog","fw","semi","trade","trend","maup","allinfo","wtrec","gapbet","wtgap","dart","etf","ovs","grk","ldr","f13","cgrs","divinv","lt","etfhub","seclog","review","top20","triad","rich"].forEach(k=>$("#v-"+k).classList.toggle("hide",k!==v));
   sgLoad(v);
   wideSet(v==="scr"||v==="trend"||v==="maup"||v==="allinfo"||v==="wtrec"||v==="dart"||v==="today"||v==="fav"||v==="pe"||v==="acc"||(v==="trade"&&(TRD.pane==="plan"||TRD_ORDER_P.includes(TRD.pane))));setPageW();setTimeout(setPageW,400);   // 폭 넓은 표 화면에서만 가로 숨김 해제
   scrollTo(0,0);
@@ -8036,6 +8240,7 @@ function go(v,detailCode){
   ldOpen(v);   // 표 화면: 처음 열면 자동으로 한 번 불러오기
   if(v==="top20"){if(typeof top20Open==="function")top20Open();else{const k=$("#t20Kpi");if(k)k.innerHTML='<div class="load">TOP 20 화면 코드를 불러오지 못했습니다 — 네트워크 상태를 확인하고 새로고침해 주세요.</div>';}}
   if(v==="triad"){if(typeof triadOpen==="function")triadOpen();else{const k=$("#trixKpi");if(k)k.innerHTML='<div class="load">삼박자 스크리너 화면 코드를 불러오지 못했습니다 — 네트워크 상태를 확인하고 새로고침해 주세요.</div>';}}
+  if(v==="rich"){if(typeof richOpen==="function")richOpen();else{const k=$("#richKpi");if(k)k.innerHTML='<div class="load">부자회사원 스크리너 화면 코드를 불러오지 못했습니다 — 네트워크 상태를 확인하고 새로고침해 주세요.</div>';}}
   if(v==="lall"&&!S.la.rows.length&&!S.la.busy)laLoad();   /* 노필터 종목 탭: 열면 거래대금 상위를 자동으로 한 번 불러옴 */
   if(v==="trade"){if(typeof trdEnter==="function")trdEnter();else srChunkFailUi();}
   if(typeof tcBar==="function")tcBar();
@@ -15597,7 +15802,7 @@ function trdCheckOrder({price,qty,upper,lower}){
    web/index.html 아래쪽의 data-chunk="trade" 스크립트 블록을 build_web.mjs 가 docs/chunks/trade.js(압축)로 만들고
    아래 주소의 ?v= 에 내용 해시를 채운다. 매매 화면에 처음 들어갈 때 한 번만 받아 실행(전역 스크립트라 기존 전역 이름 그대로),
    받은 뒤에는 메모리에서 즉시, 받는 중이면 같은 약속을 기다림, 실패하면 매매 화면에 안내 + 다시 시도 버튼 */
-const SR_CHUNK={trade:{name:"trade",src:"chunks/trade.js?v=__SR_CHUNK_TRADE__",st:"idle",wait:[]},top20:{name:"top20",src:"chunks/top20.js?v=__SR_CHUNK_TOP20__",st:"idle",wait:[]},triad:{name:"triad",src:"chunks/triad.js?v=__SR_CHUNK_TRIAD__",st:"idle",wait:[]}};
+const SR_CHUNK={trade:{name:"trade",src:"chunks/trade.js?v=__SR_CHUNK_TRADE__",st:"idle",wait:[]},top20:{name:"top20",src:"chunks/top20.js?v=__SR_CHUNK_TOP20__",st:"idle",wait:[]},triad:{name:"triad",src:"chunks/triad.js?v=__SR_CHUNK_TRIAD__",st:"idle",wait:[]},rich:{name:"rich",src:"chunks/rich.js?v=__SR_CHUNK_RICH__",st:"idle",wait:[]}};
 const srChunkReady=n=>!!(SR_CHUNK[n]&&SR_CHUNK[n].st==="done");
 function srChunkLoad(n){
   const c=SR_CHUNK[n];if(!c||c.st==="done")return Promise.resolve();
@@ -16928,7 +17133,7 @@ document.addEventListener("click",e=>{
   const tr=t.closest("tr.ltr");if(tr){LT.open=LT.open===tr.dataset.c?null:tr.dataset.c;ltRender();}
 });
 document.addEventListener("input",e=>{if(e.target.id==="ltQ"){LT.q=e.target.value;LT.open=null;ltRender();}});
-const VIEW_IDS=["lall","pushlog","review","semi","seclog","etfhub","etf","ovs","grk","ldr","lb","f13","cgrs","divinv","lt","trend","maup","allinfo","wtrec","gapbet","wtgap","dart","proc","gm","today","pe","acc","scr","fav","pair","sector","detail","journal","trade","trplan","trhold","trhist","trauto","triad","top20"];
+const VIEW_IDS=["lall","pushlog","review","semi","seclog","etfhub","etf","ovs","grk","ldr","lb","f13","cgrs","divinv","lt","trend","maup","allinfo","wtrec","gapbet","wtgap","dart","proc","gm","today","pe","acc","scr","fav","pair","sector","detail","journal","trade","trplan","trhold","trhist","trauto","triad","top20","rich"];
 function setHash(v,code){
   const h="#"+(DESK_V.test(v)?v.replace("-","/"):v)+(code?"/"+code:"");   // 매매 화면: #paper/order · #real/auto
   if(location.hash!==h)history.pushState(null,"",h);
@@ -22629,6 +22834,731 @@ function trixRenderTable(){
   const tr=$("#trixTblR");
   const maTx=T.ma?` · 정배열 필터: ${TRIX_MAM[T.ma]}${TRIX_MAS[T.ma]?" "+TRIX_MAS[T.ma]:""}`:"";
   if(tr)tr.textContent=`표시 ${rows.length}종목 / 분석 대상 ${U.length}종목${maTx} · ${TRIX_SKLB[T.sk]||T.sk} ${asc?"오름차순":"내림차순"} · 종목 클릭 → 종목상세`;
+  try{setPageW();}catch(e){}
+  setTimeout(()=>{try{setPageW();}catch(e){}},200);
+}
+</script>
+
+<script data-chunk="rich">
+/* ══ 부자회사원 기법 스크리너 (#rich) — 4대 전략 (2027-01-02) ══════════════════════════════════
+   · 부자회사원 기법 4대 전략: ① 추세추종(돌파·신고가·성장주) ② 시황매매(주도섹터·신고가 종가베팅)
+     ③ 역추세(과매도·반등 매집) ④ 장기투자(낙폭 우량·시클리컬)
+   · DB·워크플로 변경 없음 — 기존 공개 테이블/뷰를 읽기 전용(q())으로만 조회합니다.
+       stocks(STOCK·is_active) · v_stock_sector · daily_price · daily_metrics · daily_flow
+       · stock_earnings(연간 확정) · stock_fin_bs(최근 분기) · dart_filings(최근 90일) · market_daily(지수) · stock_monthly(월봉20선)
+   · 일봉 히스토리: 최근 260거래일 × 최소 컬럼(code,trade_date,open,high,low,close,trade_amount,market_cap)만
+     하루씩 배치 조회(하루 최대 588행 < limit 1000 → 누락 없음, 동시 8요청) 후 S.rich.d 메모리 캐시 + q() IndexedDB 캐시.
+     거래일이 바뀌면 다시 계산합니다. */
+S.rich=S.rich||{d:null,busy:false,err:null,prog:[0,0],tab:"trend",exFin:true,q:"",onlyAll:false,
+  st:{
+    trend:{cc:{A:1,B:1,C:1,D:1,E:1},pc:{p10_20:0,p50_60:0,pMon30:0,pCross:0},ma:null,sk:"score",sd:"desc"},
+    market:{cc:{A:1,B:1,C:1,D:1,E:1},pc:{p8:0,amt200:0},win:30,sk:"score",sd:"desc"},
+    rev:{cc:{A:1,B:1,C:1,D:1,E:1},sk:"score",sd:"desc"},
+    long:{cc:{A:1,B:1,C:1,D:1,E:1},sk:"score",sd:"desc"}
+  },_b:false};
+
+const RICH_TK=["trend","market","rev","long"];
+const RICH_TB={
+  trend:{no:"①",nm:"추세추종",sub:"돌파 · 신고가 · 성장주",col:"#2563eb",rule:"손절 −10% · 1차 익절 +20% · 2% 룰"},
+  market:{no:"②",nm:"시황매매",sub:"주도섹터 · 신고가 종가베팅",col:"#dc2626",rule:"3% 절대 손절 · 익일 수익 시 익절 · 1등주만"},
+  rev:{no:"③",nm:"역추세",sub:"과매도 · 반등 매집",col:"#7c3aed",rule:"분할 매집 · 비중 조절 필수 · 반등 시 매도/추세 전환"},
+  long:{no:"④",nm:"장기투자",sub:"낙폭 우량 · 시클리컬",col:"#059669",rule:"손절 개념 없음 · 분산/비중 조절 · 아이디어 훼손 시 정리"}
+};
+const RICH_CK=["A","B","C","D","E"];
+const RICH_CL={
+  trend:{A:"A 지수 60>120",B:"B 실적성장 매출·영익↑",C:"C 6개월 박스권 돌파",D:"D 55일/52주 신고가",E:"E 거래대금≥200%"},
+  market:{A:"A 주도섹터(5%↑ 3종목)",B:"B 섹터 1등주",C:"C 신고가/근접 종베",D:"D 외인·기관 수급",E:"E 호재 공시"},
+  rev:{A:"A RSI(14)≤30",B:"B 볼린저 하단",C:"C 엔벨로프 하단",D:"D 낙폭 과대(−25%↓)",E:"E 재무 안전"},
+  long:{A:"A 52주 고점 −30%↓",B:"B 3년 평균 OPM≥10%",C:"C 부채≤100% & OCF+",D:"D PER≤15배",E:"E 순현금/유동≥150%"}
+};
+const RICH_CS={   // 해당 조건 칩 (짧은 라벨)
+  trend:{A:"지수○",B:"실적↑",C:"박스돌파",D:"신고가",E:"거래↑"},
+  market:{A:"주도섹터",B:"1등주",C:"종베",D:"수급",E:"호재"},
+  rev:{A:"RSI≤30",B:"BB하단",C:"엔벨로프",D:"−25%↓",E:"재무안전"},
+  long:{A:"−30%↓",B:"OPM≥10",C:"부채·OCF",D:"PER≤15",E:"순현금/유동"}
+};
+const RICH_CH={   // 조건 정의 (열 머리글·각주)
+  trend:{A:"시장 지수 60일선 > 120일선(종목이 속한 시장 기준)",B:"최근 결산 매출·영업이익 전년 대비 증가",C:"직전 120거래일 종가 박스 상단 돌파(변동폭 ≤100%)",D:"55일 신고가 −2% 이내 또는 52주 신고가 −2% 이내",E:"당일 거래대금 ≥ 20일 평균의 200%"},
+  market:{A:"같은 업종에서 당일 등락률 +5% 이상 3종목 이상",B:"소속 업종 내 당일 거래대금 1~2위 또는 등락률 1~2위(상승)",C:"52주 신고가 돌파 또는 −5% 이내 근접(신고가 종가베팅)",D:"오늘 외국인·기관 동반 순매수 또는 외국인/기관 2일 연속 순매수",E:"최근 호재 공시(수주·증설·자사주 취득·소각·지분투자·공개매수)"},
+  rev:{A:"RSI(14) Wilder ≤ 30 (과매도)",B:"볼린저밴드(20일 −2σ) 하단 이탈 또는 +1% 이내",C:"엔벨로프 하단(20일선 × 0.8) 이탈 또는 +1% 이내",D:"52주 고점 대비 −25% 이하",E:"부채비율 ≤100% AND 최근 4분기 영업현금흐름(OCF TTM) > 0"},
+  long:{A:"52주 고점 대비 −30% 이하",B:"최근 3개년 평균 영업이익률 ≥10%",C:"부채비율 ≤100% & OCF TTM > 0",D:"PER ≤15배 (시가총액 ÷ 최근 결산 순이익, 적자 제외)",E:"현금 > 차입금(순현금+) 또는 유동비율 ≥150%"}
+};
+const RICH_FAIL={ // 미충족 사유 (짧게)
+  trend:{A:"지수 주의",B:"실적 부진",C:"박스 미돌파",D:"신고가 미달",E:"거래대금 부족"},
+  market:{A:"주도섹터 아님",B:"1등주 아님",C:"신고가 미달",D:"수급 미흡",E:"호재 없음"},
+  rev:{A:"RSI 높음",B:"BB 안쪽",C:"엔벨 안쪽",D:"낙폭 작음",E:"재무 주의"},
+  long:{A:"낙폭 작음",B:"OPM 낮음",C:"재무 주의",D:"PER 높음",E:"현금·유동 부족"}
+};
+const RICH_PK={trend:["p10_20","p50_60","pMon30","pCross"],market:["p8","amt200"],rev:[],long:[]};
+const RICH_PL={
+  trend:{p10_20:"10~20일 눌림",p50_60:"50~60일 눌림",pMon30:"월봉20선/30% 조정 지지",pCross:"재돌파 양봉"},
+  market:{p8:"8일선 눌림(유목민)",amt200:"거래대금≥200%"}
+};
+const RICH_PS={
+  trend:{p10_20:"10~20일 눌림",p50_60:"50~60일 눌림",pMon30:"월봉20선 지지",pCross:"재돌파 양봉"},
+  market:{p8:"8일선 눌림",amt200:"거래대금≥200%"}
+};
+const RICH_PT={ // 패턴 정의 (툴팁·각주)
+  trend:{
+    p10_20:"최근 10~20거래일 전 고점 이후 3~20% 조정 · 종가가 20일선 위(±2%) 지지 · 20일선 > 60일선",
+    p50_60:"최근 45~60거래일 전 고점 이후 5~35% 조정 · 종가가 120일선 위(±5%) 지지",
+    pMon30:"52주 고점 대비 −20% 이하 조정 · 종가가 월봉 20개월선의 −5%~+7% 범위(지지)",
+    pCross:"20일선 아래였던 종가가 오늘 양봉(종가>시가·전일 종가 상승)으로 20일선 재돌파"
+  },
+  market:{
+    p8:"8일선 > 20일선 > 60일선(상승 추세) + 오늘 저가가 8일선의 −2%~+1%까지 눌림 · 종가 8일선 ±3% 이내",
+    amt200:"당일 거래대금이 20일 평균의 200% 이상"
+  }
+};
+const RICH_FIN=new Set(["금융","증권","보험","은행","기타금융","금융지주","자산운용","카드","캐피탈"]);
+const RICH_POS=new Set(["ORDER","CAPEX","BUYBACK","CANCEL","STAKE","TENDER"]);
+const RICH_PKN={ORDER:"수주",CAPEX:"증설·시설투자",BUYBACK:"자사주 취득",CANCEL:"주식 소각",STAKE:"지분 투자",TENDER:"공개매수"};
+const RICH_PKS={ORDER:"수주",CAPEX:"증설",BUYBACK:"자사주",CANCEL:"소각",STAKE:"지분",TENDER:"공개매수"};
+const RICH_EX60="강창권 1분봉 480선은 일봉 DB 미지원으로 제외";
+const RICH_ENT_H={trend:"타점 패턴 중 이 종목에 해당하는 패턴 — 옅은 점선 칩은 패턴 필터 OFF",market:"타점 패턴 중 해당 패턴 · 패턴이 없으면 업종 내 순위",rev:"RSI(14) · 볼린저 하단 대비 · 엔벨로프 하단 대비 (하단 대비 +1% 이내 = 충족)",long:"PER · 3년 평균 OPM · 52주 고점 대비"};
+const RICH_SK={score:"충족",name:"종목명",entry:"타점/지표",amt:"거래대금",A:"A",B:"B",C:"C",D:"D",E:"E"};
+
+/* 2027-01-02 이동평균선 정배열 필터 — #triad·종목상세(#maup)의 MA_COND와 동일 정의 */
+const RICH_MAK=["a5","a20","a60","p20","p60","p120"];
+const RICH_MAM={a5:"정배열 전체",a20:"정배열 20일 이상",a60:"정배열 60일 이상",p20:"종가 > 20일선",p60:"종가 > 60일선",p120:"종가 > 120일선"};
+const RICH_MAS={a5:"(종가>5>20>60>120)",a20:"(종가>20>60>120)",a60:"(종가>60>120)"};
+function richMaOK(r,k){
+  const c=r.close,a=r.ma5,b=r.ma20,d=r.ma60,e=r.ma120;
+  if(c==null)return false;
+  if(k==="p20")return b!=null&&c>b;
+  if(k==="p60")return d!=null&&c>d;
+  if(k==="p120")return e!=null&&c>e;
+  if(k==="a5")return a!=null&&b!=null&&d!=null&&e!=null&&c>a&&a>b&&b>d&&d>e;
+  if(k==="a20")return b!=null&&d!=null&&e!=null&&c>b&&b>d&&d>e;
+  if(k==="a60")return d!=null&&e!=null&&c>d&&d>e;
+  return true;
+}
+const richMaLabel=k=>`${escH(RICH_MAM[k]||k)}${RICH_MAS[k]?` <small class="cond">${escH(RICH_MAS[k])}</small>`:""}`;
+
+const richN=v=>v==null||v===""||isNaN(v)?null:+v;
+const richAddDays=(ds,n)=>{const d=new Date(ds+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+const richMd=d=>!d?"":`${+d.slice(5,7)}/${+d.slice(8,10)}`;
+const richCap=v=>v==null||isNaN(v)?"–":(v>=1e12?((v/1e12).toFixed(v>=1e13?0:1)+"조"):(Math.round(v/1e8).toLocaleString("ko-KR")+"억"));
+const richPct=(v,d=1)=>v==null||isNaN(v)?"–":(v>0?"+":"")+v.toFixed(d)+"%";
+const richEok=v=>{if(v==null||isNaN(v))return "–";const a=Math.abs(v),sg=v>0?"+":(v<0?"−":"");if(a>=10000)return sg+(a/10000).toFixed(a>=100000?0:1)+"조";return sg+(a>=100?Math.round(a).toLocaleString("ko-KR"):(Math.round(a*10)/10))+"억";};   // 입력: 억원
+const richEokW=v=>v==null||isNaN(v)?"–":richEok(v/1e8);   // 입력: 원
+const richSy=s=>s==="○"?'<span class="y sy-o">○</span>':s==="△"?'<span class="y sy-m">△</span>':'<span class="y sy-x">×</span>';
+
+/* q() 로 1000행씩 페이지네이션 — 정렬에 반드시 고유 키(code 등)를 넣어 페이지 경계 중복·누락을 막는다 */
+async function richAll(view,params){
+  let out=[],off=0;const n=1000;
+  for(;;){
+    const r=await q(view,params+`&limit=${n}&offset=${off}`);
+    if(!Array.isArray(r))throw new Error(view+" 응답이 올바르지 않습니다");
+    out=out.concat(r);
+    if(r.length<n)break;
+    off+=n;if(off>=16000)break;
+  }
+  return out;
+}
+
+/* ── 지수 60/120일선: market_daily.index_close 최근 60·120거래일 평균 ── */
+function richIndex(md,date){
+  const idx={};const byM={};
+  for(const r of (md||[])){if(r.index_close==null||!r.trade_date||r.trade_date>date)continue;(byM[r.market]||(byM[r.market]=[])).push(r);}
+  for(const mk of Object.keys(byM)){
+    const arr=byM[mk].slice().sort((a,b)=>a.trade_date.localeCompare(b.trade_date));
+    const cl=arr.map(x=>+x.index_close);
+    const mean=n=>cl.length>=n?cl.slice(-n).reduce((a,b)=>a+b,0)/n:null;
+    const m60=mean(60),m120=mean(120);
+    idx[mk]={c:cl[cl.length-1],m60,m120,ok:(m60!=null&&m120!=null)?m60>m120:null};
+  }
+  return idx;
+}
+
+/* ── 종목 1개 행: 지표(RSI·볼린저·엔벨로프·박스·패턴·재무·수급·공시) 계산 ── */
+function richRow(st,sector,idx,p,d,flowArr,bars,ms,ea,fb,filings,date,secInfo){
+  const n=richN;p=p||{};d=d||{};
+  const fin=RICH_FIN.has(sector);
+  const close=n(p.close)!=null?+p.close:(bars.length?+bars[bars.length-1].close:null);
+  const change=n(p.change_pct);
+  const tamt=n(p.trade_amount),mcap=n(p.market_cap);
+  const bo=bars.length,cl=bars.map(b=>+b.close),hi=bars.map(b=>+b.high),lo=bars.map(b=>+b.low),op=bars.map(b=>+b.open);
+  /* RSI(14) Wilder */
+  let rsi=null;
+  if(bo>=20){
+    let g=0,l=0;for(let i=1;i<=14;i++){const df=cl[i]-cl[i-1];if(df>0)g+=df;else l-=df;}
+    let ag=g/14,al=l/14;
+    for(let i=15;i<bo;i++){const df=cl[i]-cl[i-1];ag=(ag*13+(df>0?df:0))/14;al=(al*13+(df<0?-df:0))/14;}
+    rsi=al===0?100:100-100/(1+ag/al);
+  }
+  /* 볼린저밴드(20일 ±2σ) · 엔벨로프 하단(20일선 × 0.8) */
+  let ma20b=null,bbL=null,envL=null,pma20=null;
+  if(bo>=20){
+    const w=cl.slice(-20);ma20b=w.reduce((a,b)=>a+b,0)/20;
+    const sd=Math.sqrt(w.reduce((a,b)=>a+(b-ma20b)*(b-ma20b),0)/20);
+    bbL=ma20b-2*sd;envL=ma20b*0.8;
+  }
+  if(bo>=21)pma20=cl.slice(-21,-1).reduce((a,b)=>a+b,0)/20;
+  /* 6개월(직전 120거래일) 종가 박스 */
+  let cboxHi=null,cboxLo=null,cboxR=null,cboxBrk=false;
+  if(bo>=121){const w=cl.slice(-121,-1);cboxHi=Math.max(...w);cboxLo=Math.min(...w);cboxR=(cboxHi/cboxLo-1)*100;cboxBrk=close!=null&&close>cboxHi;}
+  /* 55일 최고 종가 */
+  let hi55=null,near55=false;
+  if(bo>=56){hi55=Math.max(...cl.slice(-56,-1));near55=close!=null&&close>=hi55*0.98;}
+  /* 52주 장중 고점 대비(참고) · 월봉 20개월선 */
+  const hi52=bo?Math.max(...hi):null;const dd52=hi52&&close!=null?((close/hi52-1)*100):null;
+  let mma20=null;
+  if(ms.length>=20){const w=ms.slice(-20).map(x=>+x.close);mma20=w.reduce((a,b)=>a+b,0)/20;}
+  /* 타점 패턴 ① — 10~20일 눌림 · 50~60일 눌림 · 월봉20선/30% 지지 · 재돌파 양봉 */
+  let pk20=-1,pkDay=null;
+  {let mx=-1;for(let i=Math.max(0,bo-21);i<bo;i++){if(hi[i]>mx){mx=hi[i];pk20=mx;pkDay=bo-1-i;}}}
+  const ddPeak=pk20>0&&close!=null?((close/pk20-1)*100):null;
+  const ma5=n(d.ma5),ma20=n(d.ma20),ma60=n(d.ma60),ma120=n(d.ma120);
+  const p10_20=!!(pkDay!=null&&pkDay>=10&&pkDay<=20&&ddPeak!=null&&ddPeak<=-3&&ddPeak>=-20&&ma20b!=null&&close>=ma20b*0.98&&ma20b>ma60);
+  let pk65=-1,pk65Day=null;
+  {let mx=-1;for(let i=Math.max(0,bo-66);i<bo;i++){if(hi[i]>mx){mx=hi[i];pk65=mx;pk65Day=bo-1-i;}}}
+  const dd65=pk65>0&&close!=null?((close/pk65-1)*100):null;
+  const p50_60=!!(pk65Day!=null&&pk65Day>=45&&pk65Day<=60&&dd65!=null&&dd65<=-5&&dd65>=-35&&ma120!=null&&close>=ma120*0.95);
+  const pMon30=!!(mma20!=null&&dd52!=null&&dd52<=-20&&close>=mma20*0.95&&close<=mma20*1.07);
+  const prevC=bo>=2?cl[bo-2]:null;const lastOp=bo?op[bo-1]:null;
+  const pCross=!!(close!=null&&lastOp!=null&&close>lastOp&&prevC!=null&&close>prevC&&ma20b!=null&&pma20!=null&&close>ma20b&&prevC<=pma20);
+  /* 타점 패턴 ② — 8일선 눌림 */
+  const amtRatio=n(d.amt_ratio20);
+  let p8=false;
+  if(bo>=8&&ma20b!=null){
+    const ma8=cl.slice(-8).reduce((a,b)=>a+b,0)/8;const lw=lo[bo-1];
+    p8=!!(ma8>ma20b&&ma20b>ma60&&lw<=ma8*1.01&&close>=ma8*0.96&&close<=ma8*1.03);
+  }
+  const amt200=amtRatio!=null&&amtRatio>=200;
+  /* 실적(확정 연간) */
+  const a0=ea[0]||null;const prev=a0?ea.find(x=>x.period===String(+a0.period-100))||null:null;
+  const salesCur=a0?n(a0.sales):null,opCur=a0?n(a0.op_profit):null,ni=a0?n(a0.net_income):null;
+  const salesPrev=prev?n(prev.sales):null,opPrev=prev?n(prev.op_profit):null;
+  const growthSales=(salesCur!=null&&salesPrev!=null&&salesPrev>0)?(salesCur/salesPrev-1)*100:null;
+  const growthOpPct=(opCur!=null&&opPrev!=null&&opPrev>0)?(opCur/opPrev-1)*100:null;
+  const vOpRows=ea.filter(x=>n(x.sales)>0&&n(x.op_profit)!=null);
+  const opm3=vOpRows.length>=3?(vOpRows.slice(0,3).reduce((a,x)=>a+n(x.op_profit)/n(x.sales)*100,0)/3):null;
+  const opm3p=vOpRows.length>=3?vOpRows.slice(0,3).map(x=>x.period):null;
+  const per=(mcap>0&&ni>0)?mcap/(ni*1e8):null;
+  /* 재무상태표(최근 분기, 억원) */
+  const b0=fb[0]||null;
+  const liab=n(b0&&b0.liab),eq=n(b0&&b0.equity),ca=n(b0&&b0.cur_assets),cli=n(b0&&b0.cur_liab),cash=n(b0&&b0.cash),debt=n(b0&&b0.debt),ocf=n(b0&&b0.ocf_ttm);
+  const debtPct=(liab!=null&&eq>0)?liab/eq*100:null;
+  const curRatio=(ca!=null&&cli>0)?ca/cli*100:null;
+  const netcash=(cash!=null&&debt!=null)?cash-debt:null;
+  /* 수급(오늘 + 최근 연속) */
+  const fr=flowArr[flowArr.length-1]||null;
+  const fnetV=fr?n(fr.foreign_net):null,inetV=fr?n(fr.inst_net):null,snetV=fr?n(fr.smart_net):null;
+  let fStreak=0,iStreak=0;
+  for(let i=flowArr.length-1;i>=0;i--){const v=flowArr[i]&&n(flowArr[i].foreign_net);if(v!=null&&v>0)fStreak++;else break;}
+  for(let i=flowArr.length-1;i>=0;i--){const v=flowArr[i]&&n(flowArr[i].inst_net);if(v!=null&&v>0)iStreak++;else break;}
+  const hasFlow=fnetV!=null||inetV!=null;
+  const consec=n(d.consec_both_buy)||0;
+  /* 호재 공시(최근 90일) */
+  const posAll=filings.filter(x=>RICH_POS.has(x.kind));
+  return {code:st.code,name:st.name,market:st.market||"",sector,fin,close,change,o:n(p.open),h:n(p.high),l:n(p.low),tamt,mcap,
+    ma5,ma20,ma60,ma120,ma20b,bbL,envL,mma20,amtRatio,amtAvg20:n(d.amt_avg20),
+    isNH:!!d.is_new_high,nearHigh:!!d.near_high,pctHigh:n(d.pct_from_high),
+    rsi,cboxHi,cboxLo,cboxR,cboxBrk,hi55,near55,hi52,dd52,pk20,ddPeak,pk65,dd65,
+    pat:{trend:{p10_20,p50_60,pMon30,pCross},market:{p8,amt200},rev:{},long:{}},
+    fnet:fnetV,inet:inetV,snet:snetV,fStreak,iStreak,consec,hasFlow,
+    growthSales,growthOpPct,salesCur,salesPrev,opCur,opPrev,ni,opm3,opm3p,per,
+    liab,eq,ca,cli,cash,debt,ocf,debtPct,curRatio,netcash,b0p:b0&&b0.period,a0p:a0&&a0.period,
+    rankAmt:secInfo.rankAmt,rankPct:secInfo.rankPct,secN:secInfo.n,secMv:secInfo.mv,filings:posAll,c:{}};
+}
+
+/* ── 4전략 × A~E 조건 판정: {s:○/×/△, sub, t, n} ── */
+function richCond(r,idx,date,win){
+  const c={trend:{},market:{},rev:{},long:{}};
+  const cur=r.close;
+  /* ① 추세추종 */
+  {
+    const io=idx[r.market];
+    if(!io||io.ok==null)c.trend.A={s:"△",sub:"–",n:null,t:(r.market||"시장")+" 지수 데이터 부족(60·120일선 계산 불가) — 중립(결측) 처리"};
+    else c.trend.A={s:io.ok?"○":"×",sub:io.ok?"양호":"주의",n:+(io.m60/io.m120).toFixed(4),
+      t:`${r.market} 지수 ${io.c.toFixed(2)} · 60일선 ${io.m60.toFixed(2)} ${io.ok?">":"≤"} 120일선 ${io.m120.toFixed(2)} — ${io.ok?"정배열(양호)":"역배열(주의)"} (기준: 시장 지수 60일선 > 120일선)`};
+    if(r.a0p==null||r.salesPrev==null||r.opPrev==null||r.salesCur==null||r.opCur==null){
+      c.trend.B={s:"△",sub:"–",n:null,t:r.a0p?"최근 결산("+r.a0p+") 또는 전년 실적 데이터 부족":"최근 결산 실적(stock_earnings) 없음"};
+    }else{
+      const ok=r.salesCur>r.salesPrev&&r.opCur>r.opPrev;
+      c.trend.B={s:ok?"○":"×",sub:r.growthSales!=null?(r.growthSales>0?"+":"")+Math.round(r.growthSales)+"%":"–",n:r.growthSales,
+        t:`최근 결산 ${r.a0p}: 매출 ${richEok(r.salesCur)} (전년 ${richEok(r.salesPrev)}${r.growthSales!=null?", "+richPct(r.growthSales):""}) · 영업이익 ${richEok(r.opCur)} (전년 ${richEok(r.opPrev)}${r.growthOpPct!=null?", "+richPct(r.growthOpPct):""}) — 기준: 매출·영업이익 모두 전년 대비 증가`};
+    }
+    if(r.cboxHi==null)c.trend.C={s:"△",sub:"–",n:null,t:"상장 120거래일 미만 — 6개월 박스권 계산 불가"};
+    else{
+      const gap=(cur/r.cboxHi-1)*100;const ok=r.cboxBrk&&r.cboxR<=100;
+      c.trend.C={s:ok?"○":"×",sub:(gap>=0?"+":"")+gap.toFixed(1)+"%",n:gap,
+        t:`직전 120거래일 종가 박스 ${N(r.cboxLo)} ~ ${N(r.cboxHi)} (변동폭 ${r.cboxR.toFixed(0)}%) · 현재 ${N(cur)} (박스 상단 대비 ${richPct(gap)}) — 기준: 박스 상단 돌파 & 변동폭 ≤100%`};
+    }
+    if(r.pctHigh==null&&r.hi55==null)c.trend.D={s:"△",sub:"–",n:null,t:"가격 이력 부족 — 55일·52주 신고가 계산 불가"};
+    else{
+      const ok=r.near55||(r.pctHigh!=null&&r.pctHigh>=-2);
+      c.trend.D={s:ok?"○":"×",sub:r.pctHigh!=null?r.pctHigh.toFixed(1)+"%":"–",n:r.pctHigh,
+        t:`55일 최고 종가 ${r.hi55!=null?N(r.hi55):"–"} (${r.hi55!=null&&cur!=null?richPct((cur/r.hi55-1)*100):"–"}) · 52주 고점 대비 ${r.pctHigh!=null?r.pctHigh.toFixed(2)+"%":"–"} — 기준: 55일 신고가 −2% 이내 또는 52주 신고가 −2% 이내`};
+    }
+    if(r.amtRatio==null)c.trend.E={s:"△",sub:"–",n:null,t:"거래대금 데이터 없음(daily_metrics)"};
+    else c.trend.E={s:r.amtRatio>=200?"○":"×",sub:Math.round(r.amtRatio)+"%",n:r.amtRatio,
+      t:`당일 거래대금 ${richEokW(r.tamt)} ÷ 20일 평균 ${r.amtAvg20!=null?richEokW(r.amtAvg20):"–"} = ${r.amtRatio.toFixed(0)}% — 기준 ≥200%`};
+  }
+  /* ② 시황매매 */
+  {
+    c.market.A={s:r.secMv>=3?"○":"×",sub:r.secMv+"종목",n:r.secMv,
+      t:`업종 '${r.sector}' 당일 +5% 이상 ${r.secMv}종목 / ${r.secN}종목 — 기준 ≥3종목`};
+    const bOK=(r.secN>=3)&&(r.rankAmt<=2||(r.rankPct<=2&&r.change!=null&&r.change>0));
+    c.market.B={s:bOK?"○":"×",sub:r.rankAmt<=2?("거래"+r.rankAmt+"위"):(r.rankPct<=2?("등락"+r.rankPct+"위"):r.rankAmt+"위"),n:r.rankAmt,
+      t:`업종 '${r.sector}'(${r.secN}종목) 내 당일 거래대금 ${r.rankAmt}위 · 등락률 ${r.rankPct}위 (${r.change!=null?richPct(r.change):"–"}) — 기준: 거래대금 1~2위 또는 등락률 1~2위(상승)`};
+    if(r.pctHigh==null)c.market.C={s:"△",sub:"–",n:null,t:"52주 고점 데이터 없음"};
+    else c.market.C={s:(r.pctHigh>=-5||r.isNH)?"○":"×",sub:r.pctHigh.toFixed(1)+"%",n:r.pctHigh,
+      t:`52주 고점 대비 ${r.pctHigh.toFixed(2)}% ${r.isNH?"(52주 신고가)":""} — 기준: 52주 신고가 돌파 또는 −5% 이내 근접(종가베팅)`};
+    if(!r.hasFlow)c.market.D={s:"△",sub:"–",n:null,t:"당일 수급 데이터 없음(daily_flow)"};
+    else{
+      const ok=(r.fnet>0&&r.inet>0)||r.fStreak>=2||r.iStreak>=2;
+      let sub="–";if(r.fnet>0&&r.inet>0)sub="동반";else if(r.fStreak>=2)sub="외"+r.fStreak+"일";else if(r.iStreak>=2)sub="기"+r.iStreak+"일";
+      c.market.D={s:ok?"○":"×",sub,n:r.snet,
+        t:`오늘 외국인 ${richEokW(r.fnet)} · 기관 ${richEokW(r.inet)} · 스마트머니 ${richEokW(r.snet)} · 외국인 ${r.fStreak}일 연속 · 기관 ${r.iStreak}일 연속 — 기준: 오늘 외국인·기관 동반 순매수 또는 외국인/기관 2일 연속 순매수`};
+    }
+    const fs=r.filings.filter(x=>x.rcept_dt>=richAddDays(date,-(win-1)));
+    c.market.E={s:fs.length?"○":"×",sub:fs.length?(RICH_PKS[fs[0].kind]||fs[0].kind):"–",n:fs.length,
+      t:fs.length?fs.map(f=>`[호재] ${RICH_PKN[f.kind]||f.kind} ${f.rcept_dt} ${f.report_nm||""}`).join("\n"):`최근 ${win}일 호재 공시 없음 (수주·증설·자사주 취득·소각·지분투자·공개매수)`};
+  }
+  /* ③ 역추세 */
+  {
+    if(r.rsi==null)c.rev.A={s:"△",sub:"–",n:null,t:"가격 이력 부족 — RSI 계산 불가"};
+    else c.rev.A={s:r.rsi<=30?"○":"×",sub:r.rsi.toFixed(1),n:r.rsi,t:`RSI(14) Wilder ${r.rsi.toFixed(2)} — 기준 ≤30 (과매도)`};
+    if(r.bbL==null)c.rev.B={s:"△",sub:"–",n:null,t:"20거래일 가격 이력 부족 — 볼린저밴드 계산 불가"};
+    else{const pct=(cur/r.bbL-1)*100;c.rev.B={s:pct<=1?"○":"×",sub:(pct>=0?"+":"")+pct.toFixed(1)+"%",n:pct,
+      t:`볼린저밴드(20일 ±2σ) 하단 ${Math.round(r.bbL).toLocaleString("ko-KR")}원 · 종가 ${N(cur)} → 하단 대비 ${(pct>=0?"+":"")+pct.toFixed(1)}% — 기준: 하단 이탈 또는 +1% 이내`};}
+    if(r.envL==null)c.rev.C={s:"△",sub:"–",n:null,t:"20거래일 가격 이력 부족 — 엔벨로프 계산 불가"};
+    else{const pct=(cur/r.envL-1)*100;c.rev.C={s:pct<=1?"○":"×",sub:(pct>=0?"+":"")+pct.toFixed(1)+"%",n:pct,
+      t:`엔벨로프 하단 = 20일선 ${Math.round(r.ma20b).toLocaleString("ko-KR")} × 0.8 = ${Math.round(r.envL).toLocaleString("ko-KR")}원 · 종가 ${N(cur)} → 하단 대비 ${(pct>=0?"+":"")+pct.toFixed(1)}% — 기준: 하단 이탈 또는 +1% 이내`};}
+    if(r.pctHigh==null)c.rev.D={s:"△",sub:"–",n:null,t:"52주 고점 데이터 없음"};
+    else c.rev.D={s:r.pctHigh<=-25?"○":"×",sub:r.pctHigh.toFixed(1)+"%",n:r.pctHigh,t:`52주 고점 대비 ${r.pctHigh.toFixed(2)}% — 기준 ≤ −25%`};
+    c.rev.E=richFinCond(r);
+  }
+  /* ④ 장기투자 */
+  {
+    if(r.pctHigh==null)c.long.A={s:"△",sub:"–",n:null,t:"52주 고점 데이터 없음"};
+    else c.long.A={s:r.pctHigh<=-30?"○":"×",sub:r.pctHigh.toFixed(1)+"%",n:r.pctHigh,t:`52주 고점 대비 ${r.pctHigh.toFixed(2)}% — 기준 ≤ −30%`};
+    if(r.opm3==null)c.long.B={s:"△",sub:"–",n:null,t:"연간 영업이익률 3개년 데이터 부족"};
+    else c.long.B={s:r.opm3>=10?"○":"×",sub:r.opm3.toFixed(1)+"%",n:r.opm3,
+      t:`최근 3개년 평균 영업이익률 ${r.opm3.toFixed(1)}% (${(r.opm3p||[]).map(x=>String(x).slice(0,4)).join("·")} 평균) — 기준 ≥10%`};
+    c.long.C=richFinCond(r);
+    if(r.ni==null)c.long.D={s:"△",sub:"–",n:null,t:"최근 결산 순이익 없음 — PER 계산 불가"};
+    else if(r.ni<=0)c.long.D={s:"×",sub:"적자",n:null,t:`적자(순이익 ${richEok(r.ni)}) — PER 미충족(적자 제외)`};
+    else if(r.per==null)c.long.D={s:"△",sub:"–",n:null,t:"시가총액 없음 — PER 계산 불가"};
+    else c.long.D={s:r.per<=15?"○":"×",sub:r.per.toFixed(1)+"배",n:r.per,t:`PER ${r.per.toFixed(1)}배 = 시가총액 ${richCap(r.mcap)} ÷ 최근 결산 순이익 ${richEok(r.ni)} — 기준 ≤15배`};
+    const cashOK=r.cash!=null&&r.debt!=null&&r.cash>r.debt;
+    const curOK=r.curRatio!=null&&r.curRatio>=150;
+    if(r.cash==null&&r.debt==null&&r.curRatio==null)c.long.E={s:"△",sub:"–",n:null,t:"재무제표(stock_fin_bs) 없음 — 순현금·유동비율 계산 불가"};
+    else{
+      const ok=cashOK||curOK;
+      const sub=cashOK?"순현금+":(r.curRatio!=null?Math.round(r.curRatio)+"%":"–");
+      c.long.E={s:ok?"○":"×",sub,n:r.curRatio,
+        t:`순현금 ${r.netcash!=null?richEok(r.netcash):"–"} (현금 ${richEok(r.cash)} − 차입금 ${richEok(r.debt)}) · 유동비율 ${r.curRatio!=null?r.curRatio.toFixed(0)+"%":"–"} (유동자산 ${richEok(r.ca)} ÷ 유동부채 ${richEok(r.cli)}) — 기준: 현금>차입금 또는 유동비율 ≥150%`};
+    }
+  }
+  return c;
+}
+function richFinCond(r){
+  if(r.eq==null&&r.liab==null&&r.ocf==null)return {s:"△",sub:"–",n:null,t:"재무제표(stock_fin_bs) 없음"};
+  if(r.eq!=null&&r.eq<=0)return {s:"×",sub:"자본잠식",n:null,t:"자본잠식(자본 ≤ 0) — 부채비율 계산 불가"};
+  if(r.debtPct==null||r.ocf==null)return {s:"△",sub:"–",n:null,t:"부채·자본 또는 OCF 데이터 부족 (stock_fin_bs)"};
+  const ok=r.debtPct<=100&&r.ocf>0;
+  return {s:ok?"○":"×",sub:Math.round(r.debtPct)+"%",n:r.debtPct,
+    t:`부채비율 ${r.debtPct.toFixed(1)}% (부채 ${richEok(r.liab)} ÷ 자본 ${richEok(r.eq)}, ${r.b0p||""} 기준) · OCF TTM ${richEok(r.ocf)} — 기준: 부채비율 ≤100% AND OCF > 0`};
+}
+
+/* ── 데이터 불러오기(한 번 배치) ── */
+async function richLoad(prog){
+  const T=S.rich;
+  let date=S.date||null;
+  if(!date){const r=await q("daily_price","select=trade_date&order=trade_date.desc&limit=1");date=r&&r[0]&&r[0].trade_date;}
+  if(!date)throw new Error("기준 거래일을 찾지 못했습니다");
+  const md=await q("market_daily","select=trade_date,market,index_close&order=trade_date.desc&limit=800");
+  const ds=[...new Set((md||[]).filter(r=>r.market==="KOSPI"&&r.trade_date&&r.trade_date<=date).map(r=>r.trade_date))].sort();
+  const win=ds.slice(-260);
+  if(!win.length)throw new Error("거래일 목록을 찾지 못했습니다(market_daily)");
+  const flowDates=ds.slice(-6);           // 오늘 포함 최근 6거래일 수급(연속 순매수 계산)
+  const w0=richAddDays(date,-89);
+  const dd=new Date(date+"T00:00:00Z");dd.setUTCMonth(dd.getUTCMonth()-24);
+  const fbFrom=`${dd.getUTCFullYear()}${String(dd.getUTCMonth()+1).padStart(2,"0")}`;   // 최근 2년 분기
+  dd.setUTCMonth(dd.getUTCMonth()+1);
+  const monFrom=`${dd.getUTCFullYear()}-${String(dd.getUTCMonth()+1).padStart(2,"0")}-01`; // 최근 24개월 월봉(월봉 20개월선용)
+  /* 일봉 히스토리: 하루 1요청(하루 최대 588행 < 1000 → 누락 없음) — 동시 8개 */
+  const histP=(async()=>{
+    const by={};let done=0;
+    for(let i=0;i<win.length;i+=8){
+      const res=await Promise.all(win.slice(i,i+8).map(d=>q("daily_price",`select=code,trade_date,open,high,low,close,trade_amount,market_cap&trade_date=eq.${d}&order=code.asc&limit=1000`)));
+      for(const arr of res){if(Array.isArray(arr))for(const b of arr){(by[b.code]||(by[b.code]=[])).push(b);}}
+      done+=res.length;if(prog)prog(done,win.length);
+    }
+    return by;
+  })();
+  const coreP=Promise.all([
+    richAll("stocks","select=code,name,market&security_type=eq.STOCK&is_active=eq.true&order=code.asc"),
+    richAll("v_stock_sector","select=code,sector&order=code.asc"),
+    richAll("daily_price",`select=code,open,high,low,close,change_pct,trade_amount,market_cap&trade_date=eq.${date}&order=code.asc`),
+    richAll("daily_metrics",`select=code,ma5,ma20,ma60,ma120,amt_avg20,amt_ratio20,is_new_high,near_high,pct_from_high,consec_both_buy&trade_date=eq.${date}&order=code.asc`),
+    Promise.all(flowDates.map(d=>richAll("daily_flow",`select=code,foreign_net,inst_net,smart_net&trade_date=eq.${d}&order=code.asc`))),
+    richAll("dart_filings",`select=code,rcept_dt,kind,report_nm&rcept_dt=gte.${w0}&order=code.asc,rcept_dt.desc,rcept_no.desc`),
+    richAll("stock_earnings","select=code,period,sales,op_profit,net_income&freq=eq.A&is_est=eq.false&order=code.asc,period.desc"),
+    richAll("stock_fin_bs",`select=code,period,liab,equity,cur_assets,cur_liab,cash,debt,ocf_ttm&period=gte.${fbFrom}&order=code.asc,period.desc`),
+    richAll("stock_monthly",`select=code,ym,close&ym=gte.${monFrom}&order=code.asc,ym.asc`)
+  ]);
+  const all=await Promise.all([coreP,histP]);
+  const core=all[0],hist=all[1];
+  const [stocks,secs,dp,dm,flows,dart,ea,fb,mon]=core;
+  const idx=richIndex(md,date);
+  const secMap={};for(const r of secs)secMap[r.code]=r.sector||"";
+  const dpM={},dmM={};for(const r of dp)dpM[r.code]=r;for(const r of dm)dmM[r.code]=r;
+  const flowM={};flowDates.forEach((d,i)=>{for(const r of (flows[i]||[])){(flowM[r.code]||(flowM[r.code]=[]))[i]=r;}});
+  const grp=arr=>{const m={};for(const r of arr){(m[r.code]||(m[r.code]=[])).push(r);}return m;};
+  const monM=grp(mon),eaM=grp(ea),fbM=grp(fb),dartM=grp(dart);
+  for(const k of Object.keys(eaM))eaM[k].sort((a,b)=>String(b.period).localeCompare(String(a.period)));
+  for(const k of Object.keys(fbM))fbM[k].sort((a,b)=>String(b.period).localeCompare(String(a.period)));
+  for(const k of Object.keys(monM))monM[k].sort((a,b)=>String(a.ym).localeCompare(String(b.ym)));
+  /* 업종 내 당일 순위·+5%↑ 종목 수 (활성 종목 전체 기준) */
+  const bySec={};
+  for(const st of stocks){const p=dpM[st.code]||{};const s=secMap[st.code]||"미분류";(bySec[s]||(bySec[s]=[])).push({code:st.code,tamt:richN(p.trade_amount)||0,change:richN(p.change_pct)});}
+  const secStat={};
+  for(const s of Object.keys(bySec)){
+    const arr=bySec[s],o={n:arr.length,mv:arr.filter(x=>x.change!=null&&x.change>=5).length,ra:{},rp:{}};
+    arr.slice().sort((a,b)=>b.tamt-a.tamt).forEach((x,i)=>{o.ra[x.code]=i+1;});
+    arr.slice().sort((a,b)=>(b.change==null?-999:b.change)-(a.change==null?-999:a.change)).forEach((x,i)=>{o.rp[x.code]=i+1;});
+    secStat[s]=o;
+  }
+  const winM=T.st.market.win||30;
+  const out=stocks.map(st=>{
+    const sec=secMap[st.code]||"미분류";
+    const so=secStat[sec]||{n:1,mv:0,ra:{},rp:{}};
+    const si={n:so.n,mv:so.mv,rankAmt:so.ra[st.code]||1,rankPct:so.rp[st.code]||1};
+    const r=richRow(st,sec,idx,dpM[st.code],dmM[st.code],flowM[st.code]||[],hist[st.code]||[],monM[st.code]||[],eaM[st.code]||[],fbM[st.code]||[],dartM[st.code]||[],date,si);
+    r.c=richCond(r,idx,date,winM);
+    return r;
+  });
+  T.d={date,rows:out,idx,histDates:win,flowDates};
+  return T.d;
+}
+
+/* ── 점수·필터 헬퍼 ── */
+const richST=()=>S.rich.st[S.rich.tab];
+function richTot(st){let n=0;for(const k of RICH_CK)if(st.cc[k])n++;return n;}
+function richScore(r,tab,st){let n=0;for(const k of RICH_CK)if(st.cc[k]&&r.c[tab][k].s==="○")n++;return n;}
+function richCore(r,tab){const c=r.c[tab];
+  if(tab==="trend")return c.C.s==="○"||c.D.s==="○";
+  if(tab==="market")return c.A.s==="○"||c.B.s==="○";
+  if(tab==="rev")return c.A.s==="○"||c.B.s==="○"||c.C.s==="○";
+  return c.A.s==="○";
+}
+function richFiltered(U,tab,st,T){
+  const q=(T.q||"").toLowerCase();
+  const pk=(RICH_PK[tab]||[]).filter(k=>st.pc[k]);
+  const tot=richTot(st);
+  return U.filter(r=>{
+    if(tab==="trend"&&st.ma&&!richMaOK(r,st.ma))return false;
+    if(pk.length&&!pk.some(k=>r.pat[tab][k]))return false;
+    if(T.onlyAll&&tot&&richScore(r,tab,st)!==tot)return false;
+    if(q&&!(r.name.toLowerCase().includes(q)||r.code.includes(q)))return false;
+    return true;
+  });
+}
+
+function richBind(){
+  const T=S.rich;if(T._b)return;T._b=true;
+  const v=$("#v-rich");if(!v)return;
+  v.addEventListener("click",e=>{
+    const tb=e.target.closest("[data-rtab]");
+    if(tb){richSetTab(tb.dataset.rtab);return;}
+    const tk=e.target.closest("[data-rtk]");
+    if(tk){const p=tk.dataset.rtk.split(":"),g=p[0],k=p[1],st=richST();
+      if(g==="c")st.cc[k]=st.cc[k]?0:1;else if(g==="p")st.pc[k]=st.pc[k]?0:1;else if(g==="m")st.ma=st.ma===k?null:k;
+      richPaint();return;}
+    if(e.target.closest("#richMaSel")){const st=richST();if(st.ma){st.ma=null;richPaint();}return;}
+    if(e.target.closest("#richOnlyAll")){T.onlyAll=!T.onlyAll;richPaint();return;}
+    if(e.target.closest("#richReset")){richReset();return;}
+    const th=e.target.closest("th[data-rsk]");
+    if(th){const st=richST(),k=th.dataset.rsk;if(st.sk===k)st.sd=st.sd==="asc"?"desc":"asc";else{st.sk=k;st.sd=(k==="name")?"asc":"desc";}richRenderTable();return;}
+    const a=e.target.closest("a.lk[data-code]");
+    if(a){e.preventDefault();go("detail",a.dataset.code);return;}
+  });
+  v.addEventListener("input",e=>{if(e.target&&e.target.id==="richQ"){T.q=e.target.value.trim();richRenderTable();}});
+  v.addEventListener("change",e=>{
+    if(!e.target)return;
+    if(e.target.id==="richExFin"){T.exFin=!!e.target.checked;richPaint();}
+    else if(e.target.id==="richWin"){const st=T.st.market;st.win=+e.target.value||30;
+      if(T.d){const wn=st.win;for(const r of T.d.rows)r.c.market.E=richCond(r,T.d.idx,T.d.date,wn).market.E;}
+      richPaint();}
+  });
+}
+function richSetTab(k){const T=S.rich;if(!RICH_TB[k])return;T.tab=k;richPaint();}
+function richReset(){
+  const T=S.rich,st=T.st[T.tab];
+  for(const k of RICH_CK)st.cc[k]=1;
+  for(const k of Object.keys(st.pc||{}))st.pc[k]=0;
+  st.ma=null;st.sk="score";st.sd="desc";if(T.tab==="market")st.win=30;
+  T.exFin=true;T.q="";T.onlyAll=false;
+  const qi=$("#richQ");if(qi)qi.value="";
+  richPaint();
+}
+
+function richLoading(){
+  const k=$("#richKpi");if(k)k.innerHTML='<div class="card richx-k" style="grid-column:1/-1"><div class="load" id="richLoadMsg">부자회사원 스크리너 데이터를 불러오는 중… (종목·최근 260거래일 일봉·재무·공시·월봉을 한 번에 받아 계산합니다)</div></div>';
+  for(const id of ["richChipsC","richRowP","richRowM","richMaSel","richTabs"]){const e=$("#"+id);if(e)e.innerHTML="";}
+  const b=$("#richBody");if(b)b.innerHTML='<tr><td colspan="12" class="load">불러오는 중…</td></tr>';
+  const r=$("#richTblR");if(r)r.textContent="";
+  const rp=$("#richRowP");if(rp)rp.classList.add("hide");
+  const rm=$("#richRowM");if(rm)rm.classList.add("hide");
+  const dm=$("#richDivM");if(dm)dm.classList.add("hide");
+}
+function richErr(){
+  const T=S.rich;
+  const m=`부자회사원 스크리너 데이터를 불러오지 못했습니다 — ${escH(T.err||"")}. 잠시 후 다시 열거나 새로고침해 주세요.`;
+  const k=$("#richKpi");if(k)k.innerHTML=`<div class="card richx-k" style="grid-column:1/-1"><div class="load">${m}</div></div>`;
+  const b=$("#richBody");if(b)b.innerHTML=`<tr><td colspan="12" class="load">${m}</td></tr>`;
+}
+
+function richOpen(){
+  const T=S.rich;
+  if(T.d&&S.date&&T.d.date!==S.date)T.d=null;
+  if(T.d){richPaint();return;}
+  if(T.busy)return;
+  T.busy=true;T.err=null;
+  richBind();richLoading();
+  richLoad((d,t)=>{T.prog=[d,t];const e=$("#richLoadMsg");if(e)e.textContent=`일봉 ${t}거래일 불러오는 중… (${d}/${t}) — 종목·재무·공시를 함께 받아 계산합니다`;})
+    .then(()=>{T.busy=false;richPaint();})
+    .catch(e=>{T.busy=false;T.err=String((e&&e.message)||e);console.error("rich",e);richErr();});
+}
+
+/* ── 화면 그리기: 탭 · KPI · 필터 · 표 ── */
+function richPaint(){
+  const T=S.rich,D=T.d;if(!D)return;
+  richBind();
+  const tab=T.tab,st=T.st[tab],TB=RICH_TB[tab];
+  const U=T.exFin?D.rows.filter(r=>!r.fin):D.rows;
+  const ex=$("#richExFin");if(ex)ex.checked=!!T.exFin;
+  const oa=$("#richOnlyAll");if(oa)oa.setAttribute("aria-pressed",String(!!T.onlyAll));
+  const qi=$("#richQ");if(qi&&document.activeElement!==qi)qi.value=T.q||"";
+  const as=$("#richAsof");if(as)as.textContent=`기준 거래일 ${D.date} · 일봉 ${D.histDates.length}거래일 · 공시 최근 ${T.st.market.win||30}일`;
+  const tbs=$("#richTabs");
+  if(tbs)tbs.innerHTML=RICH_TK.map(k=>{const b=RICH_TB[k],on=tab===k;
+    return `<button type="button" role="tab" class="richx-tab${on?" on":""}" data-rtab="${k}" aria-selected="${on}" style="--tc:${b.col}"><b>${b.no} ${b.nm}</b><small>${b.sub}</small></button>`;}).join("");
+  richKpi(U,tab,st);
+  richChips(U,tab,st);
+  richRenderTable();
+  try{setPageW();}catch(e){}
+  setTimeout(()=>{try{setPageW();}catch(e){}},250);
+}
+
+function richIdxTxt(idx){
+  const f=mk=>{const v=idx[mk];return mk+" "+(v&&v.ok!=null?(v.ok?"양호":"주의"):"결측");};
+  return f("KOSPI")+" · "+f("KOSDAQ");
+}
+function richKpi(U,tab,st){
+  const T=S.rich,D=T.d,TB=RICH_TB[tab],tot=richTot(st);
+  let nCore=0,nAll=0,nWait=0;
+  for(const r of U){const sc=richScore(r,tab,st);if(richCore(r,tab))nCore++;if(tot&&sc===tot)nAll++;if(tot>=2&&sc===tot-1)nWait++;}
+  const exTx=T.exFin?` · 금융업 ${D.rows.length-U.length}종목 제외`:"";
+  let sub1="";
+  if(tab==="trend")sub1=`지수 60>120 ${richIdxTxt(D.idx)}${exTx}`;
+  else if(tab==="market"){const ls=Object.values(D.rows.reduce((a,r)=>{(a[r.sector]=a[r.sector]||[]).push(r);return a;},{})).filter(a=>a.some(r=>r.change!=null&&r.change>=5)&&a.filter(r=>r.change!=null&&r.change>=5).length>=3).length;
+    sub1=`주도섹터 ${ls}개(5%↑ 3종목↑) · 공시 최근 ${st.win}일${exTx}`;}
+  else if(tab==="rev")sub1=`일봉 RSI·볼린저·엔벨로프 즉시 계산${exTx}`;
+  else sub1=`최근 결산·분기 재무 반영${exTx}`;
+  const coreLb={trend:"핵심 돌파/신고가 충족",market:"핵심 주도섹터·1등주 충족",rev:"핵심 과매도 신호 충족",long:"핵심 낙폭 우량 충족"}[tab];
+  const coreSub={trend:"박스권 돌파 · 55일/52주 신고가",market:"주도섹터(5%↑ 3종목) · 섹터 1등주",rev:"RSI≤30 · 볼린저 하단 · 엔벨로프 하단",long:"52주 고점 −30%↓ (크게 무너진 자리)"}[tab];
+  const waitSub={trend:"10~20일/50~60일 눌림 감시",market:"한 조건만 더 맞으면 전체 충족",rev:"반등 대기 — 분할 매집",long:"우량 낙폭주 관찰"}[tab];
+  const k1=`<div class="card richx-k k1"><i></i><div class="l">분석 대상${T.exFin?" (금융업 제외)":""}</div><div class="v">${U.length.toLocaleString("ko-KR")}<small>종목</small></div><div class="s">${escH(TB.no+" "+TB.nm+" 탭 · "+sub1)}</div></div>`;
+  const k2=`<div class="card richx-k k2"><i></i><div class="l">${escH(coreLb)}</div><div class="v">${nCore.toLocaleString("ko-KR")}<small>종목</small></div><div class="s">${escH(coreSub)} (단독 기준)</div></div>`;
+  const k3=tot?`<div class="card richx-k k3"><i></i><div class="l">전체 조건 충족 (${tot}/${tot})</div><div class="v">${nAll.toLocaleString("ko-KR")}<small>종목</small></div><div class="s">현재 ON인 조건 ${tot}개 모두 충족</div></div>`
+    :`<div class="card richx-k k3"><i></i><div class="l">전체 조건 충족 (활성 조건 없음)</div><div class="v">–</div><div class="s">조건 칩을 켜면 집계합니다</div></div>`;
+  const k4=tot>=2?`<div class="card richx-k k4"><i></i><div class="l">관심 · 대기 (${tot-1}/${tot})</div><div class="v">${nWait.toLocaleString("ko-KR")}<small>종목</small></div><div class="s">${escH(waitSub)}</div></div>`
+    :`<div class="card richx-k k4"><i></i><div class="l">관심 · 대기</div><div class="v">–</div><div class="s">${escH(waitSub)}</div></div>`;
+  const kpi=$("#richKpi");if(kpi)kpi.innerHTML=k1+k2+k3+k4;
+}
+
+function richNote(tab,st,D){
+  const defs=RICH_CK.map(k=>`<b>${k}</b> ${escH(RICH_CH[tab][k])}`).join(" · ");
+  let pat="";
+  if(tab==="trend")pat=` <b>타점 패턴(선택 필터)</b> — `+RICH_PK.trend.map(k=>`<b>${escH(RICH_PL.trend[k])}</b>: ${escH(RICH_PT.trend[k])}`).join(" / ")+`. <b>이동평균선 정배열</b>은 #triad·#maup과 같은 기준(종가·MA5·20·60·120일선)으로 표에 표시할 종목만 거르며(기본 미선택), KPI·칩 숫자는 분석 대상 전체 기준입니다.`;
+  else if(tab==="market")pat=` <b>타점 패턴(선택 필터)</b> — `+RICH_PK.market.map(k=>`<b>${escH(RICH_PL.market[k])}</b>: ${escH(RICH_PT.market[k])}`).join(" / ")+`. ※ ${escH(RICH_EX60)}.`;
+  return `<b>조건 정의</b> — ${defs}.${pat} <b>충족</b> = 현재 ON인 핵심 조건 A~E 중 통과 수(분모 = 켜진 조건 수, 칩을 끄면 분모가 줄어듦). <b>해당 조건 칩</b> = 이 종목이 충족한 조건 전부(옅은 점선 칩 = 조건 OFF). 재무는 최근 결산(연간)·최근 분기(stock_fin_bs) 확정치, 52주 고점은 daily_metrics의 최고 종가 기준이며 데이터가 없으면 <b>△</b>로 표시합니다.`;
+}
+
+function richChips(U,tab,st){
+  const T=S.rich,D=T.d,TB=RICH_TB[tab];
+  const ti=$("#richFTitle");if(ti)ti.innerHTML=`${TB.no} [${TB.nm}] 전략 조건 필터 <span class="r">칩 클릭 ON/OFF · 숫자 = 해당 조건 단독 통과 수</span>`;
+  const ru=$("#richRule");if(ru)ru.textContent=`참고 규칙: ${TB.rule}`;
+  const cnt=k=>U.reduce((a,r)=>a+(r.c[tab][k].s==="○"?1:0),0);
+  let h="";
+  for(const k of RICH_CK){
+    const on=!!st.cc[k];let lab=RICH_CL[tab][k];
+    if(tab==="trend"&&k==="A")lab=`A 지수 60>120 (${richIdxTxt(D.idx)})`;
+    h+=`<button type="button" class="fchip richx-chip" data-rtk="c:${k}" aria-pressed="${on}" title="${escH(RICH_CH[tab][k])} — ${on?"끄기":"켜기"} (단독 통과 ${cnt(k)}종목 / 분석 대상 ${U.length}종목)">${on?"✓":"○"} ${escH(lab)} <b class="n">${cnt(k)}</b></button>`;
+  }
+  if(tab==="market"){
+    const w=st.win||30;
+    h+=`<span class="richx-win"><span class="richx-winlb">공시 기간</span><select id="richWin" aria-label="최근 공시 기간"><option value="30"${w===30?" selected":""}>최근 30일</option><option value="60"${w===60?" selected":""}>최근 60일</option><option value="90"${w===90?" selected":""}>최근 90일</option></select></span>`;
+  }
+  const cc=$("#richChipsC");if(cc)cc.innerHTML=h;
+  /* 타점 패턴 줄 */
+  const rp=$("#richRowP");
+  if(rp){
+    if((RICH_PK[tab]||[]).length){
+      rp.classList.remove("hide");
+      let ph=`<span class="richx-lb p">타점 패턴</span><span class="richx-cg">`;
+      for(const k of RICH_PK[tab]){
+        const on=!!st.pc[k];const c=U.reduce((a,r)=>a+(r.pat[tab][k]?1:0),0);
+        ph+=`<button type="button" class="fchip richx-chip" data-rtk="p:${k}" aria-pressed="${on}" title="${escH(RICH_PL[tab][k]+" — "+RICH_PT[tab][k])} · 선택 필터(${on?"끄기":"켜기"}: 고른 패턴 중 하나라도 맞는 종목만 표시) · 단독 ${c}종목">${on?"✓":"○"} ${escH(RICH_PL[tab][k])} <b class="n">${c}</b></button>`;
+      }
+      ph+=`</span><span class="richx-hint">선택 필터 · 고른 패턴 중 하나라도 맞으면 표시</span>`;
+      if(tab==="market")ph+=`<span class="richx-badge-warn" title="강창권 1분봉 480선은 1분봉 차트 데이터가 필요하지만 일봉 DB에는 없어 계산하지 않습니다">${escH(RICH_EX60)}</span>`;
+      rp.innerHTML=ph;
+    }else{rp.classList.add("hide");rp.innerHTML="";}
+  }
+  /* 이동평균선 정배열 줄 (추세추종 전용) */
+  const rm=$("#richRowM"),dm=$("#richDivM"),ms=$("#richMaSel");
+  if(tab==="trend"){
+    if(dm)dm.classList.remove("hide");
+    if(rm){rm.classList.remove("hide");
+      rm.innerHTML=`<span class="richx-lb m">이동평균선 정배열</span><span class="richx-cg">`+RICH_MAK.map(k=>{const on=st.ma===k;const c=U.reduce((a,r)=>a+(richMaOK(r,k)?1:0),0);const full=`${RICH_MAM[k]}${RICH_MAS[k]?" "+RICH_MAS[k]:""}`;return `<button type="button" class="fchip richx-chip" data-rtk="m:${k}" aria-pressed="${on}" title="${escH(full)} — ${on?"다시 누르면 해제":"누르면 이 조건에 맞는 종목만 표시"} (분석 대상 ${U.length}종목 중 ${c}종목)">${on?"✓":""} ${richMaLabel(k)} <b class="n">${c}</b></button>`;}).join("")+`</span><span class="richx-hint">표 필터 · 하나만 선택 · 다시 누르면 해제</span>`;
+    }
+    if(ms){
+      if(st.ma){ms.classList.remove("hide");ms.innerHTML=`<span class="faint">선택된 조건</span><button type="button" class="fchip richx-mabadge" title="눌러서 이동평균선 정배열 필터 해제"><span>${richMaLabel(st.ma)}</span><b class="x">×</b></button>`;}
+      else{ms.classList.add("hide");ms.innerHTML="";}
+    }
+  }else{
+    if(rm){rm.classList.add("hide");rm.innerHTML="";}
+    if(dm)dm.classList.add("hide");
+    if(ms){ms.classList.add("hide");ms.innerHTML="";}
+  }
+  const hint=$("#richCtlHint");
+  if(hint)hint.textContent=tab==="trend"?"정배열 필터는 표에 표시할 종목만 거릅니다 · 숫자는 분석 대상 전체 기준":(tab==="market"?`공시 기간은 E 호재 공시에만 적용 · 오늘 ${D.date} 기준`:"조건 칩을 끄면 ‘충족’ 분모가 즉시 줄어듭니다");
+  const note=$("#richNote");if(note)note.innerHTML=richNote(tab,st,D);
+}
+
+function richEntryHtml(r,tab,st){
+  if(tab==="trend"||tab==="market"){
+    const ps=RICH_PK[tab].filter(k=>r.pat[tab][k]);
+    if(ps.length){
+      const h=ps.map(k=>`<span class="pch${st.pc[k]?"":" offc"}" title="${escH(RICH_PL[tab][k]+(st.pc[k]?" (필터 ON)":" (필터 OFF)"))}">${escH(RICH_PS[tab][k])}</span>`).join("");
+      return {h,tip:ps.map(k=>RICH_PL[tab][k]+" — "+RICH_PT[tab][k]+(st.pc[k]?" (필터 ON)":" (필터 OFF)")).join("\n")};
+    }
+    if(tab==="market"){
+      const s=r.rankAmt<=2?`업종 거래 ${r.rankAmt}위`:(r.rankPct<=2?`업종 등락 ${r.rankPct}위`:"");
+      return {h:s?`<span class="dim">${escH(s)}</span>`:'<span class="dim">–</span>',tip:"해당 타점 패턴 없음"+(s?" · "+s:"")};
+    }
+    return {h:'<span class="dim">–</span>',tip:"해당 타점 패턴 없음"};
+  }
+  if(tab==="rev"){
+    const bp=r.bbL!=null?(r.close/r.bbL-1)*100:null,ep=r.envL!=null?(r.close/r.envL-1)*100:null;
+    const a=r.rsi!=null?`<span class="ind${r.rsi<=30?" on":""}">RSI ${r.rsi.toFixed(1)}</span>`:`<span class="ind dim">RSI –</span>`;
+    const b=bp!=null?`<span class="ind${bp<=1?" on":""}">BB ${(bp>=0?"+":"")+bp.toFixed(1)}%</span>`:"";
+    const c=ep!=null?`<span class="ind${ep<=1?" on":""}">엔벨 ${(ep>=0?"+":"")+ep.toFixed(1)}%</span>`:"";
+    return {h:a+b+c,tip:`RSI(14) ${r.rsi!=null?r.rsi.toFixed(1):"–"} · 볼린저 하단 대비 ${bp!=null?(bp>=0?"+":"")+bp.toFixed(1)+"%":"–"} · 엔벨로프 하단 대비 ${ep!=null?(ep>=0?"+":"")+ep.toFixed(1)+"%":"–"} (하단 대비 +1% 이내 = 충족)`};
+  }
+  const perTx=r.ni!=null&&r.ni<=0?"적자":(r.per!=null?r.per.toFixed(1)+"배":"–");
+  const opTx=r.opm3!=null?r.opm3.toFixed(1)+"%":"–";
+  const h=`<span class="ind">PER ${perTx}</span><span class="ind">3년 OPM ${opTx}</span>`+(r.pctHigh!=null?`<span class="ind">52주 ${r.pctHigh>=0?"+":""}${r.pctHigh.toFixed(0)}%</span>`:"");
+  return {h,tip:`PER ${perTx} · 3년 평균 OPM ${opTx} · 52주 고점 대비 ${r.pctHigh!=null?r.pctHigh.toFixed(1)+"%":"–"}`};
+}
+
+function richAmtHtml(r,tab){
+  const ar=r.amtRatio;
+  const l1=ar!=null?`<b class="amtr${ar>=200?" hi":""}">${Math.round(ar)}%</b>`:`<b class="amtr">–</b>`;
+  const oc=r.ocf==null?"–":(r.ocf>0?"+":"−");
+  let l2="";
+  if(tab==="trend")l2=`OCF ${oc} · ${r.tamt!=null?Math.round(r.tamt/1e8).toLocaleString("ko-KR")+"억":"–"}`;
+  else if(tab==="market")l2=`외 ${richEokW(r.fnet)} · 기 ${richEokW(r.inet)}`;
+  else if(tab==="rev")l2=`OCF ${oc} · 외 ${richEokW(r.fnet)}`;
+  else l2=`OCF ${oc} · 순현금 ${richEok(r.netcash)}`;
+  const tip=`당일 거래대금 ${richEokW(r.tamt)} ÷ 20일 평균 ${r.amtAvg20!=null?richEokW(r.amtAvg20):"–"} = ${ar!=null?ar.toFixed(0)+"%":"–"} · 오늘 외국인 ${richEokW(r.fnet)} · 기관 ${richEokW(r.inet)} · OCF TTM ${richEok(r.ocf)}${r.netcash!=null?` · 순현금 ${richEok(r.netcash)}`:""}`;
+  return `<td class="amtc" title="${escH(tip)}"><div class="amtr1">${l1}</div><div class="sub">${escH(l2)}</div></td>`;
+}
+
+function richRenderTable(){
+  const T=S.rich,D=T.d;if(!D)return;
+  const tab=T.tab,st=T.st[tab],tot=richTot(st);
+  const U=T.exFin?D.rows.filter(r=>!r.fin):D.rows;
+  const rows=richFiltered(U,tab,st,T);
+  const asc=st.sd==="asc",sk=st.sk;
+  const scCache=new Map();
+  const scoreOf=r=>{let x=scCache.get(r);if(x==null){x=richScore(r,tab,st);scCache.set(r,x);}return x;};
+  const val=(r,k)=>{
+    switch(k){
+      case "name":return [r.name];
+      case "score":{const sc=scoreOf(r);return [sc,tot?sc/tot:0,r.mcap==null?null:r.mcap];}
+      case "entry":{
+        if(tab==="rev")return [r.rsi==null?-999:r.rsi];
+        if(tab==="long")return [r.per==null?-999:r.per];
+        return [(RICH_PK[tab]||[]).reduce((a,x)=>a+(r.pat[tab][x]?1:0),0),0];
+      }
+      case "amt":return [r.amtRatio];
+      case "A":case "B":case "C":case "D":case "E":{const c=r.c[tab][k];return [c.s==="○"?2:c.s==="△"?1:0,c.n==null?null:c.n];}
+    }
+    return [0];
+  };
+  rows.sort((a,b)=>{
+    const va=val(a,sk),vb=val(b,sk);
+    for(let i=0;i<Math.max(va.length,vb.length);i++){
+      const x=va[i],y=vb[i];
+      if(x===y)continue;
+      if(x==null||x==="")return 1;
+      if(y==null||y==="")return -1;
+      if(typeof x==="string")return (asc?1:-1)*x.localeCompare(y,"ko");
+      if(x!==y)return (asc?1:-1)*(x-y);
+    }
+    return 0;
+  });
+  /* 머리글 */
+  const hd=$("#richHead");const sA=asc?" asc":"";
+  const hcls=k=>st.sk===k?` class="on${sA}"`:"";
+  const nmCls=st.sk==="name"?`l nm on${sA}`:"l nm";
+  if(hd)hd.innerHTML=
+    `<th class="rk">순위</th>`+
+    `<th class="${nmCls}" data-rsk="name" title="누르면 이름순 정렬">종목 (업종)</th>`+
+    `<th${hcls("score")} data-rsk="score" title="현재 ON인 핵심 조건 A~E 중 통과 수 n/m (분모 = 켜진 조건 수). 누르면 충족 많은 순 정렬">충족</th>`+
+    `<th title="이 종목이 충족한 핵심 조건 전부 — 옅은 점선 칩은 조건 OFF">해당 조건 칩</th>`+
+    `<th${hcls("entry")} data-rsk="entry" title="${escH(RICH_ENT_H[tab])}">타점/지표</th>`+
+    `<th${hcls("amt")} data-rsk="amt" title="당일 거래대금 ÷ 20일 평균 × 100. 누르면 거래대금 배수 순 정렬">거래대금/수급</th>`+
+    RICH_CK.map(k=>`<th${hcls(k)} data-rsk="${k}" title="${escH(RICH_CH[tab][k])}">${k}</th>`).join("")+
+    `<th title="미충족 사유 · 현금 주의">비고</th>`;
+  /* 본문 */
+  const tb=$("#richBody");
+  if(tb){
+    if(!rows.length){
+      const why=U.length?`조건에 맞는 종목이 없습니다 — ${T.onlyAll?"‘모두 충족만 보기’를 끄거나 ":""}${(tab==="trend"&&st.ma)?"정배열 필터를 해제하거나 ":""}${(RICH_PK[tab]||[]).some(k=>st.pc[k])?"패턴 필터를 해제하거나 ":""}조건 칩을 켜거나 검색어를 지워 보세요.`:"분석 대상 종목이 없습니다.";
+      tb.innerHTML=`<tr><td colspan="12" class="load">${escH(why)}</td></tr>`;
+    }else{
+      tb.innerHTML=rows.map((r,i)=>{
+        const sc=scoreOf(r);
+        const nm=`<td class="l nm"><a class="lk" data-code="${r.code}">${escH(r.name)}</a><div class="sub">${r.code} · ${escH(r.sector)}${r.fin?' <span class="fin">금융</span>':""}</div></td>`;
+        const stateTx=RICH_CK.filter(k=>st.cc[k]).map(k=>`${k} ${r.c[tab][k].s}`).join(" · ");
+        const scTd=tot?`<td class="scell" title="${escH(stateTx+" — 활성 "+tot+"개 중 "+sc+"개 충족")}"><span class="rsc ${sc===tot?"full":(sc/tot>=0.6?"hi":"lo")}">${sc}<span class="d">/${tot}</span></span></td>`
+          :`<td class="scell"><span class="rsc lo">–</span></td>`;
+        const chips=RICH_CK.filter(k=>r.c[tab][k].s==="○").map(k=>`<span class="rch${st.cc[k]?"":" offc"}" title="${escH(RICH_CL[tab][k]+(st.cc[k]?" (조건 ON)":" (조건 OFF)"))}">${escH(RICH_CS[tab][k])}</span>`).join("");
+        const chipsTd=`<td class="chips">${chips||'<span class="dim">–</span>'}</td>`;
+        const en=richEntryHtml(r,tab,st);
+        const entTd=`<td class="ent" title="${escH(en.tip)}">${en.h}</td>`;
+        const amtTd=richAmtHtml(r,tab);
+        const syms=RICH_CK.map(k=>{const c=r.c[tab][k];return `<td class="sym" title="${escH(c.t)}">${richSy(c.s)}<div class="sub">${escH(c.sub)}</div></td>`;}).join("");
+        const missing=tot?RICH_CK.filter(k=>st.cc[k]&&r.c[tab][k].s!=="○"):[];
+        let note,ncls;
+        if(!tot){note="조건 없음";ncls="no";}
+        else if(!missing.length){note="전체 충족";ncls="ok";}
+        else{const first=RICH_FAIL[tab][missing[0]];note=missing.length>1?`${first} +${missing.length-1}`:first;ncls=missing.length===1?"w2":"no";}
+        const warns=[];
+        if(r.ocf!=null&&r.ocf<0)warns.push('<span class="warn" title="최근 4분기 영업현금흐름(OCF TTM) 적자 — 현금 주의">⚠현금</span>');
+        if(tab==="long"&&r.ni!=null&&r.ni<=0)warns.push('<span class="warn" title="최근 결산 순이익 적자">적자</span>');
+        const noteTitle=missing.length?missing.map(k=>`${RICH_CL[tab][k]}: ${r.c[tab][k].s} — ${r.c[tab][k].t}`).join("\n"):(tot?"현재 ON인 모든 조건 충족":"");
+        const noteTd=`<td class="note ${ncls}" title="${escH(noteTitle)}">${escH(note)}${warns.length?" "+warns.join(" "):""}</td>`;
+        return `<tr data-code="${r.code}"${tot&&sc===tot?' class="full"':""}><td class="rk">${i+1}</td>${nm}${scTd}${chipsTd}${entTd}${amtTd}${syms}${noteTd}</tr>`;
+      }).join("");
+    }
+  }
+  const tr=$("#richTblR");
+  const maTx=tab==="trend"&&st.ma?` · 정배열 필터: ${RICH_MAM[st.ma]}${RICH_MAS[st.ma]?" "+RICH_MAS[st.ma]:""}`:"";
+  const pkOn=(RICH_PK[tab]||[]).filter(k=>st.pc[k]).map(k=>RICH_PL[tab][k]);
+  const pkTx=pkOn.length?` · 패턴 필터: ${pkOn.join("·")}`:"";
+  const wTx=tab==="market"?` · 공시 최근 ${st.win||30}일`:"";
+  if(tr)tr.textContent=`표시 ${rows.length}종목 / 분석 대상 ${U.length}종목${wTx}${maTx}${pkTx} · ${RICH_SK[st.sk]||st.sk} ${asc?"오름차순":"내림차순"} · 종목 클릭 → 종목상세`;
+  const lg=$("#richLegend");
+  if(lg)lg.innerHTML=`<b>○</b> 충족 · <b>×</b> 미충족 · <b>△</b> 결측(데이터 없음) · 종목 클릭 → <b>#detail/코드</b> 종목상세. <b>충족</b> = 현재 ON인 핵심 조건 A~E 중 통과 수 n/m(분모 = 켜진 조건 수) · <b>해당 조건 칩</b> = 이 종목이 충족한 조건 전부(옅은 점선 = 조건 OFF) · <b>타점 패턴</b> 칩도 옅은 점선이면 패턴 필터 OFF. <b>타점/지표</b>${tab==="trend"||tab==="market"?" = 해당 타점 패턴":(tab==="rev"?" = RSI(14)·볼린저 하단 대비·엔벨로프 하단 대비":" = PER·3년 평균 OPM·52주 고점 대비")}. 표시 기준 거래일 <b>${escH(D.date)}</b>.`;
   try{setPageW();}catch(e){}
   setTimeout(()=>{try{setPageW();}catch(e){}},200);
 }
