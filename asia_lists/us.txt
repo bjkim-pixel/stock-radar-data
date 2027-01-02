@@ -131,3 +131,6 @@ NYS NU 누홀딩스
 NYS HDB HDFC뱅크(ADR)
 NAS KSPI Kaspi.kz(ADR)
 NYS WOLF 울프스피드
+
+# 2027-01-02 사용자 요청 추가(미국주식)
+NYS PBR 페트로브라스
