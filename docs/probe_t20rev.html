@@ -41,6 +41,7 @@ async function runShot(){
     const per=P.get("per")||"";if(per){const b=doc.querySelector('#t20Win .fchip[data-v="'+per+'"]');if(b){b.click();await sleep(per==="all"||per==="m60"?2600:900);}else errs.push("no per "+per);}
     const to=P.get("to")||"rev";
     if(to==="top")w.scrollTo(0,0);else scrollToRev(w,doc);
+    const dy=+(P.get("dy")||0);if(dy)w.scrollBy(0,dy);
     await sleep(500);
     const rv=doc.querySelector("#t20Rev"),rc=rv?rv.getBoundingClientRect():null;
     note("shot sel="+(sel||"def")+" per="+(per||"h2")+" to="+to+" revTop="+(rc?Math.round(rc.top):"na")+" revH="+(rc?Math.round(rc.height):0)+" sw="+doc.documentElement.scrollWidth+" cw="+doc.documentElement.clientWidth);
