@@ -903,9 +903,9 @@ section[id^="v-"]>.card:first-child{margin-top:8px!important}
 .gbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 8px;font-size:11px;color:var(--ink-3)}
 .gbar button{padding:3px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink-3);font-size:11px;cursor:pointer}
 .gbar button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
-html.hg-g1 .g-g1:not(#v-today *),html.hg-g2 .g-g2:not(#v-today *),html.hg-g3 .g-g3:not(#v-today *),html.hg-g4 .g-g4:not(#v-today *),html.hg-g5 .g-g5:not(#v-today *){display:none}
-/* 오늘의 종목은 '열 보기'가 없으므로 저장된 sr_hg 값과 무관하게 모든 열을 표시 */
-#v-today .g-g1,#v-today .g-g2,#v-today .g-g3,#v-today .g-g4,#v-today .g-g5{display:revert}
+html.hg-g1 .g-g1:not(#v-today *,#v-trend *),html.hg-g2 .g-g2:not(#v-today *,#v-trend *),html.hg-g3 .g-g3:not(#v-today *,#v-trend *),html.hg-g4 .g-g4:not(#v-today *,#v-trend *),html.hg-g5 .g-g5:not(#v-today *,#v-trend *){display:none}
+/* 오늘의 종목·종목 추세는 '열 보기'가 없으므로 저장된 sr_hg 값과 무관하게 모든 열을 표시(2027-01-02: 종목 추세 #v-trend 추가) */
+#v-today .g-g1,#v-today .g-g2,#v-today .g-g3,#v-today .g-g4,#v-today .g-g5,#v-trend .g-g1,#v-trend .g-g2,#v-trend .g-g3,#v-trend .g-g4,#v-trend .g-g5{display:revert}
 .fav{cursor:pointer;color:var(--ink-3);margin-right:4px;user-select:none;font-size:1.05em}
 .fav.on{color:#e0a800}
 .fav.big{font-size:22px;margin-right:8px;vertical-align:-2px}
