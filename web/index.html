@@ -5622,9 +5622,6 @@ function nmWidthInsert(ref,pos){
   return row;
 }
 function nmWidthInit(){
-  $$(".nmw-rng").forEach(r=>{if(r._nmwT)return;r._nmwT=1;
-    r.addEventListener("input",()=>nmWidthApply(r.value));
-    r.addEventListener("change",()=>nmWidthApply(r.value));});
   /* 표가 하나뿐인 화면: 표 바로 위(#laTw의 #laNmRow와 같은 위치·여백) */
   ["#liveWrap","#scrWrap","#trWrap","#muWrap","#tdGbWrap","#kwWrap","#trixTw","#richTw","#jhTw"].forEach(s=>{const e=$(s);if(e)nmWidthInsert(e,"beforebegin");});
   /* 표가 여러 개인 화면: 화면 상단 슬라이더 1개가 그 화면의 모든 표를 함께 조절 */
@@ -5635,6 +5632,9 @@ function nmWidthInit(){
   {const e=$("#v-allinfo #aliCtry");if(e&&e.nextElementSibling)nmWidthInsert(e.nextElementSibling,"beforebegin");}   /* 한국 · 해외 표 */
   {const e=$("#v-fav > .card");if(e)nmWidthInsert(e,"beforebegin");}           /* 내 종목 + 해외 + 테마 */
   const v=nmWidthGet();
+  $$(".nmw-rng").forEach(r=>{if(r._nmwT)return;r._nmwT=1;
+    r.addEventListener("input",()=>nmWidthApply(r.value));
+    r.addEventListener("change",()=>nmWidthApply(r.value));});
   nmWidthApply(v,true);
   $$(".nmw-rng").forEach(r=>{r.value=v;});
   try{scrStickyW();}catch(e){}
