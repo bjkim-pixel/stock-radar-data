@@ -34,7 +34,7 @@ f.src="index.html?probe=1&v="+Date.now()+"#jh";
 async function waitFor(fn,ms){const t=Date.now();while(Date.now()-t<(ms||20000)){try{if(fn())return true;}catch(e){}await sleep(200);}return false;}
 async function waitRows(doc,w){
   await waitFor(()=>doc.querySelector("#chipDate")&&doc.querySelector("#chipDate").textContent.trim()!=="–"&&typeof w.go==="function",20000);
-  if(w.S&&w.S.curTab!=="jh"){try{w.go("jh");}catch(e){}}
+  if(doc.querySelector("#v-jh")&&doc.querySelector("#v-jh").classList.contains("hide")){try{w.go("jh");}catch(e){}}
   return await waitFor(()=>doc.querySelectorAll("#jhBody tr[data-code]").length>0,90000);
 }
 function scrollTable(doc,w){
@@ -120,7 +120,7 @@ async function runAct(){
   note("reset: rows="+trs().length+" cap="+cap().slice(0,60)+" sorted="+cap().includes("충족 내림차순"));
   /* 6) 종목 클릭 → 상세 */
   const a=trs()[0].querySelector("a.lk");const code=a.dataset.code;a.click();await sleep(700);
-  note("detail: code="+code+" hash="+w.location.hash+" cur="+w.S.curTab);
+  note("detail: code="+code+" hash="+w.location.hash+" vDetailShown="+!doc.querySelector("#v-detail").classList.contains("hide")+" vJhHidden="+doc.querySelector("#v-jh").classList.contains("hide")+" jhRowsStay="+doc.querySelectorAll("#jhBody tr[data-code]").length);
   /* 7) #triad · #rich 무영향 */
   w.go("jh");await sleep(350);
   w.go("triad");await waitFor(()=>doc.querySelectorAll("#trixBody tr[data-code]").length>3,40000);
@@ -128,7 +128,7 @@ async function runAct(){
   w.go("rich");await waitFor(()=>doc.querySelectorAll("#richBody tr[data-code]").length>3,70000);
   note("rich: rows="+doc.querySelectorAll("#richBody tr[data-code]").length+" tableShown="+(doc.querySelector("#v-rich")&&!doc.querySelector("#v-rich").classList.contains("hide")));
   w.go("jh");await sleep(500);
-  note("backJh: rows="+trs().length+" cur="+w.S.curTab);
+  note("backJh: rows="+trs().length+" jhShown="+!doc.querySelector("#v-jh").classList.contains("hide")+" hash="+w.location.hash);
   note("DONE errs="+errs.length);
   }catch(e){errs.push("act: "+(e&&e.message));}
   show();
