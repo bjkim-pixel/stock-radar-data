@@ -3,6 +3,8 @@
 <style>html,body{margin:0;background:#777}iframe{display:block;border:0;background:#fff}</style></head>
 <body><iframe id="f"></iframe>
 <script>
-const q=new URLSearchParams(location.search),w=+(q.get('w')||1400),h=+(q.get('h')||900),route=q.get('route')||'lall';
-const f=document.getElementById('f');f.setAttribute('aria-hidden','true');f.style.width=w+'px';f.style.height=h+'px';f.src='index.html?probe='+Date.now()+'#'+route;
+const q=new URLSearchParams(location.search),w=+(q.get('w')||1400),h=+(q.get('h')||900),route=q.get('route')||'lall',nm=q.get('nm');
+const f=document.getElementById('f');f.style.width=w+'px';f.style.height=h+'px';
+if(nm!==null)f.addEventListener('load',()=>{const d=f.contentDocument;let n=0;const t=setInterval(()=>{const r=d.querySelector('.nmw-rng');if(r){r.value=nm;r.dispatchEvent(new f.contentWindow.Event('input',{bubbles:true}));r.dispatchEvent(new f.contentWindow.Event('change',{bubbles:true}));clearInterval(t);}if(++n>240)clearInterval(t);},50);});
+f.src='index.html?probe='+Date.now()+'#'+route;
 </script></body></html>
