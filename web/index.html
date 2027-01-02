@@ -3146,7 +3146,7 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
 
   <div class="card"><h3>결과<span class="r" id="scrCount"></span></h3>
     <div class="ldw"><button type="button" class="btn" id="runScr">불러오기</button></div>
-    <div class="tw" id="scrWrap"><table><thead></thead><tbody id="scrBody"><tr><td colspan="41" class="load">불러오는 중…</td></tr></tbody></table></div>
+    <div class="tw" id="scrWrap"><table><thead></thead><tbody id="scrBody"><tr><td colspan="35" class="load">불러오는 중…</td></tr></tbody></table></div>
   </div>
 </section>
 
@@ -12643,7 +12643,8 @@ function scrCellChunks(r){const c=scrCellChunks0(r);return c.concat([
 `      <td class="opt${+r.vol_ratio20_prev>=300?" up":""}" data-sort-val="${r.vol_ratio20_prev??''}">${r.vol_ratio20_prev==null?"–":N(+r.vol_ratio20_prev/100,1)+"배"}<br><small class="dim">${r.amt_cap_pct==null?"–":N(+r.amt_cap_pct,+r.amt_cap_pct<10?2:1)+"%"}</small></td>`]);}
 /* 2027-01-02 bj: 모든 표 공통 열 순서 — 종가·등락률·무게/주식수(23) → 대금증가(24) → 회전율 배수(25) → 매집 → … */
 const SCR_ORD_DEF=[23,24,25,1,2,3,4,5,6,7,10,8,9];
-const SCR_ORD_SCR=[23,24,25,1,2,3,4,5,6,7,10,8,9];
+/* 2027-01-02 bj: 종목 후보(#scr)에서 '외+기 수급 고점' 그룹(낱개 조각 8 = smx peak·date·dd·rec·주도 1개월·1주일 6열)을 뺀다 — 41열 → 35열. 다른 표(SCR_ORD_DEF·SCR_ORD_FAV·SCR_ORD_TODAY·SCR_ORD_WG)는 그대로 */
+const SCR_ORD_SCR=[23,24,25,1,2,3,4,5,6,7,10,9];
 /* 종가·등락률(11)·시총·거래대금(12)·무게/주식수(18)·대금증가(24)·회전율(25)·매집… — 기존 13(무게/주식수·회전율)을 18·24·25로 나눔 */
 const SCR_ORD_TODAY=[11,12,18,24,25,1,2,3,4,5,6,14,10,8,9];
 /* 2026-12-28 bj: 오늘의 종목 탭(#v-today) 열 순서 — 거래대금(억)·종가·등락률·무게/주식수·시총(조)·회전율 배수·매집·개별RS·1개월·1주일·위쪽매물대·52주 신고가/신고가일·거래량비/당일 순매수·ETF.
@@ -12757,7 +12758,7 @@ function amt20Cell(r){
 async function runScreener(){
   const my=S._scrGen=(S._scrGen||0)+1;   // 조건을 연달아 바꾸면 마지막 것만 그림
   if($("#fPh").value&&!S.dPhMap)await loadDetailPh();
-  $("#scrBody").innerHTML='<tr><td colspan="41" class="load sk"></td></tr>';
+  $("#scrBody").innerHTML='<tr><td colspan="35" class="load sk"></td></tr>';
   const date=$("#fDate").value||S.date;
   const kind=$("#fKind")?$("#fKind").value:"stock", wantStk=kind!=="etf", wantEtf=kind!=="stock";
   let [rows,rk,per,d20Rows,fcr,etfRows]=await Promise.all([
@@ -12820,7 +12821,7 @@ async function runScreener(){
   if(my!==S._scrGen)return;
   $("#scrCount").innerHTML=`조건 통과 <b>${rows.length}</b>종목`;
   $("#scrBody").innerHTML=rows.length?rows.map((r,i)=>`<tr><td class="l rank">${i+1}</td>${scrNameCell(r)}${scrCells(r,SCR_ORD_SCR)}</tr>`).join("")
-    :'<tr><td colspan="41" class="load">조건에 맞는 종목이 없습니다</td></tr>';
+    :'<tr><td colspan="35" class="load">조건에 맞는 종목이 없습니다</td></tr>';
   $$("#scrBody a.lk").forEach(a=>a.onclick=()=>{go("detail",a.dataset.code);});
   makeSortable('scrBody');scrStickyW();
 }
