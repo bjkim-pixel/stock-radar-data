@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>nm slider probe</title>
+<style>html,body{margin:0;background:#777}iframe{display:block;border:0;background:#fff}</style></head>
+<body><iframe id="f"></iframe>
+<script>
+const q=new URLSearchParams(location.search),w=+(q.get('w')||1400),h=+(q.get('h')||900),route=q.get('route')||'lall';
+const f=document.getElementById('f');f.style.width=w+'px';f.style.height=h+'px';f.src='index.html?probe='+Date.now()+'#'+route;
+</script></body></html>
