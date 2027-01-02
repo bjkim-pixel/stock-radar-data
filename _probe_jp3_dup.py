@@ -17,7 +17,7 @@ cur.execute("select count(*) from us_master where kis_excd='TSE'"); log("## us_m
 cur.execute("select count(*) from us_top_asia where excd='TSE'"); log("## us_top_asia TSE count: " + str(cur.fetchone()))
 
 for sym in ("6762", "9104", "9107"):
-    cur.execute("select code,kis_excd,kis_sym,rnk,name_ko,updated_at from us_top_asia where code ilike %s or kis_sym=%s or code ilike %s",
+    cur.execute("select code,excd,sym,rnk,name_ko,updated_at from us_top_asia where code ilike %s or sym=%s or code ilike %s",
                 (f"%{sym}%", sym, f"{sym}.%"))
     log(f"## us_top_asia match {sym}: " + str(cur.fetchall()))
     cur.execute("""select code,kis_excd,kis_sym,name_en,name_ko,is_etf,ccy,sector,last,base,h52p,l52p,per,pbr,eps,bps,mkt_cap,krw_rate,listed_shares,updated_at
