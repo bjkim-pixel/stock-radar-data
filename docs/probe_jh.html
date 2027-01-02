@@ -1,0 +1,136 @@
+<!doctype html><meta charset="utf-8"><title>jh probe</title>
+<style>
+body{margin:0;background:#8a8f98;font:12px monospace}
+#wrap{position:relative;overflow:hidden;background:#fff;margin:0}
+#f{border:0;background:#fff;display:block}
+#log{position:fixed;right:6px;bottom:6px;background:rgba(0,0,0,.85);color:#7CFC8A;font-size:10px;padding:5px 8px;max-width:52vw;white-space:pre-wrap;z-index:99;border-radius:6px}
+</style>
+<div id="wrap"><iframe id="f" title="app"></iframe></div>
+<div id="log">loading</div>
+<script>
+const P=new URLSearchParams(location.search);
+const mode=P.get("mode")||"desktop";
+const act=P.get("act")||"";
+const shot=P.get("shot")||"";
+const f=document.getElementById("f"),wrap=document.getElementById("wrap"),logEl=document.getElementById("log");
+const W=mode==="mobile"?(+P.get("w")||392):(+P.get("w")||1400);
+const H=mode==="mobile"?(+P.get("ht")||945):(+P.get("ht")||900);
+f.style.width=W+"px";f.style.height=H+"px";
+wrap.style.width=W+"px";wrap.style.height=H+"px";
+const errs=[],notes=[];
+function show(){logEl.textContent="errs:"+errs.length+(notes.length?" | "+notes.join(" | "):"")+(errs.length?"\n"+errs.slice(0,6).join("\n"):"");}
+const note=s=>{notes.push(s);show();};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hook=()=>{try{
+  const w=f.contentWindow;
+  w.addEventListener("error",e=>{errs.push("error: "+(e.message||e.error));show();});
+  w.addEventListener("unhandledrejection",e=>{errs.push("rej: "+((e.reason&&e.reason.message)||e.reason));show();});
+  const ce=w.console.error.bind(w.console);w.console.error=(...a)=>{errs.push("cerr: "+a.map(String).join(" ").slice(0,180));show();ce(...a);};
+  note("hooked");
+}catch(e){errs.push("hook: "+e.message);show();}};
+f.addEventListener("load",()=>{hook();show();
+  if(act)setTimeout(runAct,100);else if(shot)setTimeout(runShot,100);});
+f.src="index.html?probe=1&v="+Date.now()+"#jh";
+async function waitFor(fn,ms){const t=Date.now();while(Date.now()-t<(ms||20000)){try{if(fn())return true;}catch(e){}await sleep(200);}return false;}
+async function waitRows(doc,w){
+  await waitFor(()=>doc.querySelector("#chipDate")&&doc.querySelector("#chipDate").textContent.trim()!=="–"&&typeof w.go==="function",20000);
+  if(w.S&&w.S.curTab!=="jh"){try{w.go("jh");}catch(e){}}
+  return await waitFor(()=>doc.querySelectorAll("#jhBody tr[data-code]").length>0,90000);
+}
+function scrollTable(doc,w){
+  const el=doc.querySelector("#jhTw");
+  if(!el)return;
+  const r=el.getBoundingClientRect();
+  w.scrollTo(0,Math.max(0,w.scrollY+r.top-64));
+}
+async function runShot(){
+  try{
+    const w=f.contentWindow,doc=f.contentDocument;
+    const got=await waitRows(doc,w);
+    if(!got){errs.push("no rows");show();return;}
+    const y=P.get("y")||"",sc=P.get("scroll")||"",ex=P.get("ex")||"";
+    if(ex==="kexit"){const b=doc.querySelector("#jhExitKexit");if(b){b.click();await sleep(300);}}
+    if(sc==="table"){scrollTable(doc,w);}
+    else if(y){const yy=+y;if(!isNaN(yy))w.scrollTo(0,yy);}
+    else w.scrollTo(0,0);
+    await sleep(450);
+    note("shot="+shot+" rows="+doc.querySelectorAll("#jhBody tr[data-code]").length+" y="+Math.round(w.scrollY)+" sw="+doc.documentElement.scrollWidth);
+  }catch(e){errs.push("shot: "+(e&&e.message));}
+  show();
+}
+async function runAct(){
+  try{
+  const w=f.contentWindow,doc=f.contentDocument;
+  const got=await waitRows(doc,w);
+  if(!got){errs.push("no rows");show();return;}
+  const trs=()=>[...doc.querySelectorAll("#jhBody tr[data-code]")];
+  const cap=()=>doc.querySelector("#jhTblR").textContent;
+  const kpi=()=>[...doc.querySelectorAll("#jhKpi .jhs-k .v")].map(e=>e.textContent.replace(/\s+/g,"").trim()).join("/");
+  const kpiL=()=>[...doc.querySelectorAll("#jhKpi .jhs-k .l")].map(e=>e.textContent.trim()).join("/");
+  const head=()=>[...doc.querySelectorAll("#jhHead th")].map(th=>th.textContent.replace(/[↕▼▲]/g,"").trim());
+  const den=()=>[...new Set(trs().map(tr=>tr.querySelector("td.scell .jhsc").textContent.trim().split("/")[1]))].join(",");
+  const col=n=>trs().map(tr=>tr.children[n].textContent.trim());
+  const num=s=>{const m=s.replace(/[^0-9.\-−]/g,"").replace("−","-");return m===""?null:+m;};
+  const noninc=a=>a.every((x,i)=>i===0||a[i-1]>=x), nondec=a=>a.every((x,i)=>i===0||a[i-1]<=x);
+  const click=async sel=>{const e=doc.querySelector(sel);if(!e){errs.push("no el "+sel);return false;}e.click();await sleep(260);return true;};
+  note("asof="+doc.querySelector("#jhAsof").textContent+" part=["+doc.querySelector("#jhPart").className+"]");
+  note("head="+head().join(","));
+  note("kpi="+kpi());note("kpiL="+kpiL());
+  note("cap="+cap().slice(0,80));
+  note("chips="+[...doc.querySelectorAll("#jhChips [data-jk]")].map(b=>b.textContent.replace(/\s+/g," ").trim()+"["+b.getAttribute("aria-pressed")+"]").join(" | "));
+  note("row1="+[...trs()[0].children].map(td=>td.textContent.replace(/\s+/g," ").trim()).join("|"));
+  /* 1) 조건 칩 A OFF → 분모 5→4 */
+  await click('#jhChips [data-jk="A"]');
+  note("Aoff: den="+den()+" kpiL="+kpiL()+" o45="+doc.querySelector("#jhOnly45").textContent.trim()+" rows="+trs().length+" chipA="+doc.querySelector('#jhChips [data-jk="A"]').getAttribute("aria-pressed"));
+  await click('#jhChips [data-jk="A"]');
+  note("Aon: den="+den()+" rows="+trs().length);
+  await click('#jhChips [data-jk="C"]');
+  note("Coff: den="+den()+" kpiL="+kpiL()+" rows="+trs().length+" cap="+cap().slice(0,66));
+  await click('#jhChips [data-jk="C"]');
+  note("Con: den="+den()+" rows="+trs().length);
+  /* 2) 20일선 모드 토글 */
+  await click('#jhModeAbove');
+  note("above: kpi="+kpi()+" Bchip="+doc.querySelector('#jhChips [data-jk="B"]').textContent.replace(/\s+/g," ").trim()+" rows="+trs().length+" pAbove="+doc.querySelector("#jhModeAbove").getAttribute("aria-pressed")+" pRec="+doc.querySelector("#jhModeReclaim").getAttribute("aria-pressed"));
+  await click('#jhModeReclaim');
+  note("reclaim: kpi="+kpi()+" Bchip="+doc.querySelector('#jhChips [data-jk="B"]').textContent.replace(/\s+/g," ").trim()+" rows="+trs().length);
+  /* 3) 매도 기준선 토글 */
+  await click('#jhExitKexit');
+  note("kexit: th9="+doc.querySelectorAll("#jhHead th")[8].textContent.trim()+" cell="+trs()[0].children[8].textContent.replace(/\s+/g," ").trim()+" note="+doc.querySelector("#jhExitNote").textContent.slice(0,44)+" cls="+doc.querySelector("#jhExitNote").className+" p="+doc.querySelector("#jhExitKexit").getAttribute("aria-pressed"));
+  await click('#jhExitMa10');
+  note("ma10: th9="+doc.querySelectorAll("#jhHead th")[8].textContent.trim()+" cell="+trs()[0].children[8].textContent.replace(/\s+/g," ").trim()+" cls="+doc.querySelector("#jhExitNote").className);
+  /* 4) 표시 토글 */
+  await click('#jhShowAll');
+  note("showAll: rows="+trs().length+" only45q="+doc.querySelector("#jhOnly45").getAttribute("aria-pressed")+" showAllq="+doc.querySelector("#jhShowAll").getAttribute("aria-pressed"));
+  await click('#jhOnly45');
+  note("only45: rows="+trs().length);
+  /* 5) 정렬 */
+  await click('#jhHead th[data-jsk="pts"]');
+  note("pts desc: noninc="+noninc(col(4).map(num))+" top="+col(4).slice(0,3).join(","));
+  await click('#jhHead th[data-jsk="pts"]');
+  note("pts asc: nondec="+nondec(col(4).map(num))+" top="+col(4).slice(0,3).join(","));
+  await click('#jhHead th[data-jsk="frn"]');
+  note("frn desc: "+col(5).slice(0,4).join(",")+" firstIsMax="+(num(col(5)[0])>=num(col(5)[1])));
+  await click('#jhHead th[data-jsk="chg"]');
+  note("chg desc: "+col(6).slice(0,4).join(",")+" firstIsMax="+(num(col(6)[0])>=num(col(6)[1])));
+  await click('#jhHead th[data-jsk="ma10"]');
+  note("ma10 desc: "+col(8).slice(0,4).join(",")+" firstIsMax="+(num(col(8)[0])>=num(col(8)[1])));
+  await click('#jhHead th[data-jsk="amt"]');
+  note("amt desc: "+col(9).slice(0,4).join(",")+" firstIsMax="+(num(col(9)[0])>=num(col(9)[1])));
+  await doc.querySelector("#jhReset").click();await sleep(260);
+  note("reset: rows="+trs().length+" cap="+cap().slice(0,60)+" sorted="+cap().includes("충족 내림차순"));
+  /* 6) 종목 클릭 → 상세 */
+  const a=trs()[0].querySelector("a.lk");const code=a.dataset.code;a.click();await sleep(700);
+  note("detail: code="+code+" hash="+w.location.hash+" cur="+w.S.curTab);
+  /* 7) #triad · #rich 무영향 */
+  w.go("jh");await sleep(350);
+  w.go("triad");await waitFor(()=>doc.querySelectorAll("#trixBody tr[data-code]").length>3,40000);
+  note("triad: rows="+doc.querySelectorAll("#trixBody tr[data-code]").length+" tableShown="+(doc.querySelector("#v-triad")&&!doc.querySelector("#v-triad").classList.contains("hide")));
+  w.go("rich");await waitFor(()=>doc.querySelectorAll("#richBody tr[data-code]").length>3,70000);
+  note("rich: rows="+doc.querySelectorAll("#richBody tr[data-code]").length+" tableShown="+(doc.querySelector("#v-rich")&&!doc.querySelector("#v-rich").classList.contains("hide")));
+  w.go("jh");await sleep(500);
+  note("backJh: rows="+trs().length+" cur="+w.S.curTab);
+  note("DONE errs="+errs.length);
+  }catch(e){errs.push("act: "+(e&&e.message));}
+  show();
+}
+</script>
