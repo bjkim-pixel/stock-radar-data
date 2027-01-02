@@ -1,0 +1,135 @@
+<!doctype html><meta charset="utf-8"><title>scr amt20 probe</title>
+<style>
+body{margin:0;background:#8a8f98;font:12px monospace}
+#wrap{position:relative;overflow:hidden;background:#fff;margin:0}
+#f{border:0;background:#fff;display:block}
+#log{position:fixed;right:6px;bottom:6px;background:rgba(0,0,0,.82);color:#7CFC8A;font-size:10px;padding:5px 8px;max-width:52vw;white-space:pre-wrap;z-index:99;border-radius:6px}
+</style>
+<div id="wrap"><iframe id="f" title="app"></iframe></div>
+<div id="log">loading</div>
+<script>
+const P=new URLSearchParams(location.search);
+const mode=P.get("mode")||"desktop";
+const act=P.get("act")||"";
+const shot=P.get("shot")||"";
+const f=document.getElementById("f"),wrap=document.getElementById("wrap"),logEl=document.getElementById("log");
+const W=mode==="mobile"?(+P.get("w")||390):(+P.get("w")||1400);
+const H=mode==="mobile"?(+P.get("ht")||945):(+P.get("ht")||900);
+f.style.width=W+"px";f.style.height=H+"px";
+wrap.style.width=W+"px";wrap.style.height=H+"px";
+const errs=[],notes=[];
+function show(){logEl.textContent="errs:"+errs.length+(notes.length?" | "+notes.join(" | "):"")+(errs.length?"\n"+errs.slice(0,6).join("\n"):"");}
+const note=s=>{notes.push(s);show();};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const hook=()=>{try{
+  const w=f.contentWindow;
+  w.addEventListener("error",e=>{errs.push("error: "+(e.message||e.error));show();});
+  w.addEventListener("unhandledrejection",e=>{errs.push("rej: "+((e.reason&&e.reason.message)||e.reason));show();});
+  const ce=w.console.error.bind(w.console);w.console.error=(...a)=>{errs.push("cerr: "+a.map(String).join(" ").slice(0,180));show();ce(...a);};
+  note("hooked");
+}catch(e){errs.push("hook: "+e.message);show();}};
+const R=P.get("r")||Date.now();
+f.addEventListener("load",()=>{hook();show();
+  if(act)setTimeout(runAct,100);else if(shot)setTimeout(runShot,100);});
+f.src="index.html?probe=1&r="+encodeURIComponent(R)+"#scr";
+async function waitFor(fn,ms){const t=Date.now();while(Date.now()-t<(ms||30000)){try{if(fn())return true;}catch(e){}await sleep(200);}return false;}
+async function waitRows(doc,w,min){
+  await waitFor(()=>typeof w.go==="function"&&doc.querySelector("#scrWrap thead th"),15000);
+  await waitFor(()=>doc.querySelectorAll("#scrBody tr td.rank").length>=(min||5),40000);
+  const sec=doc.querySelector("#v-scr");
+  if(sec&&sec.classList.contains("hide")){try{w.go("scr");}catch(e){}await sleep(400);}
+  return await waitFor(()=>doc.querySelectorAll("#scrBody tr td.rank").length>=(min||5),30000);
+}
+function leaves(doc,w){try{return w.theadLeaves(doc.querySelector("#scrWrap table")).map(x=>({ci:x.ci,th:x.th,label:x.th.textContent.replace(/[↕▼▲]/g,"").trim(),title:x.th.getAttribute("title")||""}));}catch(e){errs.push("leaves: "+e.message);return [];}}
+function amtCol(doc,w){return leaves(doc,w).find(x=>x.label==="대금증가");}
+function colVals(doc,ci){return [...doc.querySelectorAll("#scrBody tr")].filter(tr=>tr.querySelector("td.rank")).map(tr=>tr.querySelectorAll("td")[ci]);}
+function focusTable(doc,w,dx){
+  const el=doc.querySelector("#scrWrap");
+  if(!el)return;
+  const r=el.getBoundingClientRect();
+  w.scrollTo(0,Math.max(0,w.scrollY+r.top-150));
+  if(dx)el.scrollLeft=dx;
+}
+async function runShot(){
+  try{
+    const w=f.contentWindow,doc=f.contentDocument;
+    const got=await waitRows(doc,w,10);
+    if(!got){errs.push("no rows");show();return;}
+    const ac=amtCol(doc,w);
+    if(shot==="sorted"&&ac){ac.th.click();await sleep(450);}
+    focusTable(doc,w,+P.get("dx")||0);
+    await sleep(400);
+    note("shot="+shot+" rows="+doc.querySelectorAll("#scrBody tr td.rank").length+" y="+Math.round(w.scrollY)+" col="+(ac?ac.ci:"none"));
+  }catch(e){errs.push("shot: "+(e&&e.message));}
+  show();
+}
+async function runAct(){
+  try{
+  const w=f.contentWindow,doc=f.contentDocument;
+  const got=await waitRows(doc,w,10);
+  if(!got){errs.push("no rows");show();return;}
+  const rows=()=>[...doc.querySelectorAll("#scrBody tr")].filter(tr=>tr.querySelector("td.rank"));
+  /* ① 헤더 순서 */
+  const LV=leaves(doc,w),labels=LV.map(x=>x.label);
+  const iw=labels.indexOf("무게/주식수"),ia=labels.indexOf("대금증가");
+  const ac=amtCol(doc,w);
+  note("headN="+labels.length+" 무게Idx="+iw+" 대금Idx="+ia+" rightOK="+(ia===iw+1)+" after="+labels[ia+1]);
+  note("tooltipHasPhrase="+(!!ac&&/직전 20거래일\(오늘 제외\) 평균 거래대금 대비 오늘 거래대금 비율\(%\)/.test(ac.title)));
+  /* ② 행 칸 수 = 헤더 칸 수 */
+  const tdN=rows()[0]?rows()[0].querySelectorAll("td").length:0;
+  note("cols head="+labels.length+" td="+tdN+" allSame="+rows().every(tr=>tr.querySelectorAll("td").length===tdN));
+  /* ③ 값 독립 계산 대조 (첫 5종목: daily_price 직접 조회) */
+  try{
+    const top=rows().slice(0,5).map(tr=>{const a=tr.querySelector("a.lk[data-code]"),nm=tr.querySelector("a.lk.nm .nmt");return {code:a?a.dataset.code:"",name:nm?nm.textContent:"",td:tr.querySelectorAll("td")[ac.ci]};});
+    const days=(await w.q("daily_price","select=trade_date&code=eq.005930&trade_date=lt."+w.S.date+"&order=trade_date.desc&limit=20")).map(x=>x.trade_date);
+    const codes=top.map(x=>x.code).join(",");
+    const dp=await w.q("daily_price",`select=code,trade_amount&trade_date=in.(${days.join(",")})&code=in.(${codes})&limit=1000&order=code.asc,trade_date.asc`);
+    const sum={},cnt={};dp.forEach(x=>{if(x.trade_amount==null)return;sum[x.code]=(sum[x.code]||0)+(+x.trade_amount);cnt[x.code]=(cnt[x.code]||0)+1;});
+    const today=await w.q("v_screener",`select=code,trade_amount&trade_date=eq.${w.S.date}&code=in.(${codes})`);
+    const by={};today.forEach(x=>by[x.code]=+x.trade_amount);
+    const exp=top.map(x=>{const avg=sum[x.code]/cnt[x.code],r=by[x.code]/avg*100;return {code:x.code,name:x.name,shown:x.td.textContent.trim(),exp:(Math.round(r)).toLocaleString("ko-KR")+"%",r:+r.toFixed(2),n:cnt[x.code],sortv:x.td.dataset.sortVal};});
+    note("sample="+exp.map(e=>`${e.name}:${e.shown}/${e.exp}(n${e.n})`).join(", "));
+    note("sampleOK="+exp.every(e=>e.shown===e.exp)+" days="+days.length+" today="+w.S.date);
+    note("boldOK="+top.every(x=>x.td.dataset.sortVal!==""&&(+x.td.dataset.sortVal>=200)===(!!x.td.querySelector("b"))&&(+x.td.dataset.sortVal>=200)===(x.td.classList.contains("up"))));
+  }catch(e){errs.push("sample: "+(e&&e.message));}
+  /* ④ 대금증가 클릭 정렬 — 내림차순/오름차순, 200%↑ 굵게, 결측 맨 아래 */
+  const num=td=>{const v=td.dataset.sortVal;return v==null||v===""?null:+v;};
+  const noninc=a=>{let prev=null;for(const v of a){if(v===null)continue;if(prev!==null&&prev<v)return false;prev=v;}return true;};
+  const nondec=a=>{let prev=null;for(const v of a){if(v===null)continue;if(prev!==null&&prev>v)return false;prev=v;}return true;};
+  const missingLast=a=>{let seen=false;for(const v of a){if(v===null)seen=true;else if(seen)return false;}return true;};
+  let ac2=amtCol(doc,w);ac2.th.click();await sleep(450);
+  let tds=colVals(doc,ac2.ci),vals=tds.map(num),shown=tds.map(t=>t.textContent.trim());
+  note("desc noninc="+noninc(vals)+" missingLast="+missingLast(vals)+" n="+vals.length+" miss="+vals.filter(v=>v===null).length+" top="+vals.slice(0,6).join(","));
+  note("descTop="+shown.slice(0,5).join(",")+" boldMatch="+tds.every(t=>{const v=num(t);return (v!=null&&v>=200)===(!!t.querySelector("b"))&&(v!=null&&v>=200)===(t.classList.contains("up"));}));
+  ac2=amtCol(doc,w);ac2.th.click();await sleep(450);
+  tds=colVals(doc,ac2.ci);vals=tds.map(num);shown=tds.map(t=>t.textContent.trim());
+  note("asc nondec="+nondec(vals)+" missingLast="+missingLast(vals)+" bottom="+vals.slice(-4).join(",")+" shownBottom="+shown.slice(-4).join(","));
+  /* ⑤ 200% 이상 행 확인(개수·굵게) */
+  note("hot200="+vals.filter(v=>v!=null&&v>=200).length+" hotBold="+tds.filter(t=>t.querySelector("b")).length);
+  /* ⑥ 종목 상세 이동 */
+  const a0=rows()[0].querySelector("a.lk[data-code]"),c0=a0.dataset.code;
+  a0.click();await sleep(800);
+  note("detail hash="+(String(w.location.hash).startsWith("#detail/"))+" codeOK="+(w.location.hash.includes(c0))+" detailVisible="+!doc.querySelector("#v-detail").classList.contains("hide"));
+  /* ⑦ 다른 표 무변경 확인(공통 scrThead/scrCells) */
+  const favTh=(doc.querySelector("#favBody").closest("table").querySelector("thead")||{}).textContent||"";
+  const trTh=(doc.querySelector("#trWrap thead")||{}).textContent||"";
+  const muTh=(doc.querySelector("#muWrap thead")||{}).textContent||"";
+  note("otherNoAmt fav="+!favTh.includes("대금증가")+" trend="+!trTh.includes("대금증가")+" maup="+!muTh.includes("대금증가"));
+  /* ⑧ ETF 포함 결측(–) 정렬 확인 — 대상 ETF·노출 300 */
+  const kEl=doc.querySelector("#fKind"),lEl=doc.querySelector("#fLimit");
+  kEl.value="etf";kEl.dispatchEvent(new Event("change",{bubbles:true}));
+  lEl.value="300";lEl.dispatchEvent(new Event("change",{bubbles:true}));
+  const etfOK=await waitFor(()=>{const r=rows();return r.length>0&&r.every(tr=>{const cd=tr.querySelector("td .cd");return cd&&cd.textContent.trim()==="ETF";});},20000);
+  await sleep(500);
+  note("etfLoaded="+etfOK+" rows="+rows().length);
+  let ac3=amtCol(doc,w);ac3.th.click();await sleep(500);
+  let t3=colVals(doc,ac3.ci),v3=t3.map(num);
+  note("etf desc n="+v3.length+" miss="+v3.filter(v=>v===null).length+" noninc="+noninc(v3)+" missLast="+missingLast(v3)+" top="+v3.slice(0,4).join(","));
+  ac3=amtCol(doc,w);ac3.th.click();await sleep(500);
+  t3=colVals(doc,ac3.ci);v3=t3.map(num);
+  note("etf asc nondec="+nondec(v3)+" missLast="+missingLast(v3)+" last4="+v3.slice(-4).join(",")+" shownLast="+t3.slice(-3).map(t=>t.textContent.trim()).join(","));
+  note("DONE errs="+errs.length);
+  }catch(e){errs.push("act: "+(e&&e.message));}
+  show();
+}
+</script>
