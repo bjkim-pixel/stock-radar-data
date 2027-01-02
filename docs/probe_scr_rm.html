@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><title>probe scr rm</title>
+<style>html,body{margin:0;padding:0;background:#fff;overflow:hidden}iframe{border:0;display:block;position:absolute;left:0;top:0}</style></head>
+<body><iframe id="fr"></iframe>
+<script>
+const Q=new URLSearchParams(location.search),W=+Q.get("w")||1400,H=+Q.get("ht")||900,hash=Q.get("hash")||"scr";
+const fr=document.getElementById("fr");fr.style.width=W+"px";fr.style.height=H+"px";
+window.__P={loaded:false,errs:[],cerrs:[]};
+fr.src="./index.html#"+hash;
+fr.addEventListener("load",()=>{
+  try{
+    const w=fr.contentWindow;
+    w.addEventListener("error",e=>window.__P.errs.push("err:"+String(e.message||e)));
+    w.addEventListener("unhandledrejection",e=>window.__P.errs.push("rej:"+String((e.reason&&e.reason.message)||e.reason)));
+    const ce=w.console.error;w.console.error=function(...a){window.__P.cerrs.push(a.map(x=>{try{return typeof x==="string"?x:(x&&x.message)||String(x)}catch(_){return "?"}}).join(" "));return ce.apply(this,a);};
+  }catch(e){window.__P.errs.push("hook:"+String(e&&e.message||e));}
+  window.__P.loaded=true;
+});
+</script></body></html>
