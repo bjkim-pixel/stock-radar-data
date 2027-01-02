@@ -373,6 +373,13 @@ html:not(.wide) #tdWgCard{width:auto;min-width:0}
 #scrWrap thead tr.h1 th:nth-child(1),#scrWrap tbody tr>td:nth-child(1):not([colspan]){position:sticky;left:0;z-index:2;background:var(--surface,#fff)}
 #scrWrap thead tr.h1 th:nth-child(2),#scrWrap tbody tr>td:nth-child(2){position:sticky;left:var(--scr-rk-w,30px);z-index:2;background:var(--surface,#fff);box-shadow:1px 0 0 0 var(--border),2px 0 5px -1px rgba(0,0,0,.22)}
 #scrWrap thead tr.h1 th:nth-child(1),#scrWrap thead tr.h1 th:nth-child(2){z-index:5;background:var(--surface-2,#f4f4f4)}
+/* 2027-01-02 bj: 내 종목(#favWrap) — 종목후보(#scrWrap)와 같은 패턴으로 # 열과 종목 열을 왼쪽에 고정(오른쪽 열만 좌우 스크롤). 종목 열 left = # 열 실제 폭(--scr-rk-w, scrStickyW()가 측정) */
+#favWrap thead tr.h1 th:nth-child(1),#favWrap tbody tr>td:nth-child(1):not([colspan]){position:sticky;left:0;z-index:2;background:var(--surface,#fff)}
+#favWrap thead tr.h1 th:nth-child(2),#favWrap tbody tr>td:nth-child(2){position:sticky;left:var(--scr-rk-w,30px);z-index:2;background:var(--surface,#fff);box-shadow:1px 0 0 0 var(--border),2px 0 5px -1px rgba(0,0,0,.22)}
+#favWrap thead tr.h1 th:nth-child(1),#favWrap thead tr.h1 th:nth-child(2){z-index:5;background:var(--surface-2,#f4f4f4)}
+/* 2027-01-02 bj: 내 종목 해외 표(#ovFavWrap·#favThOvWrap) — 가로 스크롤 시 종목명(첫 열)을 왼쪽에 고정 */
+:is(#ovFavWrap,#favThOvWrap) thead th:first-child,:is(#ovFavWrap,#favThOvWrap) tbody tr>td:first-child:not([colspan]){position:sticky;left:0;z-index:2;background:var(--surface,#fff);box-shadow:1px 0 0 0 var(--border),2px 0 5px -1px rgba(0,0,0,.22)}
+:is(#ovFavWrap,#favThOvWrap) thead th:first-child{z-index:5;background:var(--surface-2,#f4f4f4)}
 /* 2026-12-28 bj: 오늘의 종목 — '열 보기'를 없애고 종목명 열을 왼쪽에 고정(오른쪽 열만 좌우 스크롤, #·업종은 뒤로 지나감) */
 #v-today .scrlike tbody td:nth-child(3),#v-today .scrlike thead tr.h1 th:nth-child(3){position:sticky;left:0;z-index:2;background:var(--surface,#fff);box-shadow:1px 0 0 0 var(--border),2px 0 5px -1px rgba(0,0,0,.22)}
 #v-today .scrlike thead tr.h1 th:nth-child(3){z-index:5;background:var(--surface-2,#f4f4f4)}
@@ -3163,16 +3170,16 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
       <span class="faint" id="favSync" style="font-size:11px"></span>
     </div>
     <div class="note" id="favNote"></div>
-    <div class="tw scrlike" style="margin-top:8px"><table><thead></thead><tbody id="favBody"><tr><td colspan="35" class="load sk"></td></tr></tbody></table></div>
+    <div class="tw scrlike" id="favWrap" style="margin-top:8px"><table><thead></thead><tbody id="favBody"><tr><td colspan="35" class="load sk"></td></tr></tbody></table></div>
     <div id="favThOv" class="hide" style="margin-top:10px">
       <div class="faint" style="font-size:12px;margin:8px 2px 4px">해외 종목 <span id="favThOvCount"></span> — 테마에 담긴 해외 종목입니다. 이름을 누르면 해외 종목 상세로 가고, ☆로 해외 내 종목에 담을 수 있습니다.</div>
-      <div class="tw scrlike"><table class="ovf-t"><thead><tr><th class="l">종목</th><th>현재가</th><th>오늘</th><th>1주</th><th>1개월</th><th>3개월</th></tr></thead><tbody id="favThOvBody"></tbody></table></div>
+      <div class="tw scrlike" id="favThOvWrap"><table class="ovf-t"><thead><tr><th class="l">종목</th><th>현재가</th><th>오늘</th><th>1주</th><th>1개월</th><th>3개월</th></tr></thead><tbody id="favThOvBody"></tbody></table></div>
     </div>
   </div>
   <div class="card" id="ovFavCard"><h3>해외 종목 <span class="r" id="ovFavCount"></span></h3>
     <div class="note" style="margin:0 0 8px">☆를 눌러 담은 미국·홍콩·일본·중국 종목·ETF입니다. 글로벌 종목 표·해외 종목 상세의 ☆로도 담을 수 있고, 이 브라우저에만 저장됩니다(국내 내 종목과 따로 관리).</div>
     <div class="fav-add"><input type="text" id="ovFavIn" list="ovFavList" placeholder="해외 종목명 또는 티커" autocomplete="off"><datalist id="ovFavList"></datalist><button class="btn ghost" id="ovFavAdd" type="button">+ 해외 종목</button><span class="faint" id="ovFavMsg" style="font-size:11px"></span></div>
-    <div class="tw scrlike" style="margin-top:8px"><table class="ovf-t"><thead><tr><th class="l">종목</th><th>현재가</th><th>오늘</th><th>1주</th><th>1개월</th><th>3개월</th><th></th></tr></thead><tbody id="ovFavBody"></tbody></table></div>
+    <div class="tw scrlike" id="ovFavWrap" style="margin-top:8px"><table class="ovf-t"><thead><tr><th class="l">종목</th><th>현재가</th><th>오늘</th><th>1주</th><th>1개월</th><th>3개월</th><th></th></tr></thead><tbody id="ovFavBody"></tbody></table></div>
   </div>
   <div class="card" id="favThemeCard"><h3>단체상승 테마 <span class="r" id="thCount"></span></h3>
     <div class="note" style="margin-bottom:8px">같이 오른 종목을 테마로 묶고 상승일을 기록합니다. <b>짝꿍매매로 비교</b>를 누르면 테마 종목의 수급주체·무게/주식수·스마트머니 진단을 나란히 볼 수 있습니다. </div>
@@ -8619,7 +8626,7 @@ function setStickyOffset(){
 window.addEventListener("resize",setStickyOffset);
 window.addEventListener("load",setStickyOffset);
 /* 종목후보(#scrWrap) 고정 열: 종목 열의 sticky left를 # 열의 실제 렌더 폭으로 맞춘다(폰트·여백·행 수가 달라도 어긋나지 않게) */
-function scrStickyW(){const w=$("#scrWrap");if(!w)return;const th=w.querySelector("thead tr.h1 th:nth-child(1)");if(th){const bw=th.getBoundingClientRect().width;if(bw>0)w.style.setProperty("--scr-rk-w",bw+"px");}}
+function scrStickyW(){for(const id of ["#scrWrap","#favWrap"]){const w=$(id);if(!w)continue;const th=w.querySelector("thead tr.h1 th:nth-child(1)");if(th){const bw=th.getBoundingClientRect().width;if(bw>0)w.style.setProperty("--scr-rk-w",bw+"px");}}}
 window.addEventListener("resize",scrStickyW);window.addEventListener("load",scrStickyW);
 $("#brandHome").onclick=()=>location.reload();
 /* 5단계 퍼널: 각 단계가 있는 탭으로 이동한 뒤 그 위치로 스크롤 (2026-11 재배치: 단계별 카드가 시장/업종·테마/수급 동향/오늘의 종목으로 나뉨) */
@@ -17675,7 +17682,7 @@ $("#ovFavAdd").onclick=async()=>{
   toggleOvFav(hit.code,true);$("#ovFavIn").value="";msg.textContent=`${ovsNm(hit)} 추가`;setTimeout(()=>msg.textContent="",2500);
 };
 async function loadFav(){
-  ovFavRender();thRender();
+  ovFavRender();thRender();scrStickyW();
   if(!S._thPulled){S._thPulled=true;
     /* 1회 자동 시드(옵티머스 Gen 3 밸류체인)는 서버 동기화(thPull)가 끝난 뒤에 넣는다 — 기존 서버 테마를 덮지 않게 */
     Promise.resolve().then(()=>thPull()).catch(()=>{}).finally(()=>{if(thSeedOnce()){thRender();thPairInit();if(S.curTab==="fav")loadFav();}});
