@@ -17,7 +17,7 @@ cur.execute("select code,excd,sym,rnk,name_ko from us_top_asia where excd='TSE' 
 log("## TSE sample (first 12):")
 for r in cur.fetchall(): log("  " + str(r))
 
-cur.execute("select code,kis_excd,kis_sym,rnk,name_ko,updated_at from us_top_asia where code ilike %s or sym=%s or name_ko ilike %s", ("%6324%", "6324", "%하모닉%"))
+cur.execute("select code,excd,sym,rnk,name_ko,updated_at from us_top_asia where code ilike %s or sym=%s or name_ko ilike %s", ("%6324%", "6324", "%하모닉%"))
 log("## us_top_asia match 6324/하모닉: " + str(cur.fetchall()))
 
 cur.execute("select code,kis_excd,kis_sym,name_en,name_ko,is_etf,ccy,last,mkt_cap from us_master where code ilike %s or kis_sym=%s or name_ko ilike %s or name_en ilike %s", ("%6324%", "6324", "%하모닉%", "%harmonic%"))
