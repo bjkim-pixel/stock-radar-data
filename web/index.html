@@ -17681,6 +17681,8 @@ $("#ovFavAdd").onclick=async()=>{
   if(!hit){msg.textContent="수집 중인 해외 종목에서 찾지 못했습니다(자동완성 목록에서 고르세요)";return;}
   toggleOvFav(hit.code,true);$("#ovFavIn").value="";msg.textContent=`${ovsNm(hit)} 추가`;setTimeout(()=>msg.textContent="",2500);
 };
+/* 2027-01-02 bj: 내 종목 표 안내 행(colspan=35) — 표가 화면보다 넓어 가로로 밀어도 안내 글이 왼쪽 화면 안에 남도록 span을 sticky로 둔다(넓은 묶음 줄과 같은 방식) */
+function favMsg(t){return `<tr><td colspan="35" class="load"><span style="position:sticky;left:8px;display:inline-block;text-align:left;white-space:normal;max-width:calc(100vw - 90px)">${t}</span></td></tr>`;}
 async function loadFav(){
   ovFavRender();thRender();scrStickyW();
   if(!S._thPulled){S._thPulled=true;
@@ -17713,7 +17715,7 @@ async function loadFav(){
     +" · ☆ 내 종목 · 💼 투자 · 이 브라우저에 저장되고, 투자일지 토큰이 있으면 서버에도 동기화됩니다";
   const thOv=$("#favThOv");if(thOv)thOv.classList.toggle("hide",!(tab==="th"&&ovCodes.length));
   if(tab==="th"&&ovCodes.length)favThOvRender(ovCodes);
-  if(!codes.length){body.innerHTML=(tab==="th"&&ovCodes.length?'<tr><td colspan="35" class="load">이 테마에는 한국 종목이 없습니다 — 해외 종목은 아래 표에 있습니다</td></tr>':'<tr><td colspan="35" class="load">'+"아직 담은 종목이 없습니다 — 위 입력창이나 종목 이름 앞의 ☆·💼를 눌러 보세요"+"</td></tr>");return;}
+  if(!codes.length){body.innerHTML=favMsg(tab==="th"&&ovCodes.length?'이 테마에는 한국 종목이 없습니다 — 해외 종목은 아래 표에 있습니다':"아직 담은 종목이 없습니다 — 위 입력창이나 종목 이름 앞의 ☆·💼를 눌러 보세요");return;}
   try{
     const raw=await loadFlowRawData();
     const byCode={};raw.forEach(r=>byCode[r.code]=r);
@@ -17735,7 +17737,7 @@ async function loadFav(){
     $$("#favBody .fav-rm").forEach(x=>x.onclick=e=>{e.stopPropagation();favRemove(x.dataset.rm);});
     $$("#favBody a.lk").forEach(a=>a.onclick=()=>go("detail",a.dataset.code));
     makeSortable("favBody");
-  }catch(e){body.innerHTML='<tr><td colspan="35" class="load">불러오기 실패</td></tr>';}
+  }catch(e){body.innerHTML=favMsg("불러오기 실패");}
 }
 $$("#favTabs button").forEach(b=>b.onclick=()=>{S.favTab=b.dataset.t;loadFav();});
 /* 테마 탭의 해외 종목 표 — 기존 해외 내 종목 표(ovFavBody)와 같은 자료(v_global_ret·us_master 이름)로 그린다 */
