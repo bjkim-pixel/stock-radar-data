@@ -17682,7 +17682,7 @@ $("#ovFavAdd").onclick=async()=>{
   toggleOvFav(hit.code,true);$("#ovFavIn").value="";msg.textContent=`${ovsNm(hit)} 추가`;setTimeout(()=>msg.textContent="",2500);
 };
 /* 2027-01-02 bj: 내 종목 표 안내 행(colspan=35) — 표가 화면보다 넓어 가로로 밀어도 안내 글이 왼쪽 화면 안에 남도록 span을 sticky로 둔다(넓은 묶음 줄과 같은 방식) */
-function favMsg(t){return `<tr><td colspan="35" class="load"><span style="position:sticky;left:8px;display:inline-block;text-align:left;white-space:normal;max-width:calc(100vw - 90px)">${t}</span></td></tr>`;}
+function favMsg(t){return `<tr><td colspan="35" class="load" style="text-align:left"><span style="position:sticky;left:8px;display:inline-block;text-align:left;white-space:normal;max-width:calc(100vw - 90px)">${t}</span></td></tr>`;}
 async function loadFav(){
   ovFavRender();thRender();scrStickyW();
   if(!S._thPulled){S._thPulled=true;
