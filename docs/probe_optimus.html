@@ -54,8 +54,9 @@ async function runAct(){
     notes.push("kr="+qa("#favBody tr").length+",ov="+qa("#favThOvBody tr").length);show();R.done=true;return;
   }
   if(act!=="verify")return;
+  const nav=v=>{try{w.go(v)}catch(e){w.eval('go("'+v+'")');}};
   /* ── 1) 시드 테마 15칩 ── */
-  const got=await waitFor(()=>qa("#thList .th-box .th-chip[data-c]").length>=15&&w.S&&w.S.ovs&&w.S.ovs.list&&w.S.ovs.list.length>0,40000);
+  const got=await waitFor(()=>qa("#thList .th-box .th-chip[data-c]").length>=15&&/[가-힣]/.test((q('#thList .th-chip a[data-ovs]')||{}).textContent||""),45000);
   notes.push("seedBox="+(q('#thList .th-box[data-id="seed-optimus-gen3"]')?1:0));
   const chips=qa("#thList .th-box .th-chip[data-c]").map(e=>{const a=e.querySelector("a.lk");return {c:e.dataset.c,txt:a.textContent.trim(),dc:a.dataset.code||"",do_:a.dataset.ovs||""};});
   notes.push("chipN="+chips.length);
@@ -69,20 +70,20 @@ async function runAct(){
   q('#thList .th-chip a.lk[data-code="005930"]').click();
   await waitFor(()=>w.location.hash.startsWith("#detail/005930"),8000);
   notes.push("krChipHash="+w.location.hash+" detailTitle="+((q("#v-detail .pg-title")||{}).textContent||"").trim().slice(0,40));
-  w.go("fav");
+  nav("fav");
   await waitFor(()=>q("#thList .th-box .th-chip")&&qa("#thList .th-box .th-chip").length>=15,20000);
   /* ── 3) 해외 칩 클릭 ADI / 688017.C1 → #ovs/... ── */
   q('#thList .th-chip a.lk[data-ovs="ADI"]').click();
   await waitFor(()=>w.location.hash==="#ovs/ADI",8000);
   await waitFor(()=>q("#ovsHead")&&q("#ovsHead").textContent.trim().length>3,15000);
   notes.push("adiHash="+w.location.hash+" head="+q("#ovsHead").textContent.replace(/\s+/g," ").trim().slice(0,50));
-  w.go("fav");
+  nav("fav");
   await waitFor(()=>q("#thList .th-box .th-chip a[data-ovs]"),20000);
   q('#thList .th-chip a.lk[data-ovs="688017.C1"]').click();
   await waitFor(()=>w.location.hash==="#ovs/688017.C1",8000);
   await waitFor(()=>q("#ovsHead")&&q("#ovsHead").textContent.trim().length>3,15000);
   notes.push("cnHash="+w.location.hash+" head="+q("#ovsHead").textContent.replace(/\s+/g," ").trim().slice(0,50));
-  w.go("fav");
+  nav("fav");
   await waitFor(()=>q("#thList .th-box .th-chip a[data-ovs]"),20000);
   /* ── 4) 테마 탭: 한국 2행 + 해외 13행 ── */
   q('#favTabs button[data-t="th"]').click();
@@ -93,7 +94,7 @@ async function runAct(){
   q('#favThOvBody a[data-ovgo="TSLA"]').click();
   await waitFor(()=>w.location.hash==="#ovs/TSLA",8000);
   notes.push("ovTableGo="+w.location.hash);
-  w.go("fav");
+  nav("fav");
   await waitFor(()=>qa("#favThOvBody tr").length>=13,20000);
   /* ── 5) thFavSet: 추가 → sr_fav(2) · sr_fav_ov(13), 제외 → 0 · 0 ── */
   q("#favThAdd").click();
@@ -104,18 +105,19 @@ async function runAct(){
   await sleep(900);
   const f2=JSON.parse(w.localStorage.getItem("sr_fav")||"[]"),o2=JSON.parse(w.localStorage.getItem("sr_fav_ov")||"[]");
   notes.push("favDel_srFav="+f2.length+" srFavOv="+o2.length+" msg="+q("#favSync").textContent);
-  /* ── 6) 종목 추가: 해외 종목 검색·추가 (AAPL) 후 삭제 ── */
-  const addCode=(w.S.ovs.list.find(x=>x.code==="AAPL")?"AAPL":w.S.ovs.list.find(x=>x.code==="MSFT")?"MSFT":"");
-  const addNm=addCode?w.ovsNm(w.S.ovs.list.find(x=>x.code===addCode)):null;
+  /* ── 6) 종목 추가: 해외 종목 검색·추가 (자동완성 목록의 미국 종목) 후 삭제 ── */
+  const opts=qa("#thMemList option").map(o=>o.value);
+  const pickOpt=opts.find(v=>/\(AAPL\)$/.test(v))||opts.find(v=>/\(MSFT\)$/.test(v))||opts.find(v=>/\(NVDA\)$/.test(v))||opts.find(v=>/\([A-Z]{2,5}\)$/.test(v));
+  const addCode=pickOpt?(/\(([^()]+)\)$/.exec(pickOpt)||[])[1]:"";
   if(addCode){
-    const inp=q("#thList .th-box .th-mIn");inp.value=addNm+" ("+addCode+")";
+    const inp=q("#thList .th-box .th-mIn");inp.value=pickOpt;
     q("#thList .th-box .th-mAdd").click();
     await waitFor(()=>q('#thList .th-chip a.lk[data-ovs="'+addCode+'"]'),8000);
     notes.push("ovAdd="+addCode+" ok="+!!q('#thList .th-chip a.lk[data-ovs="'+addCode+'"]')+" txt="+((q('#thList .th-chip a.lk[data-ovs="'+addCode+'"]')||{}).textContent||"").trim());
     q('#thList .th-chip[data-c="'+addCode+'"] .th-x').click();
     await waitFor(()=>!q('#thList .th-chip a.lk[data-ovs="'+addCode+'"]'),8000);
     notes.push("ovRemove ok="+(!q('#thList .th-chip a.lk[data-ovs="'+addCode+'"]')&&qa("#thList .th-box .th-chip").length===15));
-  }else notes.push("ovAdd=no AAPL/MSFT in ovs list");
+  }else notes.push("ovAdd=no US ticker in thMemList (options "+opts.length+")");
   /* ── 7) 종목 표·차트: 한국(daily_price)+해외(us_daily) 15행 ── */
   q("#thList .th-box .th-view").click();
   await waitFor(()=>qa("#thList .th-box .th-vw tbody tr").length>=15,45000);
@@ -143,7 +145,7 @@ async function runAct(){
   notes.push("pairHash="+w.location.hash+" title="+(q("#pairStockTitle")||{}).textContent+" note="+(q("#pairThemeNote")||{}).textContent);
   await sleep(1500);
   notes.push("pairBody="+((q("#pairTrack")||{}).innerText||"").replace(/\s+/g," ").slice(0,90));
-  w.go("fav");
+  nav("fav");
   await waitFor(()=>q("#thList .th-box .th-del"),20000);
   /* ── 10) 콘솔 오류 확인 ── */
   notes.push("errsBeforeDelete="+errs.length);
