@@ -14,6 +14,8 @@ const act=P.get("act")||"";
 const f=document.getElementById("f"),wrap=document.getElementById("wrap"),logEl=document.getElementById("log");
 const W=mode==="mobile"?(+P.get("w")||390):(+P.get("w")||1400);
 const H=mode==="mobile"?(+P.get("ht")||844):(+P.get("ht")||900);
+f.style.width=W+"px";f.style.height=H+"px";
+wrap.style.width=W+"px";wrap.style.height=H+"px";
 const errs=[],notes=[];
 function show(){logEl.textContent="errs:"+errs.length+(notes.length?" | "+notes.join(" | "):"")+(errs.length?"\n"+errs.slice(0,5).join("\n"):"");}
 const note=s=>{notes.push(s);show();};
