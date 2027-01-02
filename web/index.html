@@ -22596,7 +22596,7 @@ function t20RevPaint(s){
   const b1=`<div class="t20-rev-box"><div class="t20-rev-t">직전 20일 수급 <span>${revTxt("F1−20 ~ D-1",seen)}</span></div><div class="t20-rev-v">${revFmt(rv.flow,seen)}</div></div>`;
   const b2=`<div class="t20-rev-box"><div class="t20-rev-t">${revTxt("D-1 차트 상태",seen)} <span>${revTxt("F1 전일 종가",seen)}</span></div><div class="t20-rev-v">${revFmt(rv.state,seen)}</div></div>`;
   const b3=`<div class="t20-rev-box"><div class="t20-rev-t">${revTxt("F1 당일 탐지 메뉴",seen)} <span>그날 화면 조건 재현</span></div><div class="t20-rev-chips">${ch(d.hit,"hit")}${ch(d.warn,"warn")}${ch(d.off,"off")}</div></div>`;
-  const b4=`<div class="t20-rev-box"><div class="t20-rev-t">이후 흐름 <span>${revTxt("C2(2차 기준봉)·고점",seen)}</span></div><div class="t20-rev-v">${revFmt(rv.after,seen)}</div></div>`;
+  const b4=`<div class="t20-rev-box"><div class="t20-rev-t">이후 흐름 <span>${revTxt(hasC2?"C2(2차 기준봉)·고점":"C2 없음·고점",seen)}</span></div><div class="t20-rev-v">${revFmt(rv.after,seen)}</div></div>`;
   host.innerHTML=`<div class="t20-rev-h"><h4>③ 급등 전 조짐 · 수급 복기 <span class="faint">(2026 실데이터)</span></h4><span class="r">F1 첫 기준봉 기준 · 기준일 ${escH(R.asof||"")}</span></div>`
     +revLg+top+`<div class="t20-rev-grid">`+b1+b2+b3+b4+`</div>`
     +`<div class="t20-rev-cm"><b>복기:</b> ${revFmt(rv.comment,seen)}</div>`
