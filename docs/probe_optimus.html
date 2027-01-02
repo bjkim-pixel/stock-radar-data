@@ -14,8 +14,8 @@ const hash=P.get("h")||"fav";
 const act=P.get("act")||"";
 const f=document.getElementById("f"),wrap=document.getElementById("wrap"),logEl=document.getElementById("log");
 let W,H,sc;
-if(mode==="mobile"){W=+P.get("w")||390;H=+P.get("h")||900;sc=1;}
-else{W=+P.get("w")||1400;H=+P.get("h")||900;sc=1;}
+if(mode==="mobile"){W=+P.get("w")||390;H=+P.get("ht")||900;sc=1;}
+else{W=+P.get("w")||1400;H=+P.get("ht")||900;sc=1;}
 f.style.width=W+"px";f.style.height=H+"px";if(sc!==1)f.style.transform="scale("+sc+")";
 wrap.style.width=Math.round(W*sc)+"px";wrap.style.height=Math.round(H*sc)+"px";
 f.src="index.html?probe=1#"+hash;
