@@ -21,7 +21,15 @@ import tempfile
 import textwrap
 import unittest
 
-import pymupdf
+try:
+    import pymupdf
+except ImportError:  # 구버전 이름
+    try:
+        import fitz as pymupdf
+    except ImportError:
+        # 461_congress_holdings.py 는 PDF 파싱에 pymupdf 가 필수다. CI 스냅샷 테스트처럼
+        # pymupdf 를 설치하지 않는 곳(requests 만 설치)에서는 이 모듈 전체를 건너뛴다.
+        raise unittest.SkipTest("pymupdf 미설치 — 461 의회 보유주식 PDF/OCR 테스트 건너뜀")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
