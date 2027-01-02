@@ -69,6 +69,7 @@ async function runAct(){
   const got=await waitRows(doc,w,10);
   if(!got){errs.push("no rows");show();return;}
   const rows=()=>[...doc.querySelectorAll("#scrBody tr")].filter(tr=>tr.querySelector("td.rank"));
+  const DATE=doc.querySelector("#fDate").value;
   /* ① 헤더 순서 */
   const LV=leaves(doc,w),labels=LV.map(x=>x.label);
   const iw=labels.indexOf("무게/주식수"),ia=labels.indexOf("대금증가");
@@ -81,15 +82,15 @@ async function runAct(){
   /* ③ 값 독립 계산 대조 (첫 5종목: daily_price 직접 조회) */
   try{
     const top=rows().slice(0,5).map(tr=>{const a=tr.querySelector("a.lk[data-code]"),nm=tr.querySelector("a.lk.nm .nmt");return {code:a?a.dataset.code:"",name:nm?nm.textContent:"",td:tr.querySelectorAll("td")[ac.ci]};});
-    const days=(await w.q("daily_price","select=trade_date&code=eq.005930&trade_date=lt."+w.S.date+"&order=trade_date.desc&limit=20")).map(x=>x.trade_date);
+    const days=(await w.q("daily_price","select=trade_date&code=eq.005930&trade_date=lt."+DATE+"&order=trade_date.desc&limit=20")).map(x=>x.trade_date);
     const codes=top.map(x=>x.code).join(",");
     const dp=await w.q("daily_price",`select=code,trade_amount&trade_date=in.(${days.join(",")})&code=in.(${codes})&limit=1000&order=code.asc,trade_date.asc`);
     const sum={},cnt={};dp.forEach(x=>{if(x.trade_amount==null)return;sum[x.code]=(sum[x.code]||0)+(+x.trade_amount);cnt[x.code]=(cnt[x.code]||0)+1;});
-    const today=await w.q("v_screener",`select=code,trade_amount&trade_date=eq.${w.S.date}&code=in.(${codes})`);
+    const today=await w.q("v_screener",`select=code,trade_amount&trade_date=eq.${DATE}&code=in.(${codes})`);
     const by={};today.forEach(x=>by[x.code]=+x.trade_amount);
     const exp=top.map(x=>{const avg=sum[x.code]/cnt[x.code],r=by[x.code]/avg*100;return {code:x.code,name:x.name,shown:x.td.textContent.trim(),exp:(Math.round(r)).toLocaleString("ko-KR")+"%",r:+r.toFixed(2),n:cnt[x.code],sortv:x.td.dataset.sortVal};});
     note("sample="+exp.map(e=>`${e.name}:${e.shown}/${e.exp}(n${e.n})`).join(", "));
-    note("sampleOK="+exp.every(e=>e.shown===e.exp)+" days="+days.length+" today="+w.S.date);
+    note("sampleOK="+exp.every(e=>e.shown===e.exp)+" days="+days.length+" today="+DATE);
     note("boldOK="+top.every(x=>x.td.dataset.sortVal!==""&&(+x.td.dataset.sortVal>=200)===(!!x.td.querySelector("b"))&&(+x.td.dataset.sortVal>=200)===(x.td.classList.contains("up"))));
   }catch(e){errs.push("sample: "+(e&&e.message));}
   /* ④ 대금증가 클릭 정렬 — 내림차순/오름차순, 200%↑ 굵게, 결측 맨 아래 */
@@ -128,6 +129,34 @@ async function runAct(){
   ac3=amtCol(doc,w);ac3.th.click();await sleep(500);
   t3=colVals(doc,ac3.ci);v3=t3.map(num);
   note("etf asc nondec="+nondec(v3)+" missLast="+missingLast(v3)+" last4="+v3.slice(-4).join(",")+" shownLast="+t3.slice(-3).map(t=>t.textContent.trim()).join(","));
+  /* ⑨ 전체 300종목에서 결측(–) 확인·정렬(있으면 맨 아래인지) */
+  const k2=doc.querySelector("#fKind"),l2=doc.querySelector("#fLimit"),c2=doc.querySelector("#fChgMin");
+  k2.value="all";k2.dispatchEvent(new Event("change",{bubbles:true}));
+  l2.value="300";l2.dispatchEvent(new Event("change",{bubbles:true}));
+  c2.value="";c2.dispatchEvent(new Event("change",{bubbles:true}));
+  await sleep(400);
+  const oldTrA=rows()[0];
+  const allOK=await waitFor(()=>{const r=rows();return r.length>50&&r[0]!==oldTrA&&r.some(tr=>{const cd=tr.querySelector("td .cd");return cd&&(cd.textContent.trim()==="피"||cd.textContent.trim()==="닥");});},25000);
+  await sleep(700);
+  let ac4=amtCol(doc,w);ac4.th.click();await sleep(600);
+  let t4=colVals(doc,ac4.ci),v4=t4.map(num);
+  note("all300 loaded="+allOK+" n="+v4.length+" miss="+v4.filter(v=>v===null).length+" noninc="+noninc(v4)+" missLast="+missingLast(v4));
+  ac4=amtCol(doc,w);ac4.th.click();await sleep(600);
+  t4=colVals(doc,ac4.ci);v4=t4.map(num);
+  note("all300 asc nondec="+nondec(v4)+" missLast="+missingLast(v4)+" missingShownTail="+t4.slice(-3).map(t=>t.textContent.trim()).join(","));
+  if(!v4.some(v=>v===null)){
+    /* 결측이 없으면 데이터 시작 직후 날짜(2025-09-18)로 옮겨 10거래일 미만 종목(–)을 만든다 */
+    const dEl=doc.querySelector("#fDate");const oldTrD=rows()[0];dEl.value="2025-09-18";dEl.dispatchEvent(new Event("change",{bubbles:true}));
+    await sleep(500);
+    const dOK=await waitFor(()=>doc.querySelector("#fDate").value==="2025-09-18"&&rows().length>0&&rows()[0]!==oldTrD,25000);
+    await sleep(700);
+    let ac5=amtCol(doc,w);ac5.th.click();await sleep(500);
+    let t5=colVals(doc,ac5.ci),v5=t5.map(num);
+    note("oldDate loaded="+dOK+" n="+v5.length+" miss="+v5.filter(v=>v===null).length+" noninc="+noninc(v5)+" missLastDesc="+missingLast(v5)+" tailShown="+t5.slice(-4).map(t=>t.textContent.trim()).join(","));
+    ac5=amtCol(doc,w);ac5.th.click();await sleep(500);
+    t5=colVals(doc,ac5.ci);v5=t5.map(num);
+    note("oldDate asc nondec="+nondec(v5)+" missLastAsc="+missingLast(v5)+" tailShown="+t5.slice(-4).map(t=>t.textContent.trim()).join(","));
+  }
   note("DONE errs="+errs.length);
   }catch(e){errs.push("act: "+(e&&e.message));}
   show();
