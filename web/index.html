@@ -2046,7 +2046,9 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
 /* ②③ 차트 */
 #v-top20 .t20-charts{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:10px;align-items:stretch}
 #v-top20 .card.t20-chc{padding:12px 14px;display:flex;flex-direction:column;min-width:0}
-#v-top20 .t20-chc>h4{margin:0 0 4px;font-size:13px;font-weight:750;color:var(--ink);letter-spacing:-.01em}
+#v-top20 .t20-chc>h4{margin:0 0 4px;font-size:13px;font-weight:750;color:var(--ink);letter-spacing:-.01em;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+#v-top20 .t20-chc>h4 .r{margin-left:auto;font-weight:400;font-size:11px;color:var(--ink-3);letter-spacing:0;white-space:nowrap}
+#v-top20 #t20Win{margin:0 0 4px}
 #v-top20 .t20-chc .legend{font-size:11px;gap:4px 11px;margin-bottom:2px}
 #v-top20 .t20-volt{font-size:11.5px;color:var(--ink-2);margin:5px 0 0;line-height:1.45}
 #v-top20 .t20-flowlg{display:flex;flex-wrap:wrap;gap:2px 11px;font-size:11.5px;margin:1px 0 3px;color:var(--ink-2)}
@@ -4033,14 +4035,20 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
         <div class="card t20-hero" id="t20Hero"></div>
         <div class="t20-charts">
           <div class="card t20-chc">
-            <h4>① 일봉 캔들 · 이동평균선 · 국면 구간</h4>
+            <h4>① 일봉 캔들 · 이동평균선 · 국면 구간<span class="r" id="t20Range"></span></h4>
+            <div class="qf seg" id="t20Win" role="group" aria-label="차트 기간">
+              <button type="button" class="fchip" data-v="m1" aria-pressed="false">1개월</button>
+              <button type="button" class="fchip" data-v="m3" aria-pressed="false">3개월</button>
+              <button type="button" class="fchip" data-v="h2" aria-pressed="true">6개월</button>
+              <button type="button" class="fchip" data-v="full" aria-pressed="false">전체</button>
+            </div>
             <div class="legend" id="t20PriceLg"></div>
             <div class="chart" id="t20Price"></div>
             <div class="t20-volt" id="t20VolT">거래대금 (억 원)</div>
             <div class="chart" id="t20Vol"></div>
           </div>
           <div class="card t20-chc">
-            <h4>② 수급 주체별 누적 순매수 (억 원)</h4>
+            <h4>② 수급 주체별 누적 순매수 (억 원)<span class="r" id="t20Range2"></span></h4>
             <div class="t20-flowlg" id="t20FlowLg"></div>
             <div class="chart" id="t20Flow"></div>
           </div>
@@ -21773,6 +21781,22 @@ const t20st=()=>S.t20;
 const t20Idx=()=>S.t20.idx;
 const t20Stock=c=>(S.t20.idx.stocks.find(s=>s.code===c)||{});
 const t20Per=()=>{const I=S.t20.idx;return I.periods.find(p=>p.key===S.t20.period)||I.periods[0];};
+/* ①·② 차트 기간 버튼(#t20Win) — 종목상세 가격 차트 #dPWin 과 같은 .qf.seg 버튼. 기간 정의는 index.json periods(1개월=m1·3개월=m3·6개월=h2·전체=full)를 그대로 쓴다 */
+const T20_WIN_LB={m1:"1개월",m3:"3개월",h2:"6개월",full:"전체"};
+function t20WinSync(){
+  const I=S.t20.idx;if(!I)return;
+  const P=t20Per();
+  document.querySelectorAll("#t20Win .fchip").forEach(b=>{
+    const p=I.periods.find(x=>x.key===b.dataset.v);
+    if(!p){b.style.display="none";return;}
+    b.style.display="";b.textContent=T20_WIN_LB[p.key]||p.label;
+    b.title=`${p.label} (${p.from}~${p.to})`;
+    b.setAttribute("aria-pressed",String(p.key===P.key));
+  });
+  const n=Math.max(0,I.dates.indexOf(P.to)-I.dates.indexOf(P.from)+1);
+  const rng=`${P.from}~${P.to} · ${N(n)}거래일`;
+  const r1=$("#t20Range"),r2=$("#t20Range2");if(r1)r1.textContent=rng;if(r2)r2.textContent=rng;
+}
 const t20Md=d=>String(d||"").slice(5).replace("-","/");
 const t20Md2=d=>String(d||"").slice(2).replace(/-/g,"/");
 const t20Cls=v=>v>0?"up":v<0?"down":"dim";
@@ -21817,6 +21841,7 @@ async function top20Open(){
 function t20Paint(){
   const T=S.t20,I=T.idx;if(!I)return;
   const asof=$("#t20Asof");if(asof)asof.textContent="기준일 "+I.asof+" · 스냅샷 "+I.generatedAt;
+  t20WinSync();
   if(!T.sel||!t20Stock(T.sel).code)T.sel="263860";
   if(!t20Stock(T.sel).code)T.sel=I.stocks[0].code;
   const ind=$("#t20Ind"),grp=$("#t20Grp");
@@ -22616,6 +22641,10 @@ if(!window.__t20Change){window.__t20Change=1;document.addEventListener("change",
   const t=e.target;if(!t||!t.id)return;const T=S.t20;if(!T.idx)return;
   if(t.id==="t20PeriodSel"&&T.period!==t.value){T.period=t.value;T.drawn={};t20Paint();}
   else if(t.id==="t20StockSel"){t20Select(t.value);}
+});}
+if(!window.__t20WinWire){window.__t20WinWire=1;const w=$("#t20Win");if(w)w.addEventListener("seg-change",e=>{
+  const T=S.t20;if(!T.idx||!e.detail||T.period===e.detail)return;
+  T.period=e.detail;T.drawn={};t20Paint();
 });}
 if(!window.__t20Resize){window.__t20Resize=1;let tm=null;addEventListener("resize",()=>{clearTimeout(tm);tm=setTimeout(()=>{
   const T=S.t20;if(!T.idx||T.view!=="ind")return;const v=$("#v-top20");if(!v||v.classList.contains("hide"))return;
