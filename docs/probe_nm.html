@@ -4,5 +4,5 @@
 <body><iframe id="f"></iframe>
 <script>
 const q=new URLSearchParams(location.search),w=+(q.get('w')||1400),h=+(q.get('h')||900),route=q.get('route')||'lall';
-const f=document.getElementById('f');f.style.width=w+'px';f.style.height=h+'px';f.src='index.html?probe='+Date.now()+'#'+route;
+const f=document.getElementById('f');f.setAttribute('aria-hidden','true');f.style.width=w+'px';f.style.height=h+'px';f.src='index.html?probe='+Date.now()+'#'+route;
 </script></body></html>
