@@ -50,9 +50,9 @@ async function runAct(){
   try{
     const w=f.contentWindow,doc=f.contentDocument;
     if(!await ready(doc)){errs.push("not ready");show();return;}
-    const R=w.S&&w.S.t20&&w.S.t20.rev;
-    if(!R){errs.push("no S.t20.rev");show();return;}
-    const idx=w.S.t20.idx;
+    const idx=await (await fetch("data/top20/index.json",{cache:"no-cache"})).json();
+    const R=await (await fetch("data/top20/review.json",{cache:"no-cache"})).json();
+    if(!R||!R.stocks){errs.push("no review.json");show();return;}
     const miss=idx.stocks.map(s=>s.code).filter(c=>!R.stocks[c]);
     note("stocks="+idx.stocks.length+" rev="+Object.keys(R.stocks).length+" missing="+miss.length);
     // 1) DOM order: review between charts and table card
