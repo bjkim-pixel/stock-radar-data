@@ -24139,7 +24139,7 @@ function jhRenderTable(){
     }else{
       tb.innerHTML=rows.map((r,i)=>{
         const so=jhScore(r),sc=so.total,n=jhCount(r,T);
-        const badgeCls=n===tot?"full":(tot&&n/tot>=0.6?"hi":(tot>=2&&n===tot-1?"warn":"lo"));
+        const badgeCls=(tot&&n===tot)?"full":(tot>=2&&n===tot-1?"warn":(tot&&n/tot>=0.6?"hi":"lo"));
         const stateTx=JH_CK.filter(k=>T.cc[k]).map(k=>`${k} ${r.c[k].s}`).join(" · ");
         const scTd=tot?`<td class="scell" title="${escH(stateTx+" — 활성 "+tot+"개 중 "+n+"개 충족")}"><span class="jhsc ${badgeCls}">${n}<span class="d">/${tot}</span></span></td>`
           :`<td class="scell" title="켜진 조건 없음"><span class="jhsc lo">–</span></td>`;
@@ -24172,7 +24172,7 @@ function jhRenderTable(){
   const cap=$("#jhTblR");
   if(cap)cap.textContent=`표시 ${rows.length}종목 / 분석 대상 ${U.length}종목${tot?` · ${tot}/${tot} ${n5}종목${tot>=2?` · ${tot-1}/${tot} ${n4}종목`:""}`:""} · ${JH_SK[sk]||sk} ${asc?"오름차순":"내림차순"} · 종목 클릭 → 종목상세`;
   const lg=$("#jhLegend");
-  if(lg)lg.innerHTML=`<b>충족</b> 배지: 초록 = 활성 조건 모두 충족 · 파랑 = 60% 이상 충족 · 주황 = 한 조건만 미충족 · 회색 = 그 외 · <b>해당 조건 칩</b> = 이 종목이 충족한 조건(옅은 점선 = 조건 OFF) · <b>20일선 상태</b> = 전일 ≤20일선 → 오늘 >20일선이면 ‘전일≤→돌파’ · <b>10일선 여유</b> = (오늘 종가 ÷ 오늘 MA10 − 1) × 100 (양수 초록 / 음수 빨강) · <b>거래대금</b> = 오늘 거래대금(daily_price.trade_amount) · 표시 기준 거래일 <b>${escH(D.date)}</b> · 전일 <b>${escH(D.prev)}</b>.`;
+  if(lg)lg.innerHTML=`<b>충족</b> 배지: 초록 = 활성 조건 모두 충족 · 주황 = 한 조건만 미충족 · 파랑 = 60% 이상 충족 · 회색 = 그 외 · <b>해당 조건 칩</b> = 이 종목이 충족한 조건(옅은 점선 = 조건 OFF) · <b>20일선 상태</b> = 전일 ≤20일선 → 오늘 >20일선이면 ‘전일≤→돌파’ · <b>10일선 여유</b> = (오늘 종가 ÷ 오늘 MA10 − 1) × 100 (양수 초록 / 음수 빨강) · <b>거래대금</b> = 오늘 거래대금(daily_price.trade_amount) · 표시 기준 거래일 <b>${escH(D.date)}</b> · 전일 <b>${escH(D.prev)}</b>.`;
   try{setPageW();}catch(e){}
   setTimeout(()=>{try{setPageW();}catch(e){}},200);
 }
