@@ -116,7 +116,7 @@ nav button{background:none;border:none;padding:8px 15px;font-size:13px;font-weig
 nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--up)}
 
 /* ── 좌측 구조형 내비게이션(2026-11-09): 시황·수급·종목·관리 그룹, 맨 위 버튼으로 펴기/접기 ── */
-#sideNav{position:fixed;left:0;top:0;bottom:0;width:176px;z-index:70;background:var(--surface);border-right:1px solid var(--border);
+#sideNav{position:fixed;left:0;top:0;bottom:0;width:200px;z-index:70;background:var(--surface);border-right:1px solid var(--border);
   display:flex;flex-direction:column;transform:translateX(-100%);transition:transform .18s ease;visibility:hidden}
 body.nav-open #sideNav{transform:none;visibility:visible}
 #navToggle{display:flex;align-items:center;gap:8px;width:100%;flex:none;padding:12px 12px;border:0;border-bottom:1px solid var(--border);
@@ -134,6 +134,8 @@ body.nav-open #sideNav{transform:none;visibility:visible}
 #tabs button:hover{background:var(--surface-2)}
 /* 2026-12-12 화면 통일 4단계: 메뉴 정리 — 즐겨찾기(☆ 고정, 없으면 자주 연 화면) · 줄 간격 조금 좁게 */
 #tabs button{position:relative;padding-top:7px;padding-bottom:7px;padding-right:30px;overflow:hidden;text-overflow:ellipsis}
+/* 2027-01-02 좌측 메뉴 넘버링: data-n(01·02…)을 ::before로 표시. 버튼의 textContent 는 원래 이름 그대로라 화면 제목·검색·시험에 안 번짐 */
+#tabs .ngi button[data-v][data-n]::before{content:attr(data-n)".";display:inline-block;width:18px;margin-right:4px;text-align:right;font-size:10px;font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums;opacity:.62}
 #tabs .pin{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:22px;height:22px;display:flex;align-items:center;justify-content:center;
   font-size:12px;line-height:1;color:var(--ink-3);opacity:0;border-radius:8px;cursor:pointer}
 #tabs .pin:hover{background:var(--surface);color:var(--ink)}
@@ -160,13 +162,14 @@ body.nav-open .navopen{display:none}
 @media(max-width:960px){.pg-title{font-size:16px;margin:10px 0 0}}
 #navScrim{display:none;position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.35)}
 @media(min-width:961px){
-  body.nav-open{padding-left:176px}
-  body.nav-open header::before{width:calc(var(--pw,100%) - 176px)}
+  body.nav-open{padding-left:200px}
+  body.nav-open header::before{width:calc(var(--pw,100%) - 200px)}
 }
 @media(max-width:960px){
   body.nav-open #navScrim{display:block}
   #sideNav{width:min(240px,78vw);box-shadow:4px 0 18px rgba(0,0,0,.18)}
   #tabs button{padding:10px 34px 10px 18px;font-size:14px}
+  #tabs .ngi button[data-v][data-n]::before{width:20px;font-size:11px;margin-right:5px}
   #navToggle{padding:15px 14px}
 }
 
@@ -8084,7 +8087,9 @@ try{const a=JSON.parse(localStorage.getItem(NAV_PIN_K)||"[]");if(a.includes("lb"
 function navLS(k,d){try{const v=JSON.parse(localStorage.getItem(k)||"null");return v==null?d:v;}catch(e){return d;}}
 function navLSset(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 function navSrc(v){return document.querySelector(`#tabs .ng:not(.ng-pin) button[data-v="${v}"]`);}
-function navLabel(b){if(!b)return "";if(b.dataset.label)return b.dataset.label;const t=b.firstChild;return ((t&&t.nodeType===3)?t.textContent:b.textContent).trim();}
+function navLabel(b){if(!b)return "";if(b.dataset.label)return b.dataset.label;const t=b.firstChild;const s=((t&&t.nodeType===3)?t.textContent:b.textContent).trim();return (b.dataset.n?b.dataset.n+". ":"")+s;}
+/* 2027-01-02 좌측 메뉴 넘버링: 메뉴 버튼에 01·02… 순번(data-n)을 붙임(마크업은 그대로 두어 시험 정규식·textContent 유지). 표시는 CSS ::before, 즐겨찾기 복사는 navLabel 이 번호를 붙임 */
+$$("#tabs .ng:not(.ng-pin) button[data-v]").forEach((b,i)=>{b.dataset.n=String(i+1).padStart(2,"0");});
 function navPinRender(){
   const box=document.getElementById("navPin");if(!box)return;
   const pins=navLS(NAV_PIN_K,[]).filter(v=>navSrc(v));
