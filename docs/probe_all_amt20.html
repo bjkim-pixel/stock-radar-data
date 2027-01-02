@@ -3,7 +3,7 @@
 <body>
 <iframe id="fr"></iframe><pre id="out"></pre>
 <script>
-const Q=new URLSearchParams(location.search),W=+Q.get("w")||1400,H=+Q.get("ht")||900,view=Q.get("view")||"scr",act=Q.get("act")||"",srtn=+(Q.get("srt")||0),dx=+(Q.get("dx")||0),siv=Q.get("siv")||"";
+const Q=new URLSearchParams(location.search),W=+Q.get("w")||1400,H=+Q.get("ht")||900,view=Q.get("view")||"scr",act=Q.get("act")||"",srtn=+(Q.get("srt")||0),dx=+(Q.get("dx")||0),siv=Q.get("siv")||"",psel=Q.get("sel")||"";
 const fr=document.getElementById("fr");fr.style.width=W+"px";fr.style.height=H+"px";
 window.__P={ready:false,errs:[],cerrs:[],res:null};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -108,9 +108,9 @@ fr.addEventListener("load",async()=>{
       if(!isShot&&qa("#favBody tr td.rank").length>0)out.sortFav=[SRT(w,"#favBody"),SRT(w,"#favBody")];
     }
     if(isShot){
-      const sel=viewSel();
+      const sel=psel||viewSel();
       if(srtn>0){for(let i=0;i<srtn;i++){try{SRT(w,sel);}catch(e){}}}
-      if(siv){try{q(sel).closest(".tw").scrollIntoView({block:"start"});}catch(e){}}
+      if(siv){try{const tw=q(sel).closest(".tw");if(tw)w.scrollTo(0,Math.max(0,tw.getBoundingClientRect().top+w.scrollY-110));}catch(e){}}
       if(dx){try{const tw=q(sel).closest(".tw");if(tw)tw.scrollLeft=dx;}catch(e){}}
     }
     await sleep(400);
