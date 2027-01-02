@@ -1129,8 +1129,11 @@ a.gm-tl{cursor:pointer;color:var(--ink);font-weight:650;text-decoration:underlin
 .gm-ph.lead{color:var(--up)} .gm-ph.impr{color:var(--s1)} .gm-ph.weak{color:var(--ink-3)} .gm-ph.lag{color:var(--down)}
 
 /* 실시간 종목: 표 안쪽 스크롤 없이 화면 폭에 맞춰 한 번에 보이게(필요하면 손가락으로 확대·축소) */
-#v-live .tw{overflow:visible!important}
+/* 2027-01-02 bj: 실시간 종목(#liveWrap)은 가로 스크롤 상자로 두고(안쪽에서 #·종목 고정), 나머지 .tw는 예전처럼 안쪽 스크롤 없이 펼침 */
+#v-live .tw:not(#liveWrap){overflow:visible!important}
+#v-live #liveWrap{overflow-x:auto!important;-webkit-overflow-scrolling:touch;max-width:100%;--stick-top:0px}
 #v-live table{width:100%;table-layout:auto}
+#v-live #liveWrap table{width:max-content!important;min-width:0;table-layout:auto}
 #v-live th,#v-live td{white-space:nowrap;padding-top:2px;padding-bottom:2px;line-height:1.1}
 /* 2026-12-30 bj: 실시간 종목(#v-live) 표 세로 간격 축소 — 오늘의 종목(#v-today)과 같은 수준(상하 패딩 2px·줄높이 1.1, 모바일 1px)으로 한 화면에 더 많은 종목이 들어오게 */
 @media(max-width:700px){#v-live table{font-size:10px}#v-live th,#v-live td{padding:1px 2px}#v-live .card{padding-left:8px;padding-right:8px}#v-live table .faint{display:none}#v-live thead th:nth-child(17),#v-live tbody tr:not(.lv2) td:nth-child(17),#v-live thead th:nth-child(18),#v-live tbody tr:not(.lv2) td:nth-child(18){display:none}#v-live thead th:nth-child(n+20),#v-live tbody tr:not(.lv2) td:nth-child(n+20){display:none}#v-live tbody tr.lv2{display:table-row}}
