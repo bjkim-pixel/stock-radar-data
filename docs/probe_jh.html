@@ -45,6 +45,7 @@ function scrollTable(doc,w){
 }
 async function runShot(){
   try{
+    logEl.style.display="none";
     const w=f.contentWindow,doc=f.contentDocument;
     const got=await waitRows(doc,w);
     if(!got){errs.push("no rows");show();return;}
