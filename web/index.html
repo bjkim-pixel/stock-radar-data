@@ -2058,6 +2058,33 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
 #v-top20 .t20-flowlg b{font-weight:700;font-variant-numeric:tabular-nums}
 #v-top20 .t20-flowlg b.up{color:var(--up)}#v-top20 .t20-flowlg b.down{color:var(--down)}
 
+/* ③ 급등 전 조짐 · 수급 복기 (2027-01-02) */
+#v-top20 .card.t20-rev{padding:12px 14px}
+#v-top20 .t20-rev-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:0 0 6px}
+#v-top20 .t20-rev-h>h4{margin:0;font-size:13px;font-weight:750;color:var(--ink);letter-spacing:-.01em}
+#v-top20 .t20-rev-h>h4 .faint{font-weight:500;font-size:11px}
+#v-top20 .t20-rev-h .r{margin-left:auto;font-weight:400;font-size:11px;color:var(--ink-3);white-space:nowrap}
+#v-top20 .t20-rev-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+#v-top20 .t20-rev-badge{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--accent) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 40%,var(--surface));color:var(--accent);font-size:11.5px;font-weight:700;white-space:nowrap;line-height:1.5}
+#v-top20 .t20-rev-lead{font-size:12.5px;color:var(--ink-2);line-height:1.55;flex:1 1 320px;min-width:0;word-break:keep-all}
+#v-top20 .t20-rev-lead b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+#v-top20 .t20-rev-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px}
+#v-top20 .t20-rev-box{border:1px solid var(--border);border-radius:9px;background:var(--surface-2);padding:8px 10px;min-width:0}
+#v-top20 .t20-rev-t{font-size:11px;font-weight:700;color:var(--ink-3);letter-spacing:.01em;margin-bottom:3px;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline}
+#v-top20 .t20-rev-t span{font-weight:500;font-size:10.5px}
+#v-top20 .t20-rev-v{font-size:12px;line-height:1.55;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+#v-top20 .t20-rev-v b{font-weight:700;font-variant-numeric:tabular-nums}
+#v-top20 .t20-rev-chips{display:flex;flex-wrap:wrap;gap:3px 4px}
+#v-top20 .t20-rev-chip{display:inline-flex;align-items:center;padding:1px 6px;border-radius:6px;font-size:10.5px;font-weight:650;line-height:1.5;border:1px solid transparent;white-space:nowrap}
+#v-top20 .t20-rev-chip.hit{color:#0f7b3f;background:color-mix(in srgb,#0f9d6e 12%,var(--surface));border-color:color-mix(in srgb,#0f9d6e 35%,var(--surface))}
+#v-top20 .t20-rev-chip.warn{color:#8a5a00;background:color-mix(in srgb,#eab308 15%,var(--surface));border-color:color-mix(in srgb,#eab308 40%,var(--surface))}
+#v-top20 .t20-rev-chip.off{color:var(--ink-3);background:var(--surface);border-color:var(--border)}
+:root[data-theme="dark"] #v-top20 .t20-rev-chip.hit{color:#4fd3a4}
+:root[data-theme="dark"] #v-top20 .t20-rev-chip.warn{color:#e7b84e}
+#v-top20 .t20-rev-cm{margin-top:9px;padding:8px 10px;border-radius:9px;border:1px solid color-mix(in srgb,var(--accent) 28%,var(--border));background:color-mix(in srgb,var(--accent) 6%,var(--surface));font-size:12.5px;line-height:1.65;color:var(--ink);word-break:keep-all}
+#v-top20 .t20-rev-cm b{font-weight:700}
+#v-top20 .t20-rev-fn{margin-top:6px;font-size:10.5px;line-height:1.5;color:var(--ink-3)}
+
 /* ④ 하단 표 */
 #v-top20 .card.t20-tblcard{padding:12px 14px}
 #v-top20 .t20-tbltabs{display:flex;flex-wrap:wrap;gap:2px;padding:3px;background:var(--surface-3);border-radius:10px;width:fit-content;max-width:100%}
@@ -2122,6 +2149,12 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
   #v-top20 .t20-chc>h4{font-size:12px}
   #v-top20 #t20Win .fchip{padding:0 9px}
   #v-top20 .t20-win-note{font-size:11px;padding:3px 7px}
+  #v-top20 .card.t20-rev{padding:10px 10px}
+  #v-top20 .t20-rev-h>h4{font-size:12.5px}
+  #v-top20 .t20-rev-grid{grid-template-columns:minmax(0,1fr);gap:6px}
+  #v-top20 .t20-rev-box{padding:7px 9px}
+  #v-top20 .t20-rev-lead{font-size:12px}
+  #v-top20 .t20-rev-cm{font-size:12px;line-height:1.6;padding:7px 9px}
   #v-top20 .card.t20-tblcard{padding:10px 10px}
   #v-top20 .t20-tbltabs{width:100%}
   #v-top20 .t20-tbltabs button{flex:1 1 auto;padding:5px 6px;font-size:11px}
@@ -4059,6 +4092,7 @@ table.t20-heat td.t20-per{background:var(--surface-2)!important;font-weight:700;
             <div class="chart" id="t20Flow"></div>
           </div>
         </div>
+        <div class="card t20-rev" id="t20Rev"></div>
         <div class="card t20-tblcard">
           <div class="t20-tbltabs" id="t20TblTabs" role="tablist" aria-label="종목 분석 표">
             <button type="button" data-t20tbl="phase" aria-pressed="true">국면별 시계열 &amp; 수급 주체</button>
@@ -21780,7 +21814,7 @@ pass();
    · 위쪽 보기 전환: 「개별 분석」(기본) / 「업종 단체 참고」(기존 업종별 시계열 화면을 보조 탭으로 보존)
    · 차트는 기존 종목상세와 같은 렌더러(lineChart·volumeBars)와 색·범례를 그대로 씁니다.
    · 매매 전략·가상매매 엔진과 무관한 사실 데이터 화면입니다. */
-S.t20=S.t20||{view:"ind",sel:"263860",ptbl:"phase",peerOv:false,period:"h2",sector:"",open:{},tab:{},data:{},load:{},hide:{},drawn:{},idx:null,busy:false,err:null,req:0,cwin:"",all:{},allLoad:{},mon:{},monLoad:{}};
+S.t20=S.t20||{view:"ind",sel:"263860",ptbl:"phase",peerOv:false,period:"h2",sector:"",open:{},tab:{},data:{},load:{},hide:{},drawn:{},idx:null,busy:false,err:null,req:0,cwin:"",all:{},allLoad:{},mon:{},monLoad:{},rev:null,revBusy:null,revErr:null};
 S.t20.cwin=S.t20.cwin||"";S.t20.all=S.t20.all||{};S.t20.allLoad=S.t20.allLoad||{};
 S.t20.mon=S.t20.mon||{};S.t20.monLoad=S.t20.monLoad||{};
 const T20_BASE="data/top20";
@@ -21852,15 +21886,27 @@ const t20Months=()=>{const I=t20Idx(),P=t20Per();const i0=I.dates.indexOf(P.from
 const t20Ticks=lb=>{const t=monthTicks(lb);if(t.length>2&&t[1]-t[0]<=2&&lb.length>40)return t.slice(1);return t;};
 
 /* ── 진입: go("top20") → 지연 청크 로드 뒤 여기서 처음 한 번만 불러옴 ── */
+/* ③ 복기 카드 데이터(data/top20/review.json) — index.json 다음에 한 번만 받음. 실패해도 나머지 화면은 그대로 동작 */
+function t20RevLoad(){
+  const T=S.t20;
+  if(T.rev!=null)return Promise.resolve(T.rev);
+  if(T.revBusy)return T.revBusy;
+  T.revBusy=fetch(T20_BASE+"/review.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(j=>{T.rev=j;T.revBusy=null;T.revErr=null;return j;}).catch(e=>{T.revBusy=null;T.revErr=String((e&&e.message)||e);console.error("top20 review",e);return null;});
+  return T.revBusy;
+}
 async function top20Open(){
   const T=S.t20;
-  if(T.idx){t20Paint();return;}
+  if(T.idx){
+    if(T.rev==null&&!T.revErr)t20RevLoad().then(()=>{const s=t20Stock(T.sel);if(T.view==="ind"&&s.code)t20RevPaint(s);});
+    t20Paint();return;
+  }
   if(T.busy)return;
   T.busy=true;T.err=null;
   try{
     const r=await fetch(T20_BASE+"/index.json",{cache:"no-cache"});
     if(!r.ok)throw new Error("HTTP "+r.status);
     T.idx=await r.json();
+    await t20RevLoad();
     T.busy=false;
     t20Paint();
   }catch(e){
@@ -22437,12 +22483,37 @@ async function t20PeerOverlay(s,list){
   }catch(e){console.error("top20 peer",e);}
 }
 
+/* ③ 급등 전 조짐 · 수급 복기 카드 — 종목을 바꾸면 즉시 교체, 차트 기간 버튼과 무관하게 유지 */
+function revFmt(t){
+  return escH(String(t==null?"":t)).replace(/([+-]?\d[\d,]*(?:\.\d+)?(?:%|억|원|배|위|일|개)?)/g,"<b>$1</b>");
+}
+function t20RevPaint(s){
+  const host=$("#t20Rev");if(!host)return;
+  const T=S.t20,R=T.rev;
+  if(R==null){host.style.display=T.revErr?"":"none";host.innerHTML=T.revErr?'<div class="load" style="padding:10px">복기 데이터를 불러오지 못했습니다 ('+escH(T.revErr)+')</div>':"";return;}
+  host.style.display="";
+  const rv=R.stocks&&R.stocks[s.code];
+  if(!rv){host.innerHTML='<div class="load" style="padding:10px">이 종목의 복기 데이터가 없습니다.</div>';return;}
+  const d=rv.detect||{hit:[],warn:[],off:[]},ch=(a,cl)=>(a||[]).map(x=>`<span class="t20-rev-chip ${cl}">${escH(x)}</span>`).join("");
+  host.innerHTML=`<div class="t20-rev-h"><h4>③ 급등 전 조짐 · 수급 복기 <span class="faint">(2026 실데이터)</span></h4><span class="r">F1 첫 기준봉 기준 · 스냅샷 ${escH(R.asof||"")}</span></div>`
+    +`<div class="t20-rev-top">${(rv.badges||[]).map(b=>`<span class="t20-rev-badge">${escH(b)}</span>`).join("")}<div class="t20-rev-lead">${revFmt(rv.lead)}</div></div>`
+    +`<div class="t20-rev-grid">`
+    +`<div class="t20-rev-box"><div class="t20-rev-t">직전 20일 수급 <span>F1−20 ~ D-1</span></div><div class="t20-rev-v">${revFmt(rv.flow)}</div></div>`
+    +`<div class="t20-rev-box"><div class="t20-rev-t">D-1 차트 상태 <span>F1 전일 종가</span></div><div class="t20-rev-v">${revFmt(rv.state)}</div></div>`
+    +`<div class="t20-rev-box"><div class="t20-rev-t">F1 당일 탐지 메뉴 <span>그날 화면 조건 재현</span></div><div class="t20-rev-chips">${ch(d.hit,"hit")}${ch(d.warn,"warn")}${ch(d.off,"off")}</div></div>`
+    +`<div class="t20-rev-box"><div class="t20-rev-t">이후 흐름 <span>2차 기준봉(C2)·고점</span></div><div class="t20-rev-v">${revFmt(rv.after)}</div></div>`
+    +`</div>`
+    +`<div class="t20-rev-cm"><b>복기:</b> ${revFmt(rv.comment)}</div>`
+    +`<div class="t20-rev-fn">${escH(R.note||"기준: F1 첫 기준봉 · 과거 목록 판정은 DB 조건 재현, 공시 9/30~ / 시가갭 9/29~")} · 원문: tmp_top20_review/report.md · report_11_20.md 실측치 그대로</div>`;
+}
+
 /* 개별 분석 다시 그리기 */
 function t20IndPaint(keepRail){
   const T=S.t20,I=T.idx;if(!I)return;
   const s=t20Stock(T.sel);if(!s.code)return;
   if(!keepRail)t20RailBuild(T.sel);
   t20IndHero(s);
+  t20RevPaint(s);
   const priceHost=$("#t20Price"),volHost=$("#t20Vol"),flowHost=$("#t20Flow");
   [priceHost,volHost,flowHost].forEach(h=>{if(h)h.innerHTML='<div class="load sk" style="min-height:120px"></div>';});
   const tbody=$("#t20TblBody");if(tbody)tbody.innerHTML='<div class="load" style="padding:10px">불러오는 중…</div>';
