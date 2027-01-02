@@ -2,55 +2,54 @@
 <style>html,body{margin:0;padding:0;background:#fff;overflow:hidden}iframe{border:0;display:block}</style></head>
 <body><iframe id="fr"></iframe>
 <script>
-const Q=new URLSearchParams(location.search),W=+Q.get("w")||1400,H=+Q.get("ht")||900,code=Q.get("code")||"005930",y=Q.get("y")||"",dy=+(Q.get("dy")||0),win=Q.get("win")||"";
+const Q=new URLSearchParams(location.search),W=+Q.get("w")||1400,H=+Q.get("ht")||900,code=Q.get("code")||"005930",y=Q.get("y")||"",dy=+(Q.get("dy")||0);
 const fr=document.getElementById("fr");fr.style.width=W+"px";fr.style.height=H+"px";
 window.__P={ready:false,cerrs:[],errs:[],diag:null};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function DIAG(){
+function DIAG(doc){
   const tx=e=>e?e.textContent.replace(/\s+/g," ").trim():"";
-  const card=document.querySelector("#dSmxCard"),tbl=document.querySelector("#dSmxTable");
+  const card=doc.querySelector("#dSmxCard"),tbl=doc.querySelector("#dSmxTable");
   const heads=tbl?[...tbl.querySelectorAll("thead th")].map(tx):[];
   const rows=tbl?[...tbl.querySelectorAll("tbody tr")].map(tr=>[...tr.cells].map(tx)):[];
-  const lg=[...document.querySelectorAll("#dSmxLegend>span")].map(tx);
-  const clg=[...document.querySelectorAll("#dSmxCLg>span")].map(tx);
-  const bars=[...document.querySelectorAll("#dSmxBars text")].map(t=>t.textContent).filter(t=>/기타|외국인|금융|투신|연기금|사모|개인/.test(t));
-  const btxt=[...document.querySelectorAll("#dSmxB svg text")].map(t=>t.textContent);
-  const lead=document.querySelector("#dLead");
-  const wt=[...document.querySelectorAll('[title^="무게/주식수(등락률"]')].map(tx);
+  const lg=[...doc.querySelectorAll("#dSmxLegend>span")].map(tx);
+  const clg=[...doc.querySelectorAll("#dSmxCLg>span")].map(tx);
+  const btxt=[...doc.querySelectorAll("#dSmxB svg text")].map(t=>t.textContent);
+  const ctxt=[...doc.querySelectorAll("#dSmxC svg text")].map(t=>t.textContent);
+  const bars=[...doc.querySelectorAll("#dSmxBars text")].map(t=>t.textContent).filter(t=>/기타|외국인|금융|투신|연기금|사모|개인/.test(t));
+  const lead=doc.querySelector("#dLead");
+  const wt=[...doc.querySelectorAll('[title^="무게/주식수(등락률"]')].map(tx);
   const cardTx=tx(card);
+  const names=/^(기타법인|기타기관|외국인|금융투자|투신|연기금|사모|외\+기 합계|개인 \(상대\))$/;
   return {
-    code:S.chart&&S.chart.code, rows:S.chart&&S.chart.rows&&S.chart.rows.length,
+    code:(doc.querySelector("#dSel")&&doc.querySelector("#dSel").value)||null,
     heads, tbody:rows,
-    cardHasOld:cardTx.includes("기타기관"),
-    cardOldCount:(cardTx.match(/기타기관/g)||[]).length,
+    cardHasOld:cardTx.includes("기타기관"), cardOldCount:(cardTx.match(/기타기관/g)||[]).length,
     cardCorpCount:(cardTx.match(/기타법인/g)||[]).length,
     legendB:lg, legendBCorp:lg.filter(x=>x.includes("기타법인")).length,
     legendC:clg, legendCCorp:clg.filter(x=>x.includes("기타법인")).length,
-    bLabels:[...new Set(btxt.filter(t=>/^(기타법인|외국인|금융투자|투신|연기금|사모|외\+기 합계|개인 \(상대\))$/.test(t)))],
-    bCorpLabelCount:btxt.filter(t=>t==="기타법인").length,
-    cbars:bars, sum:tx(document.querySelector("#dSmxStatus")),
+    bCorpLabels:btxt.filter(t=>t==="기타법인").length,
+    cCorpLabels:ctxt.filter(t=>t==="기타법인").length,
+    bNames:btxt.filter(t=>names.test(t)),
+    cbars:bars, sum:tx(doc.querySelector("#dSmxStatus")),
     lead:lead?lead.innerText.replace(/\s+/g," ").trim():null,
-    wt, note:tx(card&&card.querySelector(".note")),
-    dWtSel:S.smxWin
+    wt, note:tx(card&&card.querySelector(".note"))
   };
 }
 fr.src="./index.html#detail/"+code;
 fr.addEventListener("load",async()=>{
   try{
-    const w=fr.contentWindow;
+    const w=fr.contentWindow,d=w.document;
     w.addEventListener("error",e=>window.__P.errs.push("err:"+String(e.message||e)));
     w.addEventListener("unhandledrejection",e=>window.__P.errs.push("rej:"+String((e.reason&&e.reason.message)||e.reason)));
     const ce=w.console.error;w.console.error=function(...a){window.__P.cerrs.push(a.map(x=>{try{return typeof x==="string"?x:(x&&x.message)||String(x)}catch(_){return "?"}}).join(" "));return ce.apply(this,a);};
-    const ev=c=>w.eval(c);
     const t0=Date.now();
     while(Date.now()-t0<45000){
-      try{ if(ev('typeof S!=="undefined"&&S.chart&&S.chart.code==='+JSON.stringify(code)+'&&document.querySelectorAll("#dSmxTable tbody tr").length>=6&&document.querySelector("#dSmxB svg")&&document.querySelector("#dSmxC svg")')) break; }catch(e){}
+      try{ if(d.querySelectorAll("#dSmxTable tbody tr").length>=6&&d.querySelector("#dSmxB svg")&&d.querySelector("#dSmxC svg")&&d.querySelector("#dLead")&&d.querySelector("#dLead").style.display!=="none") break; }catch(e){}
       await sleep(300);
     }
-    if(win){ try{ ev('S.smxWin='+JSON.stringify(win)+';try{renderSmx();}catch(e){}'); await sleep(1200); }catch(e){ window.__P.errs.push("win:"+String(e&&e.message||e)); } }
     await sleep(1500);
-    window.__P.diag=JSON.parse(ev('JSON.stringify(('+DIAG.toString()+')())'));
-    if(y){ ev('(function(){const e=document.getElementById('+JSON.stringify(y)+');if(e)window.scrollTo(0,e.getBoundingClientRect().top+window.scrollY-8+'+(dy||0)+');})()'); await sleep(700); }
+    window.__P.diag=DIAG(d);
+    if(y){ const e=d.getElementById(y); if(e)w.scrollTo(0,e.getBoundingClientRect().top+w.scrollY-8+(dy||0)); await sleep(700); }
     window.__P.ready=true;
   }catch(e){window.__P.errs.push("probe:"+String((e&&e.message)||e));window.__P.ready=true;}
 });
