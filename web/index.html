@@ -17580,7 +17580,7 @@ async function loadFav(){
   if(!$("#favAddList").children.length&&S.codes&&S.codes.length)$("#favAddList").innerHTML=S.codes.map(c=>`<option value="${accEsc(c.name)} (${c.code})">`).join("")
     +Object.values(S.etfMap||{}).map(c=>`<option value="${accEsc(c.name)} (${c.code})">`).join("");   /* ETF·인버스·레버리지도 담을 수 있게 */
   const kindsOf=c=>({fav:favs.includes(c),hold:holds.includes(c)});
-  let codes;
+  let codes,n=0;
   const ths=thList();
   $("#favThBar").classList.toggle("hide",tab!=="th");
   if(tab==="th"){
