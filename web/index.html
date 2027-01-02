@@ -6049,7 +6049,7 @@ function trRender(){
   {const cs=[`시총 ${T.min?(T.min>=10000?N(T.min/10000)+"조":N(T.min)+"억")+" 이상":"전체"}`,`거래대금 ${T.amt?N(T.amt)+"억↑":"전체"}`,...fcDesc(T),...lfDesc(S.tf)];$("#trSel").innerHTML=lfSelHtml(cs);}
   $("#trStat").textContent=`${S.date} 기준 · 조건 충족 ${N(n)}종목`+(n>TR_N?` 중 상위 ${TR_N}`:"")+(n!==nCand?` / 후보 ${N(nCand)}`:"");
   if(card){trCards(rows);smxFill();kwFill();return;}
-  $("#trBody").innerHTML=rows.length?rows.map((r,i)=>`<tr class="trm${T.open===r.code?" open":""}" data-code="${r.code}"><td class="l rank">${i+1}</td>${scrNameCell(r)}${scrCells(r)}${trExCell(r)}</tr>${T.open===r.code?`<tr class="trc" data-code="${r.code}"><td colspan="41"><div class="trcb" style="position:sticky;left:8px;width:${trW()}px"><div class="chart" id="trChart"><div class="load sk"></div></div></div></td></tr>`:""}`).join("")
+  $("#trBody").innerHTML=rows.length?rows.map((r,i)=>`<tr class="trm${T.open===r.code?" open":""}" data-code="${r.code}"><td class="l rank">${i+1}</td>${scrNameCell(r)}${scrCells(r)}${trExCell(r,1)}</tr>${T.open===r.code?`<tr class="trc" data-code="${r.code}"><td colspan="41"><div class="trcb" style="position:sticky;left:8px;width:${trW()}px"><div class="chart" id="trChart"><div class="load sk"></div></div></div></td></tr>`:""}`).join("")
     :'<tr><td colspan="41" class="load">조건에 맞는 종목이 없습니다</td></tr>';
   $$("#trBody a.lk").forEach(a=>a.onclick=e=>{e.stopPropagation();go("detail",a.dataset.code);});
   $$("#trBody tr.trm").forEach(tr=>tr.onclick=e=>{if(e.target.closest("a,button,input,.fav,[data-fav]"))return;trToggle(tr.dataset.code);});
@@ -6082,8 +6082,9 @@ function trCards(rows,host0,T0,tagFn){   // 종목 추세·주식무게수 종�
 const trW=()=>Math.max(300,Math.min(760,window.innerWidth-28));
 /* 2026-12-30 bj: 종목 추세(#trWrap)·이동평균선 정배열(#muWrap)을 1줄 단일 표로 — 보조 행(tr.lv2)을 없애고 그 안의 스마트머니 진단(외+기 합계)을 표 맨 오른쪽 일반 열로 올림.
    매집 8월·10월은 메인 행에 이미 있어 제거, 주도 1개월·1주일은 표 안(외+기 수급 고점)에 이미 있는 열을 그대로 씀. */
-const trThead=()=>scrThead().replace("</tr>",`<th rowspan="2" class="g-g3" title="외국인+기관합계 누적 순매수의 스마트머니 진단 — 조회 조건의 '매집·이탈 진단' 기간 기준 (매집 지속·고점 후 정체·이탈 진행·이탈 심화·순유출·매집 이력 없음) · 주도 세력 한 주체의 추세와 다를 수 있음">외+기 합계</th></tr>`);
-const trExCell=r=>`<td class="g-g3" data-smx="st" data-code="${r.code}" data-sort-val="">–</td>`;
+/* 2027-01-02 bj: 종목 추세(#v-trend)는 '열 보기'를 삭제 — 모든 열을 항상 표시하므로 g-g3(누적 수급 묶음) 클래스를 붙이지 않는다 */
+const trThead=()=>scrThead().replace("</tr>",`<th rowspan="2" title="외국인+기관합계 누적 순매수의 스마트머니 진단 — 조회 조건의 '매집·이탈 진단' 기간 기준 (매집 지속·고점 후 정체·이탈 진행·이탈 심화·순유출·매집 이력 없음) · 주도 세력 한 주체의 추세와 다를 수 있음">외+기 합계</th></tr>`);
+const trExCell=(r,noG)=>`<td${noG?"":" class=\"g-g3\""} data-smx="st" data-code="${r.code}" data-sort-val="">–</td>`;
 function trToggle(code){const T=S.tr;T.open=T.open===code?null:code;trRender();if(T.open){trShow($('#trBody tr.trc'));}}
 /* 펼친 차트가 화면 아래로 넘칠 때 세로로만 이동(표가 넓어 가로로 밀리던 것 방지) */
 function trShow(x){if(!x)return;setTimeout(()=>{const r=x.getBoundingClientRect(),o=r.bottom-(window.innerHeight-70);if(o>0)window.scrollBy({top:Math.min(o,Math.max(0,r.top-120)),behavior:"smooth"});},350);}
@@ -17936,7 +17937,7 @@ const SCR_COL_CH=(()=>{const L=[3,2,2,2,2,1,3,5,6,10,2],B=SCR_COL_GROUP_BASE.con
 const SCR_COL_GROUP=SCR_ORD_DEF.flatMap(k=>SCR_COL_CH[k]);
 const SCR_COL_GROUP_TODAY=SCR_ORD_TODAY.flatMap(k=>k===11?SCR_COL_CH[0].slice(0,2):k===12?SCR_COL_CH[7].slice(0,2):k===13?[SCR_COL_CH[0][2],SCR_COL_CH[0][3]]:k===14?SCR_COL_CH[7].slice(2):SCR_COL_CH[k]);
 const SCR_COL_GROUP_FAV=SCR_ORD_FAV.flatMap(k=>SCR_COL_CH[k]);
-const SCR_COL_GROUP_TREND=SCR_COL_GROUP.concat(["g3"]);   // 종목 추세(#trWrap)·이동평균선 정배열(#muWrap): 종목 후보 38열 + 맨 끝 외+기 합계 열(2026-12-30)
+const SCR_COL_GROUP_TREND=SCR_COL_GROUP.concat(["g3"]);   // 이동평균선 정배열(#muWrap): 종목 후보 38열 + 맨 끝 외+기 합계 열(2026-12-30) · 종목 추세(#v-trend)는 2027-01-02 열 보기 삭제로 태그하지 않음
 /* 무게수·종가베팅 종합(#tdWgBody) 표: 앞 22칸은 수동 열(#·업종·종목·신호…오늘 거래대금·시총(조)·이평선…등락률, 시총(조)만 기본 g1)이고 그 뒤 34칸은 SCR_ORD_WG — scrThead가 쓰는 hch 묶음 그대로 머리글 클래스와 짝지어 열 보기 토글이 머리글·행을 같은 열로 숨기게 한다 */
 const SCR_HD_GROUPS=SCR_HD.map(c=>Array.isArray(c)?[c[1]]:Array(c.subs.length).fill(c.g));
 const SCR_ORD_WG_GROUPS=SCR_ORD_WG.flatMap(k=>SCR_HCH[k].flatMap(i=>SCR_HD_GROUPS[i]));
@@ -17953,7 +17954,7 @@ function tagScrTable(t){
   t.querySelectorAll("tr").forEach(tr=>{
     if(tr.dataset.gt)return;
     const c=tr.children;if(c.length<30||tr.querySelector("[colspan]"))return;
-    const td0=t.querySelector("thead tr.h1 th:nth-child(2)");const G=t.querySelector("#favBody")?SCR_COL_GROUP_FAV:t.querySelector("#tdWgBody")?SCR_COL_GROUP_WG:t.querySelector("#trBody,#muBody")?SCR_COL_GROUP_TREND:(td0&&td0.textContent==="업종")?SCR_COL_GROUP_TODAY:SCR_COL_GROUP;   /* 2027-01-01: muWrap도 업종 열이 생겨 2번째 머리글이 '업종'이 되므로 tr/mu를 TODAY보다 먼저 구분 */
+    const td0=t.querySelector("thead tr.h1 th:nth-child(2)");const G=t.querySelector("#favBody")?SCR_COL_GROUP_FAV:t.querySelector("#tdWgBody")?SCR_COL_GROUP_WG:t.querySelector("#muBody")?SCR_COL_GROUP_TREND:(td0&&td0.textContent==="업종")?SCR_COL_GROUP_TODAY:SCR_COL_GROUP;   /* 2027-01-01: muWrap도 업종 열이 생겨 2번째 머리글이 '업종'이 되므로 tr/mu를 TODAY보다 먼저 구분 */
     const base=c.length-G.length;if(base<0)return;
     for(let i=0;i<G.length;i++)if(G[i])c[base+i].classList.add("g-"+G[i]);
     tr.dataset.gt="1";
@@ -17962,7 +17963,7 @@ function tagScrTable(t){
 (function initScrGroups(){
   const hosts=$$(".scrlike,#scrWrap");
   hosts.forEach(h=>{
-    if(h.closest("#v-today"))return;   // 2026-12-28 bj: 오늘의 종목은 '열 보기'를 두지 않음(모든 열 항상 표시)
+    if(h.closest("#v-today,#v-trend"))return;   // 2026-12-28 bj: 오늘의 종목은 '열 보기'를 두지 않음(모든 열 항상 표시) · 2027-01-02: 종목 추세(#v-trend)도 '열 보기' 삭제(모든 열 항상 표시)
     const bar=document.createElement("div");bar.className="gbar";
     bar.innerHTML='<span>열 보기</span>'+SCR_GROUPS.map(([g,n])=>`<button type="button" data-g="${g}" aria-pressed="true">${n}</button>`).join("");
     bar.querySelectorAll("button").forEach(b=>b.onclick=()=>{
