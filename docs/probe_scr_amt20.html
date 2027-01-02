@@ -30,7 +30,7 @@ const hook=()=>{try{
 }catch(e){errs.push("hook: "+e.message);show();}};
 const R=P.get("r")||Date.now();
 f.addEventListener("load",()=>{hook();show();
-  if(act)setTimeout(runAct,100);else if(shot)setTimeout(runShot,100);});
+  if(act==="missing")setTimeout(runMissing,100);else if(act)setTimeout(runAct,100);else if(shot)setTimeout(runShot,100);});
 f.src="index.html?probe=1&r="+encodeURIComponent(R)+"#scr";
 async function waitFor(fn,ms){const t=Date.now();while(Date.now()-t<(ms||30000)){try{if(fn())return true;}catch(e){}await sleep(200);}return false;}
 async function waitRows(doc,w,min){
@@ -61,6 +61,43 @@ async function runShot(){
     await sleep(400);
     note("shot="+shot+" rows="+doc.querySelectorAll("#scrBody tr td.rank").length+" y="+Math.round(w.scrollY)+" col="+(ac?ac.ci:"none"));
   }catch(e){errs.push("shot: "+(e&&e.message));}
+  show();
+}
+async function runMissing(){
+  try{
+    const w=f.contentWindow,doc=f.contentDocument;
+    const got=await waitRows(doc,w,10);if(!got){errs.push("no rows");show();return;}
+    const rows=()=>[...doc.querySelectorAll("#scrBody tr")].filter(tr=>tr.querySelector("td.rank"));
+    const cEl=doc.querySelector("#fChgMin"),kEl=doc.querySelector("#fKind"),lEl=doc.querySelector("#fLimit"),dEl=doc.querySelector("#fDate");
+    const oldTr=rows()[0];
+    cEl.value="";cEl.dispatchEvent(new Event("change",{bubbles:true}));
+    kEl.value="all";kEl.dispatchEvent(new Event("change",{bubbles:true}));
+    lEl.value="300";lEl.dispatchEvent(new Event("change",{bubbles:true}));
+    await sleep(500);
+    await waitFor(()=>rows().length>50&&rows()[0]!==oldTr,20000);
+    await sleep(700);
+    const oldTr2=rows()[0];
+    dEl.value="2025-10-15";dEl.dispatchEvent(new Event("change",{bubbles:true}));
+    await sleep(500);
+    const ok0=await waitFor(()=>doc.querySelector("#fDate").value==="2025-10-15"&&rows().length>0&&rows()[0]!==oldTr2,25000);
+    await sleep(500);
+    const oldTr3=rows()[0];
+    const sEl=doc.querySelector("#fSector");sEl.value="바이오";sEl.dispatchEvent(new Event("change",{bubbles:true}));
+    await sleep(500);
+    const ok=ok0&&await waitFor(()=>rows().length>0&&rows()[0]!==oldTr3,20000);
+    await sleep(700);
+    const leaves=w.theadLeaves(doc.querySelector("#scrWrap table"));
+    const ac=leaves.find(x=>x.th.textContent.replace(/[↕▼▲]/g,"").trim()==="대금증가");
+    const read=()=>rows().map(tr=>{const td=tr.querySelectorAll("td")[ac.ci];const nm=tr.querySelector("a.lk.nm .nmt");return {name:nm?nm.textContent:"",v:td.dataset.sortVal===""||td.dataset.sortVal==null?null:+td.dataset.sortVal,txt:td.textContent.trim(),b:!!td.querySelector("b")};});
+    const missLast=a=>{let seen=false;for(const x of a){if(x.v===null)seen=true;else if(seen)return false;}return true;};
+    const inc=a=>{let p=null;for(const x of a){if(x.v===null)continue;if(p!==null&&p>x.v)return false;p=x.v;}return true;};
+    const dec=a=>{let p=null;for(const x of a){if(x.v===null)continue;if(p!==null&&p<x.v)return false;p=x.v;}return true;};
+    ac.th.click();await sleep(450);let r=read();const missD=r.filter(x=>x.txt==="–");
+    note("old rows="+r.length+" loaded="+ok+" miss="+missD.length+" missNames="+missD.map(x=>x.name).join(",")+" missValEmpty="+missD.every(x=>x.v===null)+" missNoBold="+missD.every(x=>!x.b)+" desc="+dec(r)+" missLastDesc="+missLast(r)+" descTail="+r.slice(-3).map(x=>x.name+":"+x.txt).join(","));
+    ac.th.click();await sleep(450);r=read();
+    note("old asc="+inc(r)+" missLastAsc="+missLast(r)+" ascTail="+r.slice(-3).map(x=>x.name+":"+x.txt).join(","));
+    note("DONE errs="+errs.length);
+  }catch(e){errs.push("missing: "+(e&&e.message));}
   show();
 }
 async function runAct(){
