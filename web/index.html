@@ -5586,7 +5586,6 @@ async function laExtras(gen){
   $("#laBody").addEventListener("click",e=>{const g=e.target.closest("tr.la-g");if(!g)return;const L=S.la,k=g.dataset.g;L.fold.has(k)?L.fold.delete(k):L.fold.add(k);laRender();});
   $$("#laHead th").forEach(t=>t.onclick=()=>{const L=S.la,k=t.dataset.k;if(!k)return;L.hs=L.hs&&L.hs.k===k?(L.hs.dir==="desc"?{k,dir:"asc"}:null):{k,dir:(k==="name"||k==="sec")?"asc":"desc"};laRender();});
   $("#laDay").addEventListener("seg-change",e=>{S.la.day=e.detail;laLoad();});
-  nmWidthInit();
   $("#laSort").addEventListener("seg-change",e=>{S.la.sort=e.detail;laLoad();});
   $("#laKind").addEventListener("seg-change",e=>{const v=e.detail,was=S.la.kind==="ETF";S.la.kind=v;
     if((v==="ETF")!==was||(S.la.etf!==(v==="ETF")))laLoad();else{laCrit();laRender();}});
@@ -5641,6 +5640,7 @@ function nmWidthInit(){
   try{scrStickyW();}catch(e){}
   try{setPageW();}catch(e){}
 }
+nmWidthInit();
 function liveSelRender(){const L=S.live,el=$("#liveSel");if(!el)return;
   el.innerHTML=lfSelHtml([`시총 ${L.min?(L.min>=10000?N(L.min/10000)+"조":N(L.min)+"억")+" 이상":"전체"}`,`거래대금 ${L.amt?N(L.amt)+"억↑":"전체"}`,...fcDesc(L),...(L.cs?[`체결강도 ${L.cs}%↑`]:[]),...(L.k6?[`통장 8월 ${L.k6}%↓`]:[]),...(L.k8?[`통장 10월 ${L.k8}%↓`]:[]),...(L.lp?[`대량체결 ${L.lp}회↑`]:[]),...(L.mr?[`거래대금 급증 ${L.mr}배↑`]:[]),...(L.lq?[`분당 ${+L.lq>=10000?N(L.lq/10000)+"억":N(L.lq/1000)+"천만"}↑`]:[]),...(L.oh?[`과열(${L.oh}%↑) 제외`]:[]),...lfDesc(S.lf)]);}
 function liveStart(){
