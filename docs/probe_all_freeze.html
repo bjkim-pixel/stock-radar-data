@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset="utf-8"><title>probe all freeze</title>
+<style>html,body{margin:0;padding:0;background:#333}#host{display:flex;gap:8px;align-items:flex-start}iframe{border:0;background:#fff;display:block}</style></head>
+<body><div id="host"></div>
+<script>
+const p=new URLSearchParams(location.search);
+const w=+(p.get('w')||1400),h=+(p.get('h')||900),r=p.get('r')||'1',route=p.get('route')||'trend';
+const f=document.createElement('iframe');f.width=w;f.height=h;f.src='./index.html?r='+encodeURIComponent(r)+'#'+route;
+document.getElementById('host').appendChild(f);window.__frame=f;
+</script></body></html>
