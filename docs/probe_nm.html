@@ -27,7 +27,7 @@ window.__probe=null;
 const sc=q.get('scroll');
 f.addEventListener('load',()=>{
   const d=f.contentDocument,win=f.contentWindow;
-  if(sc){const t0=Date.now();const iv=setInterval(()=>{let el=null;if(sc==='nmrow')el=[...d.querySelectorAll('.nmw-row')].find(x=>x.offsetParent!=null);else el=d.querySelector(sc);const ready=el&&(sc==='nmrow'||el.getBoundingClientRect().height>0);if(ready){el.scrollIntoView({block:'start'});const off=+(q.get('off')||0);if(off)win.scrollBy(0,-off);clearInterval(iv);}else if(Date.now()-t0>15000)clearInterval(iv);},150);}
+  if(sc){const t0=Date.now();let k=0;const iv=setInterval(()=>{let el=null;if(sc==='nmrow')el=[...d.querySelectorAll('.nmw-row')].find(x=>x.offsetParent!=null);else el=d.querySelector(sc);const ready=el&&(sc==='nmrow'||el.getBoundingClientRect().height>0);if(ready){el.scrollIntoView({block:'start'});const off=+(q.get('off')||0);if(off)win.scrollBy(0,-off);if(++k>32)clearInterval(iv);}else if(Date.now()-t0>15000)clearInterval(iv);},250);}
   if(sweep){
     const t0=Date.now();
     const iv=setInterval(async()=>{
